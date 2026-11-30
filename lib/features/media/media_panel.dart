@@ -6,10 +6,12 @@ import 'package:path/path.dart' as p;
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/natural_sort.dart';
+import '../../providers/asset_bin_provider.dart';
 import '../../providers/project_provider.dart';
 import '../../providers/selection_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/audio_probe_service.dart';
+import 'widgets/assets_bin_view.dart';
 import 'widgets/audio_drop_card.dart';
 import 'widgets/image_list_view.dart';
 import 'widgets/media_drop_target.dart';
@@ -54,8 +56,13 @@ class MediaPanel extends ConsumerWidget {
     }
 
     if (mediaPaths.isNotEmpty) {
-      final playheadMs = ref.read(playheadPositionProvider);
-      ref.read(projectProvider.notifier).addImages(mediaPaths, insertAtMs: playheadMs);
+      final activeTab = ref.read(leftPanelTabIndexProvider);
+      if (activeTab == 1) {
+        ref.read(assetBinProvider.notifier).addFiles(mediaPaths);
+      } else {
+        final playheadMs = ref.read(playheadPositionProvider);
+        ref.read(projectProvider.notifier).addImages(mediaPaths, insertAtMs: playheadMs);
+      }
     }
     for (final a in audioPaths) {
       AudioProbeService.getAudioDurationMs(a).then((durationMs) {
@@ -78,22 +85,89 @@ class MediaPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final leftPanelColor = ref.watch(themeProvider.select((t) => t.leftPanelColor));
+    final theme = ref.watch(themeProvider);
+    final activeTab = ref.watch(leftPanelTabIndexProvider);
+
     return Container(
       decoration: BoxDecoration(
-        color: leftPanelColor,
+        color: theme.leftPanelColor,
         border: const Border(
           right: BorderSide(color: AppColors.surfaceBorder, width: 1),
         ),
       ),
       child: MediaDropTarget(
         onFilesDropped: (paths) => _handleDroppedFiles(context, paths, ref),
-        child: const Column(
+        child: Column(
           children: [
-            AudioDropCard(),
-            Divider(height: 1, color: AppColors.surfaceBorder),
-            Expanded(child: ImageListView()),
+            // Collapsible Panel Header with Clips | Assets Tabs
+            Container(
+              height: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.surfaceBorder, width: 0.8)),
+              ),
+              child: Row(
+                children: [
+                  _buildTabButton(ref, 0, 'Clips', Icons.view_list_rounded, activeTab == 0, theme.buttonColor),
+                  const SizedBox(width: 4),
+                  _buildTabButton(ref, 1, 'Assets', Icons.inventory_2_outlined, activeTab == 1, theme.buttonColor),
+                  const Spacer(),
+                  Tooltip(
+                    message: 'Collapse Clips & Assets Panel',
+                    child: IconButton(
+                      icon: Icon(Icons.chevron_left, size: 17, color: theme.iconColor('collapseLeftPanel', AppColors.textSecondary)),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                      splashRadius: 14,
+                      onPressed: () => ref.read(isLeftPanelCollapsedProvider.notifier).state = true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (activeTab == 0) ...[
+              const AudioDropCard(),
+              const Divider(height: 1, color: AppColors.surfaceBorder),
+              const Expanded(child: ImageListView()),
+            ] else
+              const Expanded(child: AssetsBinView()),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabButton(WidgetRef ref, int index, String label, IconData icon, bool selected, Color accent) {
+    return Tooltip(
+      message: index == 0 ? 'Timeline Clips' : 'Project Assets Window (Stage, Trim, Number & Drag)',
+      child: InkWell(
+        onTap: () => ref.read(leftPanelTabIndexProvider.notifier).state = index,
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.18) : Colors.transparent,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: selected ? accent.withValues(alpha: 0.7) : Colors.transparent,
+              width: 0.8,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: selected ? accent : AppColors.textSecondary),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                  color: selected ? Colors.white : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

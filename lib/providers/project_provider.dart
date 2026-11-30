@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../core/utils/time_parser.dart';
 import '../features/timestamps/services/csv_service.dart';
 import '../models/asset_animation.dart';
+import '../models/asset_bin_item.dart';
 import '../models/asset_transform.dart';
 import '../models/audio_clip_item.dart';
 import '../models/image_item.dart';
@@ -37,6 +38,90 @@ class ProjectNotifier extends StateNotifier<Project> {
   bool undo() { final p = _undoRedo.undo(state); if (p != null) { state = p; return true; } return false; }
   bool redo() { final n = _undoRedo.redo(state); if (n != null) { state = n; return true; } return false; }
   void setProjectName(String name) { _undoRedo.recordSnapshot(state); state = state.copyWith(name: name); }
+
+  /// Imports one or more [AssetBinItem]s (preserving pre-import video trim, custom names,
+  /// and optional bulk timestamps) onto [trackId] at [insertAtMs] (or appended if null).
+  void addAssetBinItems(
+    List<AssetBinItem> assets, {
+    String trackId = 'track_v1',
+    int? insertAtMs,
+    List<String>? timestamps,
+  }) {
+    if (assets.isEmpty) return;
+    _undoRedo.recordSnapshot(state);
+
+    final trackClips = state.images.where((i) => i.trackId == trackId).toList()
+      ..sort((a, b) => a.startMs.compareTo(b.startMs));
+    final otherClips = state.images.where((i) => i.trackId != trackId).toList();
+
+    final newItems = <ImageItem>[];
+    int cursorMs = insertAtMs?.clamp(0, 36000000) ??
+        (trackClips.isEmpty ? 0 : trackClips.last.endMs);
+
+    for (final asset in assets) {
+      final dur = asset.trimmedDurationMs ?? TimingEngine.defaultImageDurationMs;
+      final endMs = cursorMs + dur;
+      newItems.add(ImageItem(
+        id: _uuid.v4(),
+        filePath: asset.filePath,
+        displayName: asset.displayName,
+        orderIndex: 0,
+        trackId: trackId,
+        startMs: cursorMs,
+        endMs: endMs,
+        durationMs: dur,
+        sourceStartOffsetMs: asset.sourceStartOffsetMs,
+        sourceDurationMs: asset.sourceDurationMs ?? asset.customEndOffsetMs,
+        userStartTimestampInput: insertAtMs != null ? (cursorMs / 1000.0).toStringAsFixed(2) : null,
+        userEndTimestampInput: (insertAtMs != null || asset.hasTrim)
+            ? (endMs / 1000.0).toStringAsFixed(2)
+            : null,
+      ));
+      cursorMs = endMs;
+    }
+
+    final combined = [...trackClips, ...newItems]
+      ..sort((a, b) => a.startMs.compareTo(b.startMs));
+    final reindexed = <ImageItem>[];
+    for (int i = 0; i < combined.length; i++) {
+      reindexed.add(combined[i].copyWith(orderIndex: i));
+    }
+
+    state = state.copyWith(
+      images: TimingEngine.calculateSequence(
+        images: [...otherClips, ...reindexed],
+        voiceOverDurationMs: state.voiceOver?.durationMs,
+        snapFinalImageToAudio: false,
+      ),
+    );
+
+    if (timestamps != null && timestamps.isNotEmpty) {
+      // Apply timestamps specifically to the newly added items if they were appended/placed
+      final addedIds = newItems.map((e) => e.id).toSet();
+      final updated = List<ImageItem>.from(state.images);
+      int tsIdx = 0;
+      for (int i = 0; i < updated.length && tsIdx < timestamps.length; i++) {
+        if (!addedIds.contains(updated[i].id)) continue;
+        final stamp = timestamps[tsIdx++];
+        final range = CsvService.splitRange(stamp);
+        if (range != null) {
+          updated[i] = updated[i].copyWith(
+            userStartTimestampInput: range[0],
+            userEndTimestampInput: range[1],
+          );
+        } else {
+          updated[i] = updated[i].copyWith(userEndTimestampInput: stamp);
+        }
+      }
+      state = state.copyWith(
+        images: TimingEngine.calculateSequence(
+          images: updated,
+          voiceOverDurationMs: state.voiceOver?.durationMs,
+          snapFinalImageToAudio: false,
+        ),
+      );
+    }
+  }
 
   void addImages(List<String> paths, {String trackId = 'track_v1', int? insertAtMs}) {
     if (paths.isEmpty) return;

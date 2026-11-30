@@ -242,6 +242,127 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     }
   }
 
+  void _copySingleRowTimestamp(GeneratedTimestampRow r) {
+    final tsStr = r.formatTimestamp(_formatMode);
+    Clipboard.setData(ClipboardData(text: tsStr));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(duration: const Duration(milliseconds: 1000), content: Text('Copied "$tsStr"')),
+    );
+  }
+
+  void _showAlignToAssetDialog(GeneratedTimestampRow row) {
+    final project = ref.read(projectProvider);
+    final tracks = project.effectiveTracks.where((t) => t.isVideoOrBg).toList();
+    if (tracks.isEmpty || project.images.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Add at least one image or video to the timeline first.')),
+      );
+      return;
+    }
+
+    String selectedTrackId = tracks.any((t) => t.id == _selectedTargetTrackId)
+        ? _selectedTargetTrackId!
+        : tracks.first.id;
+    var trackAssets = project.images.where((i) => i.trackId == selectedTrackId).toList();
+    String? selectedAssetId = trackAssets.isNotEmpty ? trackAssets.first.id : null;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) {
+          trackAssets = project.images.where((i) => i.trackId == selectedTrackId).toList();
+          if (selectedAssetId == null || !trackAssets.any((a) => a.id == selectedAssetId)) {
+            selectedAssetId = trackAssets.isNotEmpty ? trackAssets.first.id : null;
+          }
+          return AlertDialog(
+            backgroundColor: AppColors.surface,
+            title: const Row(
+              children: [
+                Icon(Icons.vertical_align_center, size: 18, color: AppColors.accentOrange),
+                SizedBox(width: 8),
+                Text('Align Timestamp to Asset', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+              ],
+            ),
+            content: SizedBox(
+              width: 360,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Timestamp #${row.index}: ${row.formatTimestamp(_formatMode)}',
+                    style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedTrackId,
+                    decoration: const InputDecoration(labelText: 'Select Timeline Track', isDense: true),
+                    items: tracks
+                        .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 12))))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setDlgState(() {
+                        selectedTrackId = v;
+                        selectedAssetId = null;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  if (trackAssets.isEmpty)
+                    const Text('No assets on this track.', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted))
+                  else
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedAssetId,
+                      decoration: const InputDecoration(labelText: 'Select Asset to Align', isDense: true),
+                      items: trackAssets
+                          .map((a) => DropdownMenuItem(
+                                value: a.id,
+                                child: Text(
+                                  '#${a.orderIndex + 1} ${a.displayName}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ))
+                          .toList(),
+                      onChanged: (v) => setDlgState(() => selectedAssetId = v),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentOrange, foregroundColor: Colors.white),
+                onPressed: selectedAssetId == null
+                    ? null
+                    : () {
+                        final target = trackAssets.firstWhere((a) => a.id == selectedAssetId);
+                        final notifier = ref.read(projectProvider.notifier);
+                        if (_formatMode == TimestampFormatMode.beginningOnly) {
+                          final dur = target.durationMs;
+                          notifier.updateStartTimestamp(target.id, TimeParser.formatStandard(row.startMs));
+                          notifier.updateTimestamp(target.id, TimeParser.formatStandard(row.startMs + dur), recordUndo: false);
+                        } else if (_formatMode == TimestampFormatMode.endingOnly) {
+                          notifier.updateTimestamp(target.id, TimeParser.formatStandard(row.endMs));
+                        } else {
+                          notifier.updateStartTimestamp(target.id, TimeParser.formatStandard(row.startMs));
+                          notifier.updateTimestamp(target.id, TimeParser.formatStandard(row.endMs), recordUndo: false);
+                        }
+                        Navigator.of(ctx).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Aligned "${target.displayName}" to ${row.formatTimestamp(_formatMode)}')),
+                        );
+                      },
+                child: const Text('Align Asset'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   void _copyTimestamps() {
     final rows = _rows;
     if (rows == null || rows.isEmpty) return;
@@ -611,7 +732,28 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                           },
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 4),
+                      Tooltip(
+                        message: 'Copy this timestamp',
+                        child: IconButton(
+                          icon: const Icon(Icons.content_copy, size: 14, color: AppColors.textSecondary),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                          splashRadius: 14,
+                          onPressed: () => _copySingleRowTimestamp(r),
+                        ),
+                      ),
+                      Tooltip(
+                        message: 'Align a timeline asset to this timestamp',
+                        child: IconButton(
+                          icon: const Icon(Icons.vertical_align_center, size: 15, color: AppColors.accentOrange),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                          splashRadius: 14,
+                          onPressed: () => _showAlignToAssetDialog(r),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: TextFormField(
                           initialValue: r.text,

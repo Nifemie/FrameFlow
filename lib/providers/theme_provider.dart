@@ -31,9 +31,14 @@ class StudioIconCatalog {
     StudioIconDef(id: 'workspaceFocus', label: 'Workspace Focus', group: 'Top Bar', icon: Icons.grid_view_rounded, defaultColor: Color(0xFF9CA3AF)),
     StudioIconDef(id: 'themeCustomize', label: 'Customize Theme', group: 'Top Bar', icon: Icons.palette_outlined, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'shortcuts', label: 'Keyboard Shortcuts', group: 'Top Bar', icon: Icons.keyboard_outlined, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'manualTimelines', label: 'Manual Timelines', group: 'Top Bar', icon: Icons.bookmarks_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'generateTimestamps', label: 'Generate Timestamps', group: 'Top Bar', icon: Icons.record_voice_over_outlined, defaultColor: Color(0xFF6366F1)),
     StudioIconDef(id: 'exportVideo', label: 'Export Video', group: 'Top Bar', icon: Icons.file_upload_outlined, defaultColor: Color(0xFFFFFFFF)),
 
     // Left Panel
+    StudioIconDef(id: 'collapseLeftPanel', label: 'Collapse Left Panel', group: 'Left Panel', icon: Icons.chevron_left, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'assetViewToggle', label: 'Assets List / Grid Toggle', group: 'Left Panel', icon: Icons.grid_view_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'assetSelectAll', label: 'Select All Assets', group: 'Left Panel', icon: Icons.select_all, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'importVoiceOver', label: 'Import Voice-Over', group: 'Left Panel', icon: Icons.audio_file_outlined, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'addColorMatte', label: 'Add Color Matte', group: 'Left Panel', icon: Icons.palette_outlined, defaultColor: Colors.purpleAccent),
     StudioIconDef(id: 'bulkTimestamps', label: 'Bulk Timestamps', group: 'Left Panel', icon: Icons.playlist_add_check, defaultColor: Color(0xFFFF6600)),

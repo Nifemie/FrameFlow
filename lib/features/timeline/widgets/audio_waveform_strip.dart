@@ -702,9 +702,9 @@ class _AudioSideSplitButton extends ConsumerWidget {
   }
 }
 
-/// Renders spoken-word cues in a compact 20px strip directly above an audio clip,
-/// matching each word to its exact spoken timestamp and gracefully thinning out
-/// overlapping labels when zoomed out.
+/// Renders spoken-word cues in a compact 20px strip directly above an audio clip
+/// using a lightweight [CustomPainter] inside [RepaintBoundary] so even thousands
+/// of words render smoothly with zero UI freezing.
 class _AudioWordCuesBar extends StatelessWidget {
   final AudioClipItem clip;
   final double pxPerSec;
@@ -719,75 +719,98 @@ class _AudioWordCuesBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final clipLeft = (clip.startTimelineMs / 1000.0) * pxPerSec;
     final clipWidth = max(50.0, (clip.durationMs / 1000.0) * pxPerSec);
-    final srcStart = clip.fileStartOffsetMs;
-    final srcEnd = srcStart + clip.durationMs;
-
-    final visibleCues = <({AudioWordCue cue, double x, double maxW})>[];
-    double nextFreeX = 0.0;
-
-    for (final cue in clip.wordCues) {
-      if (cue.endMs <= srcStart || cue.startMs >= srcEnd) continue;
-      final relStartMs = max(0, cue.startMs - srcStart);
-      final x = (relStartMs / 1000.0) * pxPerSec;
-      if (x >= clipWidth - 6) break;
-
-      final estTextWidth = (cue.text.length * 5.6) + 8.0;
-      if (x >= nextFreeX) {
-        final availW = max(14.0, clipWidth - x);
-        visibleCues.add((cue: cue, x: x, maxW: availW));
-        nextFreeX = x + estTextWidth + 4.0;
-      }
-    }
 
     return Positioned(
       left: clipLeft,
       top: 0,
       height: 20,
       width: clipWidth,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: AppColors.waveform.withValues(alpha: 0.35), width: 0.6),
-        ),
-        clipBehavior: Clip.hardEdge,
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            for (final item in visibleCues)
-              Positioned(
-                left: item.x,
-                top: 1,
-                bottom: 1,
-                child: Tooltip(
-                  message: '${item.cue.text} (${TimeParser.formatStandard(clip.startTimelineMs + max(0, item.cue.startMs - srcStart))})',
-                  waitDuration: const Duration(milliseconds: 350),
-                  child: Container(
-                    constraints: BoxConstraints(maxWidth: item.maxW),
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(color: AppColors.waveform.withValues(alpha: 0.7), width: 1.2),
-                      ),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      item.cue.text,
-                      maxLines: 1,
-                      overflow: TextOverflow.clip,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size(clipWidth, 20),
+          painter: _WordCuesPainter(
+            wordCues: clip.wordCues,
+            fileStartOffsetMs: clip.fileStartOffsetMs,
+            durationMs: clip.durationMs,
+            pxPerSec: pxPerSec,
+          ),
         ),
       ),
     );
+  }
+}
+
+class _WordCuesPainter extends CustomPainter {
+  final List<AudioWordCue> wordCues;
+  final int fileStartOffsetMs;
+  final int durationMs;
+  final double pxPerSec;
+
+  _WordCuesPainter({
+    required this.wordCues,
+    required this.fileStartOffsetMs,
+    required this.durationMs,
+    required this.pxPerSec,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final bgPaint = Paint()..color = AppColors.surface.withValues(alpha: 0.88);
+    final borderPaint = Paint()
+      ..color = AppColors.waveform.withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.7;
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(3));
+    canvas.drawRRect(rrect, bgPaint);
+    canvas.drawRRect(rrect, borderPaint);
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+
+    final tickPaint = Paint()
+      ..color = AppColors.waveform.withValues(alpha: 0.75)
+      ..strokeWidth = 1.2;
+
+    final srcStart = fileStartOffsetMs;
+    final srcEnd = srcStart + durationMs;
+    double nextFreeX = 0.0;
+
+    for (final cue in wordCues) {
+      if (cue.endMs <= srcStart) continue;
+      if (cue.startMs >= srcEnd) break;
+      final relStartMs = max(0, cue.startMs - srcStart);
+      final x = (relStartMs / 1000.0) * pxPerSec;
+      if (x >= size.width - 6) break;
+      if (x < nextFreeX) continue;
+
+      final tp = TextPainter(
+        text: TextSpan(
+          text: cue.text,
+          style: const TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+            height: 1.1,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout(maxWidth: max(12.0, size.width - x - 4));
+
+      canvas.drawLine(Offset(x, 3), Offset(x, size.height - 3), tickPaint);
+      tp.paint(canvas, Offset(x + 3, (size.height - tp.height) / 2));
+      nextFreeX = x + tp.width + 8.0;
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _WordCuesPainter oldDelegate) {
+    return oldDelegate.wordCues != wordCues ||
+        oldDelegate.fileStartOffsetMs != fileStartOffsetMs ||
+        oldDelegate.durationMs != durationMs ||
+        oldDelegate.pxPerSec != pxPerSec;
   }
 }

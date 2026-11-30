@@ -13,6 +13,7 @@ import '../../../services/offline_timestamp_service.dart';
 import '../../../services/project_storage_service.dart';
 import '../../export/widgets/export_dialog.dart';
 import '../../timestamps/widgets/generate_timestamps_dialog.dart';
+import '../../timestamps/widgets/manual_timelines_dialog.dart';
 import 'project_rename_dialog.dart';
 import 'shortcuts_dialog.dart';
 import 'theme_customizer_dialog.dart';
@@ -145,37 +146,40 @@ class TopNavBar extends ConsumerWidget {
 
               const SizedBox(width: 8),
               // Timing Mode Badge (Auto vs Manual)
-              InkWell(
-                onTap: notifier.toggleTimingMode,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: theme.buttonColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: theme.buttonColor,
-                      width: 1,
+              Tooltip(
+                message: 'Toggle Timing Mode (${project.timingMode.label})',
+                child: InkWell(
+                  onTap: notifier.toggleTimingMode,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: theme.buttonColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: theme.buttonColor,
+                        width: 1,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        project.timingMode == TimingMode.automatic ? Icons.bolt : Icons.tune,
-                        size: 12,
-                        color: theme.iconColor('timingMode', theme.buttonColor),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        project.timingMode.label,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: theme.buttonColor,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          project.timingMode == TimingMode.automatic ? Icons.bolt : Icons.tune,
+                          size: 12,
+                          color: theme.iconColor('timingMode', theme.buttonColor),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          project.timingMode.label,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: theme.buttonColor,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -213,19 +217,35 @@ class TopNavBar extends ConsumerWidget {
               ),
               const SizedBox(width: 6),
 
-              // Generate Timestamps Button (unique indigo color, Export button style)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6366F1),
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              // Manual Timelines (Create, Name, Save & Apply)
+              IconButton(
+                icon: Icon(
+                  Icons.bookmarks_outlined,
+                  size: 18,
+                  color: theme.iconColor('manualTimelines', theme.buttonColor),
                 ),
-                onPressed: () => showDialog(context: context, builder: (_) => const GenerateTimestampsDialog()),
-                icon: const Icon(Icons.record_voice_over_outlined, size: 15, color: Colors.white),
-                label: Text(
-                  isVeryCompact ? 'Timestamps' : 'Generate Timestamps',
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                tooltip: 'Manual Timelines (Create, Save & Reuse)',
+                splashRadius: 16,
+                onPressed: () => showDialog(context: context, builder: (_) => const ManualTimelinesDialog()),
+              ),
+              const SizedBox(width: 4),
+
+              // Generate Timestamps Button (unique indigo color, Export button style)
+              Tooltip(
+                message: 'Generate Offline Timestamps from Audio + Script',
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6366F1),
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  ),
+                  onPressed: () => showDialog(context: context, builder: (_) => const GenerateTimestampsDialog()),
+                  icon: const Icon(Icons.record_voice_over_outlined, size: 15, color: Colors.white),
+                  label: Text(
+                    isVeryCompact ? 'Timestamps' : 'Generate Timestamps',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
               const SizedBox(width: 4),

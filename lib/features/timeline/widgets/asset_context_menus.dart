@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -45,6 +46,14 @@ class AssetContextMenus {
         const PopupMenuItem(
           value: 'edit_time',
           child: Row(children: [Icon(Icons.schedule, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Change Start / End Time...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        const PopupMenuItem(
+          value: 'copy_timing',
+          child: Row(children: [Icon(Icons.content_copy, size: 15, color: AppColors.accentOrange), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        const PopupMenuItem(
+          value: 'animations',
+          child: Row(children: [Icon(Icons.auto_awesome, size: 15, color: AppColors.accentOrange), SizedBox(width: 8), Text('Randomise / Edit Animations...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
         if (item.isVideo) ...[
           const PopupMenuItem(
@@ -93,6 +102,16 @@ class AssetContextMenus {
     switch (selected) {
       case 'edit_time':
         _showEditClipTimeDialog(context, ref, item);
+        break;
+      case 'copy_timing':
+        final timing = '${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)}';
+        Clipboard.setData(ClipboardData(text: timing));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(duration: const Duration(milliseconds: 1200), content: Text('Copied timing: $timing')),
+        );
+        break;
+      case 'animations':
+        showDialog(context: context, builder: (_) => const AnimationRandomisationDialog());
         break;
       case 'video_range':
         showDialog(context: context, builder: (_) => VideoRangeDialog(item: item));
@@ -149,6 +168,10 @@ class AssetContextMenus {
           child: Row(children: [Icon(Icons.schedule, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Change Start / Duration...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
         const PopupMenuItem(
+          value: 'copy_timing',
+          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Colors.amber), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        const PopupMenuItem(
           value: 'duplicate',
           child: Row(children: [Icon(Icons.copy, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Duplicate Text', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
@@ -172,6 +195,13 @@ class AssetContextMenus {
     switch (selected) {
       case 'edit_time':
         _showEditTextTimeDialog(context, ref, item);
+        break;
+      case 'copy_timing':
+        final timing = '${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)}';
+        Clipboard.setData(ClipboardData(text: timing));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(duration: const Duration(milliseconds: 1200), content: Text('Copied timing: $timing')),
+        );
         break;
       case 'duplicate':
         final copy = item.copyWith(
@@ -234,6 +264,10 @@ class AssetContextMenus {
           child: Row(children: [Icon(Icons.graphic_eq, size: 15, color: AppColors.accentOrange), SizedBox(width: 8), Text('Set Audio Range (In / Out)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
         const PopupMenuItem(
+          value: 'copy_timing',
+          child: Row(children: [Icon(Icons.content_copy, size: 15, color: AppColors.waveform), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        const PopupMenuItem(
           value: 'volume',
           child: Row(children: [Icon(Icons.volume_up, size: 15, color: AppColors.waveform), SizedBox(width: 8), Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
@@ -276,6 +310,13 @@ class AssetContextMenus {
         break;
       case 'audio_range':
         showDialog(context: context, builder: (_) => AudioRangeDialog(clip: clip));
+        break;
+      case 'copy_timing':
+        final timing = '${TimeParser.formatStandard(clip.startTimelineMs)} - ${TimeParser.formatStandard(clip.endTimelineMs)}';
+        Clipboard.setData(ClipboardData(text: timing));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(duration: const Duration(milliseconds: 1200), content: Text('Copied timing: $timing')),
+        );
         break;
       case 'volume':
         showDialog(context: context, builder: (_) => AudioVolumeDialog(clip: clip));

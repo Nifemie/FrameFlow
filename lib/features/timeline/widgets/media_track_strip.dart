@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../models/asset_bin_item.dart';
 import '../../../models/image_item.dart';
 import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
@@ -153,7 +154,18 @@ class MediaTrackStrip extends ConsumerWidget {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapUp: (details) => _openTimelineMenuAt(context, ref, details),
-        child: DragTarget<ImageItem>(
+        child: DragTarget<List<AssetBinItem>>(
+          onWillAcceptWithDetails: (_) => true,
+          onAcceptWithDetails: (details) {
+            final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+            ref.read(projectProvider.notifier).addAssetBinItems(
+                  details.data,
+                  trackId: track.id,
+                  insertAtMs: dropStartMs,
+                );
+          },
+          builder: (context, binCandidates, _) {
+            return DragTarget<ImageItem>(
           onWillAcceptWithDetails: (_) => true,
           onAcceptWithDetails: (details) {
             final dropStartMs = _computeDropStartMs(context, ref, details.offset);
@@ -208,14 +220,26 @@ class MediaTrackStrip extends ConsumerWidget {
             ),
           );
         },
-      ),
+          );
+          },
+        ),
       );
     }
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onSecondaryTapUp: (details) => _openTimelineMenuAt(context, ref, details),
-      child: DragTarget<ImageItem>(
+      child: DragTarget<List<AssetBinItem>>(
+        onWillAcceptWithDetails: (_) => true,
+        onAcceptWithDetails: (details) {
+          final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+          ref.read(projectProvider.notifier).addAssetBinItems(
+                details.data,
+                trackId: track.id,
+                insertAtMs: dropStartMs,
+              );
+        },
+        builder: (context, _, _) => DragTarget<ImageItem>(
         onWillAcceptWithDetails: (_) => true,
         onAcceptWithDetails: (details) {
           final dropped = details.data;
@@ -277,6 +301,7 @@ class MediaTrackStrip extends ConsumerWidget {
           ),
         );
       },
+    ),
     ),
     );
   }

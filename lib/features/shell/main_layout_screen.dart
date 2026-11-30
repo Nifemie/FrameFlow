@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/time_parser.dart';
+import '../../providers/asset_bin_provider.dart';
 import '../../providers/export_range_provider.dart';
 import '../../providers/project_provider.dart';
 import '../../providers/selection_provider.dart';
 import '../../providers/shortcut_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../services/playback_controller.dart';
 import '../../services/project_storage_service.dart';
 import '../export/widgets/export_dialog.dart';
@@ -244,6 +246,48 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
     );
   }
 
+  Widget _buildLeftPanel(WidgetRef ref, double expandedWidth) {
+    final isCollapsed = ref.watch(isLeftPanelCollapsedProvider);
+    final theme = ref.watch(themeProvider);
+    if (!isCollapsed) {
+      return SizedBox(width: expandedWidth, child: const MediaPanel());
+    }
+    return Container(
+      width: 32,
+      decoration: BoxDecoration(
+        color: theme.leftPanelColor,
+        border: const Border(right: BorderSide(color: AppColors.surfaceBorder, width: 1)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          Tooltip(
+            message: 'Expand Clips & Assets Panel',
+            child: IconButton(
+              icon: Icon(Icons.chevron_right, size: 18, color: theme.buttonColor),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              onPressed: () => ref.read(isLeftPanelCollapsedProvider.notifier).state = false,
+            ),
+          ),
+          const SizedBox(height: 12),
+          RotatedBox(
+            quarterTurns: 3,
+            child: Text(
+              'CLIPS / ASSETS',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                color: theme.textColor.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildWorkspaceArea(BuildContext context, WidgetRef ref) {
     final focusMode = ref.watch(workspaceFocusModeProvider);
     final timelineHeight = ref.watch(timelineHeightProvider);
@@ -252,13 +296,13 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       case WorkspaceFocusMode.timeline:
         return Column(
           children: [
-            const SizedBox(
+            SizedBox(
               height: 200,
               child: Row(
                 children: [
-                  SizedBox(width: 280, child: MediaPanel()),
-                  Expanded(child: PreviewPanel()),
-                  PropertiesPanel(),
+                  _buildLeftPanel(ref, 280),
+                  const Expanded(child: PreviewPanel()),
+                  const PropertiesPanel(),
                 ],
               ),
             ),
@@ -278,12 +322,12 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       case WorkspaceFocusMode.media:
         return Column(
           children: [
-            const Expanded(
+            Expanded(
               child: Row(
                 children: [
-                  SizedBox(width: 580, child: MediaPanel()),
-                  Expanded(child: PreviewPanel()),
-                  PropertiesPanel(),
+                  _buildLeftPanel(ref, 580),
+                  const Expanded(child: PreviewPanel()),
+                  const PropertiesPanel(),
                 ],
               ),
             ),
@@ -298,12 +342,12 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       case WorkspaceFocusMode.normal:
         return Column(
           children: [
-            const Expanded(
+            Expanded(
               child: Row(
                 children: [
-                  SizedBox(width: 280, child: MediaPanel()),
-                  Expanded(child: PreviewPanel()),
-                  PropertiesPanel(),
+                  _buildLeftPanel(ref, 280),
+                  const Expanded(child: PreviewPanel()),
+                  const PropertiesPanel(),
                 ],
               ),
             ),

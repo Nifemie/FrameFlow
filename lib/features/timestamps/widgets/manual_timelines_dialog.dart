@@ -1,0 +1,373 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/time_parser.dart';
+import '../../../models/manual_timeline_preset.dart';
+import '../../../providers/manual_timeline_provider.dart';
+import '../../../providers/project_provider.dart';
+import '../../../providers/theme_provider.dart';
+import '../services/csv_service.dart';
+
+/// Dialog to create, name, save, edit, and apply Manual Timeline presets.
+class ManualTimelinesDialog extends ConsumerStatefulWidget {
+  const ManualTimelinesDialog({super.key});
+
+  @override
+  ConsumerState<ManualTimelinesDialog> createState() =>
+      _ManualTimelinesDialogState();
+}
+
+class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
+  final _nameCtrl = TextEditingController();
+  final _slotsCtrl = TextEditingController();
+  String? _editingId;
+  String? _selectedTrackId;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final tracks = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).toList();
+    if (tracks.isNotEmpty) _selectedTrackId = tracks.first.id;
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _slotsCtrl.dispose();
+    super.dispose();
+  }
+
+  List<ManualTimelineSlot> _parseSlots(String raw) {
+    final lines = raw
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    final slots = <ManualTimelineSlot>[];
+    int prevEnd = 0;
+
+    for (final line in lines) {
+      final range = CsvService.splitRange(line);
+      if (range != null) {
+        final s = TimeParser.parseToMs(range[0]);
+        final e = TimeParser.parseToMs(range[1]);
+        if (s != null && e != null && e > s) {
+          slots.add(ManualTimelineSlot(startMs: s, endMs: e));
+          prevEnd = e;
+          continue;
+        }
+      }
+      final single = TimeParser.parseToMs(line);
+      if (single != null && single > prevEnd) {
+        slots.add(ManualTimelineSlot(startMs: prevEnd, endMs: single));
+        prevEnd = single;
+      }
+    }
+    return slots;
+  }
+
+  void _captureFromTrack() {
+    final project = ref.read(projectProvider);
+    final trackId = _selectedTrackId ?? 'track_v1';
+    final clips = project.images.where((i) => i.trackId == trackId).toList()
+      ..sort((a, b) => a.startMs.compareTo(b.startMs));
+    if (clips.isEmpty) {
+      setState(() => _error = 'Selected track has no clips to capture.');
+      return;
+    }
+    _slotsCtrl.text = clips
+        .map((c) => '${TimeParser.formatStandard(c.startMs)} - ${TimeParser.formatStandard(c.endMs)}')
+        .join('\n');
+    if (_nameCtrl.text.trim().isEmpty) {
+      final trackName = project.effectiveTracks.where((t) => t.id == trackId).firstOrNull?.name ?? 'Timeline';
+      _nameCtrl.text = '$trackName Preset';
+    }
+    setState(() => _error = null);
+  }
+
+  Future<void> _savePreset() async {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Please enter a name for this manual timeline.');
+      return;
+    }
+    final slots = _parseSlots(_slotsCtrl.text);
+    if (slots.isEmpty) {
+      setState(() => _error = 'Enter at least one valid timestamp range (e.g. 00:00.00 - 00:04.00) or ending time.');
+      return;
+    }
+
+    final notifier = ref.read(manualTimelinesProvider.notifier);
+    if (_editingId != null) {
+      await notifier.updatePreset(ManualTimelinePreset(
+        id: _editingId!,
+        name: name,
+        slots: slots,
+        createdAt: DateTime.now(),
+      ));
+    } else {
+      await notifier.addPreset(name: name, slots: slots);
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _editingId = null;
+      _nameCtrl.clear();
+      _slotsCtrl.clear();
+      _error = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Saved manual timeline "$name" (${slots.length} slots).')),
+    );
+  }
+
+  void _applyPreset(ManualTimelinePreset preset) {
+    final trackId = _selectedTrackId ?? 'track_v1';
+    ref.read(projectProvider.notifier).applyBulkTimestamps(
+          preset.toTimestampList(),
+          trackId: trackId,
+        );
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Applied "${preset.name}" to timeline!')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final presets = ref.watch(manualTimelinesProvider);
+    final theme = ref.watch(themeProvider);
+    final tracks = ref.watch(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).toList();
+
+    return AlertDialog(
+      backgroundColor: theme.leftPanelColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      title: Row(
+        children: [
+          Icon(Icons.playlist_add_check_circle_outlined, size: 20, color: theme.buttonColor),
+          const SizedBox(width: 8),
+          const Text('Manual Timelines (Save & Reuse)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+        ],
+      ),
+      content: SizedBox(
+        width: 720,
+        height: 460,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Left: Saved Presets List
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Text('SAVED TIMELINES', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7)),
+                      const Spacer(),
+                      if (tracks.isNotEmpty)
+                        SizedBox(
+                          width: 135,
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _selectedTrackId,
+                            isDense: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Target Track',
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            ),
+                            items: tracks
+                                .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 11))))
+                                .toList(),
+                            onChanged: (v) => setState(() => _selectedTrackId = v),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: presets.isEmpty
+                        ? Container(
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.background,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppColors.surfaceBorder),
+                            ),
+                            child: const Text(
+                              'No saved manual timelines yet.\nCreate one on the right or capture from an existing track.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: presets.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 6),
+                            itemBuilder: (ctx, idx) {
+                              final p = presets[idx];
+                              return Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: AppColors.background,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: _editingId == p.id ? theme.buttonColor : AppColors.surfaceBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(p.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${p.slots.length} slot(s) • Total ${TimeParser.formatStandard(p.totalDurationMs)}',
+                                            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Tooltip(
+                                      message: 'Apply to selected timeline track',
+                                      child: IconButton(
+                                        icon: const Icon(Icons.play_for_work, size: 17, color: AppColors.exportGreen),
+                                        onPressed: () => _applyPreset(p),
+                                      ),
+                                    ),
+                                    Tooltip(
+                                      message: 'Edit manual timeline',
+                                      child: IconButton(
+                                        icon: const Icon(Icons.edit_outlined, size: 15, color: Colors.white70),
+                                        onPressed: () {
+                                          setState(() {
+                                            _editingId = p.id;
+                                            _nameCtrl.text = p.name;
+                                            _slotsCtrl.text = p.toTimestampList().join('\n');
+                                            _error = null;
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                    Tooltip(
+                                      message: 'Delete manual timeline',
+                                      child: IconButton(
+                                        icon: const Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed),
+                                        onPressed: () => ref.read(manualTimelinesProvider.notifier).deletePreset(p.id),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            const VerticalDivider(width: 1, color: AppColors.surfaceBorder),
+            const SizedBox(width: 14),
+
+            // Right: Create / Edit Form
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        _editingId == null ? 'CREATE MANUAL TIMELINE' : 'EDIT MANUAL TIMELINE',
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7),
+                      ),
+                      const Spacer(),
+                      Tooltip(
+                        message: 'Copy all clip start/end timings from the selected track',
+                        child: TextButton.icon(
+                          onPressed: _captureFromTrack,
+                          icon: Icon(Icons.download_outlined, size: 14, color: theme.buttonColor),
+                          label: Text('Capture Track', style: TextStyle(fontSize: 11, color: theme.buttonColor)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _nameCtrl,
+                    onChanged: (_) => setState(() => _error = null),
+                    style: const TextStyle(fontSize: 12.5, color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: 'Timeline Name',
+                      hintText: 'e.g. YouTube Intro Pace',
+                      filled: true,
+                      fillColor: AppColors.background,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _slotsCtrl,
+                      maxLines: null,
+                      expands: true,
+                      textAlignVertical: TextAlignVertical.top,
+                      onChanged: (_) => setState(() => _error = null),
+                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white, height: 1.45),
+                      decoration: InputDecoration(
+                        labelText: 'Timestamps (one per line)',
+                        alignLabelWithHint: true,
+                        hintText: '00:00.00 - 00:03.50\n00:03.50 - 00:08.00\n00:08.00 - 00:12.40',
+                        hintStyle: const TextStyle(color: AppColors.textMuted),
+                        filled: true,
+                        fillColor: AppColors.background,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                      ),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 6),
+                    Text(_error!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                  ],
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (_editingId != null)
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _editingId = null;
+                              _nameCtrl.clear();
+                              _slotsCtrl.clear();
+                              _error = null;
+                            });
+                          },
+                          child: const Text('Cancel Edit'),
+                        ),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: Colors.white),
+                        onPressed: _savePreset,
+                        icon: const Icon(Icons.save_outlined, size: 15),
+                        label: Text(_editingId == null ? 'Save Timeline' : 'Update Timeline', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+      ],
+    );
+  }
+}

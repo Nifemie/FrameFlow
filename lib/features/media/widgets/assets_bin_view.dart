@@ -1,0 +1,845 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/time_parser.dart';
+import '../../../models/asset_bin_item.dart';
+import '../../../providers/asset_bin_provider.dart';
+import '../../../providers/manual_timeline_provider.dart';
+import '../../../providers/project_provider.dart';
+import '../../../providers/selection_provider.dart';
+import '../../../providers/theme_provider.dart';
+import '../../../services/offline_timestamp_service.dart';
+
+/// Project Assets Window: drop/stage images & videos, reorder/number/rename them,
+/// pre-trim videos before importing, toggle vertical/grid view, and drag or
+/// right-click single/multiple assets onto any timeline track or timestamp.
+class AssetsBinView extends ConsumerStatefulWidget {
+  const AssetsBinView({super.key});
+
+  @override
+  ConsumerState<AssetsBinView> createState() => _AssetsBinViewState();
+}
+
+class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
+  Future<void> _pickAssets() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: [
+        ...AppConstants.supportedVideoExtensions,
+        ...AppConstants.supportedImageExtensions,
+      ],
+      allowMultiple: true,
+    );
+    if (result != null) {
+      ref.read(assetBinProvider.notifier).addFiles(
+            result.paths.whereType<String>().toList(),
+          );
+    }
+  }
+
+  List<AssetBinItem> _assetsForAction(AssetBinItem clicked) {
+    final all = ref.read(assetBinProvider);
+    final selected = ref.read(selectedAssetBinIdsProvider);
+    if (selected.contains(clicked.id) && selected.length > 1) {
+      return all.where((a) => selected.contains(a.id)).toList();
+    }
+    return [clicked];
+  }
+
+  void _toggleSelect(AssetBinItem item) {
+    final cur = Set<String>.from(ref.read(selectedAssetBinIdsProvider));
+    if (cur.contains(item.id)) {
+      cur.remove(item.id);
+    } else {
+      cur.add(item.id);
+    }
+    ref.read(selectedAssetBinIdsProvider.notifier).state = cur;
+  }
+
+  Future<void> _showAssetMenu(
+    BuildContext context,
+    Offset globalPos,
+    AssetBinItem item,
+  ) async {
+    final theme = ref.read(themeProvider);
+    final targets = _assetsForAction(item);
+    final countLabel = targets.length > 1 ? ' (${targets.length} selected)' : '';
+
+    final choice = await showMenu<String>(
+      context: context,
+      color: AppColors.surface,
+      position: RelativeRect.fromLTRB(globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
+      items: [
+        PopupMenuItem(
+          value: 'add_custom',
+          child: Row(children: [
+            Icon(Icons.playlist_add, size: 15, color: theme.buttonColor),
+            const SizedBox(width: 8),
+            Text('Add to Timeline / Timestamps$countLabel...', style: const TextStyle(fontSize: 12, color: Colors.white)),
+          ]),
+        ),
+        PopupMenuItem(
+          value: 'paste_playhead',
+          child: Row(children: [
+            const Icon(Icons.vertical_align_center, size: 15, color: AppColors.playheadNeedle),
+            const SizedBox(width: 8),
+            Text('Paste at Playhead$countLabel', style: const TextStyle(fontSize: 12, color: Colors.white)),
+          ]),
+        ),
+        if (item.isVideo)
+          const PopupMenuItem(
+            value: 'trim_video',
+            child: Row(children: [
+              Icon(Icons.movie_filter_outlined, size: 15, color: AppColors.accentOrange),
+              SizedBox(width: 8),
+              Text('Trim Video (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: Colors.white)),
+            ]),
+          ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: 'rename',
+          child: Row(children: [
+            Icon(Icons.edit_outlined, size: 15, color: Colors.white70),
+            SizedBox(width: 8),
+            Text('Rename Asset...', style: TextStyle(fontSize: 12, color: Colors.white)),
+          ]),
+        ),
+        const PopupMenuItem(
+          value: 'renumber',
+          child: Row(children: [
+            Icon(Icons.format_list_numbered, size: 15, color: Colors.white70),
+            SizedBox(width: 8),
+            Text('Set Order Number (#)...', style: TextStyle(fontSize: 12, color: Colors.white)),
+          ]),
+        ),
+        const PopupMenuItem(
+          value: 'copy_path',
+          child: Row(children: [
+            Icon(Icons.content_copy, size: 15, color: Colors.white70),
+            SizedBox(width: 8),
+            Text('Copy File Path', style: TextStyle(fontSize: 12, color: Colors.white)),
+          ]),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: 'remove',
+          child: Row(children: [
+            Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed),
+            SizedBox(width: 8),
+            Text('Remove from Assets', style: TextStyle(fontSize: 12, color: AppColors.errorRed)),
+          ]),
+        ),
+      ],
+    );
+
+    if (!context.mounted || choice == null) return;
+    switch (choice) {
+      case 'add_custom':
+        _showAddToTimelineDialog(context, targets);
+        break;
+      case 'paste_playhead':
+        final playhead = ref.read(playheadPositionProvider);
+        ref.read(projectProvider.notifier).addAssetBinItems(targets, insertAtMs: playhead);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Added ${targets.length} asset(s) at ${TimeParser.formatStandard(playhead)}')),
+        );
+        break;
+      case 'trim_video':
+        _showPreImportTrimDialog(context, item);
+        break;
+      case 'rename':
+        _showRenameDialog(context, item);
+        break;
+      case 'renumber':
+        _showRenumberDialog(context, item);
+        break;
+      case 'copy_path':
+        Clipboard.setData(ClipboardData(text: item.filePath));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(duration: Duration(milliseconds: 1000), content: Text('Copied file path')),
+        );
+        break;
+      case 'remove':
+        for (final t in targets) {
+          ref.read(assetBinProvider.notifier).removeAsset(t.id);
+        }
+        ref.read(selectedAssetBinIdsProvider.notifier).state = {};
+        break;
+    }
+  }
+
+  void _showAddToTimelineDialog(BuildContext context, List<AssetBinItem> assets) {
+    final project = ref.read(projectProvider);
+    final tracks = project.effectiveTracks.where((t) => t.isVideoOrBg).toList();
+    if (tracks.isEmpty) return;
+
+    final presets = ref.read(manualTimelinesProvider);
+    final lastAuto = ref.read(lastGeneratedTimestampsProvider);
+    final playhead = ref.read(playheadPositionProvider);
+
+    String trackId = tracks.first.id;
+    String mode = 'playhead'; // playhead | custom | append | manual_preset | auto_ts
+    String? selectedPresetId = presets.isNotEmpty ? presets.first.id : null;
+    final customTimeCtrl = TextEditingController(text: TimeParser.formatStandard(playhead));
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Row(
+            children: [
+              const Icon(Icons.playlist_add, size: 18, color: AppColors.accentOrange),
+              const SizedBox(width: 8),
+              Text(
+                'Add ${assets.length} Asset(s) to Timeline',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 390,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: trackId,
+                  decoration: const InputDecoration(labelText: 'Target Timeline Track', isDense: true),
+                  items: tracks
+                      .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 12))))
+                      .toList(),
+                  onChanged: (v) => setDlgState(() => trackId = v ?? trackId),
+                ),
+                const SizedBox(height: 12),
+                const Text('Placement / Timing', style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                RadioListTile<String>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: 'playhead',
+                  groupValue: mode,
+                  title: Text('At Playhead (${TimeParser.formatStandard(playhead)})', style: const TextStyle(fontSize: 12, color: Colors.white)),
+                  onChanged: (v) => setDlgState(() => mode = v!),
+                ),
+                RadioListTile<String>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: 'custom',
+                  groupValue: mode,
+                  title: const Text('At Specific Timestamp', style: TextStyle(fontSize: 12, color: Colors.white)),
+                  onChanged: (v) => setDlgState(() => mode = v!),
+                ),
+                if (mode == 'custom')
+                  Padding(
+                    padding: const EdgeInsets.only(left: 28, bottom: 8),
+                    child: TextField(
+                      controller: customTimeCtrl,
+                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white),
+                      decoration: const InputDecoration(
+                        labelText: 'Timestamp (MM:SS.ms)',
+                        isDense: true,
+                        filled: true,
+                        fillColor: AppColors.background,
+                      ),
+                    ),
+                  ),
+                RadioListTile<String>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: 'append',
+                  groupValue: mode,
+                  title: const Text('Append to End of Track', style: TextStyle(fontSize: 12, color: Colors.white)),
+                  onChanged: (v) => setDlgState(() => mode = v!),
+                ),
+                if (presets.isNotEmpty) ...[
+                  RadioListTile<String>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: 'manual_preset',
+                    groupValue: mode,
+                    title: const Text('Use Saved Manual Timeline', style: TextStyle(fontSize: 12, color: Colors.white)),
+                    onChanged: (v) => setDlgState(() => mode = v!),
+                  ),
+                  if (mode == 'manual_preset')
+                    Padding(
+                      padding: const EdgeInsets.only(left: 28, bottom: 8),
+                      child: DropdownButtonFormField<String>(
+                        initialValue: selectedPresetId,
+                        isDense: true,
+                        decoration: const InputDecoration(labelText: 'Saved Manual Timeline', isDense: true),
+                        items: presets
+                            .map((pr) => DropdownMenuItem(
+                                  value: pr.id,
+                                  child: Text('${pr.name} (${pr.slots.length} slots)', style: const TextStyle(fontSize: 11.5)),
+                                ))
+                            .toList(),
+                        onChanged: (v) => setDlgState(() => selectedPresetId = v),
+                      ),
+                    ),
+                ],
+                if (lastAuto != null && lastAuto.rows.isNotEmpty)
+                  RadioListTile<String>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: 'auto_ts',
+                    groupValue: mode,
+                    title: Text(
+                      'Use Auto-Generated Timestamps (${lastAuto.rows.length} items)',
+                      style: const TextStyle(fontSize: 12, color: Colors.white),
+                    ),
+                    onChanged: (v) => setDlgState(() => mode = v!),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentOrange, foregroundColor: Colors.white),
+              onPressed: () {
+                final notifier = ref.read(projectProvider.notifier);
+                if (mode == 'playhead') {
+                  notifier.addAssetBinItems(assets, trackId: trackId, insertAtMs: playhead);
+                } else if (mode == 'custom') {
+                  final ms = TimeParser.parseToMs(customTimeCtrl.text) ?? playhead;
+                  notifier.addAssetBinItems(assets, trackId: trackId, insertAtMs: ms);
+                } else if (mode == 'append') {
+                  notifier.addAssetBinItems(assets, trackId: trackId);
+                } else if (mode == 'manual_preset' && selectedPresetId != null) {
+                  final preset = presets.firstWhere((pr) => pr.id == selectedPresetId);
+                  notifier.addAssetBinItems(assets, trackId: trackId, timestamps: preset.toTimestampList());
+                } else if (mode == 'auto_ts' && lastAuto != null) {
+                  final stamps = lastAuto.rows
+                      .map((r) => r.formatTimestamp(lastAuto.formatMode))
+                      .toList();
+                  notifier.addAssetBinItems(assets, trackId: trackId, timestamps: stamps);
+                }
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Add to Timeline'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showPreImportTrimDialog(BuildContext context, AssetBinItem item) {
+    final startCtrl = TextEditingController(text: TimeParser.formatStandard(item.sourceStartOffsetMs));
+    final endMs = item.customEndOffsetMs ?? item.sourceDurationMs ?? 10000;
+    final endCtrl = TextEditingController(text: TimeParser.formatStandard(endMs));
+    String? err;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Row(
+            children: [
+              Icon(Icons.movie_filter_outlined, size: 18, color: AppColors.accentOrange),
+              SizedBox(width: 8),
+              Text('Trim Video Before Import', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+            ],
+          ),
+          content: SizedBox(
+            width: 330,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.displayName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+                if (item.sourceDurationMs != null && item.sourceDurationMs! > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Total video length: ${TimeParser.formatStandard(item.sourceDurationMs!)}',
+                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: startCtrl,
+                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
+                        decoration: const InputDecoration(labelText: 'Start (In)', isDense: true, filled: true, fillColor: AppColors.background),
+                      ),
+                    ),
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.arrow_forward, size: 15, color: AppColors.textMuted)),
+                    Expanded(
+                      child: TextField(
+                        controller: endCtrl,
+                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
+                        decoration: const InputDecoration(labelText: 'End (Out)', isDense: true, filled: true, fillColor: AppColors.background),
+                      ),
+                    ),
+                  ],
+                ),
+                if (err != null) ...[
+                  const SizedBox(height: 8),
+                  Text(err!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentOrange, foregroundColor: Colors.white),
+              onPressed: () {
+                final s = TimeParser.parseToMs(startCtrl.text);
+                final e = TimeParser.parseToMs(endCtrl.text);
+                if (s == null || e == null || e <= s + 200) {
+                  setDlgState(() => err = 'Enter valid In/Out times (Out > In + 0.2s)');
+                  return;
+                }
+                if (item.sourceDurationMs != null && item.sourceDurationMs! > 0 && e > item.sourceDurationMs!) {
+                  setDlgState(() => err = 'End exceeds video length');
+                  return;
+                }
+                ref.read(assetBinProvider.notifier).setVideoTrim(item.id, s, e);
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Save Trim'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showRenameDialog(BuildContext context, AssetBinItem item) {
+    final ctrl = TextEditingController(text: item.displayName);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Rename Asset', style: TextStyle(fontSize: 14, color: Colors.white)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          style: const TextStyle(fontSize: 13, color: Colors.white),
+          decoration: const InputDecoration(labelText: 'Display Name', filled: true, fillColor: AppColors.background),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              ref.read(assetBinProvider.notifier).renameAsset(item.id, ctrl.text);
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showRenumberDialog(BuildContext context, AssetBinItem item) {
+    final ctrl = TextEditingController(text: '${item.orderIndex + 1}');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Set Asset Order Number', style: TextStyle(fontSize: 14, color: Colors.white)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          style: const TextStyle(fontSize: 13, color: Colors.white),
+          decoration: const InputDecoration(labelText: 'Position # (1-based)', filled: true, fillColor: AppColors.background),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final numVal = int.tryParse(ctrl.text.trim());
+              if (numVal != null && numVal >= 1) {
+                ref.read(assetBinProvider.notifier).moveAssetToNumber(item.id, numVal);
+              }
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('Move'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final assets = ref.watch(assetBinProvider);
+    final selectedIds = ref.watch(selectedAssetBinIdsProvider);
+    final isGrid = ref.watch(assetBinGridViewProvider);
+    final theme = ref.watch(themeProvider);
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  selectedIds.isNotEmpty
+                      ? 'Assets (${assets.length} • ${selectedIds.length} sel)'
+                      : 'Assets (${assets.length})',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor),
+                ),
+              ),
+              Tooltip(
+                message: isGrid ? 'Switch to Vertical List View' : 'Switch to Grid View',
+                child: IconButton(
+                  icon: Icon(
+                    isGrid ? Icons.view_list : Icons.grid_view_rounded,
+                    size: 16,
+                    color: theme.iconColor('assetViewToggle', theme.textColor),
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  splashRadius: 14,
+                  onPressed: () => ref.read(assetBinGridViewProvider.notifier).state = !isGrid,
+                ),
+              ),
+              if (assets.isNotEmpty)
+                Tooltip(
+                  message: selectedIds.length == assets.length ? 'Clear Selection' : 'Select All Assets',
+                  child: IconButton(
+                    icon: Icon(
+                      selectedIds.length == assets.length ? Icons.deselect : Icons.select_all,
+                      size: 16,
+                      color: theme.iconColor('assetSelectAll', theme.buttonColor),
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                    splashRadius: 14,
+                    onPressed: () {
+                      ref.read(selectedAssetBinIdsProvider.notifier).state =
+                          selectedIds.length == assets.length
+                              ? {}
+                              : assets.map((a) => a.id).toSet();
+                    },
+                  ),
+                ),
+              if (selectedIds.isNotEmpty)
+                Tooltip(
+                  message: 'Add Selected (${selectedIds.length}) to Timeline / Timestamps',
+                  child: IconButton(
+                    icon: Icon(Icons.playlist_add, size: 17, color: theme.buttonColor),
+                    padding: const EdgeInsets.all(4),
+                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                    splashRadius: 14,
+                    onPressed: () {
+                      final picked = assets.where((a) => selectedIds.contains(a.id)).toList();
+                      _showAddToTimelineDialog(context, picked);
+                    },
+                  ),
+                ),
+              Tooltip(
+                message: 'Import images or videos into Assets Window',
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: theme.buttonColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    minimumSize: const Size(0, 28),
+                    textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  ),
+                  onPressed: _pickAssets,
+                  icon: Icon(Icons.add_to_photos_outlined, size: 13, color: theme.iconColor('addMedia', Colors.white)),
+                  label: const Text('Add'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1, color: AppColors.surfaceBorder),
+        Expanded(
+          child: assets.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.inventory_2_outlined, size: 32, color: AppColors.textMuted.withValues(alpha: 0.55)),
+                        const SizedBox(height: 8),
+                        const Text('Assets Window Empty', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Drop images or videos here to organize, number, pre-trim videos, and drag onto any timeline track.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : isGrid
+                  ? _buildGrid(assets, selectedIds, theme.buttonColor)
+                  : _buildVerticalList(assets, selectedIds, theme.buttonColor),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVerticalList(List<AssetBinItem> assets, Set<String> selectedIds, Color accent) {
+    return ReorderableListView.builder(
+      padding: const EdgeInsets.all(6),
+      buildDefaultDragHandles: false,
+      itemCount: assets.length,
+      onReorder: (oldIndex, newIndex) =>
+          ref.read(assetBinProvider.notifier).reorderAsset(oldIndex, newIndex),
+      itemBuilder: (context, index) {
+        final item = assets[index];
+        final isSel = selectedIds.contains(item.id);
+        final dragPayload = _assetsForAction(item);
+
+        return Padding(
+          key: ValueKey(item.id),
+          padding: const EdgeInsets.only(bottom: 5),
+          child: Draggable<List<AssetBinItem>>(
+            data: dragPayload,
+            feedback: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: accent, width: 1.5),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(item.isVideo ? Icons.videocam : Icons.image, size: 14, color: accent),
+                    const SizedBox(width: 6),
+                    Text(
+                      dragPayload.length > 1
+                          ? 'Drop ${dragPayload.length} assets on timeline'
+                          : '#${item.orderIndex + 1} ${item.displayName}',
+                      style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            child: GestureDetector(
+              onTap: () => _toggleSelect(item),
+              onSecondaryTapUp: (d) => _showAssetMenu(context, d.globalPosition, item),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                decoration: BoxDecoration(
+                  color: isSel ? accent.withValues(alpha: 0.16) : AppColors.background,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: isSel ? accent : AppColors.surfaceBorder),
+                ),
+                child: Row(
+                  children: [
+                    ReorderableDragStartListener(
+                      index: index,
+                      child: const Tooltip(
+                        message: 'Drag to reorder asset number',
+                        child: Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: Icon(Icons.drag_indicator, size: 15, color: AppColors.textMuted),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '${item.orderIndex + 1}',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: accent),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    _buildThumb(item, 32, 24),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white),
+                          ),
+                          if (item.hasTrim && item.trimmedDurationMs != null)
+                            Text(
+                              'Trimmed: ${TimeParser.formatStandard(item.sourceStartOffsetMs)} → ${TimeParser.formatStandard(item.sourceStartOffsetMs + item.trimmedDurationMs!)}',
+                              style: const TextStyle(fontSize: 9.5, color: AppColors.accentOrange),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (item.isVideo)
+                      Tooltip(
+                        message: 'Trim video (In / Out) before import',
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.content_cut,
+                            size: 13,
+                            color: item.hasTrim ? AppColors.accentOrange : AppColors.textMuted,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                          onPressed: () => _showPreImportTrimDialog(context, item),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGrid(List<AssetBinItem> assets, Set<String> selectedIds, Color accent) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(6),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 6,
+        mainAxisSpacing: 6,
+        childAspectRatio: 1.05,
+      ),
+      itemCount: assets.length,
+      itemBuilder: (context, index) {
+        final item = assets[index];
+        final isSel = selectedIds.contains(item.id);
+        final dragPayload = _assetsForAction(item);
+
+        return Draggable<List<AssetBinItem>>(
+          data: dragPayload,
+          feedback: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: accent, width: 1.5),
+              ),
+              child: Text(
+                dragPayload.length > 1
+                    ? 'Drop ${dragPayload.length} assets on timeline'
+                    : '#${item.orderIndex + 1} ${item.displayName}',
+                style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+          child: GestureDetector(
+            onTap: () => _toggleSelect(item),
+            onSecondaryTapUp: (d) => _showAssetMenu(context, d.globalPosition, item),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isSel ? accent.withValues(alpha: 0.16) : AppColors.background,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: isSel ? accent : AppColors.surfaceBorder),
+              ),
+              padding: const EdgeInsets.all(5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: _buildThumb(item, double.infinity, double.infinity)),
+                        Positioned(
+                          left: 3,
+                          top: 3,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.75),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: Text(
+                              '#${item.orderIndex + 1}',
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: accent),
+                            ),
+                          ),
+                        ),
+                        if (item.isVideo)
+                          Positioned(
+                            right: 3,
+                            top: 3,
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.7),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                              child: Icon(
+                                Icons.videocam,
+                                size: 11,
+                                color: item.hasTrim ? AppColors.accentOrange : Colors.white,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildThumb(AssetBinItem item, double w, double h) {
+    if (item.isVideo) {
+      return Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: const Center(child: Icon(Icons.movie_outlined, size: 16, color: AppColors.accentOrange)),
+      );
+    }
+    final file = File(item.filePath);
+    if (!file.existsSync()) {
+      return Container(
+        width: w,
+        height: h,
+        color: AppColors.surfaceLight,
+        child: const Center(child: Icon(Icons.broken_image_outlined, size: 14, color: AppColors.textMuted)),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: Image.file(file, width: w, height: h, fit: BoxFit.cover, cacheWidth: 160),
+    );
+  }
+}
