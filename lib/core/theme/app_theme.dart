@@ -52,23 +52,26 @@ class AppTheme {
     return ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: colors.viewportColor,
-      cardColor: colors.leftPanelColor,
-      dividerColor: AppColors.surfaceBorder,
+      cardColor: colors.cardSurfaceColor,
+      dividerColor: colors.borderColor,
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.cardSurfaceColor,
+      ),
       colorScheme: ColorScheme.dark(
         primary: colors.buttonColor,
-        secondary: colors.buttonColor,
-        surface: colors.leftPanelColor,
+        secondary: colors.rangeColor,
+        surface: colors.cardSurfaceColor,
         error: AppColors.errorRed,
       ),
       fontFamily: 'Segoe UI',
       iconTheme: IconThemeData(color: colors.textColor),
       textTheme: TextTheme(
         bodyMedium: TextStyle(color: colors.textColor, fontSize: 13),
-        bodySmall: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+        bodySmall: TextStyle(color: colors.secondaryTextColor, fontSize: 11),
         titleMedium: TextStyle(color: colors.textColor, fontWeight: FontWeight.w600, fontSize: 14),
       ),
       scrollbarTheme: ScrollbarThemeData(
-        thumbColor: WidgetStateProperty.all(AppColors.surfaceBorder),
+        thumbColor: WidgetStateProperty.all(colors.borderColor),
         trackColor: WidgetStateProperty.all(colors.timelineColor),
         thickness: WidgetStateProperty.all(6),
         radius: const Radius.circular(3),

@@ -60,6 +60,12 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       (key: 'playhead', label: 'Playhead Colour', color: theme.playheadColor),
       (key: 'export', label: 'Export Colour', color: theme.exportColor),
       (key: 'range', label: 'Range Colour', color: theme.rangeColor),
+      (key: 'waveform', label: 'Audio Waveform Colour', color: theme.waveformColor),
+      (key: 'clip', label: 'Timeline Clip Colour', color: theme.clipColor),
+      (key: 'textTrack', label: 'Text Track Colour', color: theme.textTrackColor),
+      (key: 'cardSurface', label: 'Card & Dialog Surface', color: theme.cardSurfaceColor),
+      (key: 'border', label: 'Border & Divider Colour', color: theme.borderColor),
+      (key: 'secondaryText', label: 'Secondary Text Colour', color: theme.secondaryTextColor),
     ];
 
     return AlertDialog(

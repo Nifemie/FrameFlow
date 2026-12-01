@@ -169,6 +169,8 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
   ) async {
     final rangeState = ref.read(exportRangeProvider);
     final rangeNotifier = ref.read(exportRangeProvider.notifier);
+    final theme = ref.read(themeProvider);
+    final rangeCol = theme.rangeColor;
     final timeLabel = TimeParser.formatStandard(clickMs);
     final hitSavedIdx = rangeState.savedRanges.indexWhere((r) => clickMs >= r.startMs && clickMs <= r.endMs);
     final hitActive = rangeState.hasRange && clickMs >= rangeState.inMs! && clickMs <= rangeState.outMs!;
@@ -187,7 +189,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
         PopupMenuItem(
           value: 'add_new_range_here',
           child: Row(children: [
-            const Icon(Icons.add_box_outlined, size: 15, color: Colors.tealAccent),
+            Icon(Icons.add_box_outlined, size: 15, color: theme.iconColor('rangeAdd', rangeCol)),
             const SizedBox(width: 8),
             Flexible(child: Text('Add New Range Here ($timeLabel)', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white))),
           ]),
@@ -195,7 +197,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
         PopupMenuItem(
           value: 'set_in',
           child: Row(children: [
-            const Icon(Icons.first_page, size: 15, color: AppColors.exportGreen),
+            Icon(Icons.first_page, size: 15, color: theme.iconColor('rangeIn', rangeCol)),
             const SizedBox(width: 8),
             Flexible(child: Text('Set Export In Point ($timeLabel)', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white))),
           ]),
@@ -203,18 +205,18 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
         PopupMenuItem(
           value: 'set_out',
           child: Row(children: [
-            const Icon(Icons.last_page, size: 15, color: AppColors.exportGreen),
+            Icon(Icons.last_page, size: 15, color: theme.iconColor('rangeOut', rangeCol)),
             const SizedBox(width: 8),
             Flexible(child: Text('Set Export Out Point ($timeLabel)', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white))),
           ]),
         ),
         if (rangeState.hasRange)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'queue_range',
             child: Row(children: [
-              Icon(Icons.playlist_add, size: 15, color: AppColors.exportGreen),
-              SizedBox(width: 8),
-              Text('Save Range & Mark Next', style: TextStyle(fontSize: 12, color: Colors.white)),
+              Icon(Icons.playlist_add, size: 15, color: rangeCol),
+              const SizedBox(width: 8),
+              const Text('Save Range & Mark Next', style: TextStyle(fontSize: 12, color: Colors.white)),
             ]),
           ),
         if (hitSavedIdx >= 0)
@@ -547,13 +549,13 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                             decoration: BoxDecoration(
-                              color: rangeState.inMs != null ? AppColors.exportGreen.withValues(alpha: 0.2) : AppColors.surfaceLight,
+                              color: rangeState.inMs != null ? theme.rangeColor.withValues(alpha: 0.2) : AppColors.surfaceLight,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: rangeState.inMs != null ? AppColors.exportGreen : AppColors.surfaceBorder),
+                              border: Border.all(color: rangeState.inMs != null ? theme.rangeColor : theme.borderColor),
                             ),
                             child: Text(
                               'In (I)',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.inMs != null ? AppColors.exportGreen : Colors.white70),
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.inMs != null ? theme.rangeColor : Colors.white70),
                             ),
                           ),
                         ),
@@ -567,13 +569,13 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                             decoration: BoxDecoration(
-                              color: rangeState.outMs != null ? AppColors.exportGreen.withValues(alpha: 0.2) : AppColors.surfaceLight,
+                              color: rangeState.outMs != null ? theme.rangeColor.withValues(alpha: 0.2) : AppColors.surfaceLight,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: rangeState.outMs != null ? AppColors.exportGreen : AppColors.surfaceBorder),
+                              border: Border.all(color: rangeState.outMs != null ? theme.rangeColor : theme.borderColor),
                             ),
                             child: Text(
                               'Out (O)',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.outMs != null ? AppColors.exportGreen : Colors.white70),
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.outMs != null ? theme.rangeColor : Colors.white70),
                             ),
                           ),
                         ),
@@ -594,13 +596,13 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                             decoration: BoxDecoration(
-                              color: Colors.tealAccent.withValues(alpha: 0.18),
+                              color: theme.rangeColor.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: Colors.tealAccent),
+                              border: Border.all(color: theme.rangeColor),
                             ),
-                            child: const Text(
+                            child: Text(
                               '+ Range',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.tealAccent),
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.rangeColor),
                             ),
                           ),
                         ),
@@ -612,13 +614,13 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                               return Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                                 decoration: BoxDecoration(
-                                  color: Colors.tealAccent.withValues(alpha: 0.14),
+                                  color: theme.rangeColor.withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: Colors.tealAccent.withValues(alpha: 0.6)),
+                                  border: Border.all(color: theme.rangeColor.withValues(alpha: 0.6)),
                                 ),
                                 child: Text(
                                   '$totalCount Range${totalCount == 1 ? '' : 's'}',
-                                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.tealAccent),
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.rangeColor),
                                 ),
                               );
                             },
@@ -898,10 +900,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                         child: IgnorePointer(
                                                           child: Container(
                                                             decoration: BoxDecoration(
-                                                              color: Colors.tealAccent.withValues(alpha: 0.12),
-                                                              border: const Border(
-                                                                left: BorderSide(color: Colors.tealAccent, width: 1.5),
-                                                                right: BorderSide(color: Colors.tealAccent, width: 1.5),
+                                                              color: theme.rangeColor.withValues(alpha: 0.12),
+                                                              border: Border(
+                                                                left: BorderSide(color: theme.rangeColor, width: 1.5),
+                                                                right: BorderSide(color: theme.rangeColor, width: 1.5),
                                                               ),
                                                             ),
                                                           ),
@@ -914,7 +916,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                         child: Container(
                                                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                                           decoration: BoxDecoration(
-                                                            color: Colors.teal.shade700,
+                                                            color: theme.rangeColor,
                                                             borderRadius: BorderRadius.circular(3),
                                                           ),
                                                           child: Row(
@@ -956,8 +958,8 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                             },
                                                             child: Container(
                                                               alignment: Alignment.center,
-                                                              decoration: BoxDecoration(color: Colors.tealAccent, borderRadius: BorderRadius.circular(2)),
-                                                              child: const Text('[', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black)),
+                                                              decoration: BoxDecoration(color: theme.rangeColor, borderRadius: BorderRadius.circular(2)),
+                                                              child: const Text('[', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
                                                             ),
                                                           ),
                                                         ),
@@ -989,8 +991,8 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                             },
                                                             child: Container(
                                                               alignment: Alignment.center,
-                                                              decoration: BoxDecoration(color: Colors.tealAccent, borderRadius: BorderRadius.circular(2)),
-                                                              child: const Text(']', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black)),
+                                                              decoration: BoxDecoration(color: theme.rangeColor, borderRadius: BorderRadius.circular(2)),
+                                                              child: const Text(']', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
                                                             ),
                                                           ),
                                                         ),
@@ -1010,10 +1012,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                 child: IgnorePointer(
                                                   child: Container(
                                                     decoration: BoxDecoration(
-                                                      color: AppColors.exportGreen.withValues(alpha: 0.12),
-                                                      border: const Border(
-                                                        left: BorderSide(color: AppColors.exportGreen, width: 1.5),
-                                                        right: BorderSide(color: AppColors.exportGreen, width: 1.5),
+                                                      color: theme.rangeColor.withValues(alpha: 0.14),
+                                                      border: Border(
+                                                        left: BorderSide(color: theme.rangeColor, width: 1.5),
+                                                        right: BorderSide(color: theme.rangeColor, width: 1.5),
                                                       ),
                                                     ),
                                                   ),
@@ -1026,7 +1028,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                   child: Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                                     decoration: BoxDecoration(
-                                                      color: AppColors.exportGreen,
+                                                      color: theme.rangeColor,
                                                       borderRadius: BorderRadius.circular(3),
                                                     ),
                                                     child: Row(
@@ -1074,7 +1076,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                     child: Container(
                                                       alignment: Alignment.center,
                                                       decoration: BoxDecoration(
-                                                        color: AppColors.exportGreen,
+                                                        color: theme.rangeColor,
                                                         borderRadius: BorderRadius.circular(2),
                                                       ),
                                                       child: const Text('[', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
@@ -1110,7 +1112,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                     child: Container(
                                                       alignment: Alignment.center,
                                                       decoration: BoxDecoration(
-                                                        color: AppColors.exportGreen,
+                                                        color: theme.rangeColor,
                                                         borderRadius: BorderRadius.circular(2),
                                                       ),
                                                       child: const Text(']', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),

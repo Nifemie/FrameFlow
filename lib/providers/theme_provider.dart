@@ -33,6 +33,7 @@ class StudioIconCatalog {
     StudioIconDef(id: 'shortcuts', label: 'Keyboard Shortcuts', group: 'Top Bar', icon: Icons.keyboard_outlined, defaultColor: Color(0xFF9CA3AF)),
     StudioIconDef(id: 'manualTimelines', label: 'Manual Timelines', group: 'Top Bar', icon: Icons.bookmarks_outlined, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'generateTimestamps', label: 'Generate Timestamps', group: 'Top Bar', icon: Icons.record_voice_over_outlined, defaultColor: Color(0xFF6366F1)),
+    StudioIconDef(id: 'timestampHistory', label: 'Timestamp History Table', group: 'Top Bar', icon: Icons.history, defaultColor: Color(0xFF818CF8)),
     StudioIconDef(id: 'exportVideo', label: 'Export Video', group: 'Top Bar', icon: Icons.file_upload_outlined, defaultColor: Color(0xFFFFFFFF)),
 
     // Left Panel
@@ -56,12 +57,17 @@ class StudioIconCatalog {
     StudioIconDef(id: 'stampCut', label: 'Stamp Cut (M)', group: 'Viewport Controls', icon: Icons.bookmark_add, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'splitClip', label: 'Split Clip (S)', group: 'Viewport Controls', icon: Icons.content_cut, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'aspectRatio', label: 'Aspect Ratio', group: 'Viewport Controls', icon: Icons.aspect_ratio, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'previewQuality', label: 'Preview Quality', group: 'Viewport Controls', icon: Icons.high_quality_outlined, defaultColor: Color(0xFF9CA3AF)),
 
     // Timeline & Tracks
     StudioIconDef(id: 'timelineHeader', label: 'Timeline Header', group: 'Timeline & Tracks', icon: Icons.view_timeline_rounded, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'snapToggle', label: 'Snap Toggle', group: 'Timeline & Tracks', icon: Icons.vertical_align_center, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'markK', label: 'Mark (K)', group: 'Timeline & Tracks', icon: Icons.bookmark_add_outlined, defaultColor: Colors.amber),
     StudioIconDef(id: 'packLeft', label: 'Pack Left', group: 'Timeline & Tracks', icon: Icons.format_align_left, defaultColor: Colors.cyanAccent),
+    StudioIconDef(id: 'rangeIn', label: 'Range In (I)', group: 'Timeline & Tracks', icon: Icons.first_page, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'rangeOut', label: 'Range Out (O)', group: 'Timeline & Tracks', icon: Icons.last_page, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'rangeAdd', label: 'Add Range', group: 'Timeline & Tracks', icon: Icons.add_box_outlined, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'audioWordCues', label: 'Audio Word Cues', group: 'Timeline & Tracks', icon: Icons.subtitles_outlined, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'zoomOutIn', label: 'Zoom Out / In', group: 'Timeline & Tracks', icon: Icons.zoom_in, defaultColor: Color(0xFF9CA3AF)),
     StudioIconDef(id: 'zoomFit', label: 'Zoom Fit', group: 'Timeline & Tracks', icon: Icons.fit_screen_rounded, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'randomiseAnim', label: 'Randomise Animations', group: 'Timeline & Tracks', icon: Icons.auto_awesome, defaultColor: Color(0xFFFF6600)),
@@ -88,6 +94,12 @@ class StudioThemeColors {
   final Color playheadColor;
   final Color exportColor;
   final Color rangeColor;
+  final Color waveformColor;
+  final Color clipColor;
+  final Color textTrackColor;
+  final Color cardSurfaceColor;
+  final Color borderColor;
+  final Color secondaryTextColor;
   final Map<String, Color> iconColors;
 
   const StudioThemeColors({
@@ -103,6 +115,12 @@ class StudioThemeColors {
     required this.playheadColor,
     required this.exportColor,
     this.rangeColor = const Color(0xFF8B5CF6),
+    this.waveformColor = const Color(0xFFFF6600),
+    this.clipColor = const Color(0xFF2563EB),
+    this.textTrackColor = const Color(0xFFF59E0B),
+    this.cardSurfaceColor = const Color(0xFF181B24),
+    this.borderColor = const Color(0xFF282D3C),
+    this.secondaryTextColor = const Color(0xFF9CA3AF),
     this.iconColors = const {},
   });
 
@@ -121,6 +139,12 @@ class StudioThemeColors {
     playheadColor: Color(0xFFFF6600),
     exportColor: Color(0xFF10B981),
     rangeColor: Color(0xFF8B5CF6),
+    waveformColor: Color(0xFFFF6600),
+    clipColor: Color(0xFF2563EB),
+    textTrackColor: Color(0xFFF59E0B),
+    cardSurfaceColor: Color(0xFF181B24),
+    borderColor: Color(0xFF282D3C),
+    secondaryTextColor: Color(0xFF9CA3AF),
     iconColors: {},
   );
 
@@ -137,6 +161,12 @@ class StudioThemeColors {
     playheadColor: Color(0xFFFF6600),
     exportColor: Color(0xFF10B981),
     rangeColor: Color(0xFFA78BFA),
+    waveformColor: Color(0xFFFF6600),
+    clipColor: Color(0xFF3B82F6),
+    textTrackColor: Color(0xFFFBBF24),
+    cardSurfaceColor: Color(0xFF0B0B0B),
+    borderColor: Color(0xFF1F1F1F),
+    secondaryTextColor: Color(0xFF9CA3AF),
     iconColors: {},
   );
 
@@ -153,6 +183,12 @@ class StudioThemeColors {
     Color? playheadColor,
     Color? exportColor,
     Color? rangeColor,
+    Color? waveformColor,
+    Color? clipColor,
+    Color? textTrackColor,
+    Color? cardSurfaceColor,
+    Color? borderColor,
+    Color? secondaryTextColor,
     Map<String, Color>? iconColors,
   }) {
     return StudioThemeColors(
@@ -168,6 +204,12 @@ class StudioThemeColors {
       playheadColor: playheadColor ?? this.playheadColor,
       exportColor: exportColor ?? this.exportColor,
       rangeColor: rangeColor ?? this.rangeColor,
+      waveformColor: waveformColor ?? this.waveformColor,
+      clipColor: clipColor ?? this.clipColor,
+      textTrackColor: textTrackColor ?? this.textTrackColor,
+      cardSurfaceColor: cardSurfaceColor ?? this.cardSurfaceColor,
+      borderColor: borderColor ?? this.borderColor,
+      secondaryTextColor: secondaryTextColor ?? this.secondaryTextColor,
       iconColors: iconColors ?? this.iconColors,
     );
   }
@@ -185,6 +227,12 @@ class StudioThemeColors {
         'playheadColor': playheadColor.toARGB32(),
         'exportColor': exportColor.toARGB32(),
         'rangeColor': rangeColor.toARGB32(),
+        'waveformColor': waveformColor.toARGB32(),
+        'clipColor': clipColor.toARGB32(),
+        'textTrackColor': textTrackColor.toARGB32(),
+        'cardSurfaceColor': cardSurfaceColor.toARGB32(),
+        'borderColor': borderColor.toARGB32(),
+        'secondaryTextColor': secondaryTextColor.toARGB32(),
         'iconColors': iconColors.map((k, v) => MapEntry(k, v.toARGB32())),
       };
 
@@ -215,6 +263,12 @@ class StudioThemeColors {
       playheadColor: c('playheadColor', defaultTheme.playheadColor),
       exportColor: c('exportColor', defaultTheme.exportColor),
       rangeColor: c('rangeColor', defaultTheme.rangeColor),
+      waveformColor: c('waveformColor', defaultTheme.waveformColor),
+      clipColor: c('clipColor', defaultTheme.clipColor),
+      textTrackColor: c('textTrackColor', defaultTheme.textTrackColor),
+      cardSurfaceColor: c('cardSurfaceColor', defaultTheme.cardSurfaceColor),
+      borderColor: c('borderColor', defaultTheme.borderColor),
+      secondaryTextColor: c('secondaryTextColor', defaultTheme.secondaryTextColor),
       iconColors: parsedIcons,
     );
   }
@@ -332,6 +386,24 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
         break;
       case 'range':
         state = state.copyWith(presetName: 'custom', rangeColor: color);
+        break;
+      case 'waveform':
+        state = state.copyWith(presetName: 'custom', waveformColor: color);
+        break;
+      case 'clip':
+        state = state.copyWith(presetName: 'custom', clipColor: color);
+        break;
+      case 'textTrack':
+        state = state.copyWith(presetName: 'custom', textTrackColor: color);
+        break;
+      case 'cardSurface':
+        state = state.copyWith(presetName: 'custom', cardSurfaceColor: color);
+        break;
+      case 'border':
+        state = state.copyWith(presetName: 'custom', borderColor: color);
+        break;
+      case 'secondaryText':
+        state = state.copyWith(presetName: 'custom', secondaryTextColor: color);
         break;
     }
     _save();

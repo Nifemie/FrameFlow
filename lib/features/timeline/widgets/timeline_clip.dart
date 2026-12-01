@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/image_item.dart';
 import '../../../providers/project_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../services/video_metadata_service.dart';
 import '../services/timeline_zoom_controller.dart';
 import 'asset_context_menus.dart';
@@ -101,6 +102,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
     final item = widget.item;
     final isHoveredOrSelected = _isHovered || widget.isSelected;
     final isSwap = _dropSide == 2;
+    final theme = ref.watch(themeProvider);
 
     return Container(
       width: width, height: 64, margin: const EdgeInsets.only(right: 1),
@@ -108,10 +110,10 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
         color: item.isColorBackground ? (item.backgroundColor ?? AppColors.surfaceLight) : AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(3),
         border: Border.all(
-          color: isSwap ? AppColors.exportGreen : (widget.isSelected ? AppColors.accentOrange : (item.isColorBackground ? Colors.purpleAccent : AppColors.surfaceBorder)),
+          color: isSwap ? theme.exportColor : (widget.isSelected ? theme.buttonColor : (item.isColorBackground ? Colors.purpleAccent : theme.borderColor)),
           width: (widget.isSelected || isSwap) ? 2.0 : 1.0,
         ),
-        boxShadow: [if (widget.isSelected || isSwap) BoxShadow(color: (isSwap ? AppColors.exportGreen : AppColors.accentOrange).withValues(alpha: 0.5), blurRadius: 6)],
+        boxShadow: [if (widget.isSelected || isSwap) BoxShadow(color: (isSwap ? theme.exportColor : theme.buttonColor).withValues(alpha: 0.5), blurRadius: 6)],
       ),
       clipBehavior: Clip.none,
       child: Opacity(
@@ -146,8 +148,8 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                           decoration: BoxDecoration(
                             color: item.isVideo
-                                ? AppColors.accentOrange
-                                : (item.isColorBackground ? Colors.purpleAccent : AppColors.clipBlue),
+                                ? theme.buttonColor
+                                : (item.isColorBackground ? Colors.purpleAccent : theme.clipColor),
                             borderRadius: BorderRadius.circular(2),
                           ),
                           child: Text('#${item.orderIndex + 1}', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white)),

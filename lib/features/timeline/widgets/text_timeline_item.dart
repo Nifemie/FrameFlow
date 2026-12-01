@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../services/timeline_arrangement_service.dart';
 import 'asset_context_menus.dart';
 
@@ -89,15 +90,17 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
     final left = (item.startMs / 1000) * widget.pxPerSec;
     final width = max(40.0, (item.durationMs / 1000) * widget.pxPerSec);
     final isSelected = widget.isSelected;
+    final theme = ref.watch(themeProvider);
+    final textCol = theme.textTrackColor;
 
     return Positioned(
       left: left, top: 1, bottom: 1, width: width,
       child: Container(
         margin: const EdgeInsets.only(right: 2),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.accentOrange.withValues(alpha: 0.35) : AppColors.surfaceLight,
+          color: isSelected ? theme.buttonColor.withValues(alpha: 0.35) : AppColors.surfaceLight,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: isSelected ? AppColors.accentOrange : Colors.amber.withValues(alpha: 0.6), width: isSelected ? 1.5 : 1.0),
+          border: Border.all(color: isSelected ? theme.buttonColor : textCol.withValues(alpha: 0.6), width: isSelected ? 1.5 : 1.0),
         ),
         child: Stack(
           children: [
@@ -124,14 +127,14 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                   color: Colors.transparent, padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   child: Row(
                     children: [
-                      const Icon(Icons.title, size: 12, color: Colors.amber),
+                      Icon(Icons.title, size: 12, color: textCol),
                       if (item.isMarked) ...[
                         const SizedBox(width: 2),
-                        const Icon(Icons.bookmark, size: 11, color: Colors.amber),
+                        Icon(Icons.bookmark, size: 11, color: textCol),
                       ],
                       const SizedBox(width: 4),
-                      Expanded(child: Text(item.text, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white), overflow: TextOverflow.ellipsis)),
-                      Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: const TextStyle(fontSize: 8.5, color: Colors.amberAccent)),
+                      Expanded(child: Text(item.text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor), overflow: TextOverflow.ellipsis)),
+                      Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: TextStyle(fontSize: 8.5, color: textCol)),
                     ],
                   ),
                 ),
@@ -149,7 +152,7 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                     onHorizontalDragUpdate: _onResizeLeftUpdate,
                     child: Container(
                       alignment: Alignment.centerLeft, padding: const EdgeInsets.only(left: 3),
-                      child: Container(width: 3, height: 16, decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(1.5))),
+                      child: Container(width: 3, height: 16, decoration: BoxDecoration(color: textCol, borderRadius: BorderRadius.circular(1.5))),
                     ),
                   ),
                 ),
@@ -167,7 +170,7 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                     onHorizontalDragUpdate: _onResizeRightUpdate,
                     child: Container(
                       alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 3),
-                      child: Container(width: 3, height: 16, decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(1.5))),
+                      child: Container(width: 3, height: 16, decoration: BoxDecoration(color: textCol, borderRadius: BorderRadius.circular(1.5))),
                     ),
                   ),
                 ),

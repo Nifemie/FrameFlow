@@ -211,7 +211,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: showWordCues ? 'Hide Spoken Words' : 'Show Spoken Words',
-                  icon: Icon(showWordCues ? Icons.subtitles : Icons.subtitles_outlined, size: 13, color: showWordCues ? AppColors.waveform : AppColors.textMuted),
+                  icon: Icon(showWordCues ? Icons.subtitles : Icons.subtitles_outlined, size: 13, color: showWordCues ? theme.iconColor('audioWordCues', theme.waveformColor) : AppColors.textMuted),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onToggleWordCues,
@@ -270,7 +270,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                   const SizedBox(width: 6),
                   IconButton(
                     tooltip: showWordCues ? 'Hide Spoken Words Above Audio' : 'Show Spoken Words Above Audio',
-                    icon: Icon(showWordCues ? Icons.subtitles : Icons.subtitles_outlined, size: 13, color: showWordCues ? AppColors.waveform : AppColors.textMuted),
+                    icon: Icon(showWordCues ? Icons.subtitles : Icons.subtitles_outlined, size: 13, color: showWordCues ? theme.iconColor('audioWordCues', theme.waveformColor) : AppColors.textMuted),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     onPressed: onToggleWordCues,

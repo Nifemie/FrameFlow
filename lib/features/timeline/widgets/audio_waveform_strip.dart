@@ -8,6 +8,7 @@ import '../../../core/utils/time_parser.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../services/audio_probe_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import '../../../services/timeline_arrangement_service.dart';
@@ -179,6 +180,7 @@ class _WaveformPainter extends CustomPainter {
   final int fileStartOffsetMs;
   final int durationMs;
   final double volume;
+  final Color waveformColor;
 
   _WaveformPainter({
     required this.fileName,
@@ -186,11 +188,12 @@ class _WaveformPainter extends CustomPainter {
     this.fileStartOffsetMs = 0,
     this.durationMs = 0,
     this.volume = 1.0,
+    this.waveformColor = AppColors.waveform,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final barPaint = Paint()..color = AppColors.waveform.withValues(alpha: 0.85)..strokeWidth = 2.0..strokeCap = StrokeCap.round;
+    final barPaint = Paint()..color = waveformColor.withValues(alpha: 0.85)..strokeWidth = 2.0..strokeCap = StrokeCap.round;
     final centerY = size.height / 2;
     const barSpacing = 3.0;
     final barCount = max(1, (size.width / barSpacing).floor());
@@ -208,7 +211,7 @@ class _WaveformPainter extends CustomPainter {
       }
     } else {
       // Subtle baseline while real PCM peaks are decoding
-      final flatPaint = Paint()..color = AppColors.waveform.withValues(alpha: 0.35)..strokeWidth = 1.2;
+      final flatPaint = Paint()..color = waveformColor.withValues(alpha: 0.35)..strokeWidth = 1.2;
       canvas.drawLine(Offset(0, centerY), Offset(size.width, centerY), flatPaint);
     }
   }
@@ -219,7 +222,8 @@ class _WaveformPainter extends CustomPainter {
       old.peaks != peaks ||
       old.fileStartOffsetMs != fileStartOffsetMs ||
       old.durationMs != durationMs ||
-      old.volume != volume;
+      old.volume != volume ||
+      old.waveformColor != waveformColor;
 }
 
 class _AudioClipCard extends ConsumerStatefulWidget {
@@ -373,6 +377,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                                   if (p != null && mounted) setState(() {});
                                 });
                               }
+                              final wfColor = ref.watch(themeProvider.select((t) => t.waveformColor));
                               return Opacity(
                                 opacity: isSelected ? 1.0 : 0.8,
                                 child: CustomPaint(
@@ -383,6 +388,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                                     fileStartOffsetMs: clip.fileStartOffsetMs,
                                     durationMs: clip.durationMs,
                                     volume: clip.volume,
+                                    waveformColor: wfColor,
                                   ),
                                 ),
                               );
@@ -705,7 +711,7 @@ class _AudioSideSplitButton extends ConsumerWidget {
 /// Renders spoken-word cues in a compact 20px strip directly above an audio clip
 /// using a lightweight [CustomPainter] inside [RepaintBoundary] so even thousands
 /// of words render smoothly with zero UI freezing.
-class _AudioWordCuesBar extends StatelessWidget {
+class _AudioWordCuesBar extends ConsumerWidget {
   final AudioClipItem clip;
   final double pxPerSec;
 
@@ -716,9 +722,10 @@ class _AudioWordCuesBar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final clipLeft = (clip.startTimelineMs / 1000.0) * pxPerSec;
     final clipWidth = max(50.0, (clip.durationMs / 1000.0) * pxPerSec);
+    final wfColor = ref.watch(themeProvider.select((t) => t.waveformColor));
 
     return Positioned(
       left: clipLeft,
@@ -733,6 +740,7 @@ class _AudioWordCuesBar extends StatelessWidget {
             fileStartOffsetMs: clip.fileStartOffsetMs,
             durationMs: clip.durationMs,
             pxPerSec: pxPerSec,
+            accentColor: wfColor,
           ),
         ),
       ),
@@ -745,12 +753,14 @@ class _WordCuesPainter extends CustomPainter {
   final int fileStartOffsetMs;
   final int durationMs;
   final double pxPerSec;
+  final Color accentColor;
 
   _WordCuesPainter({
     required this.wordCues,
     required this.fileStartOffsetMs,
     required this.durationMs,
     required this.pxPerSec,
+    this.accentColor = AppColors.waveform,
   });
 
   @override
@@ -758,7 +768,7 @@ class _WordCuesPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final bgPaint = Paint()..color = AppColors.surface.withValues(alpha: 0.88);
     final borderPaint = Paint()
-      ..color = AppColors.waveform.withValues(alpha: 0.35)
+      ..color = accentColor.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.7;
     final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(3));
@@ -769,7 +779,7 @@ class _WordCuesPainter extends CustomPainter {
     canvas.clipRRect(rrect);
 
     final tickPaint = Paint()
-      ..color = AppColors.waveform.withValues(alpha: 0.75)
+      ..color = accentColor.withValues(alpha: 0.75)
       ..strokeWidth = 1.2;
 
     final srcStart = fileStartOffsetMs;
@@ -824,6 +834,7 @@ class _WordCuesPainter extends CustomPainter {
     return oldDelegate.wordCues != wordCues ||
         oldDelegate.fileStartOffsetMs != fileStartOffsetMs ||
         oldDelegate.durationMs != durationMs ||
-        oldDelegate.pxPerSec != pxPerSec;
+        oldDelegate.pxPerSec != pxPerSec ||
+        oldDelegate.accentColor != accentColor;
   }
 }

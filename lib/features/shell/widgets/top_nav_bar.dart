@@ -257,7 +257,9 @@ class TopNavBar extends ConsumerWidget {
                     icon: Icon(
                       Icons.table_chart_outlined,
                       size: 18,
-                      color: hasLast ? const Color(0xFF818CF8) : AppColors.textMuted,
+                      color: hasLast
+                          ? theme.iconColor('timestampHistory', const Color(0xFF818CF8))
+                          : AppColors.textMuted,
                     ),
                     tooltip: hasLast ? 'View Last Timestamp Table' : 'No Generated Timestamps Yet',
                     splashRadius: 16,
