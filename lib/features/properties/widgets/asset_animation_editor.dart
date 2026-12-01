@@ -27,7 +27,7 @@ class AssetAnimationEditor extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text('TRANSFORM & MOTION', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
-            TextButton(onPressed: () => _updateT(ref, AssetTransform.identity), child: const Text('Reset', style: TextStyle(fontSize: 10, color: AppColors.accentBlue))),
+            TextButton(onPressed: () => _updateT(ref, AssetTransform.identity), child: Text('Reset', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary))),
           ],
         ),
         const SizedBox(height: 4),
@@ -45,7 +45,7 @@ class AssetAnimationEditor extends ConsumerWidget {
         const SizedBox(height: 6),
         Row(children: [
           const Text('Opacity', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
-          Expanded(child: Slider(value: t.opacity, min: 0.0, max: 1.0, activeColor: AppColors.accentBlue, onChanged: (v) => _updateT(ref, t.copyWith(opacity: v)))),
+          Expanded(child: Slider(value: t.opacity, min: 0.0, max: 1.0, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => _updateT(ref, t.copyWith(opacity: v)))),
           Text('${(t.opacity * 100).round()}%', style: const TextStyle(fontSize: 10, color: Colors.white)),
         ]),
         const SizedBox(height: 8),
@@ -56,10 +56,10 @@ class AssetAnimationEditor extends ConsumerWidget {
           children: [
             Text('ANIMATIONS (${item.animations.length})', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
             PopupMenuButton<AnimationPreset>(
-              tooltip: 'Add Animation', icon: const Icon(Icons.add_circle_outline, size: 16, color: AppColors.accentBlue),
+              tooltip: 'Add Animation', icon: Icon(Icons.add_circle_outline, size: 16, color: Theme.of(context).colorScheme.primary),
               padding: EdgeInsets.zero, color: AppColors.cardSurface,
               onSelected: (p) => ref.read(projectProvider.notifier).addImageAnimation(item.id, p.toAssetAnimation()),
-              itemBuilder: (_) => AnimationLibrary.presets.map((p) => PopupMenuItem(value: p, child: Row(children: [Icon(p.icon, size: 14, color: AppColors.accentBlue), const SizedBox(width: 8), Text(p.name, style: const TextStyle(fontSize: 11, color: Colors.white))]))).toList(),
+              itemBuilder: (_) => AnimationLibrary.presets.map((p) => PopupMenuItem(value: p, child: Row(children: [Icon(p.icon, size: 14, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text(p.name, style: const TextStyle(fontSize: 11, color: Colors.white))]))).toList(),
             ),
           ],
         ),
@@ -82,7 +82,7 @@ class AssetAnimationEditor extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(preset?.icon ?? Icons.movie_filter, size: 14, color: AppColors.accentBlue),
+            Icon(preset?.icon ?? Icons.movie_filter, size: 14, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 6),
             Expanded(child: Text(name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white))),
             IconButton(iconSize: 14, padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: Icon(a.isLocked ? Icons.lock : Icons.lock_open, color: a.isLocked ? AppColors.warningYellow : AppColors.textMuted), onPressed: () => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(isLocked: !a.isLocked))),
@@ -104,7 +104,7 @@ class AssetAnimationEditor extends ConsumerWidget {
           const SizedBox(height: 4),
           Row(children: [
             Text('${a.durationMs}ms', style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
-            Expanded(child: Slider(value: a.durationMs.toDouble().clamp(100.0, 3000.0), min: 100.0, max: 3000.0, divisions: 29, activeColor: AppColors.accentBlue, onChanged: (v) => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(durationMs: v.round())))),
+            Expanded(child: Slider(value: a.durationMs.toDouble().clamp(100.0, 3000.0), min: 100.0, max: 3000.0, divisions: 29, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(durationMs: v.round())))),
           ]),
           const SizedBox(height: 2),
           Builder(
@@ -147,7 +147,7 @@ class AssetAnimationEditor extends ConsumerWidget {
       child: Builder(
         builder: (context) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: active ? AppColors.accentBlue : Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(3)),
           child: Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: active ? Colors.white : AppColors.textMuted)),
         ),
       ),
@@ -158,7 +158,12 @@ class AssetAnimationEditor extends ConsumerWidget {
     final active = a.direction == dir;
     return InkWell(
       onTap: () => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(direction: dir)),
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: Icon(icon, size: 14, color: active ? AppColors.accentBlue : AppColors.textMuted)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Builder(
+          builder: (context) => Icon(icon, size: 14, color: active ? Theme.of(context).colorScheme.primary : AppColors.textMuted),
+        ),
+      ),
     );
   }
 
@@ -248,7 +253,7 @@ class _EditableNumFieldState extends State<_EditableNumField> {
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: _focus.hasFocus ? AppColors.accentBlue : Theme.of(context).dividerColor),
+        border: Border.all(color: _focus.hasFocus ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
       ),
       child: Row(
         children: [

@@ -154,17 +154,17 @@ class _VideoRangeDialogState extends ConsumerState<VideoRangeDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.clipBlue.withValues(alpha: 0.15),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppColors.clipBlue.withValues(alpha: 0.4)),
+                  border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.timer_outlined, size: 14, color: AppColors.clipBlueLight),
+                    Icon(Icons.timer_outlined, size: 14, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 6),
                     Text(
                       'Output Clip Duration: ${TimeParser.formatStandard(previewDurMs)} (${(previewDurMs / 1000).toStringAsFixed(1)}s)',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.clipBlueLight),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
                     ),
                   ],
                 ),

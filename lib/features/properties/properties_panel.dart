@@ -69,7 +69,7 @@ class PropertiesPanel extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.all(12),
               children: [
-                Text(selectedItem.isColorBackground ? 'Color Background #${selectedItem.orderIndex + 1}' : 'Clip #${selectedItem.orderIndex + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.clipBlueLight)),
+                Text(selectedItem.isColorBackground ? 'Color Background #${selectedItem.orderIndex + 1}' : 'Clip #${selectedItem.orderIndex + 1}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
                 const SizedBox(height: 2),
                 Text(selectedItem.isColorBackground ? 'Solid Color Background' : selectedItem.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
                 const SizedBox(height: 12),
@@ -216,8 +216,8 @@ class PropertiesPanel extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 6), side: const BorderSide(color: AppColors.clipBlue)),
-                        icon: const Icon(Icons.content_cut, size: 12, color: AppColors.clipBlueLight),
+                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 6), side: BorderSide(color: Theme.of(context).colorScheme.primary)),
+                        icon: Icon(Icons.content_cut, size: 12, color: Theme.of(context).colorScheme.primary),
                         label: const Text('Split (S)', style: TextStyle(fontSize: 10, color: Colors.white)),
                         onPressed: () {
                           final playhead = ref.read(playheadPositionProvider);

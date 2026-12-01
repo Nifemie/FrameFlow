@@ -26,9 +26,9 @@ class FitModeSelector extends StatelessWidget {
         builder: (context) => Container(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.clipBlue.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
+            color: isSelected ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
             border: Border.all(
-              color: isSelected ? AppColors.clipBlue : Theme.of(context).dividerColor,
+              color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
             ),
             borderRadius: BorderRadius.circular(4),
           ),
@@ -37,7 +37,7 @@ class FitModeSelector extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: isSelected ? AppColors.clipBlueLight : AppColors.textSecondary,
+                color: isSelected ? Theme.of(context).colorScheme.primary : AppColors.textSecondary,
               ),
               const SizedBox(width: 8),
               Text(

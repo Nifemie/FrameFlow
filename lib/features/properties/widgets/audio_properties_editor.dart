@@ -399,10 +399,10 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    backgroundColor: canSplit ? AppColors.clipBlue.withValues(alpha: 0.15) : null,
-                    side: BorderSide(color: canSplit ? AppColors.clipBlue : Theme.of(context).dividerColor),
+                    backgroundColor: canSplit ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15) : null,
+                    side: BorderSide(color: canSplit ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
                   ),
-                  icon: const Icon(Icons.content_cut, size: 13, color: AppColors.clipBlueLight),
+                  icon: Icon(Icons.content_cut, size: 13, color: Theme.of(context).colorScheme.primary),
                   label: Text(
                     canSplit ? 'Split at Playhead (S)' : 'Move Playhead & Split',
                     style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),

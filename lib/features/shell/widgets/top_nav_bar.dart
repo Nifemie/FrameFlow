@@ -289,7 +289,7 @@ class TopNavBar extends ConsumerWidget {
                 message: 'Generate Offline Timestamps from Audio + Script',
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6366F1),
+                    backgroundColor: theme.rangeColor,
                     foregroundColor: Colors.white,
                     padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),

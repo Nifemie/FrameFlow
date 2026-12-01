@@ -81,7 +81,7 @@ class _TimestampEditorState extends State<TimestampEditor> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
               suffixIcon: IconButton(
-                icon: const Icon(Icons.check, size: 14, color: AppColors.clipBlue),
+                icon: Icon(Icons.check, size: 14, color: Theme.of(context).colorScheme.primary),
                 onPressed: () => onSubmit(ctrl.text.trim()),
               ),
             ),
@@ -112,9 +112,9 @@ class _TimestampEditorState extends State<TimestampEditor> {
               ],
             ),
             if (widget.isLastImage && widget.hasVoiceOver)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 6),
-                child: Text('⚡ Auto-extends to voice-over duration', style: TextStyle(fontSize: 10, color: AppColors.clipBlueLight)),
+                child: Text('⚡ Auto-extends to voice-over duration', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary)),
               ),
             if (widget.item.validationError != null)
               Padding(
