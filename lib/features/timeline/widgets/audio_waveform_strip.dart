@@ -317,6 +317,28 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
   bool _isLeftTrimHovered = false;
   bool _isRightTrimHovered = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _ensureWaveformLoaded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AudioClipCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.clip.filePath != widget.clip.filePath) {
+      _ensureWaveformLoaded();
+    }
+  }
+
+  void _ensureWaveformLoaded() {
+    if (AudioProbeService.getCachedWaveformPeaks(widget.clip.filePath) == null) {
+      AudioProbeService.getWaveformPeaks(widget.clip.filePath).then((p) {
+        if (p != null && mounted) setState(() {});
+      });
+    }
+  }
+
   int _snapToNearest(int valueMs, {int thresholdMs = 150}) {
     if (!ref.read(snappingEnabledProvider)) {
       ref.read(activeSnapLineMsProvider.notifier).state = null;
@@ -431,11 +453,6 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                           child: Builder(
                             builder: (context) {
                               final peaks = AudioProbeService.getCachedWaveformPeaks(clip.filePath);
-                              if (peaks == null) {
-                                AudioProbeService.getWaveformPeaks(clip.filePath).then((p) {
-                                  if (p != null && mounted) setState(() {});
-                                });
-                              }
                               final wfColor = ref.watch(themeProvider.select((t) => t.waveformColor));
                               return Opacity(
                                 opacity: isSelected ? 1.0 : 0.8,

@@ -263,7 +263,7 @@ class ProjectNotifier extends StateNotifier<Project> {
       images: TimingEngine.calculateSequence(
         images: [...otherClips, ...combinedTrack],
         voiceOverDurationMs: state.voiceOver?.durationMs,
-        snapFinalImageToAudio: insertAtMs == null && state.timingMode == TimingMode.automatic,
+        snapFinalImageToAudio: false,
       ),
     );
 
@@ -764,8 +764,7 @@ class ProjectNotifier extends StateNotifier<Project> {
   void setVoiceOver(VoiceOver voiceOver) {
     _undoRedo.recordSnapshot(state);
     final clip = AudioClipItem(id: _uuid.v4(), filePath: voiceOver.filePath, fileName: voiceOver.fileName, startTimelineMs: 0, durationMs: voiceOver.durationMs, orderIndex: 0);
-    final snap = state.timingMode == TimingMode.automatic;
-    state = state.copyWith(voiceOver: voiceOver, audioClips: [clip], images: TimingEngine.calculateSequence(images: state.images, voiceOverDurationMs: voiceOver.durationMs, snapFinalImageToAudio: snap));
+    state = state.copyWith(voiceOver: voiceOver, audioClips: [clip], images: TimingEngine.calculateSequence(images: state.images, voiceOverDurationMs: voiceOver.durationMs, snapFinalImageToAudio: false));
   }
 
   void addAudioClip(String filePath, String fileName, int durationMs, {int? customStartMs}) {

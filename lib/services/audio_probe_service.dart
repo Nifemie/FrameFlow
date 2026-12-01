@@ -10,24 +10,112 @@ class AudioProbeService {
   static final Map<String, Future<List<double>?>> _pendingWaveforms = {};
   static const int waveformBinsPerSecond = 20;
 
-  static List<double>? getCachedWaveformPeaks(String filePath) => _waveformCache[filePath];
+  static List<double>? getCachedWaveformPeaks(String filePath) =>
+      _waveformCache[filePath] ?? _waveformCache[filePath.toLowerCase()];
 
-  /// Extracts real normalized PCM amplitude peaks (20 bins/sec = 1 bin per 50ms) via FFmpeg.
+  /// Extracts real normalized PCM amplitude peaks (20 bins/sec = 1 bin per 50ms).
   static Future<List<double>?> getWaveformPeaks(String filePath) async {
-    if (_waveformCache.containsKey(filePath)) return _waveformCache[filePath];
-    if (_pendingWaveforms.containsKey(filePath)) return _pendingWaveforms[filePath];
+    final key = filePath.toLowerCase();
+    if (_waveformCache.containsKey(key)) return _waveformCache[key];
+    if (_pendingWaveforms.containsKey(key)) return _pendingWaveforms[key];
 
     final future = _extractWaveformPeaks(filePath);
-    _pendingWaveforms[filePath] = future;
+    _pendingWaveforms[key] = future;
     try {
-      return await future;
+      final res = await future;
+      if (res != null && res.isNotEmpty) {
+        _waveformCache[key] = res;
+        _waveformCache[filePath] = res;
+      }
+      return res;
     } finally {
-      _pendingWaveforms.remove(filePath);
+      _pendingWaveforms.remove(key);
+    }
+  }
+
+  /// Fast pure-Dart 16-bit PCM WAV waveform extractor (works even without FFmpeg).
+  static Future<List<double>?> _extractWavPeaksDirect(String filePath) async {
+    try {
+      final file = File(filePath);
+      if (!file.existsSync()) return null;
+      final bytes = await file.readAsBytes();
+      if (bytes.length < 44) return null;
+      final bd = ByteData.sublistView(bytes);
+      // Verify RIFF....WAVE
+      if (bytes[0] != 0x52 || bytes[1] != 0x49 || bytes[2] != 0x46 || bytes[3] != 0x46) return null;
+      if (bytes[8] != 0x57 || bytes[9] != 0x41 || bytes[10] != 0x56 || bytes[11] != 0x45) return null;
+
+      int audioFormat = 1;
+      int channels = 1;
+      int sampleRate = 44100;
+      int bitsPerSample = 16;
+      int dataOffset = -1;
+      int dataSize = 0;
+
+      int offset = 12;
+      while (offset + 8 <= bytes.length) {
+        final id = String.fromCharCodes(bytes.sublist(offset, offset + 4));
+        final size = bd.getUint32(offset + 4, Endian.little);
+        final chunkStart = offset + 8;
+        if (id == 'fmt ' && chunkStart + 16 <= bytes.length) {
+          audioFormat = bd.getUint16(chunkStart, Endian.little);
+          channels = bd.getUint16(chunkStart + 2, Endian.little);
+          sampleRate = bd.getUint32(chunkStart + 4, Endian.little);
+          bitsPerSample = bd.getUint16(chunkStart + 14, Endian.little);
+        } else if (id == 'data') {
+          dataOffset = chunkStart;
+          dataSize = size.clamp(0, bytes.length - chunkStart);
+          break;
+        }
+        offset = chunkStart + size + (size.isOdd ? 1 : 0);
+      }
+
+      if (audioFormat != 1 || bitsPerSample != 16 || dataOffset < 0 || dataSize < 4 || channels <= 0 || sampleRate <= 0) {
+        return null;
+      }
+
+      final bytesPerFrame = channels * 2;
+      final totalFrames = dataSize ~/ bytesPerFrame;
+      final framesPerBin = (sampleRate / waveformBinsPerSecond).round().clamp(1, totalFrames);
+      final binCount = (totalFrames / framesPerBin).ceil().clamp(1, 200000);
+      final peaks = List<double>.filled(binCount, 0.0);
+
+      double globalMax = 0.0;
+      for (int b = 0; b < binCount; b++) {
+        final startFrame = b * framesPerBin;
+        final endFrame = (startFrame + framesPerBin).clamp(0, totalFrames);
+        final step = ((endFrame - startFrame) ~/ 40).clamp(1, 64);
+        int maxAbs = 0;
+        for (int f = startFrame; f < endFrame; f += step) {
+          final samplePos = dataOffset + f * bytesPerFrame;
+          if (samplePos + 2 > bytes.length) break;
+          final v = bd.getInt16(samplePos, Endian.little).abs();
+          if (v > maxAbs) maxAbs = v;
+        }
+        final norm = maxAbs / 32768.0;
+        peaks[b] = norm;
+        if (norm > globalMax) globalMax = norm;
+      }
+
+      if (globalMax > 0.005) {
+        for (int b = 0; b < binCount; b++) {
+          peaks[b] = (peaks[b] / globalMax).clamp(0.0, 1.0);
+        }
+      }
+      return peaks;
+    } catch (_) {
+      return null;
     }
   }
 
   static Future<List<double>?> _extractWaveformPeaks(String filePath) async {
     if (!File(filePath).existsSync()) return null;
+
+    if (p.extension(filePath).toLowerCase() == '.wav') {
+      final wavPeaks = await _extractWavPeaksDirect(filePath);
+      if (wavPeaks != null && wavPeaks.isNotEmpty) return wavPeaks;
+    }
+
     final ffmpeg = await FFmpegService.findFFmpeg();
     if (ffmpeg == null) return null;
 
@@ -43,10 +131,12 @@ class AudioProbeService {
         'pipe:1',
       ]);
 
+      final stderrFuture = proc.stderr.drain<void>();
       final builder = BytesBuilder(copy: false);
       await for (final chunk in proc.stdout) {
         builder.add(chunk);
       }
+      await stderrFuture;
       final exitCode = await proc.exitCode;
       if (exitCode != 0) return null;
 
@@ -74,13 +164,12 @@ class AudioProbeService {
         if (norm > globalMax) globalMax = norm;
       }
 
-      if (globalMax > 0.01) {
+      if (globalMax > 0.005) {
         for (int b = 0; b < binCount; b++) {
           peaks[b] = (peaks[b] / globalMax).clamp(0.0, 1.0);
         }
       }
 
-      _waveformCache[filePath] = peaks;
       return peaks;
     } catch (_) {
       return null;

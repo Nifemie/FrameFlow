@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'package:path/path.dart' as path_pkg;
 import '../core/utils/time_parser.dart';
 import '../features/export/models/export_config.dart';
 import '../models/audio_clip_item.dart';
@@ -15,11 +16,44 @@ class FFmpegService {
   Process? _activeProcess;
   bool _isCancelled = false;
 
+  static String? _cachedFFmpegPath;
+
   static Future<String?> findFFmpeg() async {
-    for (final p in [r'C:\Users\USER\Desktop\frameflow\assets\bin\ffmpeg.exe', 'assets/bin/ffmpeg.exe', 'windows/runner/ffmpeg.exe', r'C:\Program Files\FFmpeg\bin\ffmpeg.exe']) { if (File(p).existsSync()) return p; }
+    if (_cachedFFmpegPath != null && File(_cachedFFmpegPath!).existsSync()) {
+      return _cachedFFmpegPath;
+    }
+
+    final exeDir = path_pkg.dirname(Platform.resolvedExecutable);
+    final candidates = [
+      path_pkg.join(exeDir, 'ffmpeg.exe'),
+      path_pkg.join(exeDir, 'assets', 'bin', 'ffmpeg.exe'),
+      path_pkg.join(exeDir, 'data', 'flutter_assets', 'assets', 'bin', 'ffmpeg.exe'),
+      'assets/bin/ffmpeg.exe',
+      'windows/runner/ffmpeg.exe',
+      r'D:\frameflow\FrameFlow\assets\bin\ffmpeg.exe',
+      r'C:\Users\USER\Desktop\frameflow\assets\bin\ffmpeg.exe',
+      r'C:\Program Files (x86)\FrameFlow Studio\ffmpeg.exe',
+      r'C:\Program Files (x86)\FrameFlow Studio\assets\bin\ffmpeg.exe',
+      r'C:\Program Files\FrameFlow Studio\ffmpeg.exe',
+      r'C:\Program Files\FFmpeg\bin\ffmpeg.exe',
+      r'C:\ffmpeg\bin\ffmpeg.exe',
+      r'D:\ffmpeg\bin\ffmpeg.exe',
+    ];
+    for (final p in candidates) {
+      if (File(p).existsSync()) {
+        _cachedFFmpegPath = p;
+        return p;
+      }
+    }
     try {
       final res = await Process.run('where.exe', ['ffmpeg']);
-      if (res.exitCode == 0) { final p = (res.stdout as String).split(RegExp(r'[\r\n]+')).first.trim(); if (p.isNotEmpty && File(p).existsSync()) return p; }
+      if (res.exitCode == 0) {
+        final p = (res.stdout as String).split(RegExp(r'[\r\n]+')).first.trim();
+        if (p.isNotEmpty && File(p).existsSync()) {
+          _cachedFFmpegPath = p;
+          return p;
+        }
+      }
     } catch (_) {}
     return null;
   }
