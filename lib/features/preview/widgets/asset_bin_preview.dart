@@ -398,6 +398,48 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                     },
                   ),
                 ),
+                Builder(
+                  builder: (context) {
+                    final clampedPos = _currentPosMs.clamp(startMs, endMs);
+                    final elapsedMs = clampedPos - startMs;
+                    final rangeDurMs = endMs - startMs;
+                    final remainingMs = endMs - clampedPos;
+                    return Row(
+                      children: [
+                        Text(
+                          TimeParser.formatStandard(elapsedMs),
+                          style: TextStyle(fontFamily: 'Consolas', fontSize: 10, fontWeight: FontWeight.bold, color: rangeColor),
+                        ),
+                        Expanded(
+                          child: SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              activeTrackColor: theme.buttonColor,
+                              inactiveTrackColor: Theme.of(context).dividerColor,
+                              thumbColor: theme.buttonColor,
+                              overlayColor: theme.buttonColor.withValues(alpha: 0.2),
+                              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                              trackHeight: 2.5,
+                            ),
+                            child: Slider(
+                              value: clampedPos.toDouble(),
+                              min: startMs.toDouble(),
+                              max: endMs.toDouble(),
+                              onChanged: (v) {
+                                final ms = v.round();
+                                setState(() => _currentPosMs = ms);
+                                _player?.seek(Duration(milliseconds: ms));
+                              },
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${TimeParser.formatStandard(rangeDurMs)} • -${(remainingMs / 1000.0).toStringAsFixed(1)}s left',
+                          style: TextStyle(fontFamily: 'Consolas', fontSize: 10, color: theme.secondaryTextColor),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ],
             ),
           ),
