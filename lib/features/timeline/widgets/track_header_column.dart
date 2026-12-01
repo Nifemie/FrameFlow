@@ -94,7 +94,7 @@ class TrackHeaderColumn extends ConsumerWidget {
           Expanded(
             child: ListView.separated(
               controller: scrollController,
-              padding: const EdgeInsets.only(top: 22.0), itemCount: tracks.length,
+              padding: const EdgeInsets.only(top: 14.0), itemCount: tracks.length,
               separatorBuilder: (_, _) => const SizedBox(height: 4),
               itemBuilder: (context, idx) {
                 final tr = tracks[idx];
