@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -32,7 +33,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
   void _swapWith(int targetOrder) {
     final allImages = ref.read(projectProvider).imagesForTrack(widget.item.trackId);
     if (targetOrder < 0 || targetOrder >= allImages.length) return;
-    ref.read(projectProvider.notifier).swapImageClips(widget.item.id, allImages[targetOrder].id);
+    ref.read(projectProvider.notifier).swapClipContent(widget.item.id, allImages[targetOrder].id);
   }
 
   Widget _buildMediaThumbnail(ImageItem item, {double clipWidth = 75.0}) {
@@ -251,13 +252,26 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
       onAcceptWithDetails: (details) {
         final side = _dropSide;
         setState(() => _dropSide = 0);
-        final draggedId = details.data.primary.id;
+        final dragged = details.data.primary;
+        final notifier = ref.read(projectProvider.notifier);
         if (side == 1) {
-          ref.read(projectProvider.notifier).reorderAndOccupy(draggedId, item.id, insertBefore: true);
+          final dur = dragged.durationMs > 0 ? dragged.durationMs : 5000;
+          final targetStart = (item.startMs - dur).clamp(0, 36000000);
+          notifier.placeClipOnTrack(
+            clip: dragged,
+            targetTrackId: item.trackId,
+            startMs: targetStart,
+            duplicate: HardwareKeyboard.instance.isShiftPressed,
+          );
         } else if (side == 3) {
-          ref.read(projectProvider.notifier).reorderAndOccupy(draggedId, item.id, insertBefore: false);
+          notifier.placeClipOnTrack(
+            clip: dragged,
+            targetTrackId: item.trackId,
+            startMs: item.endMs,
+            duplicate: HardwareKeyboard.instance.isShiftPressed,
+          );
         } else {
-          ref.read(projectProvider.notifier).swapClipContent(draggedId, item.id);
+          notifier.swapClipContent(dragged.id, item.id);
         }
       },
       builder: (context, candidateData, _) {
