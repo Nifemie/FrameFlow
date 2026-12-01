@@ -304,6 +304,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
         return;
       }
     }
+    SelectionHelper.clearAll(ref);
   }
 
   Widget _buildTransformedLayer(ImageItem item, BoxConstraints constraints, String? selectedId) {

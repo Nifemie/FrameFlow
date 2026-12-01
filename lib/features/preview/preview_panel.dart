@@ -56,21 +56,25 @@ class PreviewPanel extends ConsumerWidget {
       child: Column(
         children: [
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: previewedAsset != null
-                  ? AssetBinPreview(
-                      item: previewedAsset,
-                      aspectRatio: project.aspectRatio,
-                    )
-                  : PreviewCanvas(
-                      activeLayers: activeLayers,
-                      aspectRatio: project.aspectRatio,
-                      hasMedia: project.images.isNotEmpty || project.voiceOver != null,
-                      textOverlays: project.textOverlays,
-                      playheadMs: playheadMs,
-                      isTextTrackVisible: isTextVisible,
-                    ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => SelectionHelper.clearAll(ref),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: previewedAsset != null
+                    ? AssetBinPreview(
+                        item: previewedAsset,
+                        aspectRatio: project.aspectRatio,
+                      )
+                    : PreviewCanvas(
+                        activeLayers: activeLayers,
+                        aspectRatio: project.aspectRatio,
+                        hasMedia: project.images.isNotEmpty || project.voiceOver != null,
+                        textOverlays: project.textOverlays,
+                        playheadMs: playheadMs,
+                        isTextTrackVisible: isTextVisible,
+                      ),
+              ),
             ),
           ),
           const TransportControls(),
