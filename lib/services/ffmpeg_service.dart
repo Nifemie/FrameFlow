@@ -150,7 +150,21 @@ class FFmpegService {
                 target.path,
               ];
             }
-            await Process.run(ffmpegPath, cmdArgs);
+            final res = await Process.run(ffmpegPath, cmdArgs);
+            if (res.exitCode != 0 || !target.existsSync()) {
+              // Retry with safe base filter (no complex motion filter) so export never fails on a clip
+              final safeVf = FFmpegAnimationFilterBuilder.buildSafeBaseFilter(
+                item: img,
+                width: width,
+                height: height,
+              );
+              final fallbackArgs = List<String>.from(cmdArgs);
+              final vfIdx = fallbackArgs.indexOf('-vf');
+              if (vfIdx >= 0 && vfIdx + 1 < fallbackArgs.length) {
+                fallbackArgs[vfIdx + 1] = safeVf;
+              }
+              await Process.run(ffmpegPath, fallbackArgs);
+            }
             if (target.existsSync()) normPaths[i] = target.path.replaceAll(r'\', '/');
           }
           completedCount++;
