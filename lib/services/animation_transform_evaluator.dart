@@ -1,6 +1,7 @@
 import 'dart:math';
 import '../models/asset_animation.dart';
 import '../models/asset_transform.dart';
+import '../models/keyframe_item.dart';
 
 class AnimationTransformEvaluator {
   static AssetTransform evaluate({
@@ -26,6 +27,7 @@ class AnimationTransformEvaluator {
       final pIn = (elapsed / aDur).clamp(0.0, 1.0);
       final pOut = (remaining / aDur).clamp(0.0, 1.0);
       final t = (elapsed / dur).clamp(0.0, 1.0);
+      final easedT = anim.easing == KeyframeEasing.easeInOut ? t : anim.easing.curve.transform(t);
       final easeIn = anim.easing.curve.transform(pIn);
       final easeOut = anim.easing.curve.transform(pOut);
       final isOut = anim.isExit;
@@ -94,33 +96,65 @@ class AnimationTransformEvaluator {
         case 'shrinkOut':
           if (remaining < aDur) { scaleX *= easeOut; scaleY *= easeOut; opacity *= easeOut; }
           break;
-        case 'moveLeft': posX -= 0.15 * t * anim.intensity; break;
-        case 'moveRight': posX += 0.15 * t * anim.intensity; break;
-        case 'moveUp': posY -= 0.15 * t * anim.intensity; break;
-        case 'moveDown': posY += 0.15 * t * anim.intensity; break;
+        case 'moveLeft': posX -= 0.15 * easedT * anim.intensity; break;
+        case 'moveRight': posX += 0.15 * easedT * anim.intensity; break;
+        case 'moveUp': posY -= 0.15 * easedT * anim.intensity; break;
+        case 'moveDown': posY += 0.15 * easedT * anim.intensity; break;
         case 'drift':
-          posX += (-0.05 + 0.10 * t) * anim.intensity; posY += (0.04 - 0.08 * t) * anim.intensity;
-          scaleX *= (1.04 + 0.04 * t); scaleY *= (1.04 + 0.04 * t);
+          posX += (-0.05 + 0.10 * easedT) * anim.intensity; posY += (0.04 - 0.08 * easedT) * anim.intensity;
+          scaleX *= (1.04 + 0.04 * easedT); scaleY *= (1.04 + 0.04 * easedT);
           break;
         case 'shake':
           posX += sin(t * 30 * pi) * 0.02 * anim.intensity; posY += cos(t * 26 * pi) * 0.015 * anim.intensity;
           break;
         case 'wobble': rotation += sin(t * 8 * pi) * 0.05 * anim.intensity; break;
         case 'slowZoomIn':
-          final sIn = 1.0 + 0.15 * t * anim.intensity; scaleX *= sIn; scaleY *= sIn;
+          final sIn = 1.0 + 0.15 * easedT * anim.intensity; scaleX *= sIn; scaleY *= sIn;
           break;
         case 'slowZoomOut':
-          final sOut = 1.15 - 0.15 * t * anim.intensity; scaleX *= sOut; scaleY *= sOut;
+          final sOut = 1.15 - 0.15 * easedT * anim.intensity; scaleX *= sOut; scaleY *= sOut;
           break;
         case 'pulseZoom':
           final sPulse = 1.0 + 0.08 * sin(t * 4 * pi) * anim.intensity; scaleX *= sPulse; scaleY *= sPulse;
           break;
-        case 'rotateClockwise': rotation += (2 * pi * t) * anim.intensity; break;
-        case 'rotateCounterClockwise': rotation -= (2 * pi * t) * anim.intensity; break;
+        case 'rotateClockwise': rotation += (2 * pi * easedT) * anim.intensity; break;
+        case 'rotateCounterClockwise': rotation -= (2 * pi * easedT) * anim.intensity; break;
         case 'continuousRotation':
           final rotP = (elapsed % aDur) / aDur; rotation += (2 * pi * rotP) * anim.intensity;
           break;
         case 'rocking': rotation += sin(t * 6 * pi) * 0.1 * anim.intensity; break;
+        case 'fadePulse':
+          opacity *= (0.6 + 0.4 * (0.5 + 0.5 * cos(t * 4 * pi)));
+          break;
+        case 'softFadeInOut':
+          if (elapsed < aDur) opacity *= easeIn;
+          if (remaining < aDur) opacity *= easeOut;
+          break;
+        case 'flickerOpacity':
+          opacity *= (0.7 + 0.3 * sin(t * 24 * pi).abs());
+          break;
+        case 'kenBurnsPanZoom':
+          final kbScale = 1.05 + 0.12 * easedT * anim.intensity;
+          scaleX *= kbScale; scaleY *= kbScale;
+          posX += (-0.04 + 0.08 * easedT) * anim.intensity;
+          break;
+        case 'floatBob':
+          posY += sin(t * 4 * pi) * 0.03 * anim.intensity;
+          break;
+        case 'smoothSway':
+          posX += sin(t * 4 * pi) * 0.04 * anim.intensity;
+          break;
+        case 'heartbeat':
+          final hb = 1.0 + 0.12 * sin(t * 6 * pi).abs() * anim.intensity;
+          scaleX *= hb; scaleY *= hb;
+          break;
+        case 'jiggle':
+          rotation += sin(t * 16 * pi) * 0.07 * anim.intensity;
+          break;
+        case 'attentionPop':
+          final pop = elapsed < aDur ? (0.85 + 0.15 * easeIn) : 1.0;
+          scaleX *= pop; scaleY *= pop;
+          break;
       }
     }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'keyframe_item.dart';
 
 enum RandomisationTargetScope {
   allImages('All Images in Project'),
@@ -31,6 +32,7 @@ class RandomisationConfig {
   final RandomisationDistributionMode distributionMode;
   final int seed;
   final int defaultDurationMs;
+  final Set<KeyframeEasing> selectedEasings;
 
   const RandomisationConfig({
     this.selectedPresetIds = const {},
@@ -43,6 +45,13 @@ class RandomisationConfig {
     this.distributionMode = RandomisationDistributionMode.balanced,
     this.seed = 42,
     this.defaultDurationMs = 600,
+    this.selectedEasings = const {
+      KeyframeEasing.easeInOut,
+      KeyframeEasing.easeIn,
+      KeyframeEasing.easeOut,
+      KeyframeEasing.easeInOutCubic,
+      KeyframeEasing.easeOutBack,
+    },
   });
 
   RandomisationConfig copyWith({
@@ -56,6 +65,7 @@ class RandomisationConfig {
     RandomisationDistributionMode? distributionMode,
     int? seed,
     int? defaultDurationMs,
+    Set<KeyframeEasing>? selectedEasings,
   }) {
     return RandomisationConfig(
       selectedPresetIds: selectedPresetIds ?? this.selectedPresetIds,
@@ -68,6 +78,7 @@ class RandomisationConfig {
       distributionMode: distributionMode ?? this.distributionMode,
       seed: seed ?? this.seed,
       defaultDurationMs: defaultDurationMs ?? this.defaultDurationMs,
+      selectedEasings: selectedEasings ?? this.selectedEasings,
     );
   }
 

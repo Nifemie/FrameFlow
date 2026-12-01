@@ -85,6 +85,11 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                         setState(() => _config = _config.copyWith(selectedPresetIds: ids));
                         _regenerateAssignments();
                       },
+                      selectedEasings: _config.selectedEasings,
+                      onEasingsChanged: (easings) {
+                        setState(() => _config = _config.copyWith(selectedEasings: easings));
+                        _regenerateAssignments();
+                      },
                     ),
                   ),
                   const SizedBox(width: 16),

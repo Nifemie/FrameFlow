@@ -45,6 +45,21 @@ class AnimationLibrary {
     AnimationPreset(id: 'rotateCounterClockwise', name: 'Rotate CCW', category: AnimationCategory.rotation, description: 'Single counterclockwise tilt or spin', icon: Icons.rotate_90_degrees_ccw, defaultDurationMs: 1000),
     AnimationPreset(id: 'continuousRotation', name: 'Continuous Spin', category: AnimationCategory.rotation, description: 'Endless steady 360-degree rotation', icon: Icons.sync, defaultDurationMs: 5000),
     AnimationPreset(id: 'rocking', name: 'Rocking Motion', category: AnimationCategory.rotation, description: 'Back-and-forth pendulum sway', icon: Icons.swap_horiz, defaultDurationMs: 2000),
+
+    // Opacity
+    AnimationPreset(id: 'fadePulse', name: 'Fade Pulse', category: AnimationCategory.opacity, description: 'Rhythmic opacity breathing effect', icon: Icons.gradient, defaultDurationMs: 1800),
+    AnimationPreset(id: 'softFadeInOut', name: 'Soft Fade In & Out', category: AnimationCategory.opacity, description: 'Gentle fade-in at start and fade-out at end', icon: Icons.tonality, defaultDurationMs: 600),
+    AnimationPreset(id: 'flickerOpacity', name: 'Opacity Flicker', category: AnimationCategory.opacity, description: 'Subtle cinematic light flicker', icon: Icons.flash_on, defaultDurationMs: 1000),
+
+    // Continuous
+    AnimationPreset(id: 'kenBurnsPanZoom', name: 'Ken Burns Pan & Zoom', category: AnimationCategory.continuous, description: 'Smooth documentary pan combined with subtle zoom', icon: Icons.pan_tool_alt, defaultDurationMs: 4000),
+    AnimationPreset(id: 'floatBob', name: 'Gentle Float', category: AnimationCategory.continuous, description: 'Smooth vertical hovering motion', icon: Icons.air, defaultDurationMs: 2500),
+    AnimationPreset(id: 'smoothSway', name: 'Smooth Sway', category: AnimationCategory.continuous, description: 'Gentle horizontal drift back and forth', icon: Icons.waves, defaultDurationMs: 2500),
+
+    // Attention Grabbing
+    AnimationPreset(id: 'heartbeat', name: 'Heartbeat', category: AnimationCategory.attention, description: 'Double-beat scale pulse to draw focus', icon: Icons.favorite_border, defaultDurationMs: 1200, defaultEasing: KeyframeEasing.easeOutBack),
+    AnimationPreset(id: 'jiggle', name: 'Playful Jiggle', category: AnimationCategory.attention, description: 'Quick attention-grabbing tilt jiggle', icon: Icons.vibration, defaultDurationMs: 900, defaultEasing: KeyframeEasing.elasticOut),
+    AnimationPreset(id: 'attentionPop', name: 'Attention Pop', category: AnimationCategory.attention, description: 'Crisp scale emphasis mid-clip', icon: Icons.auto_awesome, defaultDurationMs: 800, defaultEasing: KeyframeEasing.easeOutBack),
   ];
 
   static List<AnimationPreset> byCategory(AnimationCategory cat) =>

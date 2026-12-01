@@ -1,6 +1,7 @@
 import 'dart:math';
 import '../models/animation_preset.dart';
 import '../models/image_item.dart';
+import '../models/keyframe_item.dart';
 import '../models/project.dart';
 import '../models/randomisation_config.dart';
 import 'animation_library.dart';
@@ -8,18 +9,26 @@ import 'animation_library.dart';
 class ProposedAssignment {
   final ImageItem asset;
   final AnimationPreset? preset; // null means asset remains unchanged
+  final KeyframeEasing easing;
   final bool isLocked;
 
   const ProposedAssignment({
     required this.asset,
     required this.preset,
+    this.easing = KeyframeEasing.easeInOut,
     this.isLocked = false,
   });
 
-  ProposedAssignment copyWith({AnimationPreset? preset, bool? isLocked, bool clearPreset = false}) {
+  ProposedAssignment copyWith({
+    AnimationPreset? preset,
+    KeyframeEasing? easing,
+    bool? isLocked,
+    bool clearPreset = false,
+  }) {
     return ProposedAssignment(
       asset: asset,
       preset: clearPreset ? null : (preset ?? this.preset),
+      easing: easing ?? this.easing,
       isLocked: isLocked ?? this.isLocked,
     );
   }
@@ -59,13 +68,19 @@ class AnimationRandomisationEngine {
     }
 
     AnimationPreset? previousPreset;
+    final easingPool = config.selectedEasings.toList();
 
     for (int i = 0; i < totalEligible; i++) {
       final asset = eligibleAssets[i];
       final lockedAnim = asset.animations.where((a) => a.isLocked).firstOrNull;
       if (lockedAnim != null) {
         final p = AnimationLibrary.findById(lockedAnim.presetId) ?? allowedPresets.first;
-        results.add(ProposedAssignment(asset: asset, preset: p, isLocked: true));
+        results.add(ProposedAssignment(
+          asset: asset,
+          preset: p,
+          easing: lockedAnim.easing,
+          isLocked: true,
+        ));
         previousPreset = p;
         continue;
       }
@@ -96,7 +111,15 @@ class AnimationRandomisationEngine {
           break;
       }
 
-      results.add(ProposedAssignment(asset: asset, preset: chosen));
+      final chosenEasing = easingPool.isNotEmpty
+          ? easingPool[rng.nextInt(easingPool.length)]
+          : chosen.defaultEasing;
+
+      results.add(ProposedAssignment(
+        asset: asset,
+        preset: chosen,
+        easing: chosenEasing,
+      ));
       previousPreset = chosen;
     }
 
@@ -129,6 +152,7 @@ class AnimationRandomisationEngine {
 
       final newAnim = assignment.preset!.toAssetAnimation(
         durationMs: durationMs,
+        easing: assignment.easing,
         isLocked: assignment.isLocked,
       );
 

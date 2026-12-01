@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/asset_animation.dart';
+import '../../../models/keyframe_item.dart';
 import '../../../services/animation_library.dart';
 
 class RandomisationPresetPicker extends StatefulWidget {
   final Set<String> selectedIds;
   final ValueChanged<Set<String>> onChanged;
+  final Set<KeyframeEasing> selectedEasings;
+  final ValueChanged<Set<KeyframeEasing>> onEasingsChanged;
 
   const RandomisationPresetPicker({
     super.key,
     required this.selectedIds,
     required this.onChanged,
+    required this.selectedEasings,
+    required this.onEasingsChanged,
   });
 
   @override
@@ -18,87 +23,202 @@ class RandomisationPresetPicker extends StatefulWidget {
 }
 
 class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
-  AnimationCategory _currentCat = AnimationCategory.entrance;
+  int _tabIndex = 0; // 0 = Animations, 1 = Interpolations
+  AnimationCategory? _currentCat; // null = All Animations
 
   void _toggleAllInCurrent(bool select) {
-    final catPresets = AnimationLibrary.byCategory(_currentCat);
+    final targetPresets = _currentCat == null
+        ? AnimationLibrary.presets
+        : AnimationLibrary.byCategory(_currentCat!);
     final updated = Set<String>.from(widget.selectedIds);
-    for (final p in catPresets) {
-      if (select) { updated.add(p.id); } else { updated.remove(p.id); }
+    for (final p in targetPresets) {
+      if (select) {
+        updated.add(p.id);
+      } else {
+        updated.remove(p.id);
+      }
     }
     widget.onChanged(updated);
   }
 
+  void _toggleAllEasings(bool select) {
+    widget.onEasingsChanged(select ? Set<KeyframeEasing>.from(KeyframeEasing.values) : {});
+  }
+
   @override
   Widget build(BuildContext context) {
-    final catPresets = AnimationLibrary.byCategory(_currentCat);
+    final visiblePresets = _currentCat == null
+        ? AnimationLibrary.presets
+        : AnimationLibrary.byCategory(_currentCat!);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: AnimationCategory.values.map((cat) {
-              final isSel = cat == _currentCat;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(cat.label, style: TextStyle(fontSize: 11, color: isSel ? Colors.white : AppColors.textMuted)),
-                  selected: isSel,
-                  selectedColor: AppColors.accentBlue,
-                  backgroundColor: AppColors.surfaceBorder,
-                  onSelected: (_) => setState(() => _currentCat = cat),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 8),
+        // Top Tab Switcher: Animations vs Interpolations
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('${widget.selectedIds.length} Total Selected', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentBlue)),
-            Row(
-              children: [
-                TextButton(onPressed: () => _toggleAllInCurrent(true), child: const Text('Select Category', style: TextStyle(fontSize: 11))),
-                TextButton(onPressed: () => _toggleAllInCurrent(false), child: const Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
-              ],
+            Expanded(
+              child: ChoiceChip(
+                label: Text(
+                  'Animations (${widget.selectedIds.length}/${AnimationLibrary.presets.length})',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _tabIndex == 0 ? Colors.white : AppColors.textMuted),
+                ),
+                selected: _tabIndex == 0,
+                selectedColor: AppColors.accentBlue,
+                backgroundColor: AppColors.surfaceBorder,
+                onSelected: (_) => setState(() => _tabIndex = 0),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ChoiceChip(
+                label: Text(
+                  'Interpolations (${widget.selectedEasings.length}/${KeyframeEasing.values.length})',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _tabIndex == 1 ? Colors.white : AppColors.textMuted),
+                ),
+                selected: _tabIndex == 1,
+                selectedColor: AppColors.accentPurple,
+                backgroundColor: AppColors.surfaceBorder,
+                onSelected: (_) => setState(() => _tabIndex = 1),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.surfaceBorder)),
-            child: ListView.separated(
-              itemCount: catPresets.length,
-              separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
-              itemBuilder: (context, index) {
-                final preset = catPresets[index];
-                final isChecked = widget.selectedIds.contains(preset.id);
-                return CheckboxListTile(
-                  dense: true,
-                  value: isChecked,
-                  activeColor: AppColors.accentBlue,
-                  title: Row(
-                    children: [
-                      Icon(preset.icon, size: 16, color: isChecked ? AppColors.accentBlue : AppColors.textMuted),
-                      const SizedBox(width: 8),
-                      Text(preset.name, style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: Colors.white)),
-                    ],
+        const SizedBox(height: 8),
+
+        if (_tabIndex == 0) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text('All (${AnimationLibrary.presets.length})', style: TextStyle(fontSize: 11, color: _currentCat == null ? Colors.white : AppColors.textMuted)),
+                    selected: _currentCat == null,
+                    selectedColor: AppColors.accentBlue,
+                    backgroundColor: AppColors.surfaceBorder,
+                    onSelected: (_) => setState(() => _currentCat = null),
                   ),
-                  subtitle: Text(preset.description, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
-                  onChanged: (val) {
-                    final updated = Set<String>.from(widget.selectedIds);
-                    if (val == true) { updated.add(preset.id); } else { updated.remove(preset.id); }
-                    widget.onChanged(updated);
-                  },
-                );
-              },
+                ),
+                ...AnimationCategory.values.map((cat) {
+                  final isSel = cat == _currentCat;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(cat.label, style: TextStyle(fontSize: 11, color: isSel ? Colors.white : AppColors.textMuted)),
+                      selected: isSel,
+                      selectedColor: AppColors.accentBlue,
+                      backgroundColor: AppColors.surfaceBorder,
+                      onSelected: (_) => setState(() => _currentCat = cat),
+                    ),
+                  );
+                }),
+              ],
             ),
           ),
-        ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('${widget.selectedIds.length} Selected', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentBlue)),
+              Row(
+                children: [
+                  TextButton(onPressed: () => _toggleAllInCurrent(true), child: Text(_currentCat == null ? 'Select All' : 'Select Category', style: const TextStyle(fontSize: 11))),
+                  TextButton(onPressed: () => _toggleAllInCurrent(false), child: const Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.surfaceBorder)),
+              child: ListView.separated(
+                itemCount: visiblePresets.length,
+                separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
+                itemBuilder: (context, index) {
+                  final preset = visiblePresets[index];
+                  final isChecked = widget.selectedIds.contains(preset.id);
+                  return CheckboxListTile(
+                    dense: true,
+                    value: isChecked,
+                    activeColor: AppColors.accentBlue,
+                    title: Row(
+                      children: [
+                        Icon(preset.icon, size: 16, color: isChecked ? AppColors.accentBlue : AppColors.textMuted),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            preset.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+                    subtitle: Text(preset.description, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                    onChanged: (val) {
+                      final updated = Set<String>.from(widget.selectedIds);
+                      if (val == true) {
+                        updated.add(preset.id);
+                      } else {
+                        updated.remove(preset.id);
+                      }
+                      widget.onChanged(updated);
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ] else ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('${widget.selectedEasings.length} Interpolations Selected', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentPurple)),
+              Row(
+                children: [
+                  TextButton(onPressed: () => _toggleAllEasings(true), child: const Text('Select All', style: TextStyle(fontSize: 11))),
+                  TextButton(onPressed: () => _toggleAllEasings(false), child: const Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.surfaceBorder)),
+              child: ListView.separated(
+                itemCount: KeyframeEasing.values.length,
+                separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
+                itemBuilder: (context, index) {
+                  final easing = KeyframeEasing.values[index];
+                  final isChecked = widget.selectedEasings.contains(easing);
+                  return CheckboxListTile(
+                    dense: true,
+                    value: isChecked,
+                    activeColor: AppColors.accentPurple,
+                    title: Text(
+                      easing.label,
+                      style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: Colors.white),
+                    ),
+                    onChanged: (val) {
+                      final updated = Set<KeyframeEasing>.from(widget.selectedEasings);
+                      if (val == true) {
+                        updated.add(easing);
+                      } else {
+                        updated.remove(easing);
+                      }
+                      widget.onEasingsChanged(updated);
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

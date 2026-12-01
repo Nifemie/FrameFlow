@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/animation_preset.dart';
+import '../../../models/keyframe_item.dart';
 import '../../../services/animation_library.dart';
 import '../../../services/animation_randomisation_engine.dart';
 
@@ -14,9 +15,14 @@ class RandomisationPreviewTable extends StatelessWidget {
     required this.onAssignmentsChanged,
   });
 
-  void _updateRow(int index, {AnimationPreset? newPreset, bool? isLocked}) {
+  void _updateRow(int index, {AnimationPreset? newPreset, KeyframeEasing? newEasing, bool? isLocked, bool clearPreset = false}) {
     final updated = List<ProposedAssignment>.from(assignments);
-    updated[index] = updated[index].copyWith(preset: newPreset, isLocked: isLocked);
+    updated[index] = updated[index].copyWith(
+      preset: newPreset,
+      easing: newEasing,
+      isLocked: isLocked,
+      clearPreset: clearPreset,
+    );
     onAssignmentsChanged(updated);
   }
 
@@ -35,10 +41,11 @@ class RandomisationPreviewTable extends StatelessWidget {
             color: AppColors.surfaceBorder.withValues(alpha: 0.5),
             child: const Row(
               children: [
-                SizedBox(width: 32, child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
+                SizedBox(width: 28, child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
                 Expanded(flex: 3, child: Text('Asset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
-                Expanded(flex: 4, child: Text('Assigned Animation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
-                SizedBox(width: 40, child: Text('Lock', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
+                Expanded(flex: 3, child: Text('Animation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
+                Expanded(flex: 3, child: Text('Interpolation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
+                SizedBox(width: 34, child: Text('Lock', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
               ],
             ),
           ),
@@ -53,7 +60,7 @@ class RandomisationPreviewTable extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Row(
                     children: [
-                      SizedBox(width: 32, child: Text('${idx + 1}', style: const TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                      SizedBox(width: 28, child: Text('${idx + 1}', style: const TextStyle(fontSize: 11, color: AppColors.textMuted))),
                       Expanded(
                         flex: 3,
                         child: Text(
@@ -63,11 +70,12 @@ class RandomisationPreviewTable extends StatelessWidget {
                         ),
                       ),
                       Expanded(
-                        flex: 4,
+                        flex: 3,
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String?>(
                             value: row.preset?.id,
                             isDense: true,
+                            isExpanded: true,
                             dropdownColor: AppColors.cardSurface,
                             items: [
                               const DropdownMenuItem<String?>(
@@ -78,16 +86,16 @@ class RandomisationPreviewTable extends StatelessWidget {
                                 value: p.id,
                                 child: Row(
                                   children: [
-                                    Icon(p.icon, size: 14, color: AppColors.accentBlue),
-                                    const SizedBox(width: 6),
-                                    Text(p.name, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                    Icon(p.icon, size: 13, color: AppColors.accentBlue),
+                                    const SizedBox(width: 5),
+                                    Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white))),
                                   ],
                                 ),
                               )),
                             ],
                             onChanged: (newId) {
                               if (newId == null) {
-                                _updateRow(idx, newPreset: null);
+                                _updateRow(idx, clearPreset: true);
                               } else {
                                 final p = AnimationLibrary.findById(newId);
                                 if (p != null) _updateRow(idx, newPreset: p);
@@ -96,8 +104,31 @@ class RandomisationPreviewTable extends StatelessWidget {
                           ),
                         ),
                       ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        flex: 3,
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<KeyframeEasing>(
+                            value: row.easing,
+                            isDense: true,
+                            isExpanded: true,
+                            dropdownColor: AppColors.cardSurface,
+                            items: KeyframeEasing.values
+                                .map((e) => DropdownMenuItem(
+                                      value: e,
+                                      child: Text(e.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                    ))
+                                .toList(),
+                            onChanged: row.preset == null
+                                ? null
+                                : (newE) {
+                                    if (newE != null) _updateRow(idx, newEasing: newE);
+                                  },
+                          ),
+                        ),
+                      ),
                       SizedBox(
-                        width: 40,
+                        width: 34,
                         child: IconButton(
                           iconSize: 16,
                           padding: EdgeInsets.zero,
