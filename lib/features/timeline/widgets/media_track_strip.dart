@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/time_parser.dart';
 import '../../../models/asset_bin_item.dart';
 import '../../../models/image_item.dart';
 import '../../../models/timeline_track_item.dart';
+import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/playback_controller.dart';
@@ -100,6 +102,97 @@ class MediaTrackStrip extends ConsumerWidget {
     return (emptyStart, max(emptyStart + 200, emptyEnd));
   }
 
+  Future<void> _showFillFromAssetsDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    required int emptyStartMs,
+    required int emptyEndMs,
+  }) async {
+    final mediaAssets = ref.read(assetBinProvider).where((a) => !a.isAudio).toList();
+    if (mediaAssets.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Assets Window has no images or videos yet.')),
+        );
+      }
+      return;
+    }
+
+    final rangeLabel =
+        '${TimeParser.formatStandard(emptyStartMs)} → ${TimeParser.formatStandard(emptyEndMs)}';
+
+    final picked = await showDialog<AssetBinItem>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: Text(
+          'Fill Space ($rangeLabel) from Assets',
+          style: const TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        content: SizedBox(
+          width: 360,
+          height: 300,
+          child: ListView.separated(
+            itemCount: mediaAssets.length,
+            separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
+            itemBuilder: (_, idx) {
+              final asset = mediaAssets[idx];
+              return ListTile(
+                dense: true,
+                leading: Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentOrange.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    '#${asset.orderIndex + 1}',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.accentOrange,
+                    ),
+                  ),
+                ),
+                title: Text(
+                  asset.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                ),
+                subtitle: Text(
+                  asset.isVideo ? 'Video' : 'Image',
+                  style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                ),
+                trailing: const Icon(Icons.add_circle_outline, size: 16, color: AppColors.accentOrange),
+                onTap: () => Navigator.of(ctx).pop(asset),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+
+    if (picked != null) {
+      ref.read(projectProvider.notifier).fillBlankGap(
+            startMs: emptyStartMs,
+            endMs: emptyEndMs,
+            trackId: track.id,
+            isColorBg: false,
+            imagePath: picked.filePath,
+          );
+    }
+  }
+
   void _openTimelineMenuAt(BuildContext context, WidgetRef ref, TapUpDetails details) {
     final clickMs = ((details.localPosition.dx.clamp(0.0, contentWidth) / pxPerSec) * 1000).round();
     final (emptyStart, emptyEnd) = _emptyRangeAt(ref, clickMs);
@@ -112,6 +205,12 @@ class MediaTrackStrip extends ConsumerWidget {
       clickMs: clickMs,
       emptyStartMs: emptyStart,
       emptyEndMs: emptyEnd,
+      onFillEmptyFromAssets: () => _showFillFromAssetsDialog(
+        context,
+        ref,
+        emptyStartMs: emptyStart,
+        emptyEndMs: emptyEnd,
+      ),
       onFillEmptyWithMedia: () async {
         final res = await FilePicker.platform.pickFiles(
           type: FileType.custom,

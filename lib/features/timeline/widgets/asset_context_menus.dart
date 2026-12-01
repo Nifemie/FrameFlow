@@ -498,6 +498,7 @@ class AssetContextMenus {
     int? emptyStartMs,
     int? emptyEndMs,
     VoidCallback? onFillEmptyWithMedia,
+    VoidCallback? onFillEmptyFromAssets,
     VoidCallback? onFillEmptyWithColor,
     VoidCallback? onAddMedia,
     VoidCallback? onAddFolder,
@@ -519,10 +520,15 @@ class AssetContextMenus {
       constraints: const BoxConstraints(minWidth: 220, maxWidth: 420),
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
+        if (hasEmptyRange && onFillEmptyFromAssets != null)
+          PopupMenuItem(
+            value: 'fill_empty_assets',
+            child: Row(children: [const Icon(Icons.inventory_2_outlined, size: 15, color: AppColors.accentOrange), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) from Assets Window...', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+          ),
         if (hasEmptyRange && onFillEmptyWithMedia != null)
           PopupMenuItem(
             value: 'fill_empty_media',
-            child: Row(children: [const Icon(Icons.add_photo_alternate, size: 15, color: AppColors.clipBlueLight), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Image/Video...', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+            child: Row(children: [const Icon(Icons.add_photo_alternate, size: 15, color: AppColors.clipBlueLight), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) from PC...', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
           ),
         if (hasEmptyRange && onFillEmptyWithColor != null)
           PopupMenuItem(
@@ -626,6 +632,9 @@ class AssetContextMenus {
 
     if (!context.mounted || selected == null) return;
     switch (selected) {
+      case 'fill_empty_assets':
+        onFillEmptyFromAssets?.call();
+        break;
       case 'fill_empty_media':
         onFillEmptyWithMedia?.call();
         break;

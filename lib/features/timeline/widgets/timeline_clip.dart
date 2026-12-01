@@ -236,6 +236,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           onExit: (_) => setState(() => _isHovered = false),
           child: Draggable<ImageItem>(
             data: item,
+            dragAnchorStrategy: childDragAnchorStrategy,
             feedback: Material(
               elevation: 8, borderRadius: BorderRadius.circular(4), color: Colors.transparent,
               child: SizedBox(
