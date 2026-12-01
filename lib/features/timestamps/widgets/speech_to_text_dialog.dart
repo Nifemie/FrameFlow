@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/time_parser.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../models/image_item.dart';
 import '../../../models/text_overlay_item.dart';
@@ -14,16 +15,19 @@ import '../../../services/caption_presets_library.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 
-/// Offline Speech-to-Text & Auto-Captions dialog (with 100 caption presets &
-/// downloadable Whisper models).
+/// Offline Speech-to-Text & Auto-Captions dialog (with parallel silence-chunked
+/// Whisper, 100 caption presets, editable line-by-line output, End/Range copy,
+/// and Send-to-Timestamps by Word or Sentence).
 class SpeechToTextDialog extends ConsumerStatefulWidget {
   final AudioClipItem? audioClip;
   final ImageItem? videoClip;
+  final bool showLastResults;
 
   const SpeechToTextDialog({
     super.key,
     this.audioClip,
     this.videoClip,
+    this.showLastResults = false,
   });
 
   @override
@@ -31,7 +35,7 @@ class SpeechToTextDialog extends ConsumerStatefulWidget {
 }
 
 class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
-  SttModelInfo _selectedModel = OfflineSttService.availableModels[2]; // small.en-q5_1 default
+  SttModelInfo _selectedModel = OfflineSttService.availableModels[2]; // small.en-q5_1
   final Map<String, bool> _modelInstalled = {};
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
@@ -43,8 +47,15 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   bool _alsoAttachWordCues = true;
   bool _replaceExistingCaptions = false;
 
+  int _rightTab = 0; // 0 = 100 Presets, 1 = Generated Output (Line-by-Line)
+  bool _sendByWord = false; // false = By Sentence, true = By Word
+  bool _sendUseRange = true; // true = Range (00:00 - 00:05), false = End (00:05)
+  String _targetTrackId = 'track_v1';
+
   final _vocabCtrl = TextEditingController();
+  final List<TextEditingController> _lineCtrls = [];
   bool _isTranscribing = false;
+  double _transcribeProgress = 0.0;
   String _statusText = '';
   SttResult? _result;
   String? _error;
@@ -53,11 +64,33 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   void initState() {
     super.initState();
     _refreshModels();
+    final tracks = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).toList();
+    if (tracks.isNotEmpty) _targetTrackId = tracks.first.id;
+
+    final last = ref.read(lastGeneratedSttProvider);
+    if (widget.showLastResults && last != null) {
+      _loadResult(last);
+      _rightTab = 1;
+    }
+  }
+
+  void _loadResult(SttResult res) {
+    for (final c in _lineCtrls) {
+      c.dispose();
+    }
+    _lineCtrls.clear();
+    for (final seg in res.segments) {
+      _lineCtrls.add(TextEditingController(text: seg.text));
+    }
+    _result = res;
   }
 
   @override
   void dispose() {
     _vocabCtrl.dispose();
+    for (final c in _lineCtrls) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -67,7 +100,6 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       _modelInstalled[m.id] = path != null;
     }
     if (!mounted) return;
-    // Prefer the highest-accuracy installed model by default
     if (_modelInstalled[_selectedModel.id] != true) {
       for (final m in OfflineSttService.availableModels.reversed) {
         if (_modelInstalled[m.id] == true) {
@@ -126,6 +158,29 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     return 0;
   }
 
+  List<SttLineSegment> _currentEditedSegments() {
+    final res = _result;
+    if (res == null) return const [];
+    final out = <SttLineSegment>[];
+    for (int i = 0; i < res.segments.length; i++) {
+      final edited = i < _lineCtrls.length ? _lineCtrls[i].text.trim() : res.segments[i].text;
+      out.add(res.segments[i].copyWith(text: edited));
+    }
+    return out;
+  }
+
+  void _syncEditedToSavedProvider() {
+    final res = _result;
+    if (res == null) return;
+    final edited = _currentEditedSegments();
+    final updated = res.copyWith(
+      segments: edited,
+      transcript: edited.map((s) => s.text).where((t) => t.isNotEmpty).join(' '),
+    );
+    _result = updated;
+    ref.read(lastGeneratedSttProvider.notifier).state = updated;
+  }
+
   Future<void> _runTranscription({required bool addCaptions}) async {
     final path = _targetMediaPath;
     if (path == null || !File(path).existsSync()) {
@@ -139,6 +194,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
 
     setState(() {
       _isTranscribing = true;
+      _transcribeProgress = 0.02;
       _error = null;
       _statusText = 'Preparing audio...';
     });
@@ -150,15 +206,21 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
         sourceStartOffsetMs: _sourceStartMs,
         sourceDurationMs: _sourceDurMs,
         vocabularyPrompt: _vocabCtrl.text,
-        onStatus: (s) {
-          if (mounted) setState(() => _statusText = s);
+        onProgress: (pct, s) {
+          if (mounted) {
+            setState(() {
+              _transcribeProgress = pct;
+              _statusText = s;
+            });
+          }
         },
       );
 
       if (!mounted) return;
-      setState(() => _result = res);
+      _loadResult(res);
+      ref.read(lastGeneratedSttProvider.notifier).state = res;
 
-      if (_alsoAttachWordCues && res.wordCues.isNotEmpty && widget.audioClip != null) {
+      if (_alsoAttachWordCues && res.wordCues.isNotEmpty) {
         ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
               path,
               scriptText: res.transcript,
@@ -168,35 +230,101 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       }
 
       if (addCaptions && res.wordCues.isNotEmpty) {
-        final captions = OfflineSttService.buildCaptionsFromWords(
-          words: res.wordCues,
-          preset: _selectedPreset,
-          timelineOffsetMs: _timelineStartMs,
-          sourceStartOffsetMs: _sourceStartMs,
-          customWordsPerCaption: _wordsPerCaptionOverride,
-        );
-        final notifier = ref.read(projectProvider.notifier);
-        if (_replaceExistingCaptions) {
-          final existing = List.of(ref.read(projectProvider).textOverlays);
-          for (final t in existing) {
-            notifier.deleteTextOverlay(t.id);
-          }
-        }
-        for (final cap in captions) {
-          notifier.addTextOverlay(cap);
-        }
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Generated ${captions.length} "${_selectedPreset.name}" captions!')),
-          );
-          Navigator.of(context).pop();
-        }
+        _applyCaptionsToTimeline(fromWords: true);
+      } else {
+        setState(() => _rightTab = 1);
       }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _isTranscribing = false);
     }
+  }
+
+  void _applyCaptionsToTimeline({required bool fromWords}) {
+    final res = _result;
+    if (res == null) return;
+    _syncEditedToSavedProvider();
+
+    final captions = fromWords
+        ? OfflineSttService.buildCaptionsFromWords(
+            words: res.wordCues,
+            preset: _selectedPreset,
+            timelineOffsetMs: _timelineStartMs,
+            sourceStartOffsetMs: _sourceStartMs,
+            customWordsPerCaption: _wordsPerCaptionOverride,
+          )
+        : OfflineSttService.buildCaptionsFromSegments(
+            segments: _currentEditedSegments(),
+            preset: _selectedPreset,
+            timelineOffsetMs: _timelineStartMs,
+            sourceStartOffsetMs: _sourceStartMs,
+          );
+
+    final notifier = ref.read(projectProvider.notifier);
+    if (_replaceExistingCaptions) {
+      final existing = List.of(ref.read(projectProvider).textOverlays);
+      for (final t in existing) {
+        notifier.deleteTextOverlay(t.id);
+      }
+    }
+    for (final cap in captions) {
+      notifier.addTextOverlay(cap);
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Added ${captions.length} "${_selectedPreset.name}" captions to timeline!')),
+      );
+    }
+  }
+
+  void _sendToTimelineTimestamps() {
+    final res = _result;
+    if (res == null) return;
+    _syncEditedToSavedProvider();
+
+    final List<String> stamps;
+    final List<TimestampRow> tableRows = [];
+
+    if (_sendByWord) {
+      stamps = res.wordCues.map((w) {
+        final s = w.startMs;
+        final e = w.endMs;
+        tableRows.add(TimestampRow(sentence: w.text, startMs: s, endMs: e));
+        return _sendUseRange
+            ? '${TimeParser.formatStandard(s)} - ${TimeParser.formatStandard(e)}'
+            : TimeParser.formatStandard(e);
+      }).toList();
+    } else {
+      final segs = _currentEditedSegments();
+      stamps = segs.map((seg) {
+        tableRows.add(TimestampRow(sentence: seg.text, startMs: seg.startMs, endMs: seg.endMs));
+        return _sendUseRange ? seg.rangeTimestamp : seg.endTimestamp;
+      }).toList();
+    }
+
+    if (stamps.isEmpty) return;
+
+    // Also save into lastGeneratedTimestampsProvider so the Timestamp Table has them
+    ref.read(lastGeneratedTimestampsProvider.notifier).state = GeneratedTimestampResult(
+      rows: tableRows,
+      formatMode: _sendUseRange ? TimestampFormatMode.startAndEnd : TimestampFormatMode.endOnly,
+      audioPath: res.sourcePath,
+      highAccuracy: true,
+    );
+
+    ref.read(projectProvider.notifier).applyBulkTimestamps(
+          stamps,
+          trackId: _targetTrackId,
+        );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Sent ${stamps.length} ${_sendByWord ? "word" : "sentence"} ${_sendUseRange ? "range" : "end"} timestamps to timeline!',
+        ),
+      ),
+    );
   }
 
   Future<void> _exportSrt() async {
@@ -221,6 +349,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
+    final tracks = ref.watch(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).toList();
     final filteredPresets = CaptionPresetsLibrary.byCategory(_selectedCategory).where((p) {
       if (_searchQuery.trim().isEmpty) return true;
       final q = _searchQuery.toLowerCase();
@@ -245,14 +374,14 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
         ],
       ),
       content: SizedBox(
-        width: 820,
-        height: 540,
+        width: 900,
+        height: 560,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Left Column: Model + Options + Transcript output
+            // Left Column: Model + Options + Progress
             Expanded(
-              flex: 5,
+              flex: 4,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -271,7 +400,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           children: [
                             Icon(ok ? Icons.check_circle : Icons.cloud_download_outlined, size: 14, color: ok ? AppColors.exportGreen : AppColors.textMuted),
                             const SizedBox(width: 6),
-                            Text('${m.name} (${m.sizeLabel})', style: const TextStyle(fontSize: 11.5, color: Colors.white)),
+                            Text('${m.name} (${m.sizeLabel})', style: const TextStyle(fontSize: 11, color: Colors.white)),
                           ],
                         ),
                       );
@@ -283,7 +412,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           },
                   ),
                   const SizedBox(height: 4),
-                  Text(_selectedModel.description, style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
+                  Text(_selectedModel.description, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
                   if (!isInstalled) ...[
                     const SizedBox(height: 6),
                     if (_isDownloading)
@@ -293,7 +422,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                         style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: Colors.white),
                         onPressed: _downloadSelectedModel,
                         icon: const Icon(Icons.download, size: 15),
-                        label: Text('Download ${_selectedModel.name} (${_selectedModel.sizeLabel})'),
+                        label: Text('Download (${_selectedModel.sizeLabel})'),
                       ),
                   ],
                   const SizedBox(height: 10),
@@ -330,7 +459,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     contentPadding: EdgeInsets.zero,
                     value: _alsoAttachWordCues,
                     activeColor: theme.buttonColor,
-                    title: const Text('Also show Spoken Words above audio', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+                    title: const Text('Also show Spoken Words above audio', style: TextStyle(fontSize: 11, color: Colors.white)),
                     onChanged: (v) => setState(() => _alsoAttachWordCues = v ?? true),
                   ),
                   CheckboxListTile(
@@ -338,71 +467,59 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     contentPadding: EdgeInsets.zero,
                     value: _replaceExistingCaptions,
                     activeColor: theme.buttonColor,
-                    title: const Text('Replace existing text overlays on track', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+                    title: const Text('Replace existing text overlays on track', style: TextStyle(fontSize: 11, color: Colors.white)),
                     onChanged: (v) => setState(() => _replaceExistingCaptions = v ?? false),
                   ),
                   if (_isTranscribing) ...[
                     const SizedBox(height: 8),
-                    LinearProgressIndicator(color: theme.buttonColor),
+                    LinearProgressIndicator(value: _transcribeProgress, color: theme.buttonColor),
                     const SizedBox(height: 4),
-                    Text(_statusText, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                    Text(_statusText, style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 6),
                     Text(_error!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
                   ],
-                  const SizedBox(height: 6),
-                  Expanded(
-                    child: Container(
-                      width: double.infinity,
+                  const Spacer(),
+                  if (_result != null)
+                    Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: AppColors.background,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: theme.borderColor),
                       ),
-                      child: _result == null
-                          ? const Center(
-                              child: Text(
-                                'Click "Transcribe Only" to view/copy text & export .srt,\nor "Transcribe & Add Captions" to populate the timeline.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Last Output: ${_result!.segments.length} lines • ${_result!.wordCues.length} words',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  _syncEditedToSavedProvider();
+                                  Clipboard.setData(ClipboardData(text: _result!.transcript));
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied full transcript')));
+                                },
+                                icon: const Icon(Icons.copy, size: 12),
+                                label: const Text('Copy Text', style: TextStyle(fontSize: 10.5)),
                               ),
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text('Transcript (${_result!.wordCues.length} words)', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
-                                    const Spacer(),
-                                    TextButton.icon(
-                                      onPressed: () {
-                                        Clipboard.setData(ClipboardData(text: _result!.transcript));
-                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied transcript')));
-                                      },
-                                      icon: const Icon(Icons.copy, size: 12),
-                                      label: const Text('Copy', style: TextStyle(fontSize: 10.5)),
-                                    ),
-                                    TextButton.icon(
-                                      onPressed: _exportSrt,
-                                      icon: const Icon(Icons.subtitles, size: 12),
-                                      label: const Text('.SRT', style: TextStyle(fontSize: 10.5)),
-                                    ),
-                                  ],
-                                ),
-                                Expanded(
-                                  child: SingleChildScrollView(
-                                    child: SelectableText(
-                                      _result!.transcript,
-                                      style: const TextStyle(fontSize: 11.5, color: Colors.white, height: 1.4),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                              OutlinedButton.icon(
+                                onPressed: _exportSrt,
+                                icon: const Icon(Icons.subtitles, size: 12),
+                                label: const Text('Export .SRT', style: TextStyle(fontSize: 10.5)),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -410,121 +527,350 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
             VerticalDivider(width: 1, color: theme.borderColor),
             const SizedBox(width: 14),
 
-            // Right Column: 100 Caption Presets Picker + Preview
+            // Right Column: Tabs for [100 Presets] vs [Generated Output Line-by-Line]
             Expanded(
-              flex: 6,
+              flex: 7,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Text('CAPTION PRESETS (100)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
-                      const Spacer(),
-                      SizedBox(
-                        width: 180,
-                        child: TextField(
-                          onChanged: (v) => setState(() => _searchQuery = v),
-                          style: const TextStyle(fontSize: 11.5, color: Colors.white),
-                          decoration: const InputDecoration(
-                            hintText: 'Search 100 presets...',
-                            prefixIcon: Icon(Icons.search, size: 15),
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(vertical: 6),
-                            border: OutlineInputBorder(),
+                      ChoiceChip(
+                        label: const Text('100 Caption Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        selected: _rightTab == 0,
+                        selectedColor: theme.buttonColor,
+                        backgroundColor: AppColors.background,
+                        labelStyle: TextStyle(color: _rightTab == 0 ? Colors.white : AppColors.textSecondary),
+                        onSelected: (_) => setState(() => _rightTab = 0),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(
+                          _result == null
+                              ? 'Generated Output'
+                              : 'Generated Output (${_result!.segments.length} Lines)',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                        selected: _rightTab == 1,
+                        selectedColor: theme.rangeColor,
+                        backgroundColor: AppColors.background,
+                        labelStyle: TextStyle(color: _rightTab == 1 ? Colors.white : AppColors.textSecondary),
+                        onSelected: (_) => setState(() => _rightTab = 1),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  if (_rightTab == 0) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 30,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: CaptionPresetsLibrary.categories.length,
+                              separatorBuilder: (_, _) => const SizedBox(width: 6),
+                              itemBuilder: (_, idx) {
+                                final cat = CaptionPresetsLibrary.categories[idx];
+                                final sel = cat == _selectedCategory;
+                                return ChoiceChip(
+                                  label: Text(cat, style: TextStyle(fontSize: 10.5, color: sel ? Colors.white : AppColors.textSecondary)),
+                                  selected: sel,
+                                  selectedColor: theme.buttonColor,
+                                  backgroundColor: AppColors.background,
+                                  visualDensity: VisualDensity.compact,
+                                  onSelected: (_) => setState(() => _selectedCategory = cat),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 160,
+                          child: TextField(
+                            onChanged: (v) => setState(() => _searchQuery = v),
+                            style: const TextStyle(fontSize: 11.5, color: Colors.white),
+                            decoration: const InputDecoration(
+                              hintText: 'Search presets...',
+                              prefixIcon: Icon(Icons.search, size: 15),
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(vertical: 6),
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _AnimatedCaptionPreview(
+                      preset: _selectedPreset,
+                      borderColor: theme.buttonColor,
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: GridView.builder(
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 6,
+                          mainAxisSpacing: 6,
+                          childAspectRatio: 3.2,
+                        ),
+                        itemCount: filteredPresets.length,
+                        itemBuilder: (_, idx) {
+                          final p = filteredPresets[idx];
+                          final sel = p.id == _selectedPreset.id;
+                          return InkWell(
+                            onTap: () => setState(() => _selectedPreset = p),
+                            borderRadius: BorderRadius.circular(6),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: sel ? theme.buttonColor.withValues(alpha: 0.18) : AppColors.background,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: sel ? theme.buttonColor : theme.borderColor),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 9,
+                                        height: 9,
+                                        decoration: BoxDecoration(color: p.textColor, shape: BoxShape.circle),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          p.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: sel ? FontWeight.bold : FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Text(
+                                    '${p.category} • ${p.animationType.name} • ${p.easing.label}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ] else ...[
+                    // Generated Output (Editable Line-by-Line + End & Range Copy + Send to Timestamps)
+                    if (_result == null || _result!.segments.isEmpty)
+                      const Expanded(
+                        child: Center(
+                          child: Text(
+                            'No transcription generated yet.\nClick "Transcribe Only" or "Transcribe & Add Captions" to generate.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                          ),
+                        ),
+                      )
+                    else ...[
+                      // Send to Timestamps bar (By Sentence vs By Word, End vs Range)
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: theme.rangeColor.withValues(alpha: 0.45)),
+                        ),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            ChoiceChip(
+                              label: const Text('By Sentence', style: TextStyle(fontSize: 10.5)),
+                              selected: !_sendByWord,
+                              selectedColor: theme.buttonColor,
+                              backgroundColor: AppColors.surface,
+                              visualDensity: VisualDensity.compact,
+                              labelStyle: TextStyle(color: !_sendByWord ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              onSelected: (_) => setState(() => _sendByWord = false),
+                            ),
+                            ChoiceChip(
+                              label: const Text('By Word', style: TextStyle(fontSize: 10.5)),
+                              selected: _sendByWord,
+                              selectedColor: theme.buttonColor,
+                              backgroundColor: AppColors.surface,
+                              visualDensity: VisualDensity.compact,
+                              labelStyle: TextStyle(color: _sendByWord ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              onSelected: (_) => setState(() => _sendByWord = true),
+                            ),
+                            ChoiceChip(
+                              label: const Text('Range', style: TextStyle(fontSize: 10.5)),
+                              selected: _sendUseRange,
+                              selectedColor: theme.rangeColor,
+                              backgroundColor: AppColors.surface,
+                              visualDensity: VisualDensity.compact,
+                              labelStyle: TextStyle(color: _sendUseRange ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              onSelected: (_) => setState(() => _sendUseRange = true),
+                            ),
+                            ChoiceChip(
+                              label: const Text('End', style: TextStyle(fontSize: 10.5)),
+                              selected: !_sendUseRange,
+                              selectedColor: AppColors.warningYellow,
+                              backgroundColor: AppColors.surface,
+                              visualDensity: VisualDensity.compact,
+                              labelStyle: TextStyle(color: !_sendUseRange ? Colors.black : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              onSelected: (_) => setState(() => _sendUseRange = false),
+                            ),
+                            if (tracks.isNotEmpty)
+                              DropdownButton<String>(
+                                value: _targetTrackId,
+                                dropdownColor: AppColors.surface,
+                                isDense: true,
+                                items: tracks
+                                    .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 11))))
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) setState(() => _targetTrackId = v);
+                                },
+                              ),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: theme.rangeColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: const Size(0, 28),
+                              ),
+                              onPressed: _sendToTimelineTimestamps,
+                              icon: const Icon(Icons.send, size: 13),
+                              label: const Text('Send to Timestamps', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: theme.buttonColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: const Size(0, 28),
+                              ),
+                              onPressed: () => _applyCaptionsToTimeline(fromWords: false),
+                              icon: const Icon(Icons.subtitles, size: 13),
+                              label: const Text('Add Edited Captions', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      // Line-by-line editable table with Copy End & Copy Range buttons
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: theme.borderColor),
+                          ),
+                          child: ListView.separated(
+                            padding: const EdgeInsets.all(6),
+                            itemCount: _result!.segments.length,
+                            separatorBuilder: (_, _) => Divider(height: 8, color: theme.borderColor),
+                            itemBuilder: (_, idx) {
+                              final seg = _result!.segments[idx];
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 28,
+                                    child: Text('#${idx + 1}', style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
+                                  ),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _lineCtrls[idx],
+                                      onChanged: (_) => _syncEditedToSavedProvider(),
+                                      style: const TextStyle(fontSize: 12, color: Colors.white),
+                                      decoration: const InputDecoration(
+                                        isDense: true,
+                                        contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                        border: OutlineInputBorder(),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  // Copy End Timestamp
+                                  Tooltip(
+                                    message: 'Copy End Timestamp (${seg.endTimestamp})',
+                                    child: InkWell(
+                                      onTap: () {
+                                        Clipboard.setData(ClipboardData(text: seg.endTimestamp));
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(duration: const Duration(milliseconds: 900), content: Text('Copied End: ${seg.endTimestamp}')),
+                                        );
+                                      },
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surface,
+                                          borderRadius: BorderRadius.circular(4),
+                                          border: Border.all(color: AppColors.warningYellow.withValues(alpha: 0.5)),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(seg.endTimestamp, style: const TextStyle(fontFamily: 'Consolas', fontSize: 10.5, color: AppColors.warningYellow)),
+                                            const SizedBox(width: 4),
+                                            const Icon(Icons.content_copy, size: 11, color: AppColors.warningYellow),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  // Copy Range Timestamp
+                                  Tooltip(
+                                    message: 'Copy Range (${seg.rangeTimestamp})',
+                                    child: InkWell(
+                                      onTap: () {
+                                        Clipboard.setData(ClipboardData(text: seg.rangeTimestamp));
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(duration: const Duration(milliseconds: 900), content: Text('Copied Range: ${seg.rangeTimestamp}')),
+                                        );
+                                      },
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surface,
+                                          borderRadius: BorderRadius.circular(4),
+                                          border: Border.all(color: theme.rangeColor.withValues(alpha: 0.55)),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(seg.rangeTimestamp, style: TextStyle(fontFamily: 'Consolas', fontSize: 10.5, color: theme.rangeColor)),
+                                            const SizedBox(width: 4),
+                                            Icon(Icons.content_copy, size: 11, color: theme.rangeColor),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 30,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: CaptionPresetsLibrary.categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 6),
-                      itemBuilder: (_, idx) {
-                        final cat = CaptionPresetsLibrary.categories[idx];
-                        final sel = cat == _selectedCategory;
-                        return ChoiceChip(
-                          label: Text(cat, style: TextStyle(fontSize: 10.5, color: sel ? Colors.white : AppColors.textSecondary)),
-                          selected: sel,
-                          selectedColor: theme.buttonColor,
-                          backgroundColor: AppColors.background,
-                          visualDensity: VisualDensity.compact,
-                          onSelected: (_) => setState(() => _selectedCategory = cat),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  // Live Animated Caption Preview (mirrors actual video look + animation)
-                  _AnimatedCaptionPreview(
-                    preset: _selectedPreset,
-                    borderColor: theme.buttonColor,
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: GridView.builder(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 6,
-                        mainAxisSpacing: 6,
-                        childAspectRatio: 3.1,
-                      ),
-                      itemCount: filteredPresets.length,
-                      itemBuilder: (_, idx) {
-                        final p = filteredPresets[idx];
-                        final sel = p.id == _selectedPreset.id;
-                        return InkWell(
-                          onTap: () => setState(() => _selectedPreset = p),
-                          borderRadius: BorderRadius.circular(6),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: sel ? theme.buttonColor.withValues(alpha: 0.18) : AppColors.background,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: sel ? theme.buttonColor : theme.borderColor),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 9,
-                                      height: 9,
-                                      decoration: BoxDecoration(color: p.textColor, shape: BoxShape.circle),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        p.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: sel ? FontWeight.bold : FontWeight.w600,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Text(
-                                  '${p.category} • ${p.animationType.name} • ${p.easing.label}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),

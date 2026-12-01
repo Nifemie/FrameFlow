@@ -9,6 +9,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import '../../../services/project_storage_service.dart';
 import '../../export/widgets/export_dialog.dart';
@@ -239,6 +240,35 @@ class TopNavBar extends ConsumerWidget {
                 tooltip: 'Offline Speech-to-Text & Auto-Captions (100 Presets)',
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const SpeechToTextDialog()),
+              ),
+              // View Last Generated Captions / STT Output
+              Consumer(
+                builder: (context, ref, _) {
+                  final hasLastStt = ref.watch(lastGeneratedSttProvider) != null;
+                  return IconButton(
+                    icon: Icon(
+                      Icons.playlist_play,
+                      size: 19,
+                      color: hasLastStt ? theme.rangeColor : AppColors.textMuted,
+                    ),
+                    tooltip: hasLastStt
+                        ? 'View Last Generated Captions / Output'
+                        : 'No Generated Captions Yet',
+                    splashRadius: 16,
+                    onPressed: () {
+                      if (!hasLastStt) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Transcribe audio first to view saved captions.')),
+                        );
+                        return;
+                      }
+                      showDialog(
+                        context: context,
+                        builder: (_) => const SpeechToTextDialog(showLastResults: true),
+                      );
+                    },
+                  );
+                },
               ),
               const SizedBox(width: 4),
 
