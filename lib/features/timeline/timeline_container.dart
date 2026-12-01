@@ -8,11 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../models/asset_bin_item.dart';
+import '../../../models/image_item.dart';
 import '../../../models/timeline_track_item.dart';
 import '../../../providers/export_range_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../services/audio_probe_service.dart';
 import '../../../services/playback_controller.dart';
 import '../../../services/timeline_arrangement_service.dart';
 import '../media/widgets/folder_import_dialog.dart';
@@ -822,6 +825,59 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                     const SizedBox(height: 4),
                                                   ],
                                                 ],
+                                                // Auto-create track when dragging media or audio below existing tracks
+                                                _AutoCreateTrackDropZone(
+                                                  contentWidth: contentWidth,
+                                                  pxPerSec: pxPerSec,
+                                                  onDropBinItems: (items, dropMs) async {
+                                                    final notifier = ref.read(projectProvider.notifier);
+                                                    final hasAudio = items.any((a) => a.isAudio);
+                                                    final hasMedia = items.any((a) => !a.isAudio);
+                                                    if (hasAudio) {
+                                                      final hasAudioTrack = ref.read(projectProvider).effectiveTracks.any((t) => t.type == TrackType.audio);
+                                                      if (!hasAudioTrack) {
+                                                        notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
+                                                      }
+                                                      int cursor = dropMs;
+                                                      for (final a in items.where((x) => x.isAudio)) {
+                                                        int dur = a.trimmedDurationMs ?? a.sourceDurationMs ?? 0;
+                                                        if (dur <= 0) {
+                                                          dur = await AudioProbeService.getAudioDurationMs(a.filePath);
+                                                        }
+                                                        if (dur <= 0) dur = 5000;
+                                                        notifier.addAudioClip(a.filePath, a.displayName, dur, customStartMs: cursor);
+                                                        cursor += dur;
+                                                      }
+                                                    }
+                                                    if (hasMedia) {
+                                                      final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
+                                                      notifier.addTrack(
+                                                        name: existingVideoCount == 0 ? 'Assets 1' : 'Overlay ${existingVideoCount + 1}',
+                                                        type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
+                                                      );
+                                                      final newTrackId = ref.read(projectProvider).effectiveTracks.last.id;
+                                                      notifier.addAssetBinItems(
+                                                        items.where((x) => !x.isAudio).toList(),
+                                                        trackId: newTrackId,
+                                                        insertAtMs: dropMs,
+                                                      );
+                                                    }
+                                                  },
+                                                  onDropClip: (clip, dropMs) {
+                                                    final notifier = ref.read(projectProvider.notifier);
+                                                    final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
+                                                    notifier.addTrack(
+                                                      name: existingVideoCount == 0 ? 'Assets 1' : 'Overlay ${existingVideoCount + 1}',
+                                                      type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
+                                                    );
+                                                    final newTrackId = ref.read(projectProvider).effectiveTracks.last.id;
+                                                    notifier.placeClipOnTrack(
+                                                      clip: clip,
+                                                      targetTrackId: newTrackId,
+                                                      startMs: dropMs,
+                                                    );
+                                                  },
+                                                ),
                                               ],
                                             ),
                                           ),
@@ -1172,6 +1228,134 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AutoCreateTrackDropZone extends StatefulWidget {
+  final double contentWidth;
+  final double pxPerSec;
+  final void Function(List<AssetBinItem> items, int dropMs) onDropBinItems;
+  final void Function(ImageItem clip, int dropMs) onDropClip;
+
+  const _AutoCreateTrackDropZone({
+    required this.contentWidth,
+    required this.pxPerSec,
+    required this.onDropBinItems,
+    required this.onDropClip,
+  });
+
+  @override
+  State<_AutoCreateTrackDropZone> createState() => _AutoCreateTrackDropZoneState();
+}
+
+class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
+  int? _hoverMs;
+  bool _isAudio = false;
+
+  int _offsetToMs(BuildContext context, Offset globalOffset) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || widget.pxPerSec <= 0) return 0;
+    final dx = box.globalToLocal(globalOffset).dx.clamp(0.0, widget.contentWidth);
+    return ((dx / widget.pxPerSec) * 1000).round();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DragTarget<List<AssetBinItem>>(
+      onWillAcceptWithDetails: (d) => d.data.isNotEmpty,
+      onMove: (d) {
+        final ms = _offsetToMs(context, d.offset);
+        final isAud = d.data.any((a) => a.isAudio);
+        if (_hoverMs != ms || _isAudio != isAud) {
+          setState(() {
+            _hoverMs = ms;
+            _isAudio = isAud;
+          });
+        }
+      },
+      onLeave: (_) {
+        if (_hoverMs != null) setState(() => _hoverMs = null);
+      },
+      onAcceptWithDetails: (d) {
+        final ms = _offsetToMs(context, d.offset);
+        setState(() => _hoverMs = null);
+        widget.onDropBinItems(d.data, ms);
+      },
+      builder: (context, binCand, _) => DragTarget<ImageItem>(
+        onWillAcceptWithDetails: (_) => true,
+        onMove: (d) {
+          final ms = _offsetToMs(context, d.offset);
+          if (_hoverMs != ms || _isAudio) {
+            setState(() {
+              _hoverMs = ms;
+              _isAudio = false;
+            });
+          }
+        },
+        onLeave: (_) {
+          if (_hoverMs != null) setState(() => _hoverMs = null);
+        },
+        onAcceptWithDetails: (d) {
+          final ms = _offsetToMs(context, d.offset);
+          setState(() => _hoverMs = null);
+          widget.onDropClip(d.data, ms);
+        },
+        builder: (context, clipCand, _) {
+          final active = _hoverMs != null || binCand.isNotEmpty || clipCand.isNotEmpty;
+          return Container(
+            width: widget.contentWidth,
+            height: 54,
+            decoration: active
+                ? BoxDecoration(
+                    color: AppColors.accentOrange.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppColors.accentOrange, width: 1.8),
+                  )
+                : const BoxDecoration(color: Colors.transparent),
+            child: active
+                ? Stack(
+                    children: [
+                      if (_hoverMs != null)
+                        Positioned(
+                          left: (_hoverMs! / 1000.0) * widget.pxPerSec,
+                          top: 4,
+                          bottom: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentOrange,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _isAudio ? Icons.audiotrack : Icons.add_to_photos_outlined,
+                                  size: 13,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _isAudio
+                                      ? '+ Create Audio Track @ ${TimeParser.formatStandard(_hoverMs!)}'
+                                      : '+ Create New Track @ ${TimeParser.formatStandard(_hoverMs!)}',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          );
+        },
       ),
     );
   }

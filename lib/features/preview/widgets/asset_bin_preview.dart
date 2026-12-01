@@ -58,14 +58,16 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
 
   Future<void> _initMedia() async {
     _currentPosMs = widget.item.sourceStartOffsetMs;
-    if (!widget.item.isVideo || VideoPlaybackEngine.isTestEnvironment) return;
+    if ((!widget.item.isVideo && !widget.item.isAudio) || VideoPlaybackEngine.isTestEnvironment) return;
 
-    VideoMetadataService.getThumbnailPath(widget.item.filePath).then((t) {
-      if (t != null && mounted) setState(() {});
-    });
+    if (widget.item.isVideo) {
+      VideoMetadataService.getThumbnailPath(widget.item.filePath).then((t) {
+        if (t != null && mounted) setState(() {});
+      });
+    }
 
     final player = Player();
-    final controller = VideoController(player);
+    final controller = widget.item.isVideo ? VideoController(player) : null;
     _player = player;
     _controller = controller;
 
@@ -153,7 +155,9 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                item.isVideo ? Icons.videocam_outlined : Icons.image_outlined,
+                item.isAudio
+                    ? Icons.music_note
+                    : (item.isVideo ? Icons.videocam_outlined : Icons.image_outlined),
                 size: 14,
                 color: theme.iconColor('assetPreview', rangeColor),
               ),
@@ -209,25 +213,27 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: item.isVideo
-                        ? _buildVideoPreview(item)
-                        : Image.file(
-                            File(item.filePath),
-                            fit: BoxFit.contain,
-                            width: w,
-                            height: h,
-                            errorBuilder: (_, _, _) => const Center(
-                              child: Icon(Icons.broken_image, size: 36, color: AppColors.textMuted),
-                            ),
-                          ),
+                    child: item.isAudio
+                        ? _buildAudioPreview(item, rangeColor)
+                        : (item.isVideo
+                            ? _buildVideoPreview(item)
+                            : Image.file(
+                                File(item.filePath),
+                                fit: BoxFit.contain,
+                                width: w,
+                                height: h,
+                                errorBuilder: (_, _, _) => const Center(
+                                  child: Icon(Icons.broken_image, size: 36, color: AppColors.textMuted),
+                                ),
+                              )),
                   ),
                 ),
               );
             },
           ),
         ),
-        // Video Range Visualizer (only when video is selected)
-        if (item.isVideo) ...[
+        // Video / Audio Range Visualizer
+        if (item.isVideo || item.isAudio) ...[
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -304,6 +310,55 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _buildAudioPreview(AssetBinItem item, Color rangeColor) {
+    return GestureDetector(
+      onTap: _togglePlay,
+      child: Container(
+        color: AppColors.background,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  color: rangeColor.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: rangeColor.withValues(alpha: 0.6), width: 2),
+                ),
+                child: Icon(
+                  _isPlaying ? Icons.graphic_eq : Icons.music_note_rounded,
+                  size: 44,
+                  color: rangeColor,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  item.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _isPlaying ? 'Playing Audio Range (Click to Pause)' : 'Audio Asset (Click to Play Range)',
+                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
