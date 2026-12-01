@@ -4,12 +4,16 @@ import '../models/text_overlay_item.dart';
 class TextEditingService {
   static const _uuid = Uuid();
 
-  static TextOverlayItem createDefaultOverlay({required int startMs, String text = 'FrameFlow Title'}) {
+  static TextOverlayItem createDefaultOverlay({
+    required int startMs,
+    int durationMs = 3000,
+    String text = 'FrameFlow Title',
+  }) {
     return TextOverlayItem(
       id: _uuid.v4(),
       text: text,
       startMs: startMs,
-      durationMs: 3000,
+      durationMs: durationMs,
     );
   }
 

@@ -503,13 +503,16 @@ class AssetContextMenus {
     VoidCallback? onAddMedia,
     VoidCallback? onAddFolder,
     VoidCallback? onAddBg,
+    VoidCallback? onAddText,
+    VoidCallback? onFillEmptyWithText,
   }) async {
     final notifier = ref.read(projectProvider.notifier);
     final rangeState = ref.read(exportRangeProvider);
     final int targetMs = clickMs ?? ref.read(playheadPositionProvider) ?? 0;
     final hitSavedIdx = rangeState.savedRanges.indexWhere((r) => targetMs >= r.startMs && targetMs <= r.endMs);
     final isMedia = track.isVideoOrBg;
-    final hasEmptyRange = isMedia && emptyStartMs != null && emptyEndMs != null && emptyEndMs > emptyStartMs;
+    final isText = track.type == TrackType.text;
+    final hasEmptyRange = (isMedia || isText) && emptyStartMs != null && emptyEndMs != null && emptyEndMs > emptyStartMs;
     final emptyLabel = hasEmptyRange
         ? '${TimeParser.formatStandard(emptyStartMs)} → ${TimeParser.formatStandard(emptyEndMs)}'
         : '';
@@ -520,6 +523,17 @@ class AssetContextMenus {
       constraints: const BoxConstraints(minWidth: 220, maxWidth: 420),
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
+        if (isText && hasEmptyRange && onFillEmptyWithText != null)
+          PopupMenuItem(
+            value: 'fill_empty_text',
+            child: Row(children: [const Icon(Icons.title, size: 15, color: AppColors.accentOrange), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Text', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+          ),
+        if (isText && onAddText != null)
+          PopupMenuItem(
+            value: 'add_text_here',
+            child: Row(children: [const Icon(Icons.add, size: 15, color: AppColors.accentOrange), const SizedBox(width: 8), Flexible(child: Text('Add Text at ${TimeParser.formatStandard(targetMs)}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+          ),
+        if (isText && (onFillEmptyWithText != null || onAddText != null)) const PopupMenuDivider(),
         if (hasEmptyRange && onFillEmptyFromAssets != null)
           PopupMenuItem(
             value: 'fill_empty_assets',
@@ -632,6 +646,12 @@ class AssetContextMenus {
 
     if (!context.mounted || selected == null) return;
     switch (selected) {
+      case 'fill_empty_text':
+        onFillEmptyWithText?.call();
+        break;
+      case 'add_text_here':
+        onAddText?.call();
+        break;
       case 'fill_empty_assets':
         onFillEmptyFromAssets?.call();
         break;

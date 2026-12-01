@@ -1,10 +1,14 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../models/text_overlay_item.dart';
+import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/text_editing_service.dart';
+import 'asset_context_menus.dart';
 import 'text_timeline_item.dart';
 
 class TextTimelineStrip extends ConsumerWidget {
@@ -16,53 +20,124 @@ class TextTimelineStrip extends ConsumerWidget {
     required this.contentWidth,
   });
 
+  void _addTextClamped(
+    WidgetRef ref,
+    List<TextOverlayItem> overlays,
+    int startMs, {
+    int? exactEndMs,
+  }) {
+    final safeStart = max(0, startMs);
+    int durationMs;
+    if (exactEndMs != null && exactEndMs > safeStart) {
+      durationMs = max(50, exactEndMs - safeStart);
+    } else {
+      final nextStarts = overlays.where((o) => o.startMs > safeStart).map((o) => o.startMs);
+      final nextStart = nextStarts.isEmpty ? null : nextStarts.reduce(min);
+      if (nextStart != null) {
+        durationMs = max(50, min(3000, nextStart - safeStart));
+      } else {
+        durationMs = 3000;
+      }
+    }
+    final newOverlay = TextEditingService.createDefaultOverlay(
+      startMs: safeStart,
+      durationMs: durationMs,
+    );
+    ref.read(projectProvider.notifier).addTextOverlay(newOverlay);
+    SelectionHelper.selectTextOverlay(ref, newOverlay.id);
+  }
+
+  (int, int) _emptyRangeAt(List<TextOverlayItem> overlays, int totalDurationMs, int clickMs) {
+    int prevEnd = 0;
+    int? nextStart;
+    for (final item in overlays) {
+      if (item.endMs <= clickMs && item.endMs > prevEnd) {
+        prevEnd = item.endMs;
+      }
+      if (item.startMs > clickMs && (nextStart == null || item.startMs < nextStart)) {
+        nextStart = item.startMs;
+      }
+    }
+    final end = nextStart ?? max(clickMs + 3000, totalDurationMs);
+    return (prevEnd, max(prevEnd, end));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final overlays = ref.watch(projectProvider.select((p) => p.textOverlays));
-    final images = ref.watch(projectProvider.select((p) => p.images));
+    final project = ref.watch(projectProvider);
+    final overlays = project.textOverlays;
     final selectedId = ref.watch(selectedTextOverlayIdProvider);
     final playheadMs = ref.watch(playheadPositionProvider);
+    final textTrack = project.tracks.where((t) => t.type == TrackType.text).firstOrNull;
 
-    final boundaries = <int>[];
-    for (final img in images) {
-      boundaries.add(img.startMs);
-      boundaries.add(img.endMs);
-    }
+    final sharedBoundaries = <int>{
+      0,
+      playheadMs,
+      for (final m in project.markers) m.timestampMs,
+      for (final img in project.images) ...[img.startMs, img.endMs],
+      for (final ac in project.effectiveAudioClips) ...[ac.startTimelineMs, ac.endTimelineMs],
+    };
 
-    return SizedBox(
-      width: contentWidth,
-      height: 32,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (final item in overlays)
-            TextTimelineItem(
-              key: ValueKey(item.id),
-              item: item,
-              pxPerSec: pxPerSec,
-              isSelected: item.id == selectedId,
-              boundaries: boundaries,
-            ),
-          Positioned(
-            left: (playheadMs / 1000) * pxPerSec + 2, top: 4,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.surfaceLight,
-                foregroundColor: AppColors.accentOrange,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                minimumSize: const Size(0, 24),
-                side: const BorderSide(color: AppColors.accentOrange, width: 1.2),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onSecondaryTapUp: textTrack == null
+          ? null
+          : (details) {
+              final clickMs = ((details.localPosition.dx.clamp(0.0, contentWidth) / pxPerSec) * 1000).round();
+              final (emptyStart, emptyEnd) = _emptyRangeAt(overlays, project.totalDurationMs, clickMs);
+              AssetContextMenus.showTimelineMenu(
+                context: context,
+                ref: ref,
+                globalPosition: details.globalPosition,
+                track: textTrack,
+                clickMs: clickMs,
+                emptyStartMs: emptyStart,
+                emptyEndMs: emptyEnd,
+                onAddText: () => _addTextClamped(ref, overlays, clickMs),
+                onFillEmptyWithText: () => _addTextClamped(ref, overlays, emptyStart, exactEndMs: emptyEnd),
+              );
+            },
+      child: SizedBox(
+        width: contentWidth,
+        height: 32,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (final item in overlays)
+              TextTimelineItem(
+                key: ValueKey(item.id),
+                item: item,
+                pxPerSec: pxPerSec,
+                isSelected: item.id == selectedId,
+                boundaries: [
+                  ...sharedBoundaries,
+                  for (final other in overlays)
+                    if (other.id != item.id) ...[other.startMs, other.endMs],
+                ],
               ),
-              icon: const Icon(Icons.add, size: 12, color: AppColors.accentOrange),
-              label: const Text('Add Text', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.accentOrange)),
-              onPressed: () {
-                final newOverlay = TextEditingService.createDefaultOverlay(startMs: playheadMs);
-                ref.read(projectProvider.notifier).addTextOverlay(newOverlay);
-                ref.read(selectedTextOverlayIdProvider.notifier).state = newOverlay.id;
-              },
+            Positioned(
+              left: (playheadMs / 1000) * pxPerSec + 2,
+              top: 5,
+              child: Tooltip(
+                message: 'Add Text at Playhead',
+                child: InkWell(
+                  onTap: () => _addTextClamped(ref, overlays, playheadMs),
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: AppColors.accentOrange, width: 1),
+                    ),
+                    child: const Icon(Icons.add, size: 15, color: AppColors.accentOrange),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

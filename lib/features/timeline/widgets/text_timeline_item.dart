@@ -33,7 +33,7 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
   int _dragStartMs = 0;
   int _dragDurationMs = 0;
 
-  int _snap(int target, double thresholdMs) {
+  int _snap(int target) {
     final snapOn = ref.read(snappingEnabledProvider);
     final (snapped, line) = TimelineArrangementService.snapToTargets(
       targetMs: target,
@@ -62,8 +62,8 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
     _accumulatedDelta += d.delta.dx;
     final deltaMs = ((_accumulatedDelta / widget.pxPerSec) * 1000).round();
     final maxEnd = _dragStartMs + _dragDurationMs;
-    var candStart = (_dragStartMs + deltaMs).clamp(0, maxEnd - 200);
-    if (d.delta.dx.abs() < 3.5) candStart = _snap(candStart, 6.0 / widget.pxPerSec * 1000);
+    final rawStart = (_dragStartMs + deltaMs).clamp(0, maxEnd - 200);
+    final candStart = _snap(rawStart).clamp(0, maxEnd - 200);
     ref.read(projectProvider.notifier).trimTextOverlay(widget.item.id, startMs: candStart, durationMs: maxEnd - candStart, recordUndo: false);
   }
 
@@ -76,11 +76,9 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
   void _onResizeRightUpdate(DragUpdateDetails d) {
     _accumulatedDelta += d.delta.dx;
     final deltaMs = ((_accumulatedDelta / widget.pxPerSec) * 1000).round();
-    var candDur = max(200, _dragDurationMs + deltaMs);
-    if (d.delta.dx.abs() < 3.5) {
-      final candEnd = _snap(widget.item.startMs + candDur, 6.0 / widget.pxPerSec * 1000);
-      candDur = max(200, candEnd - widget.item.startMs);
-    }
+    final rawDur = max(200, _dragDurationMs + deltaMs);
+    final candEnd = _snap(widget.item.startMs + rawDur);
+    final candDur = max(200, candEnd - widget.item.startMs);
     ref.read(projectProvider.notifier).trimTextOverlay(widget.item.id, durationMs: candDur, recordUndo: false);
   }
 
@@ -119,10 +117,35 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                   _accumulatedDelta += d.delta.dx;
                   final deltaMs = ((_accumulatedDelta / widget.pxPerSec) * 1000).round();
                   final rawStart = max(0, _dragStartMs + deltaMs);
-                  final snappedStart = _snap(rawStart, 12.0 / widget.pxPerSec * 1000);
-                  ref.read(projectProvider.notifier).trimTextOverlay(widget.item.id, startMs: snappedStart, recordUndo: false);
+                  final snapOn = ref.read(snappingEnabledProvider);
+                  int finalStart = rawStart;
+                  int? snapLine;
+                  if (snapOn) {
+                    final (snappedS, lineS) = TimelineArrangementService.snapToTargets(
+                      targetMs: rawStart,
+                      targets: widget.boundaries,
+                      pxPerSec: widget.pxPerSec,
+                      enabled: true,
+                    );
+                    final (snappedE, lineE) = TimelineArrangementService.snapToTargets(
+                      targetMs: rawStart + _dragDurationMs,
+                      targets: widget.boundaries,
+                      pxPerSec: widget.pxPerSec,
+                      enabled: true,
+                    );
+                    if (lineS != null && (lineE == null || (snappedS - rawStart).abs() <= (snappedE - (rawStart + _dragDurationMs)).abs())) {
+                      finalStart = snappedS;
+                      snapLine = lineS;
+                    } else if (lineE != null) {
+                      finalStart = max(0, snappedE - _dragDurationMs);
+                      snapLine = lineE;
+                    }
+                  }
+                  ref.read(activeSnapLineMsProvider.notifier).state = snapLine;
+                  ref.read(projectProvider.notifier).trimTextOverlay(widget.item.id, startMs: finalStart, recordUndo: false);
                 },
                 onHorizontalDragEnd: (_) => ref.read(activeSnapLineMsProvider.notifier).state = null,
+                onHorizontalDragCancel: () => ref.read(activeSnapLineMsProvider.notifier).state = null,
                 child: Container(
                   color: Colors.transparent, padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   child: LayoutBuilder(
@@ -158,6 +181,8 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                     behavior: HitTestBehavior.opaque,
                     onHorizontalDragStart: (_) => _onResizeLeftStart(),
                     onHorizontalDragUpdate: _onResizeLeftUpdate,
+                    onHorizontalDragEnd: (_) => ref.read(activeSnapLineMsProvider.notifier).state = null,
+                    onHorizontalDragCancel: () => ref.read(activeSnapLineMsProvider.notifier).state = null,
                     child: Container(
                       alignment: Alignment.centerLeft, padding: const EdgeInsets.only(left: 3),
                       child: Container(width: 3, height: 16, decoration: BoxDecoration(color: textCol, borderRadius: BorderRadius.circular(1.5))),
@@ -176,6 +201,8 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                     behavior: HitTestBehavior.opaque,
                     onHorizontalDragStart: (_) => _onResizeRightStart(),
                     onHorizontalDragUpdate: _onResizeRightUpdate,
+                    onHorizontalDragEnd: (_) => ref.read(activeSnapLineMsProvider.notifier).state = null,
+                    onHorizontalDragCancel: () => ref.read(activeSnapLineMsProvider.notifier).state = null,
                     child: Container(
                       alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 3),
                       child: Container(width: 3, height: 16, decoration: BoxDecoration(color: textCol, borderRadius: BorderRadius.circular(1.5))),
