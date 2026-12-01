@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/playback_controller.dart';
 
@@ -52,14 +53,18 @@ class _TimecodeDisplayState extends ConsumerState<TimecodeDisplay> {
     });
   }
 
-  void _commitEdit() {
-    final parsed = TimeParser.parseToMs(_ctrl.text);
-    setState(() => _isEditing = false);
+  void _seekFromText(String text) {
+    final parsed = TimeParser.parseToMs(text);
     if (parsed != null) {
       final maxMs = widget.totalMs > 0 ? widget.totalMs : parsed;
       final clamped = parsed.clamp(0, maxMs);
       ref.read(playbackControllerProvider).seek(clamped, syncAudioImmediately: true);
     }
+  }
+
+  void _commitEdit() {
+    _seekFromText(_ctrl.text);
+    setState(() => _isEditing = false);
   }
 
   void _cancelEdit() {
@@ -83,30 +88,34 @@ class _TimecodeDisplayState extends ConsumerState<TimecodeDisplay> {
           if (_isEditing)
             SizedBox(
               width: 82,
-              child: KeyboardListener(
-                focusNode: FocusNode(skipTraversal: true),
-                onKeyEvent: (e) {
-                  if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape) {
-                    _cancelEdit();
-                  }
+              child: CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.escape): _cancelEdit,
                 },
-                child: TextField(
+                child: ArrowStepWrapper(
                   controller: _ctrl,
-                  focusNode: _focusNode,
-                  autofocus: true,
-                  style: TextStyle(
-                    fontFamily: 'Consolas',
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: theme.playheadColor,
-                    letterSpacing: 0.5,
+                  isTimestamp: true,
+                  minValue: 0,
+                  maxValue: widget.totalMs > 0 ? widget.totalMs.toDouble() : null,
+                  onStepApplied: _seekFromText,
+                  child: TextField(
+                    controller: _ctrl,
+                    focusNode: _focusNode,
+                    autofocus: true,
+                    style: TextStyle(
+                      fontFamily: 'Consolas',
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: theme.playheadColor,
+                      letterSpacing: 0.5,
+                    ),
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                    ),
+                    onSubmitted: (_) => _commitEdit(),
                   ),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    border: InputBorder.none,
-                  ),
-                  onSubmitted: (_) => _commitEdit(),
                 ),
               ),
             )
