@@ -525,25 +525,12 @@ class ProjectNotifier extends StateNotifier<Project> {
   }) {
     _undoRedo.recordSnapshot(state);
     final dur = clip.durationMs > 0 ? clip.durationMs : TimingEngine.defaultImageDurationMs;
-    final clampedStart = startMs.clamp(0, 36000000);
-    final endMs = clampedStart + dur;
+    int clampedStart = startMs.clamp(0, 36000000);
 
     final existingIdx = state.images.indexWhere((i) => i.id == clip.id);
     final bool isSameTrack = existingIdx >= 0 && state.images[existingIdx].trackId == targetTrackId;
 
-    final newOrMoved = clip.copyWith(
-      id: (existingIdx >= 0 && !isSameTrack) ? _uuid.v4() : clip.id,
-      trackId: targetTrackId,
-      startMs: clampedStart,
-      endMs: endMs,
-      durationMs: dur,
-      userStartTimestampInput: (clampedStart / 1000.0).toStringAsFixed(2),
-      userEndTimestampInput: (endMs / 1000.0).toStringAsFixed(2),
-      clearValidationError: true,
-    );
-
     final updated = <ImageItem>[];
-    int pushCursor = endMs;
     final othersOnTrack = <ImageItem>[];
     for (int i = 0; i < state.images.length; i++) {
       final img = state.images[i];
@@ -555,6 +542,30 @@ class ProjectNotifier extends StateNotifier<Project> {
       }
     }
     othersOnTrack.sort((a, b) => a.startMs.compareTo(b.startMs));
+
+    // If dropped slightly onto the back half of a preceding clip, dock cleanly right after it
+    // instead of pushing that earlier clip forward and leaving a blank hole at the start.
+    for (final img in othersOnTrack) {
+      final midMs = img.startMs + (img.durationMs ~/ 2);
+      if (clampedStart >= midMs && clampedStart < img.endMs) {
+        clampedStart = img.endMs;
+        break;
+      }
+    }
+
+    final endMs = clampedStart + dur;
+    final newOrMoved = clip.copyWith(
+      id: (existingIdx >= 0 && !isSameTrack) ? _uuid.v4() : clip.id,
+      trackId: targetTrackId,
+      startMs: clampedStart,
+      endMs: endMs,
+      durationMs: dur,
+      userStartTimestampInput: (clampedStart / 1000.0).toStringAsFixed(2),
+      userEndTimestampInput: (endMs / 1000.0).toStringAsFixed(2),
+      clearValidationError: true,
+    );
+
+    int pushCursor = endMs;
 
     for (final img in othersOnTrack) {
       if (img.endMs <= clampedStart) {

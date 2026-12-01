@@ -19,7 +19,7 @@ import 'asset_context_menus.dart';
 import 'timeline_clip.dart';
 import 'timeline_gap_item.dart';
 
-class MediaTrackStrip extends ConsumerWidget {
+class MediaTrackStrip extends ConsumerStatefulWidget {
   final TimelineTrackItem track;
   final List<ImageItem> images;
   final double contentWidth;
@@ -40,6 +40,97 @@ class MediaTrackStrip extends ConsumerWidget {
     required this.onAdd,
     this.onAddFolder,
   });
+
+  @override
+  ConsumerState<MediaTrackStrip> createState() => _MediaTrackStripState();
+}
+
+class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
+  int? _hoverDropStartMs;
+  int? _hoverDropDurMs;
+  bool _isBinHover = false;
+  bool _isClipHover = false;
+
+  TimelineTrackItem get track => widget.track;
+  List<ImageItem> get images => widget.images;
+  double get contentWidth => widget.contentWidth;
+  double get pxPerSec => widget.pxPerSec;
+  double get zoom => widget.zoom;
+  String get emptyLabel => widget.emptyLabel;
+  VoidCallback get onAdd => widget.onAdd;
+  VoidCallback? get onAddFolder => widget.onAddFolder;
+
+  void _clearHover() {
+    if (_hoverDropStartMs != null || _isBinHover || _isClipHover) {
+      setState(() {
+        _hoverDropStartMs = null;
+        _hoverDropDurMs = null;
+        _isBinHover = false;
+        _isClipHover = false;
+      });
+    }
+  }
+
+  Widget _buildDropGhostOverlay() {
+    if (_hoverDropStartMs == null || _hoverDropDurMs == null) {
+      return const SizedBox.shrink();
+    }
+    final left = (_hoverDropStartMs! / 1000.0) * pxPerSec;
+    final width = max(24.0, (_hoverDropDurMs! / 1000.0) * pxPerSec);
+    final label = TimeParser.formatStandard(_hoverDropStartMs!);
+    return Positioned(
+      left: left,
+      top: 2,
+      bottom: 2,
+      width: width,
+      child: IgnorePointer(
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.accentOrange.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: AppColors.accentOrange, width: 1.8),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.accentOrange.withValues(alpha: 0.35),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 3,
+                child: Container(color: Colors.cyanAccent),
+              ),
+              Positioned(
+                left: 6,
+                top: 4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentOrange,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Text(
+                    'Drop @ $label',
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   List<Widget> _buildGaps(WidgetRef ref) {
     final explicitGaps = ref.watch(projectProvider.select((p) => p.explicitGaps));
@@ -245,18 +336,32 @@ class MediaTrackStrip extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final selectedId = ref.watch(selectedImageIdProvider);
     final selectedIds = ref.watch(selectedClipIdsProvider);
+    final bool isAnyHover = _isBinHover || _isClipHover;
 
     if (images.isEmpty) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapUp: (details) => _openTimelineMenuAt(context, ref, details),
         child: DragTarget<List<AssetBinItem>>(
-          onWillAcceptWithDetails: (_) => true,
+          onWillAcceptWithDetails: (d) => d.data.any((a) => !a.isAudio),
+          onMove: (details) {
+            final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+            final dur = details.data
+                .where((a) => !a.isAudio)
+                .fold<int>(0, (s, a) => s + (a.trimmedDurationMs ?? 5000));
+            setState(() {
+              _isBinHover = true;
+              _hoverDropStartMs = dropStartMs;
+              _hoverDropDurMs = dur > 0 ? dur : 5000;
+            });
+          },
+          onLeave: (_) => _clearHover(),
           onAcceptWithDetails: (details) {
             final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+            _clearHover();
             ref.read(projectProvider.notifier).addAssetBinItems(
                   details.data,
                   trackId: track.id,
@@ -266,8 +371,19 @@ class MediaTrackStrip extends ConsumerWidget {
           builder: (context, binCandidates, _) {
             return DragTarget<ImageItem>(
           onWillAcceptWithDetails: (_) => true,
+          onMove: (details) {
+            final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+            final dur = details.data.durationMs > 0 ? details.data.durationMs : 5000;
+            setState(() {
+              _isClipHover = true;
+              _hoverDropStartMs = dropStartMs;
+              _hoverDropDurMs = dur;
+            });
+          },
+          onLeave: (_) => _clearHover(),
           onAcceptWithDetails: (details) {
             final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+            _clearHover();
             ref.read(projectProvider.notifier).placeClipOnTrack(
               clip: details.data,
               targetTrackId: track.id,
@@ -275,47 +391,52 @@ class MediaTrackStrip extends ConsumerWidget {
             );
           },
         builder: (context, candidateData, _) {
-          final isDropHover = candidateData.isNotEmpty;
+          final isDropHover = isAnyHover || candidateData.isNotEmpty || binCandidates.isNotEmpty;
           return Container(
             height: 64, width: contentWidth,
             decoration: BoxDecoration(
-              color: isDropHover ? AppColors.accentOrange.withValues(alpha: 0.15) : AppColors.surfaceLight.withValues(alpha: 0.15),
+              color: isDropHover ? AppColors.accentOrange.withValues(alpha: 0.14) : AppColors.surfaceLight.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: isDropHover ? AppColors.accentOrange : AppColors.surfaceBorder, width: isDropHover ? 1.5 : 0.8),
+              border: Border.all(color: isDropHover ? AppColors.accentOrange : AppColors.surfaceBorder, width: isDropHover ? 1.8 : 0.8),
             ),
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.accentOrange,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    ),
-                    onPressed: onAdd,
-                    icon: const Icon(Icons.add_photo_alternate, size: 14, color: AppColors.accentOrange),
-                    label: Text(
-                      emptyLabel,
-                      style: const TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
-                    ),
+            child: Stack(
+              children: [
+                Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.accentOrange,
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        ),
+                        onPressed: onAdd,
+                        icon: const Icon(Icons.add_photo_alternate, size: 14, color: AppColors.accentOrange),
+                        label: Text(
+                          emptyLabel,
+                          style: const TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      if (onAddFolder != null) ...[
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.accentOrange,
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          ),
+                          onPressed: onAddFolder,
+                          icon: const Icon(Icons.folder_open, size: 14, color: AppColors.accentOrange),
+                          label: const Text(
+                            'Import Folder',
+                            style: TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  if (onAddFolder != null) ...[
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.accentOrange,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      ),
-                      onPressed: onAddFolder,
-                      icon: const Icon(Icons.folder_open, size: 14, color: AppColors.accentOrange),
-                      label: const Text(
-                        'Import Folder',
-                        style: TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+                ),
+                _buildDropGhostOverlay(),
+              ],
             ),
           );
         },
@@ -329,20 +450,44 @@ class MediaTrackStrip extends ConsumerWidget {
       behavior: HitTestBehavior.opaque,
       onSecondaryTapUp: (details) => _openTimelineMenuAt(context, ref, details),
       child: DragTarget<List<AssetBinItem>>(
-        onWillAcceptWithDetails: (_) => true,
+        onWillAcceptWithDetails: (d) => d.data.any((a) => !a.isAudio),
+        onMove: (details) {
+          final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+          final dur = details.data
+              .where((a) => !a.isAudio)
+              .fold<int>(0, (s, a) => s + (a.trimmedDurationMs ?? 5000));
+          setState(() {
+            _isBinHover = true;
+            _hoverDropStartMs = dropStartMs;
+            _hoverDropDurMs = dur > 0 ? dur : 5000;
+          });
+        },
+        onLeave: (_) => _clearHover(),
         onAcceptWithDetails: (details) {
           final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+          _clearHover();
           ref.read(projectProvider.notifier).addAssetBinItems(
                 details.data,
                 trackId: track.id,
                 insertAtMs: dropStartMs,
               );
         },
-        builder: (context, _, _) => DragTarget<ImageItem>(
+        builder: (context, binCandidates, _) => DragTarget<ImageItem>(
         onWillAcceptWithDetails: (_) => true,
+        onMove: (details) {
+          final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+          final dur = details.data.durationMs > 0 ? details.data.durationMs : 5000;
+          setState(() {
+            _isClipHover = true;
+            _hoverDropStartMs = dropStartMs;
+            _hoverDropDurMs = dur;
+          });
+        },
+        onLeave: (_) => _clearHover(),
         onAcceptWithDetails: (details) {
           final dropped = details.data;
           final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+          _clearHover();
           ref.read(projectProvider.notifier).placeClipOnTrack(
             clip: dropped,
             targetTrackId: track.id,
@@ -350,11 +495,12 @@ class MediaTrackStrip extends ConsumerWidget {
           );
         },
       builder: (context, candidateData, _) {
-        final isDropHover = candidateData.isNotEmpty;
+        final isDropHover = isAnyHover || candidateData.isNotEmpty || binCandidates.isNotEmpty;
         return Container(
           height: 64, width: contentWidth,
           decoration: isDropHover ? BoxDecoration(
-            border: Border.all(color: AppColors.accentOrange, width: 1.5),
+            color: AppColors.accentOrange.withValues(alpha: 0.10),
+            border: Border.all(color: AppColors.accentOrange, width: 1.8),
             borderRadius: BorderRadius.circular(4),
           ) : const BoxDecoration(color: Colors.transparent),
           child: Stack(
@@ -396,6 +542,7 @@ class MediaTrackStrip extends ConsumerWidget {
                   ),
                 );
               }),
+              _buildDropGhostOverlay(),
             ],
           ),
         );
