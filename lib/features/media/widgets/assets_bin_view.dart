@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/asset_bin_item.dart';
 import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/manual_timeline_provider.dart';
@@ -402,44 +403,52 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                                       ),
                                     ),
                                     const SizedBox(width: 6),
-                                    if (isRangeMode) ...[
+                                      if (isRangeMode) ...[
+                                        Expanded(
+                                          child: ArrowStepWrapper(
+                                            controller: startCtrls[idx],
+                                            isTimestamp: true,
+                                            child: TextField(
+                                              controller: startCtrls[idx],
+                                              style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                                              decoration: InputDecoration(
+                                                labelText: 'Start',
+                                                isDense: true,
+                                                filled: true,
+                                                fillColor: AppColors.background,
+                                                enabledBorder: OutlineInputBorder(
+                                                  borderSide: BorderSide(color: theme.rangeColor.withValues(alpha: 0.5)),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const Padding(
+                                          padding: EdgeInsets.symmetric(horizontal: 4),
+                                          child: Text('-', style: TextStyle(color: AppColors.textMuted)),
+                                        ),
+                                      ],
                                       Expanded(
-                                        child: TextField(
-                                          controller: startCtrls[idx],
-                                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
-                                          decoration: InputDecoration(
-                                            labelText: 'Start',
-                                            isDense: true,
-                                            filled: true,
-                                            fillColor: AppColors.background,
-                                            enabledBorder: OutlineInputBorder(
-                                              borderSide: BorderSide(color: theme.rangeColor.withValues(alpha: 0.5)),
+                                        child: ArrowStepWrapper(
+                                          controller: endCtrls[idx],
+                                          isTimestamp: true,
+                                          child: TextField(
+                                            controller: endCtrls[idx],
+                                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                                            decoration: InputDecoration(
+                                              labelText: isRangeMode ? 'End' : 'End (e.g. 00:15:00)',
+                                              isDense: true,
+                                              filled: true,
+                                              fillColor: AppColors.background,
+                                              enabledBorder: OutlineInputBorder(
+                                                borderSide: BorderSide(
+                                                  color: (isRangeMode ? theme.rangeColor : AppColors.warningYellow).withValues(alpha: 0.5),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                      const Padding(
-                                        padding: EdgeInsets.symmetric(horizontal: 4),
-                                        child: Text('-', style: TextStyle(color: AppColors.textMuted)),
-                                      ),
-                                    ],
-                                    Expanded(
-                                      child: TextField(
-                                        controller: endCtrls[idx],
-                                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
-                                        decoration: InputDecoration(
-                                          labelText: isRangeMode ? 'End' : 'End (e.g. 00:15:00)',
-                                          isDense: true,
-                                          filled: true,
-                                          fillColor: AppColors.background,
-                                          enabledBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: (isRangeMode ? theme.rangeColor : AppColors.warningYellow).withValues(alpha: 0.5),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
                                   ],
                                 );
                               },
@@ -580,18 +589,26 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: ArrowStepWrapper(
                         controller: startCtrl,
-                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
-                        decoration: const InputDecoration(labelText: 'Start (In)', isDense: true, filled: true, fillColor: AppColors.background),
+                        isTimestamp: true,
+                        child: TextField(
+                          controller: startCtrl,
+                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
+                          decoration: const InputDecoration(labelText: 'Start (In)', isDense: true, filled: true, fillColor: AppColors.background),
+                        ),
                       ),
                     ),
                     const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.arrow_forward, size: 15, color: AppColors.textMuted)),
                     Expanded(
-                      child: TextField(
+                      child: ArrowStepWrapper(
                         controller: endCtrl,
-                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
-                        decoration: const InputDecoration(labelText: 'End (Out)', isDense: true, filled: true, fillColor: AppColors.background),
+                        isTimestamp: true,
+                        child: TextField(
+                          controller: endCtrl,
+                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
+                          decoration: const InputDecoration(labelText: 'End (Out)', isDense: true, filled: true, fillColor: AppColors.background),
+                        ),
                       ),
                     ),
                   ],

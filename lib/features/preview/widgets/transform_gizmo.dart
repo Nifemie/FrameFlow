@@ -30,6 +30,9 @@ class _TransformGizmoState extends State<TransformGizmo> {
   late AssetTransform _current;
   bool _isInteracting = false;
   String _activeFeedback = '';
+  Offset _moveStartGlobal = Offset.zero;
+  double _moveStartPosX = 0.0;
+  double _moveStartPosY = 0.0;
 
   @override
   void initState() {
@@ -45,14 +48,22 @@ class _TransformGizmoState extends State<TransformGizmo> {
     }
   }
 
+  void _onMoveStart(DragStartDetails details) {
+    _moveStartGlobal = details.globalPosition;
+    _moveStartPosX = _current.positionX;
+    _moveStartPosY = _current.positionY;
+    setState(() => _isInteracting = true);
+  }
+
   void _onMoveUpdate(DragUpdateDetails details) {
-    final dx = details.delta.dx / (widget.canvasSize.width * 0.5);
-    final dy = details.delta.dy / (widget.canvasSize.height * 0.5);
+    final delta = details.globalPosition - _moveStartGlobal;
+    final dx = delta.dx / (widget.canvasSize.width * 0.5);
+    final dy = delta.dy / (widget.canvasSize.height * 0.5);
     setState(() {
       _isInteracting = true;
       _current = _current.copyWith(
-        positionX: (_current.positionX + dx).clamp(-2.0, 2.0),
-        positionY: (_current.positionY + dy).clamp(-2.0, 2.0),
+        positionX: (_moveStartPosX + dx).clamp(-2.0, 2.0),
+        positionY: (_moveStartPosY + dy).clamp(-2.0, 2.0),
       );
       _activeFeedback = 'X: ${(_current.positionX * 100).round()}%  Y: ${(_current.positionY * 100).round()}%';
     });
@@ -141,6 +152,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
           clipBehavior: Clip.none,
           children: [
             GestureDetector(
+              onPanStart: _onMoveStart,
               onPanUpdate: _onMoveUpdate,
               onPanEnd: (_) => _onGestureEnd(),
               child: MouseRegion(

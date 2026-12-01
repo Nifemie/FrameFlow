@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../providers/project_provider.dart';
 
@@ -101,18 +102,23 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
             Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: ArrowStepWrapper(
                     controller: _startCtrl,
-                    onChanged: (_) => setState(() => _error = null),
-                    style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
-                    decoration: InputDecoration(
-                      labelText: 'Start (In)',
-                      labelStyle: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                      hintText: '05:00',
-                      filled: true,
-                      fillColor: AppColors.background,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    isTimestamp: true,
+                    onStepApplied: (_) => setState(() => _error = null),
+                    child: TextField(
+                      controller: _startCtrl,
+                      onChanged: (_) => setState(() => _error = null),
+                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
+                      decoration: InputDecoration(
+                        labelText: 'Start (In)',
+                        labelStyle: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        hintText: '05:00',
+                        filled: true,
+                        fillColor: AppColors.background,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      ),
                     ),
                   ),
                 ),
@@ -121,18 +127,23 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
                   child: Icon(Icons.arrow_forward, size: 16, color: AppColors.textMuted),
                 ),
                 Expanded(
-                  child: TextField(
+                  child: ArrowStepWrapper(
                     controller: _endCtrl,
-                    onChanged: (_) => setState(() => _error = null),
-                    style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
-                    decoration: InputDecoration(
-                      labelText: 'End (Out)',
-                      labelStyle: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                      hintText: '08:00',
-                      filled: true,
-                      fillColor: AppColors.background,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    isTimestamp: true,
+                    onStepApplied: (_) => setState(() => _error = null),
+                    child: TextField(
+                      controller: _endCtrl,
+                      onChanged: (_) => setState(() => _error = null),
+                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
+                      decoration: InputDecoration(
+                        labelText: 'End (Out)',
+                        labelStyle: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        hintText: '08:00',
+                        filled: true,
+                        fillColor: AppColors.background,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      ),
                     ),
                   ),
                 ),

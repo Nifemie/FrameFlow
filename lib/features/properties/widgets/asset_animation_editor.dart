@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/animation_preset.dart';
 import '../../../models/asset_animation.dart';
 import '../../../models/asset_transform.dart';
@@ -270,18 +271,24 @@ class _EditableNumFieldState extends State<_EditableNumField> {
             ),
           ),
           Expanded(
-            child: TextField(
+            child: ArrowStepWrapper(
               controller: _ctrl,
-              focusNode: _focus,
-              textAlign: TextAlign.right,
-              keyboardType: const TextInputType.numberWithOptions(signed: true),
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
-              decoration: const InputDecoration(
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-                border: InputBorder.none,
+              minValue: widget.minVal.toDouble(),
+              maxValue: widget.maxVal.toDouble(),
+              onStepApplied: (_) => _commit(),
+              child: TextField(
+                controller: _ctrl,
+                focusNode: _focus,
+                textAlign: TextAlign.right,
+                keyboardType: const TextInputType.numberWithOptions(signed: true),
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                ),
+                onSubmitted: (_) => _commit(),
               ),
-              onSubmitted: (_) => _commit(),
             ),
           ),
         ],

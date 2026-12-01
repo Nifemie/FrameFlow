@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/manual_timeline_preset.dart';
 import '../../../providers/manual_timeline_provider.dart';
 import '../../../providers/project_provider.dart';
@@ -360,15 +361,19 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                     children: [
                       if (_isRangeMode) ...[
                         Expanded(
-                          child: TextField(
+                          child: ArrowStepWrapper(
                             controller: _quickStartCtrl,
-                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
-                            decoration: const InputDecoration(
-                              labelText: 'Start',
-                              hintText: '00:00:00',
-                              isDense: true,
-                              filled: true,
-                              fillColor: AppColors.background,
+                            isTimestamp: true,
+                            child: TextField(
+                              controller: _quickStartCtrl,
+                              style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                              decoration: const InputDecoration(
+                                labelText: 'Start',
+                                hintText: '00:00:00',
+                                isDense: true,
+                                filled: true,
+                                fillColor: AppColors.background,
+                              ),
                             ),
                           ),
                         ),
@@ -378,17 +383,21 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                         ),
                       ],
                       Expanded(
-                        child: TextField(
+                        child: ArrowStepWrapper(
                           controller: _quickEndCtrl,
-                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
-                          decoration: InputDecoration(
-                            labelText: _isRangeMode ? 'End' : 'End Timestamp',
-                            hintText: _isRangeMode ? '00:05:00' : '00:15:00',
-                            isDense: true,
-                            filled: true,
-                            fillColor: AppColors.background,
+                          isTimestamp: true,
+                          child: TextField(
+                            controller: _quickEndCtrl,
+                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                            decoration: InputDecoration(
+                              labelText: _isRangeMode ? 'End' : 'End Timestamp',
+                              hintText: _isRangeMode ? '00:05:00' : '00:15:00',
+                              isDense: true,
+                              filled: true,
+                              fillColor: AppColors.background,
+                            ),
+                            onSubmitted: (_) => _appendQuickSlot(),
                           ),
-                          onSubmitted: (_) => _appendQuickSlot(),
                         ),
                       ),
                       const SizedBox(width: 6),

@@ -86,9 +86,12 @@ class ThemeCustomizerDialog extends ConsumerWidget {
             children: [
               const Text('Theme Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Expanded(
+                  SizedBox(
+                    width: 222,
                     child: _PresetCard(
                       title: 'Default',
                       subtitle: 'Studio Charcoal & Orange',
@@ -99,8 +102,8 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                       onTap: notifier.applyDefaultTheme,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
+                  SizedBox(
+                    width: 222,
                     child: _PresetCard(
                       title: 'Black Theme',
                       subtitle: 'Pure AMOLED Black',
@@ -109,6 +112,54 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                       accentPreview: StudioThemeColors.blackTheme.buttonColor,
                       isSelected: theme.presetName == 'black',
                       onTap: notifier.applyBlackTheme,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 222,
+                    child: _PresetCard(
+                      title: 'Midnight Indigo',
+                      subtitle: 'Deep Navy & Electric Indigo',
+                      bgPreview: StudioThemeColors.indigoTheme.viewportColor,
+                      surfacePreview: StudioThemeColors.indigoTheme.topPanelColor,
+                      accentPreview: StudioThemeColors.indigoTheme.buttonColor,
+                      isSelected: theme.presetName == 'indigo',
+                      onTap: () => notifier.applyPresetTheme(StudioThemeColors.indigoTheme),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 222,
+                    child: _PresetCard(
+                      title: 'Emerald Studio',
+                      subtitle: 'Forest Charcoal & Mint',
+                      bgPreview: StudioThemeColors.emeraldTheme.viewportColor,
+                      surfacePreview: StudioThemeColors.emeraldTheme.topPanelColor,
+                      accentPreview: StudioThemeColors.emeraldTheme.buttonColor,
+                      isSelected: theme.presetName == 'emerald',
+                      onTap: () => notifier.applyPresetTheme(StudioThemeColors.emeraldTheme),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 222,
+                    child: _PresetCard(
+                      title: 'Crimson Pro',
+                      subtitle: 'Obsidian & Ruby Red',
+                      bgPreview: StudioThemeColors.crimsonTheme.viewportColor,
+                      surfacePreview: StudioThemeColors.crimsonTheme.topPanelColor,
+                      accentPreview: StudioThemeColors.crimsonTheme.buttonColor,
+                      isSelected: theme.presetName == 'crimson',
+                      onTap: () => notifier.applyPresetTheme(StudioThemeColors.crimsonTheme),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 222,
+                    child: _PresetCard(
+                      title: 'Mocha Gold',
+                      subtitle: 'Warm Espresso & Amber',
+                      bgPreview: StudioThemeColors.mochaTheme.viewportColor,
+                      surfacePreview: StudioThemeColors.mochaTheme.topPanelColor,
+                      accentPreview: StudioThemeColors.mochaTheme.buttonColor,
+                      isSelected: theme.presetName == 'mocha',
+                      onTap: () => notifier.applyPresetTheme(StudioThemeColors.mochaTheme),
                     ),
                   ),
                 ],

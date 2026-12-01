@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../models/image_item.dart';
 import '../../../models/text_overlay_item.dart';
@@ -411,9 +412,9 @@ class AssetContextMenus {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: startCtrl, decoration: const InputDecoration(labelText: 'Start Time (e.g. 00:05)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white)),
+            ArrowStepWrapper(controller: startCtrl, isTimestamp: true, child: TextField(controller: startCtrl, decoration: const InputDecoration(labelText: 'Start Time (e.g. 00:05)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white))),
             const SizedBox(height: 10),
-            TextField(controller: endCtrl, decoration: const InputDecoration(labelText: 'End Time (e.g. 00:12)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white)),
+            ArrowStepWrapper(controller: endCtrl, isTimestamp: true, child: TextField(controller: endCtrl, decoration: const InputDecoration(labelText: 'End Time (e.g. 00:12)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white))),
           ],
         ),
         actions: [
@@ -443,9 +444,9 @@ class AssetContextMenus {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: startCtrl, decoration: const InputDecoration(labelText: 'Start Time (e.g. 00:05)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white)),
+            ArrowStepWrapper(controller: startCtrl, isTimestamp: true, child: TextField(controller: startCtrl, decoration: const InputDecoration(labelText: 'Start Time (e.g. 00:05)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white))),
             const SizedBox(height: 10),
-            TextField(controller: durCtrl, decoration: const InputDecoration(labelText: 'Duration (seconds, e.g. 3.5)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white)),
+            ArrowStepWrapper(controller: durCtrl, isDecimal: true, minValue: 0.2, child: TextField(controller: durCtrl, decoration: const InputDecoration(labelText: 'Duration (seconds, e.g. 3.5)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white))),
           ],
         ),
         actions: [

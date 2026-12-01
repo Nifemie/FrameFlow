@@ -170,6 +170,94 @@ class StudioThemeColors {
     iconColors: {},
   );
 
+  static const StudioThemeColors indigoTheme = StudioThemeColors(
+    presetName: 'indigo',
+    topPanelColor: Color(0xFF0F1629),
+    leftPanelColor: Color(0xFF0F1629),
+    rightPanelColor: Color(0xFF0F1629),
+    viewportColor: Color(0xFF080C17),
+    viewportControlsColor: Color(0xFF0F1629),
+    timelineColor: Color(0xFF080C17),
+    textColor: Color(0xFFF1F5F9),
+    buttonColor: Color(0xFF6366F1),
+    playheadColor: Color(0xFF22D3EE),
+    exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFFA855F7),
+    waveformColor: Color(0xFF38BDF8),
+    clipColor: Color(0xFF4F46E5),
+    textTrackColor: Color(0xFFFBBF24),
+    cardSurfaceColor: Color(0xFF162038),
+    borderColor: Color(0xFF243252),
+    secondaryTextColor: Color(0xFF94A3B8),
+    iconColors: {},
+  );
+
+  static const StudioThemeColors emeraldTheme = StudioThemeColors(
+    presetName: 'emerald',
+    topPanelColor: Color(0xFF0E1B17),
+    leftPanelColor: Color(0xFF0E1B17),
+    rightPanelColor: Color(0xFF0E1B17),
+    viewportColor: Color(0xFF08110E),
+    viewportControlsColor: Color(0xFF0E1B17),
+    timelineColor: Color(0xFF08110E),
+    textColor: Color(0xFFECFDF5),
+    buttonColor: Color(0xFF10B981),
+    playheadColor: Color(0xFF34D399),
+    exportColor: Color(0xFF059669),
+    rangeColor: Color(0xFF14B8A6),
+    waveformColor: Color(0xFF34D399),
+    clipColor: Color(0xFF0D9488),
+    textTrackColor: Color(0xFFFACC15),
+    cardSurfaceColor: Color(0xFF132620),
+    borderColor: Color(0xFF1F3D34),
+    secondaryTextColor: Color(0xFF86EFAC),
+    iconColors: {},
+  );
+
+  static const StudioThemeColors crimsonTheme = StudioThemeColors(
+    presetName: 'crimson',
+    topPanelColor: Color(0xFF1A1014),
+    leftPanelColor: Color(0xFF1A1014),
+    rightPanelColor: Color(0xFF1A1014),
+    viewportColor: Color(0xFF0E080A),
+    viewportControlsColor: Color(0xFF1A1014),
+    timelineColor: Color(0xFF0E080A),
+    textColor: Color(0xFFFDF2F8),
+    buttonColor: Color(0xFFEF4444),
+    playheadColor: Color(0xFFF59E0B),
+    exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFFEC4899),
+    waveformColor: Color(0xFFF87171),
+    clipColor: Color(0xFFDC2626),
+    textTrackColor: Color(0xFFFBBF24),
+    cardSurfaceColor: Color(0xFF24161C),
+    borderColor: Color(0xFF3D222D),
+    secondaryTextColor: Color(0xFFD1A3B3),
+    iconColors: {},
+  );
+
+  static const StudioThemeColors mochaTheme = StudioThemeColors(
+    presetName: 'mocha',
+    topPanelColor: Color(0xFF1B1512),
+    leftPanelColor: Color(0xFF1B1512),
+    rightPanelColor: Color(0xFF1B1512),
+    viewportColor: Color(0xFF100C0A),
+    viewportControlsColor: Color(0xFF1B1512),
+    timelineColor: Color(0xFF100C0A),
+    textColor: Color(0xFFFEF3C7),
+    buttonColor: Color(0xFFF59E0B),
+    playheadColor: Color(0xFFFF7A1A),
+    exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFFC084FC),
+    waveformColor: Color(0xFFFBBF24),
+    clipColor: Color(0xFFD97706),
+    textTrackColor: Color(0xFFFDE047),
+    cardSurfaceColor: Color(0xFF261E19),
+    borderColor: Color(0xFF3F3128),
+    secondaryTextColor: Color(0xFFC4B09B),
+    iconColors: {},
+  );
+
   StudioThemeColors copyWith({
     String? presetName,
     Color? topPanelColor,
@@ -332,6 +420,11 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
 
   void applyBlackTheme() {
     state = StudioThemeColors.blackTheme;
+    _save();
+  }
+
+  void applyPresetTheme(StudioThemeColors preset) {
+    state = preset;
     _save();
   }
 

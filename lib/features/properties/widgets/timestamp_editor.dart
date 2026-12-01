@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/image_item.dart';
 import '../../../providers/project_provider.dart';
 
@@ -65,22 +66,27 @@ class _TimestampEditorState extends State<TimestampEditor> {
       children: [
         Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
         const SizedBox(height: 4),
-        TextField(
+        ArrowStepWrapper(
           controller: ctrl,
-          style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColors.background,
-            hintText: '00:00',
-            hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: AppColors.surfaceBorder)),
-            suffixIcon: IconButton(
-              icon: const Icon(Icons.check, size: 14, color: AppColors.clipBlue),
-              onPressed: () => onSubmit(ctrl.text.trim()),
+          isTimestamp: true,
+          onStepApplied: (val) => onSubmit(val.trim()),
+          child: TextField(
+            controller: ctrl,
+            style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: AppColors.background,
+              hintText: '00:00',
+              hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: AppColors.surfaceBorder)),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.check, size: 14, color: AppColors.clipBlue),
+                onPressed: () => onSubmit(ctrl.text.trim()),
+              ),
             ),
+            onSubmitted: (val) => onSubmit(val.trim()),
           ),
-          onSubmitted: (val) => onSubmit(val.trim()),
         ),
       ],
     );
