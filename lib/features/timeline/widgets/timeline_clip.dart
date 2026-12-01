@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/image_item.dart';
 import '../../../providers/project_provider.dart';
+import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/video_metadata_service.dart';
 import '../services/timeline_zoom_controller.dart';
@@ -190,6 +191,24 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
               Positioned(right: 0, top: 0, bottom: 0, child: ClipTrimHandle(item: item, zoomScale: widget.zoomScale, isClipHoveredOrSelected: isHoveredOrSelected)),
               if (isHoveredOrSelected) Positioned(right: -9, top: 23, child: ClipInsertButton(afterClip: item)),
             ],
+            if (_dropSide == 2)
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: theme.exportColor.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.swap_horiz, size: 12, color: Colors.white),
+                      SizedBox(width: 3),
+                      Text('Swap Content', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                    ],
+                  ),
+                ),
+              ),
             if (_dropSide == 1)
               Positioned(left: 0, top: 0, bottom: 0, width: 4, child: Container(decoration: BoxDecoration(color: AppColors.clipBlueLight, borderRadius: BorderRadius.circular(2), boxShadow: const [BoxShadow(color: Colors.cyanAccent, blurRadius: 6)]))),
             if (_dropSide == 3)
@@ -206,14 +225,25 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
     final width = ((widget.item.durationMs / 1000) * pxPerSec).clamp(2.0, 50000.0);
     final item = widget.item;
 
-    return DragTarget<ImageItem>(
-      onWillAcceptWithDetails: (details) => details.data.id != item.id,
+    final selectedIds = ref.watch(selectedClipIdsProvider);
+    final List<ImageItem> dragClips;
+    if (selectedIds.contains(item.id) && selectedIds.length > 1) {
+      dragClips = ref.read(projectProvider).images.where((c) => selectedIds.contains(c.id)).toList()
+        ..sort((a, b) => a.startMs.compareTo(b.startMs));
+    } else {
+      dragClips = [item];
+    }
+    final payload = TimelineClipDragPayload(primary: item, clips: dragClips);
+
+    return DragTarget<TimelineClipDragPayload>(
+      onWillAcceptWithDetails: (details) =>
+          details.data.clips.length == 1 && details.data.primary.id != item.id,
       onMove: (details) {
         final box = context.findRenderObject() as RenderBox?;
         if (box != null && box.hasSize && box.size.width > 0) {
           final local = box.globalToLocal(details.offset);
           final relX = local.dx / box.size.width;
-          final side = relX < 0.28 ? 1 : (relX > 0.72 ? 3 : 2);
+          final side = relX < 0.15 ? 1 : (relX > 0.85 ? 3 : 2);
           if (side != _dropSide) setState(() => _dropSide = side);
         }
       },
@@ -221,12 +251,13 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
       onAcceptWithDetails: (details) {
         final side = _dropSide;
         setState(() => _dropSide = 0);
+        final draggedId = details.data.primary.id;
         if (side == 1) {
-          ref.read(projectProvider.notifier).reorderAndOccupy(details.data.id, item.id, insertBefore: true);
+          ref.read(projectProvider.notifier).reorderAndOccupy(draggedId, item.id, insertBefore: true);
         } else if (side == 3) {
-          ref.read(projectProvider.notifier).reorderAndOccupy(details.data.id, item.id, insertBefore: false);
+          ref.read(projectProvider.notifier).reorderAndOccupy(draggedId, item.id, insertBefore: false);
         } else {
-          ref.read(projectProvider.notifier).swapImageClips(details.data.id, item.id);
+          ref.read(projectProvider.notifier).swapClipContent(draggedId, item.id);
         }
       },
       builder: (context, candidateData, _) {
@@ -234,18 +265,38 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           cursor: SystemMouseCursors.grab,
           onEnter: (_) => setState(() => _isHovered = true),
           onExit: (_) => setState(() => _isHovered = false),
-          child: Draggable<ImageItem>(
-            data: item,
+          child: Draggable<TimelineClipDragPayload>(
+            data: payload,
             dragAnchorStrategy: childDragAnchorStrategy,
             feedback: Material(
               elevation: 8, borderRadius: BorderRadius.circular(4), color: Colors.transparent,
               child: SizedBox(
-                width: 75, height: 60,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: item.isColorBackground
-                      ? Container(color: item.backgroundColor ?? Colors.purpleAccent, child: const Icon(Icons.palette_outlined, size: 24, color: Colors.white70))
-                      : _buildMediaThumbnail(item),
+                width: dragClips.length > 1 ? 125 : 75, height: 60,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: item.isColorBackground
+                          ? Container(color: item.backgroundColor ?? Colors.purpleAccent, child: const Icon(Icons.palette_outlined, size: 24, color: Colors.white70))
+                          : _buildMediaThumbnail(item),
+                    ),
+                    if (dragClips.length > 1)
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.82),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: AppColors.accentOrange),
+                          ),
+                          child: Text(
+                            'Moving ${dragClips.length} clips',
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),

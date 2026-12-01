@@ -611,6 +611,104 @@ class ProjectNotifier extends StateNotifier<Project> {
       explicitGaps: _reconcileGapsWithClips(state.explicitGaps, calculated),
     );
   }
+  /// Places a group of selected clips onto [targetTrackId] preserving their relative spacing.
+  void placeClipGroupOnTrack({
+    required List<ImageItem> clips,
+    required ImageItem primaryClip,
+    required String targetTrackId,
+    required int startMs,
+  }) {
+    if (clips.length <= 1) {
+      placeClipOnTrack(clip: primaryClip, targetTrackId: targetTrackId, startMs: startMs);
+      return;
+    }
+    _undoRedo.recordSnapshot(state);
+    final sortedGroup = List<ImageItem>.from(clips)..sort((a, b) => a.startMs.compareTo(b.startMs));
+    final minGroupStart = sortedGroup.first.startMs;
+    int rawDelta = startMs - primaryClip.startMs;
+    if (minGroupStart + rawDelta < 0) {
+      rawDelta = -minGroupStart;
+    }
+
+    final movingIds = sortedGroup.map((c) => c.id).toSet();
+    final updated = <ImageItem>[];
+    final othersOnTarget = <ImageItem>[];
+    for (final img in state.images) {
+      if (movingIds.contains(img.id)) continue;
+      if (img.trackId == targetTrackId) {
+        othersOnTarget.add(img);
+      } else {
+        updated.add(img);
+      }
+    }
+
+    final movedGroup = <ImageItem>[];
+    for (final c in sortedGroup) {
+      final dur = c.durationMs > 0 ? c.durationMs : TimingEngine.defaultImageDurationMs;
+      final ns = (c.startMs + rawDelta).clamp(0, 36000000);
+      final ne = ns + dur;
+      movedGroup.add(c.copyWith(
+        trackId: targetTrackId,
+        startMs: ns,
+        endMs: ne,
+        durationMs: dur,
+        userStartTimestampInput: (ns / 1000.0).toStringAsFixed(2),
+        userEndTimestampInput: (ne / 1000.0).toStringAsFixed(2),
+        clearValidationError: true,
+      ));
+    }
+
+    final groupMinStart = movedGroup.first.startMs;
+    int pushCursor = movedGroup.map((c) => c.endMs).reduce((a, b) => a > b ? a : b);
+    othersOnTarget.sort((a, b) => a.startMs.compareTo(b.startMs));
+    for (final img in othersOnTarget) {
+      if (img.endMs <= groupMinStart || img.startMs >= pushCursor) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: img.userStartTimestampInput ?? (img.startMs / 1000.0).toStringAsFixed(2),
+          userEndTimestampInput: img.userEndTimestampInput ?? (img.endMs / 1000.0).toStringAsFixed(2),
+        ));
+        if (img.startMs >= pushCursor) pushCursor = img.endMs;
+      } else {
+        final dur = img.durationMs > 0 ? img.durationMs : TimingEngine.defaultImageDurationMs;
+        final ns = pushCursor;
+        final ne = ns + dur;
+        updated.add(img.copyWith(
+          startMs: ns,
+          endMs: ne,
+          userStartTimestampInput: (ns / 1000.0).toStringAsFixed(2),
+          userEndTimestampInput: (ne / 1000.0).toStringAsFixed(2),
+        ));
+        pushCursor = ne;
+      }
+    }
+    updated.addAll(movedGroup);
+    updated.sort((a, b) {
+      if (a.trackId != b.trackId) return a.trackId.compareTo(b.trackId);
+      return a.startMs.compareTo(b.startMs);
+    });
+
+    final calculated = TimingEngine.calculateSequence(
+      images: updated,
+      voiceOverDurationMs: state.voiceOver?.durationMs,
+      snapFinalImageToAudio: false,
+    );
+    state = state.copyWith(
+      images: calculated,
+      explicitGaps: _reconcileGapsWithClips(state.explicitGaps, calculated),
+    );
+  }
+
+  void swapClipContent(String idA, String idB) {
+    _undoRedo.recordSnapshot(state);
+    state = state.copyWith(
+      images: TimelineArrangementService.swapClipContent(
+        images: state.images,
+        idA: idA,
+        idB: idB,
+      ),
+    );
+  }
+
   void swapImageClips(String idA, String idB) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: TimelineArrangementService.swapClips(images: state.images, idA: idA, idB: idB, voiceOverDurationMs: state.voiceOver?.durationMs)); }
   void reorderAndOccupy(String draggedId, String targetId, {required bool insertBefore}) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: TimelineArrangementService.reorderAndOccupy(images: state.images, draggedId: draggedId, targetId: targetId, insertBefore: insertBefore, voiceOverDurationMs: state.voiceOver?.durationMs)); }
   void fillBlankGap({required int startMs, required int endMs, required String trackId, required bool isColorBg, String? imagePath, Color? color, String? existingClipId}) {

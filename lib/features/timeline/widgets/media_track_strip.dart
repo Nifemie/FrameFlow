@@ -372,11 +372,11 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                 );
           },
           builder: (context, binCandidates, _) {
-            return DragTarget<ImageItem>(
+            return DragTarget<TimelineClipDragPayload>(
           onWillAcceptWithDetails: (_) => true,
           onMove: (details) {
             final dropStartMs = _computeDropStartMs(context, ref, details.offset);
-            final dur = details.data.durationMs > 0 ? details.data.durationMs : 5000;
+            final dur = details.data.spanDurationMs;
             if (!_isClipHover || _hoverDropStartMs != dropStartMs || _hoverDropDurMs != dur) {
               setState(() {
                 _isClipHover = true;
@@ -389,8 +389,9 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           onAcceptWithDetails: (details) {
             final dropStartMs = _computeDropStartMs(context, ref, details.offset);
             _clearHover();
-            ref.read(projectProvider.notifier).placeClipOnTrack(
-              clip: details.data,
+            ref.read(projectProvider.notifier).placeClipGroupOnTrack(
+              clips: details.data.clips,
+              primaryClip: details.data.primary,
               targetTrackId: track.id,
               startMs: dropStartMs,
             );
@@ -480,11 +481,11 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                 insertAtMs: dropStartMs,
               );
         },
-        builder: (context, binCandidates, _) => DragTarget<ImageItem>(
+        builder: (context, binCandidates, _) => DragTarget<TimelineClipDragPayload>(
         onWillAcceptWithDetails: (_) => true,
         onMove: (details) {
           final dropStartMs = _computeDropStartMs(context, ref, details.offset);
-          final dur = details.data.durationMs > 0 ? details.data.durationMs : 5000;
+          final dur = details.data.spanDurationMs;
           if (!_isClipHover || _hoverDropStartMs != dropStartMs || _hoverDropDurMs != dur) {
             setState(() {
               _isClipHover = true;
@@ -498,8 +499,9 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           final dropped = details.data;
           final dropStartMs = _computeDropStartMs(context, ref, details.offset);
           _clearHover();
-          ref.read(projectProvider.notifier).placeClipOnTrack(
-            clip: dropped,
+          ref.read(projectProvider.notifier).placeClipGroupOnTrack(
+            clips: dropped.clips,
+            primaryClip: dropped.primary,
             targetTrackId: track.id,
             startMs: dropStartMs,
           );

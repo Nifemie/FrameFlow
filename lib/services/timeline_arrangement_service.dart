@@ -125,6 +125,50 @@ class TimelineArrangementService {
     return res;
   }
 
+  /// Swaps the media content between two clips [idA] and [idB] across any tracks,
+  /// keeping each clip's exact timeline position, duration, trackId, and orderIndex intact.
+  static List<ImageItem> swapClipContent({
+    required List<ImageItem> images,
+    required String idA,
+    required String idB,
+  }) {
+    final idxA = images.indexWhere((i) => i.id == idA);
+    final idxB = images.indexWhere((i) => i.id == idB);
+    if (idxA < 0 || idxB < 0 || idxA == idxB) return images;
+    final a = images[idxA];
+    final b = images[idxB];
+    final list = List<ImageItem>.from(images);
+    list[idxA] = a.copyWith(
+      filePath: b.filePath,
+      displayName: b.displayName,
+      fitMode: b.fitMode,
+      backgroundColorValue: b.backgroundColorValue,
+      clearBackgroundColor: b.backgroundColorValue == null,
+      transform: b.transform,
+      animations: b.animations,
+      mediaWidth: b.mediaWidth,
+      mediaHeight: b.mediaHeight,
+      sourceDurationMs: b.sourceDurationMs,
+      sourceStartOffsetMs: b.sourceStartOffsetMs,
+      isMuted: b.isMuted,
+    );
+    list[idxB] = b.copyWith(
+      filePath: a.filePath,
+      displayName: a.displayName,
+      fitMode: a.fitMode,
+      backgroundColorValue: a.backgroundColorValue,
+      clearBackgroundColor: a.backgroundColorValue == null,
+      transform: a.transform,
+      animations: a.animations,
+      mediaWidth: a.mediaWidth,
+      mediaHeight: a.mediaHeight,
+      sourceDurationMs: a.sourceDurationMs,
+      sourceStartOffsetMs: a.sourceStartOffsetMs,
+      isMuted: a.isMuted,
+    );
+    return list;
+  }
+
   static List<ImageItem> reorderAndOccupy({required List<ImageItem> images, required String draggedId, required String targetId, required bool insertBefore, int? voiceOverDurationMs}) {
     final dragIdx = images.indexWhere((i) => i.id == draggedId), targetIdx = images.indexWhere((i) => i.id == targetId);
     if (dragIdx < 0 || targetIdx < 0 || dragIdx == targetIdx) return images;

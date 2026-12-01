@@ -863,7 +863,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                       );
                                                     }
                                                   },
-                                                  onDropClip: (clip, dropMs) {
+                                                  onDropClip: (payload, dropMs) {
                                                     final notifier = ref.read(projectProvider.notifier);
                                                     final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
                                                     notifier.addTrack(
@@ -871,8 +871,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                       type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
                                                     );
                                                     final newTrackId = ref.read(projectProvider).effectiveTracks.last.id;
-                                                    notifier.placeClipOnTrack(
-                                                      clip: clip,
+                                                    notifier.placeClipGroupOnTrack(
+                                                      clips: payload.clips,
+                                                      primaryClip: payload.primary,
                                                       targetTrackId: newTrackId,
                                                       startMs: dropMs,
                                                     );
@@ -1237,7 +1238,7 @@ class _AutoCreateTrackDropZone extends StatefulWidget {
   final double contentWidth;
   final double pxPerSec;
   final void Function(List<AssetBinItem> items, int dropMs) onDropBinItems;
-  final void Function(ImageItem clip, int dropMs) onDropClip;
+  final void Function(TimelineClipDragPayload payload, int dropMs) onDropClip;
 
   const _AutoCreateTrackDropZone({
     required this.contentWidth,
@@ -1283,7 +1284,7 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
         setState(() => _hoverMs = null);
         widget.onDropBinItems(d.data, ms);
       },
-      builder: (context, binCand, _) => DragTarget<ImageItem>(
+      builder: (context, binCand, _) => DragTarget<TimelineClipDragPayload>(
         onWillAcceptWithDetails: (_) => true,
         onMove: (d) {
           final ms = _offsetToMs(context, d.offset);

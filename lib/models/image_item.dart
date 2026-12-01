@@ -73,6 +73,7 @@ class ImageItem {
     String? validationError,
     bool clearValidationError = false,
     bool clearStartTimestamp = false,
+    bool clearBackgroundColor = false,
     int? backgroundColorValue,
     String? trackId,
     AssetTransform? transform,
@@ -96,7 +97,7 @@ class ImageItem {
       durationMs: durationMs ?? this.durationMs,
       fitMode: fitMode ?? this.fitMode,
       validationError: clearValidationError ? null : (validationError ?? this.validationError),
-      backgroundColorValue: backgroundColorValue ?? this.backgroundColorValue,
+      backgroundColorValue: clearBackgroundColor ? null : (backgroundColorValue ?? this.backgroundColorValue),
       trackId: trackId ?? this.trackId,
       transform: transform ?? this.transform,
       animations: animations ?? this.animations,
@@ -139,4 +140,26 @@ class ImageItem {
         userEndTimestampInput, startMs, endMs, durationMs, fitMode,
         validationError, backgroundColorValue, trackId, transform, sourceStartOffsetMs, isMuted, isMarked, Object.hashAll(animations),
       );
+}
+
+@immutable
+class TimelineClipDragPayload {
+  final ImageItem primary;
+  final List<ImageItem> clips;
+
+  const TimelineClipDragPayload({
+    required this.primary,
+    required this.clips,
+  });
+
+  int get spanDurationMs {
+    if (clips.isEmpty) return primary.durationMs > 0 ? primary.durationMs : 5000;
+    int minStart = clips.first.startMs;
+    int maxEnd = clips.first.endMs;
+    for (final c in clips) {
+      if (c.startMs < minStart) minStart = c.startMs;
+      if (c.endMs > maxEnd) maxEnd = c.endMs;
+    }
+    return (maxEnd - minStart).clamp(200, 36000000);
+  }
 }
