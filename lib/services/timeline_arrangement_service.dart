@@ -141,11 +141,8 @@ class TimelineArrangementService {
     list[idxA] = a.copyWith(
       filePath: b.filePath,
       displayName: b.displayName,
-      fitMode: b.fitMode,
       backgroundColorValue: b.backgroundColorValue,
       clearBackgroundColor: b.backgroundColorValue == null,
-      transform: b.transform,
-      animations: b.animations,
       mediaWidth: b.mediaWidth,
       mediaHeight: b.mediaHeight,
       sourceDurationMs: b.sourceDurationMs,
@@ -155,11 +152,8 @@ class TimelineArrangementService {
     list[idxB] = b.copyWith(
       filePath: a.filePath,
       displayName: a.displayName,
-      fitMode: a.fitMode,
       backgroundColorValue: a.backgroundColorValue,
       clearBackgroundColor: a.backgroundColorValue == null,
-      transform: a.transform,
-      animations: a.animations,
       mediaWidth: a.mediaWidth,
       mediaHeight: a.mediaHeight,
       sourceDurationMs: a.sourceDurationMs,
