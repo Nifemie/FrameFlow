@@ -41,6 +41,7 @@ class PreviewCanvas extends ConsumerStatefulWidget {
 
 class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
   final GlobalKey _canvasKey = GlobalKey();
+  final Map<String, GlobalKey> _textKeys = {};
   AssetTransform? _ephemeralTransform;
   String? _ephemeralId;
 
@@ -268,6 +269,23 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     List<({ImageItem image, bool isVisible})> visibleLayers,
     String? selectedId,
   ) {
+    // 1. Check active visible text overlays first (topmost layer)
+    if (widget.isTextTrackVisible) {
+      for (int i = widget.textOverlays.length - 1; i >= 0; i--) {
+        final t = widget.textOverlays[i];
+        if (widget.playheadMs < t.startMs || widget.playheadMs > t.endMs) continue;
+        final tBox = _textKeys[t.id]?.currentContext?.findRenderObject() as RenderBox?;
+        if (tBox != null && tBox.hasSize) {
+          final tLocal = tBox.globalToLocal(globalPos);
+          if (tBox.size.contains(tLocal)) {
+            SelectionHelper.selectTextOverlay(ref, t.id);
+            return;
+          }
+        }
+      }
+    }
+
+    // 2. Otherwise hit-test visible image/video layers top-to-bottom
     final box = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final localPos = box.globalToLocal(globalPos);
@@ -359,7 +377,14 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                             ),
                           ),
                         if (widget.isTextTrackVisible)
-                          ...widget.textOverlays.map((item) => AnimatedTextOverlay(item: item, playheadMs: widget.playheadMs)),
+                          ...widget.textOverlays.map((item) {
+                            final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
+                            return AnimatedTextOverlay(
+                              item: item,
+                              playheadMs: widget.playheadMs,
+                              contentKey: tKey,
+                            );
+                          }),
                       ],
                     ),
                   ),

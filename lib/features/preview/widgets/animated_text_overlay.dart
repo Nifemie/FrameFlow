@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -9,16 +10,75 @@ import '../../../providers/selection_provider.dart';
 class AnimatedTextOverlay extends ConsumerStatefulWidget {
   final TextOverlayItem item;
   final int playheadMs;
+  final GlobalKey? contentKey;
 
-  const AnimatedTextOverlay({super.key, required this.item, required this.playheadMs});
+  const AnimatedTextOverlay({
+    super.key,
+    required this.item,
+    required this.playheadMs,
+    this.contentKey,
+  });
 
   @override
   ConsumerState<AnimatedTextOverlay> createState() => _AnimatedTextOverlayState();
 }
 
 class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
+  final GlobalKey _fallbackBoxKey = GlobalKey();
   double _dragX = 0.0;
   double _dragY = 0.0;
+  double _scaleStart = 1.0;
+  double _scaleStartDist = 1.0;
+  double _rotateStartAngle = 0.0;
+  double _rotateStartVal = 0.0;
+
+  GlobalKey get _boxKey => widget.contentKey ?? _fallbackBoxKey;
+
+  Offset _globalCenter() {
+    final box = _boxKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      return box.localToGlobal(Offset(box.size.width * 0.5, box.size.height * 0.5));
+    }
+    return Offset.zero;
+  }
+
+  void _onScaleStart(DragStartDetails d) {
+    ref.read(projectProvider.notifier).recordSnapshot();
+    _scaleStart = widget.item.scale;
+    _scaleStartDist = max(12.0, (d.globalPosition - _globalCenter()).distance);
+  }
+
+  void _onScaleUpdate(DragUpdateDetails d) {
+    final dist = max(4.0, (d.globalPosition - _globalCenter()).distance);
+    final newScale = (_scaleStart * (dist / _scaleStartDist)).clamp(0.25, 5.0);
+    ref.read(projectProvider.notifier).updateTextOverlay(
+          widget.item.copyWith(scale: newScale),
+          recordUndo: false,
+        );
+  }
+
+  void _onRotateStart(DragStartDetails d) {
+    ref.read(projectProvider.notifier).recordSnapshot();
+    final c = _globalCenter();
+    _rotateStartAngle = atan2(d.globalPosition.dy - c.dy, d.globalPosition.dx - c.dx);
+    _rotateStartVal = widget.item.rotation;
+  }
+
+  void _onRotateUpdate(DragUpdateDetails d) {
+    final c = _globalCenter();
+    final cur = atan2(d.globalPosition.dy - c.dy, d.globalPosition.dx - c.dx);
+    double delta = cur - _rotateStartAngle;
+    while (delta > pi) {
+      delta -= 2 * pi;
+    }
+    while (delta < -pi) {
+      delta += 2 * pi;
+    }
+    ref.read(projectProvider.notifier).updateTextOverlay(
+          widget.item.copyWith(rotation: _rotateStartVal + delta),
+          recordUndo: false,
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +98,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
 
     double opacity = item.opacity;
     double scale = item.scale;
-    double offsetX = 0.0, offsetY = 0.0, rotation = 0.0;
+    double offsetX = 0.0, offsetY = 0.0, rotation = item.rotation;
     String displayText = item.text;
 
     switch (item.animationType) {
@@ -115,10 +175,10 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                 cursor: SystemMouseCursors.move,
                 child: GestureDetector(
                   onTap: () {
-                    ref.read(selectedTextOverlayIdProvider.notifier).state = item.id;
-                    ref.read(selectedImageIdProvider.notifier).state = null;
+                    SelectionHelper.selectTextOverlay(ref, item.id);
                   },
                   onPanStart: (_) {
+                    SelectionHelper.selectTextOverlay(ref, item.id);
                     _dragX = item.positionX;
                     _dragY = item.positionY;
                     ref.read(projectProvider.notifier).recordSnapshot();
@@ -134,28 +194,115 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                       recordUndo: false,
                     );
                   },
-                  child: Container(
-                    padding: item.hasBackground
-                        ? EdgeInsets.symmetric(horizontal: item.backgroundPaddingX, vertical: item.backgroundPaddingY)
-                        : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: (item.hasBackground || isSelected)
-                        ? BoxDecoration(
-                            color: item.hasBackground
-                                ? item.backgroundColor.withValues(alpha: item.backgroundOpacity.clamp(0.0, 1.0))
-                                : null,
-                            border: isSelected ? Border.all(color: Colors.amber, width: 1.5) : null,
-                            borderRadius: BorderRadius.circular(item.hasBackground ? item.backgroundRadius : 4),
-                          )
-                        : null,
-                    child: item.hasOutline
-                        ? Stack(
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.all(isSelected ? 34.0 : 0.0),
+                        child: Container(
+                          key: _boxKey,
+                          padding: item.hasBackground
+                              ? EdgeInsets.symmetric(horizontal: item.backgroundPaddingX, vertical: item.backgroundPaddingY)
+                              : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: (item.hasBackground || isSelected)
+                              ? BoxDecoration(
+                                  color: item.hasBackground
+                                      ? item.backgroundColor.withValues(alpha: item.backgroundOpacity.clamp(0.0, 1.0))
+                                      : null,
+                                  border: isSelected
+                                      ? Border.all(color: AppColors.accentBlue.withValues(alpha: 0.95), width: 1.6)
+                                      : null,
+                                  borderRadius: BorderRadius.circular(item.hasBackground ? item.backgroundRadius : 4),
+                                )
+                              : null,
+                          child: item.hasOutline
+                              ? Stack(
+                                  children: [
+                                    Text(displayText, textAlign: item.textAlign, style: style.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = item.outlineWidth..color = item.outlineColor)),
+                                    Text(displayText, textAlign: item.textAlign, style: style),
+                                  ],
+                                )
+                              : Text(displayText, textAlign: item.textAlign, style: style),
+                        ),
+                      ),
+                      if (isSelected) ...[
+                        // Top-center rotation handle
+                        Positioned(
+                          top: 2,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(displayText, textAlign: item.textAlign, style: style.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = item.outlineWidth..color = item.outlineColor)),
-                              Text(displayText, textAlign: item.textAlign, style: style),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onPanStart: _onRotateStart,
+                                onPanUpdate: _onRotateUpdate,
+                                child: MouseRegion(
+                                  cursor: SystemMouseCursors.grab,
+                                  child: Container(
+                                    width: 22,
+                                    height: 22,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accentBlue,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 1.5),
+                                      boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
+                                    ),
+                                    child: const Icon(Icons.rotate_right, size: 13, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                              Container(width: 1.5, height: 10, color: AppColors.accentBlue),
                             ],
-                          )
-                        : Text(displayText, textAlign: item.textAlign, style: style),
+                          ),
+                        ),
+                        // 4 White Corner Scale Dots
+                        _buildScaleDot(left: 24, top: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight),
+                        _buildScaleDot(right: 24, top: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft),
+                        _buildScaleDot(left: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft),
+                        _buildScaleDot(right: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight),
+                      ],
+                    ],
                   ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScaleDot({
+    double? left,
+    double? right,
+    double? top,
+    double? bottom,
+    required MouseCursor cursor,
+  }) {
+    return Positioned(
+      left: left,
+      right: right,
+      top: top,
+      bottom: bottom,
+      child: MouseRegion(
+        cursor: cursor,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onPanStart: _onScaleStart,
+          onPanUpdate: _onScaleUpdate,
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: Center(
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.accentBlue, width: 2),
+                  boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
                 ),
               ),
             ),

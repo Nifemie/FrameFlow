@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -214,6 +215,14 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         const SizedBox(height: 4),
         _buildSliderRow('Size', item.fontSize, 14.0, 100.0, '${item.fontSize.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(fontSize: v), recordUndo: false)),
         _buildSliderRow('Scale', item.scale, 0.4, 2.5, '${(item.scale * 100).round()}%', (v) => notifier.updateTextOverlay(item.copyWith(scale: v), recordUndo: false)),
+        _buildSliderRow(
+          'Rotation',
+          (item.rotation * 180 / math.pi).clamp(-180.0, 180.0),
+          -180.0,
+          180.0,
+          '${(item.rotation * 180 / math.pi).round()}°',
+          (deg) => notifier.updateTextOverlay(item.copyWith(rotation: deg * math.pi / 180.0), recordUndo: false),
+        ),
         _buildSliderRow('Opacity', item.opacity, 0.0, 1.0, '${(item.opacity * 100).round()}%', (v) => notifier.updateTextOverlay(item.copyWith(opacity: v), recordUndo: false)),
         _buildSliderRow('Spacing', item.letterSpacing, -2.0, 16.0, '${item.letterSpacing.toStringAsFixed(1)}px', (v) => notifier.updateTextOverlay(item.copyWith(letterSpacing: v), recordUndo: false)),
         _buildSliderRow('Line Ht', item.lineHeight, 0.8, 2.5, '${item.lineHeight.toStringAsFixed(2)}x', (v) => notifier.updateTextOverlay(item.copyWith(lineHeight: v), recordUndo: false)),

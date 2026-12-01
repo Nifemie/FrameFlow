@@ -38,6 +38,7 @@ class TextOverlayItem {
   final double positionX; // -1.0 to 1.0
   final double positionY; // -1.0 to 1.0
   final double scale;
+  final double rotation;
   final double opacity;
   final TextAnimationType animationType;
   final int animationDurationMs; // In duration
@@ -77,6 +78,7 @@ class TextOverlayItem {
     this.positionX = 0.0,
     this.positionY = 0.7,
     this.scale = 1.0,
+    this.rotation = 0.0,
     this.opacity = 1.0,
     this.animationType = TextAnimationType.fadeIn,
     this.animationDurationMs = 350,
@@ -120,6 +122,7 @@ class TextOverlayItem {
     double? positionX,
     double? positionY,
     double? scale,
+    double? rotation,
     double? opacity,
     TextAnimationType? animationType,
     int? animationDurationMs,
@@ -159,6 +162,7 @@ class TextOverlayItem {
       positionX: positionX ?? this.positionX,
       positionY: positionY ?? this.positionY,
       scale: scale ?? this.scale,
+      rotation: rotation ?? this.rotation,
       opacity: opacity ?? this.opacity,
       animationType: animationType ?? this.animationType,
       animationDurationMs: animationDurationMs ?? this.animationDurationMs,
@@ -200,6 +204,7 @@ class TextOverlayItem {
     'positionX': positionX,
     'positionY': positionY,
     'scale': scale,
+    'rotation': rotation,
     'opacity': opacity,
     'animationType': animationType.name,
     'animationDurationMs': animationDurationMs,
@@ -240,6 +245,7 @@ class TextOverlayItem {
     positionX: (json['positionX'] as num?)?.toDouble() ?? 0.0,
     positionY: (json['positionY'] as num?)?.toDouble() ?? 0.7,
     scale: (json['scale'] as num?)?.toDouble() ?? 1.0,
+    rotation: (json['rotation'] as num?)?.toDouble() ?? 0.0,
     opacity: (json['opacity'] as num?)?.toDouble() ?? 1.0,
     animationType: TextAnimationType.values.firstWhere((e) => e.name == json['animationType'], orElse: () => TextAnimationType.fadeIn),
     animationDurationMs: json['animationDurationMs'] as int? ?? 350,
