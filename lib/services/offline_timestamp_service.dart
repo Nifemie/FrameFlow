@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../core/utils/time_parser.dart';
 import '../models/audio_clip_item.dart';
@@ -84,59 +86,62 @@ final audioTranscriptCacheProvider = StateProvider<
 
 class OfflineTimestampService {
   static Future<String?> findWhisperCli() async {
-    for (final p in [
-      'assets/bin/whisper-cli.exe',
-      'assets/bin/main.exe',
-      'data/flutter_assets/assets/bin/whisper-cli.exe',
-      'windows/runner/whisper-cli.exe',
-    ]) {
-      if (File(p).existsSync()) return p;
+    final exeDir = File(Platform.resolvedExecutable).parent.path;
+    final searchDirs = <String>[
+      p.join('assets', 'bin'),
+      p.join('data', 'flutter_assets', 'assets', 'bin'),
+      'windows/runner',
+      p.join(exeDir, 'data', 'flutter_assets', 'assets', 'bin'),
+      p.join(exeDir, 'assets', 'bin'),
+      exeDir,
+      r'D:\frameflow\FrameFlow\assets\bin',
+    ];
+    var cur = Directory(exeDir);
+    for (int i = 0; i < 6; i++) {
+      searchDirs.add(p.join(cur.path, 'assets', 'bin'));
+      final parent = cur.parent;
+      if (parent.path == cur.path) break;
+      cur = parent;
     }
-    try {
-      final exeDir = File(Platform.resolvedExecutable).parent.path;
+    for (final dir in searchDirs) {
       for (final name in ['whisper-cli.exe', 'main.exe']) {
-        final candidate = '$exeDir\\data\\flutter_assets\\assets\\bin\\$name';
+        final candidate = p.join(dir, name);
         if (File(candidate).existsSync()) return candidate;
-        final sibling = '$exeDir\\$name';
-        if (File(sibling).existsSync()) return sibling;
       }
-    } catch (_) {}
+    }
     return null;
   }
 
   static Future<String?> findWhisperModel({bool highAccuracy = false}) async {
-    final candidates = highAccuracy
-        ? [
-            'assets/bin/ggml-base.en.bin',
-            'assets/bin/ggml-tiny.en.bin',
-            'assets/bin/ggml-base.bin',
-            'assets/bin/ggml-tiny.bin',
-            'data/flutter_assets/assets/bin/ggml-base.en.bin',
-            'data/flutter_assets/assets/bin/ggml-tiny.en.bin',
-          ]
-        : [
-            'assets/bin/ggml-tiny.en.bin',
-            'assets/bin/ggml-base.en.bin',
-            'assets/bin/ggml-tiny.bin',
-            'assets/bin/ggml-base.bin',
-            'data/flutter_assets/assets/bin/ggml-tiny.en.bin',
-            'data/flutter_assets/assets/bin/ggml-base.en.bin',
-          ];
-    for (final p in candidates) {
-      if (File(p).existsSync()) return p;
-    }
+    final names = highAccuracy
+        ? ['ggml-base.en.bin', 'ggml-tiny.en.bin', 'ggml-base.bin', 'ggml-tiny.bin']
+        : ['ggml-tiny.en.bin', 'ggml-base.en.bin', 'ggml-tiny.bin', 'ggml-base.bin'];
+    final exeDir = File(Platform.resolvedExecutable).parent.path;
+    final searchDirs = <String>[
+      p.join('assets', 'bin'),
+      p.join('data', 'flutter_assets', 'assets', 'bin'),
+      p.join(exeDir, 'data', 'flutter_assets', 'assets', 'bin'),
+      p.join(exeDir, 'assets', 'bin'),
+      exeDir,
+      r'D:\frameflow\FrameFlow\assets\bin',
+    ];
     try {
-      final exeDir = File(Platform.resolvedExecutable).parent.path;
-      final names = highAccuracy
-          ? ['ggml-base.en.bin', 'ggml-tiny.en.bin', 'ggml-base.bin', 'ggml-tiny.bin']
-          : ['ggml-tiny.en.bin', 'ggml-base.en.bin', 'ggml-tiny.bin', 'ggml-base.bin'];
-      for (final name in names) {
-        final candidate = '$exeDir\\data\\flutter_assets\\assets\\bin\\$name';
-        if (File(candidate).existsSync()) return candidate;
-        final sibling = '$exeDir\\$name';
-        if (File(sibling).existsSync()) return sibling;
-      }
+      final supportDir = await getApplicationSupportDirectory();
+      searchDirs.add(p.join(supportDir.path, 'whisper_models'));
     } catch (_) {}
+    var cur = Directory(exeDir);
+    for (int i = 0; i < 6; i++) {
+      searchDirs.add(p.join(cur.path, 'assets', 'bin'));
+      final parent = cur.parent;
+      if (parent.path == cur.path) break;
+      cur = parent;
+    }
+    for (final dir in searchDirs) {
+      for (final name in names) {
+        final candidate = p.join(dir, name);
+        if (File(candidate).existsSync()) return candidate;
+      }
+    }
     return null;
   }
 

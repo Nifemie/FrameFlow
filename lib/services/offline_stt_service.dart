@@ -156,12 +156,22 @@ class OfflineSttService {
   static Future<String?> findModelPath(SttModelInfo model) async {
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final supportDir = await getApplicationSupportDirectory();
-    final candidates = [
+    final candidates = <String>[
       p.join('assets', 'bin', model.fileName),
       p.join(exeDir, 'data', 'flutter_assets', 'assets', 'bin', model.fileName),
+      p.join(exeDir, 'assets', 'bin', model.fileName),
       p.join(exeDir, model.fileName),
       p.join(supportDir.path, 'whisper_models', model.fileName),
+      p.join(r'D:\frameflow\FrameFlow\assets\bin', model.fileName),
     ];
+    // Walk up from executable directory (e.g. build/windows/x64/runner/Debug -> repo root)
+    var cur = Directory(exeDir);
+    for (int i = 0; i < 6; i++) {
+      candidates.add(p.join(cur.path, 'assets', 'bin', model.fileName));
+      final parent = cur.parent;
+      if (parent.path == cur.path) break;
+      cur = parent;
+    }
     for (final c in candidates) {
       final f = File(c);
       if (await f.exists() && await f.length() > 1000000) {
