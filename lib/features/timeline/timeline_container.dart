@@ -856,11 +856,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                     }
                                                     if (hasMedia) {
                                                       final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
-                                                      notifier.addTrack(
-                                                        name: existingVideoCount == 0 ? 'Assets 1' : 'Overlay ${existingVideoCount + 1}',
+                                                      final newTrackId = notifier.addTrack(
+                                                        name: 'Assets ${existingVideoCount + 1}',
                                                         type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
                                                       );
-                                                      final newTrackId = ref.read(projectProvider).effectiveTracks.last.id;
                                                       notifier.addAssetBinItems(
                                                         items.where((x) => !x.isAudio).toList(),
                                                         trackId: newTrackId,
@@ -871,11 +870,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                   onDropClip: (payload, dropMs) {
                                                     final notifier = ref.read(projectProvider.notifier);
                                                     final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
-                                                    notifier.addTrack(
-                                                      name: existingVideoCount == 0 ? 'Assets 1' : 'Overlay ${existingVideoCount + 1}',
+                                                    final newTrackId = notifier.addTrack(
+                                                      name: 'Assets ${existingVideoCount + 1}',
                                                       type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
                                                     );
-                                                    final newTrackId = ref.read(projectProvider).effectiveTracks.last.id;
                                                     notifier.placeClipGroupOnTrack(
                                                       clips: payload.clips,
                                                       primaryClip: payload.primary,
@@ -1351,7 +1349,7 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
                                 Text(
                                   _isAudio
                                       ? '+ Create Audio Track @ ${TimeParser.formatStandard(_hoverMs!)}'
-                                      : '+ Create New Track @ ${TimeParser.formatStandard(_hoverMs!)}',
+                                      : '+ Create Assets Track @ ${TimeParser.formatStandard(_hoverMs!)}',
                                   style: const TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.bold,

@@ -1071,10 +1071,12 @@ class ProjectNotifier extends StateNotifier<Project> {
     state = state.copyWith(images: updated);
   }
 
-  void addTrack({required String name, required TrackType type}) {
+  String addTrack({required String name, required TrackType type}) {
     _undoRedo.recordSnapshot(state);
     final current = state.effectiveTracks;
-    state = state.copyWith(tracks: [...current, TimelineTrackItem(id: 'track_${_uuid.v4().substring(0, 8)}', name: name, type: type, orderIndex: current.length)]);
+    final id = 'track_${_uuid.v4().substring(0, 8)}';
+    state = state.copyWith(tracks: [...current, TimelineTrackItem(id: id, name: name, type: type, orderIndex: current.length)]);
+    return id;
   }
 
   void renameTrack(String trackId, String newName) {
