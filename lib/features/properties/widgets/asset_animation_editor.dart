@@ -31,15 +31,15 @@ class AssetAnimationEditor extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Row(children: [
-          Expanded(child: _buildNumField('Pos X', (t.positionX * 100).round(), (v) => _updateT(ref, t.copyWith(positionX: v / 100.0)))),
+          Expanded(child: _buildNumField('Pos X', (t.positionX * 100).round(), (v) => _updateT(ref, t.copyWith(positionX: v / 100.0)), minVal: -300, maxVal: 300)),
           const SizedBox(width: 8),
-          Expanded(child: _buildNumField('Pos Y', (t.positionY * 100).round(), (v) => _updateT(ref, t.copyWith(positionY: v / 100.0)))),
+          Expanded(child: _buildNumField('Pos Y', (t.positionY * 100).round(), (v) => _updateT(ref, t.copyWith(positionY: v / 100.0)), minVal: -300, maxVal: 300)),
         ]),
         const SizedBox(height: 6),
         Row(children: [
-          Expanded(child: _buildNumField('Scale %', (t.scaleX * 100).round(), (v) => _updateT(ref, t.copyWith(scaleX: v / 100.0, scaleY: v / 100.0)))),
+          Expanded(child: _buildNumField('Scale %', (t.scaleX * 100).round(), (v) => _updateT(ref, t.copyWith(scaleX: v / 100.0, scaleY: v / 100.0)), minVal: 5, maxVal: 500)),
           const SizedBox(width: 8),
-          Expanded(child: _buildNumField('Rot °', (t.rotation * 180 / pi).round(), (v) => _updateT(ref, t.copyWith(rotation: v * pi / 180)))),
+          Expanded(child: _buildNumField('Rot °', (t.rotation * 180 / pi).round(), (v) => _updateT(ref, t.copyWith(rotation: v * pi / 180)), minVal: -360, maxVal: 360)),
         ]),
         const SizedBox(height: 6),
         Row(children: [
@@ -155,14 +155,137 @@ class AssetAnimationEditor extends ConsumerWidget {
     );
   }
 
-  Widget _buildNumField(String label, int value, ValueChanged<int> onChanged) {
+  Widget _buildNumField(
+    String label,
+    int value,
+    ValueChanged<int> onChanged, {
+    int minVal = -1000,
+    int maxVal = 1000,
+  }) {
+    return _EditableNumField(
+      label: label,
+      value: value,
+      minVal: minVal,
+      maxVal: maxVal,
+      onChanged: onChanged,
+    );
+  }
+}
+
+class _EditableNumField extends StatefulWidget {
+  final String label;
+  final int value;
+  final int minVal;
+  final int maxVal;
+  final ValueChanged<int> onChanged;
+
+  const _EditableNumField({
+    required this.label,
+    required this.value,
+    required this.minVal,
+    required this.maxVal,
+    required this.onChanged,
+  });
+
+  @override
+  State<_EditableNumField> createState() => _EditableNumFieldState();
+}
+
+class _EditableNumFieldState extends State<_EditableNumField> {
+  late TextEditingController _ctrl;
+  late FocusNode _focus;
+  double _scrubAccum = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: '${widget.value}');
+    _focus = FocusNode()
+      ..addListener(() {
+        if (!_focus.hasFocus) _commit();
+      });
+  }
+
+  @override
+  void didUpdateWidget(covariant _EditableNumField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && !_focus.hasFocus) {
+      _ctrl.text = '${widget.value}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _commit() {
+    final parsed = int.tryParse(_ctrl.text.trim());
+    if (parsed == null) {
+      _ctrl.text = '${widget.value}';
+      return;
+    }
+    final clamped = parsed.clamp(widget.minVal, widget.maxVal);
+    _ctrl.text = '$clamped';
+    if (clamped != widget.value) {
+      widget.onChanged(clamped);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder)),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(label, style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
-        Text('$value', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white)),
-      ]),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: _focus.hasFocus ? AppColors.accentBlue : AppColors.surfaceBorder),
+      ),
+      child: Row(
+        children: [
+          MouseRegion(
+            cursor: SystemMouseCursors.resizeLeftRight,
+            child: GestureDetector(
+              onHorizontalDragStart: (_) => _scrubAccum = widget.value.toDouble(),
+              onHorizontalDragUpdate: (d) {
+                _scrubAccum = (_scrubAccum + d.delta.dx * 0.6).clamp(
+                  widget.minVal.toDouble(),
+                  widget.maxVal.toDouble(),
+                );
+                final next = _scrubAccum.round();
+                if (next != widget.value) {
+                  _ctrl.text = '$next';
+                  widget.onChanged(next);
+                }
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(
+                  widget.label,
+                  style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: TextField(
+              controller: _ctrl,
+              focusNode: _focus,
+              textAlign: TextAlign.right,
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+              ),
+              onSubmitted: (_) => _commit(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
