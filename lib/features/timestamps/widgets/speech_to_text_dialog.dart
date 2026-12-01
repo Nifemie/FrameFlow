@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../models/image_item.dart';
+import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
@@ -457,28 +458,10 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  // Live Style Preview Box
-                  Container(
-                    height: 64,
-                    width: double.infinity,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: theme.buttonColor.withValues(alpha: 0.5)),
-                    ),
-                    child: Text(
-                      _selectedPreset.uppercase ? 'SAMPLE CAPTION STYLE' : 'Sample Caption Style',
-                      style: TextStyle(
-                        fontFamily: _selectedPreset.fontFamily,
-                        fontSize: (_selectedPreset.fontSize * 0.55).clamp(16.0, 30.0),
-                        fontWeight: FontWeight.bold,
-                        color: _selectedPreset.textColor,
-                        shadows: _selectedPreset.hasShadow
-                            ? [Shadow(color: _selectedPreset.shadowColor, blurRadius: _selectedPreset.shadowBlur)]
-                            : null,
-                      ),
-                    ),
+                  // Live Animated Caption Preview (mirrors actual video look + animation)
+                  _AnimatedCaptionPreview(
+                    preset: _selectedPreset,
+                    borderColor: theme.buttonColor,
                   ),
                   const SizedBox(height: 8),
                   Expanded(
@@ -565,6 +548,214 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
           label: const Text('Transcribe & Add Captions'),
         ),
       ],
+    );
+  }
+}
+
+class _AnimatedCaptionPreview extends StatefulWidget {
+  final CaptionPreset preset;
+  final Color borderColor;
+
+  const _AnimatedCaptionPreview({
+    required this.preset,
+    required this.borderColor,
+  });
+
+  @override
+  State<_AnimatedCaptionPreview> createState() => _AnimatedCaptionPreviewState();
+}
+
+class _AnimatedCaptionPreviewState extends State<_AnimatedCaptionPreview>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  static const int _cycleMs = 1700;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: _cycleMs),
+    )..repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedCaptionPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.preset.id != widget.preset.id) {
+      _ctrl.forward(from: 0.0);
+      _ctrl.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.preset;
+    final sampleWords = p.wordsPerCaption <= 1
+        ? 'Caption'
+        : (p.wordsPerCaption == 2 ? 'Bold Caption' : 'Your Video Caption');
+    final rawText = p.uppercase ? sampleWords.toUpperCase() : sampleWords;
+
+    return GestureDetector(
+      onTap: () {
+        _ctrl.forward(from: 0.0);
+        _ctrl.repeat();
+      },
+      child: Container(
+        height: 112,
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF141824), Color(0xFF07080C)],
+          ),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: widget.borderColor.withValues(alpha: 0.55)),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: 6,
+              left: 8,
+              child: Text(
+                'LIVE PREVIEW • ${p.animationType.name} (${p.easing.label})',
+                style: const TextStyle(fontSize: 9, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _ctrl,
+              builder: (_, _) {
+                final elapsed = (_ctrl.value * _cycleMs).round();
+                final remaining = _cycleMs - elapsed;
+                final inMs = p.animInMs.clamp(60, 800);
+                final outMs = p.animOutMs.clamp(60, 800);
+                final rawIn = (elapsed / inMs).clamp(0.0, 1.0);
+                final rawOut = (remaining / outMs).clamp(0.0, 1.0);
+                final pIn = p.easing.curve.transform(rawIn);
+                final pOut = p.easing.curve.transform(rawOut);
+
+                double opacity = 1.0;
+                double scale = p.scale;
+                double dx = 0.0, dy = 0.0, rot = 0.0;
+                String display = rawText;
+
+                switch (p.animationType) {
+                  case TextAnimationType.fadeIn:
+                    opacity *= pIn;
+                    break;
+                  case TextAnimationType.fadeOut:
+                    opacity *= pOut;
+                    break;
+                  case TextAnimationType.fadeBoth:
+                    opacity *= (elapsed < inMs ? pIn : pOut);
+                    break;
+                  case TextAnimationType.slideUp:
+                    if (elapsed < inMs) { dy = (1.0 - pIn) * 26.0; opacity *= pIn; }
+                    else if (remaining < outMs) { dy = -(1.0 - pOut) * 26.0; opacity *= pOut; }
+                    break;
+                  case TextAnimationType.slideDown:
+                    if (elapsed < inMs) { dy = -(1.0 - pIn) * 26.0; opacity *= pIn; }
+                    else if (remaining < outMs) { dy = (1.0 - pOut) * 26.0; opacity *= pOut; }
+                    break;
+                  case TextAnimationType.slideLeft:
+                    if (elapsed < inMs) { dx = (1.0 - pIn) * 42.0; opacity *= pIn; }
+                    else if (remaining < outMs) { dx = -(1.0 - pOut) * 42.0; opacity *= pOut; }
+                    break;
+                  case TextAnimationType.slideRight:
+                    if (elapsed < inMs) { dx = -(1.0 - pIn) * 42.0; opacity *= pIn; }
+                    else if (remaining < outMs) { dx = (1.0 - pOut) * 42.0; opacity *= pOut; }
+                    break;
+                  case TextAnimationType.zoomIn:
+                    if (elapsed < inMs) { scale *= pIn; opacity *= pIn; }
+                    else if (remaining < outMs) { scale *= pOut; opacity *= pOut; }
+                    break;
+                  case TextAnimationType.bounce:
+                    if (elapsed < inMs) { scale *= Curves.elasticOut.transform(rawIn); opacity *= pIn; }
+                    else if (remaining < outMs) { scale *= pOut; opacity *= pOut; }
+                    break;
+                  case TextAnimationType.typewriter:
+                    if (elapsed < inMs && rawText.isNotEmpty) {
+                      final count = (rawText.length * pIn).round().clamp(1, rawText.length);
+                      display = rawText.substring(0, count);
+                    } else if (remaining < outMs) {
+                      opacity *= pOut;
+                    }
+                    break;
+                  case TextAnimationType.rotateIn:
+                    if (elapsed < inMs) { rot = (1.0 - pIn) * -0.45; opacity *= pIn; scale *= (0.5 + 0.5 * pIn); }
+                    else if (remaining < outMs) { opacity *= pOut; }
+                    break;
+                  case TextAnimationType.popScale:
+                    if (elapsed < inMs) { scale *= (0.25 + 0.75 * pIn); opacity *= pIn; }
+                    else if (remaining < outMs) { scale *= pOut; opacity *= pOut; }
+                    break;
+                  case TextAnimationType.none:
+                    break;
+                }
+
+                final fontSize = (p.fontSize * 0.52).clamp(15.0, 30.0);
+                final shadows = p.hasShadow
+                    ? [Shadow(color: p.shadowColor, blurRadius: p.shadowBlur, offset: const Offset(1.5, 1.5))]
+                    : null;
+
+                return Align(
+                  alignment: Alignment(0.0, (p.positionY * 0.75).clamp(-0.6, 0.7)),
+                  child: Transform.translate(
+                    offset: Offset(dx, dy),
+                    child: Transform.rotate(
+                      angle: rot,
+                      child: Transform.scale(
+                        scale: scale.clamp(0.05, 3.0),
+                        child: Opacity(
+                          opacity: opacity.clamp(0.0, 1.0),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              if (p.hasOutline)
+                                Text(
+                                  display,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: p.fontFamily,
+                                    fontSize: fontSize,
+                                    fontWeight: FontWeight.bold,
+                                    foreground: Paint()
+                                      ..style = PaintingStyle.stroke
+                                      ..strokeWidth = (p.outlineWidth * 1.1).clamp(1.0, 6.0)
+                                      ..color = p.outlineColor,
+                                  ),
+                                ),
+                              Text(
+                                display,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: p.fontFamily,
+                                  fontSize: fontSize,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.textColor,
+                                  shadows: shadows,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
