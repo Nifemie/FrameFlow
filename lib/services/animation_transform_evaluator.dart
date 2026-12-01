@@ -30,17 +30,19 @@ class AnimationTransformEvaluator {
       final easedT = anim.easing == KeyframeEasing.easeInOut ? t : anim.easing.curve.transform(t);
       final easeIn = anim.easing.curve.transform(pIn);
       final easeOut = anim.easing.curve.transform(pOut);
-      final isOut = anim.isExit;
+      final hasIn = anim.isEntrance;
+      final hasOut = anim.isExit;
 
       // Directional override
       if (anim.direction != 'center') {
-        if (!isOut && elapsed < aDur) {
+        if (hasIn && elapsed < aDur) {
           if (anim.direction == 'left') posX += (-1.0 + easeIn) * 0.8 * anim.intensity;
           if (anim.direction == 'right') posX += (1.0 - easeIn) * 0.8 * anim.intensity;
           if (anim.direction == 'top') posY += (-1.0 + easeIn) * 0.8 * anim.intensity;
           if (anim.direction == 'bottom') posY += (1.0 - easeIn) * 0.8 * anim.intensity;
           opacity *= easeIn;
-        } else if (isOut && remaining < aDur) {
+        }
+        if (hasOut && remaining < aDur) {
           if (anim.direction == 'left') posX += (1.0 - easeOut) * -0.8 * anim.intensity;
           if (anim.direction == 'right') posX += (1.0 - easeOut) * 0.8 * anim.intensity;
           if (anim.direction == 'top') posY += (1.0 - easeOut) * -0.8 * anim.intensity;
@@ -53,48 +55,53 @@ class AnimationTransformEvaluator {
       switch (anim.presetId) {
         case 'zoomIn':
         case 'zoomOutExit':
-          if (!isOut && elapsed < aDur) { scaleX *= easeIn; scaleY *= easeIn; opacity *= easeIn; }
-          if (isOut && remaining < aDur) { scaleX *= easeOut; scaleY *= easeOut; opacity *= easeOut; }
+          if (hasIn && elapsed < aDur) { scaleX *= easeIn; scaleY *= easeIn; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { scaleX *= easeOut; scaleY *= easeOut; opacity *= easeOut; }
           break;
         case 'zoomOutEntrance':
-          if (elapsed < aDur) { final s = 1.5 - 0.5 * easeIn; scaleX *= s; scaleY *= s; opacity *= easeIn; }
+          if (hasIn && elapsed < aDur) { final s = 1.5 - 0.5 * easeIn; scaleX *= s; scaleY *= s; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { final s = 1.5 - 0.5 * easeOut; scaleX *= s; scaleY *= s; opacity *= easeOut; }
           break;
         case 'fadeIn':
         case 'fadeOut':
-          if (!isOut && elapsed < aDur) opacity *= easeIn;
-          if (isOut && remaining < aDur) opacity *= easeOut;
+          if (hasIn && elapsed < aDur) opacity *= easeIn;
+          if (hasOut && remaining < aDur) opacity *= easeOut;
           break;
         case 'slideInLeft':
         case 'slideOutLeft':
-          if (!isOut && elapsed < aDur) { posX += (-1.0 + easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
-          if (isOut && remaining < aDur) { posX += (-1.0 + easeOut) * -0.8 * anim.intensity; opacity *= easeOut; }
+          if (hasIn && elapsed < aDur) { posX += (-1.0 + easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { posX += (-1.0 + easeOut) * -0.8 * anim.intensity; opacity *= easeOut; }
           break;
         case 'slideInRight':
         case 'slideOutRight':
-          if (!isOut && elapsed < aDur) { posX += (1.0 - easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
-          if (isOut && remaining < aDur) { posX += (1.0 - easeOut) * 0.8 * anim.intensity; opacity *= easeOut; }
+          if (hasIn && elapsed < aDur) { posX += (1.0 - easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { posX += (1.0 - easeOut) * 0.8 * anim.intensity; opacity *= easeOut; }
           break;
         case 'slideInTop':
         case 'slideOutTop':
-          if (!isOut && elapsed < aDur) { posY += (-1.0 + easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
-          if (isOut && remaining < aDur) { posY += (-1.0 + easeOut) * -0.8 * anim.intensity; opacity *= easeOut; }
+          if (hasIn && elapsed < aDur) { posY += (-1.0 + easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { posY += (-1.0 + easeOut) * -0.8 * anim.intensity; opacity *= easeOut; }
           break;
         case 'slideInBottom':
         case 'slideOutBottom':
-          if (!isOut && elapsed < aDur) { posY += (1.0 - easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
-          if (isOut && remaining < aDur) { posY += (1.0 - easeOut) * 0.8 * anim.intensity; opacity *= easeOut; }
+          if (hasIn && elapsed < aDur) { posY += (1.0 - easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { posY += (1.0 - easeOut) * 0.8 * anim.intensity; opacity *= easeOut; }
           break;
         case 'popIn':
-          if (elapsed < aDur) { final s = (0.2 + 0.8 * easeIn); scaleX *= s; scaleY *= s; opacity *= easeIn; }
+          if (hasIn && elapsed < aDur) { final s = (0.2 + 0.8 * easeIn); scaleX *= s; scaleY *= s; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { final s = (0.2 + 0.8 * easeOut); scaleX *= s; scaleY *= s; opacity *= easeOut; }
           break;
         case 'bounceIn':
-          if (elapsed < aDur) { scaleX *= easeIn; scaleY *= easeIn; opacity *= easeIn; }
+          if (hasIn && elapsed < aDur) { scaleX *= easeIn; scaleY *= easeIn; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { scaleX *= easeOut; scaleY *= easeOut; opacity *= easeOut; }
           break;
         case 'rotateIn':
-          if (elapsed < aDur) { rotation += (1.0 - easeIn) * -0.5 * anim.intensity; scaleX *= (0.5 + 0.5 * easeIn); scaleY *= (0.5 + 0.5 * easeIn); opacity *= easeIn; }
+          if (hasIn && elapsed < aDur) { rotation += (1.0 - easeIn) * -0.5 * anim.intensity; scaleX *= (0.5 + 0.5 * easeIn); scaleY *= (0.5 + 0.5 * easeIn); opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { rotation += (1.0 - easeOut) * 0.5 * anim.intensity; scaleX *= (0.5 + 0.5 * easeOut); scaleY *= (0.5 + 0.5 * easeOut); opacity *= easeOut; }
           break;
         case 'shrinkOut':
-          if (remaining < aDur) { scaleX *= easeOut; scaleY *= easeOut; opacity *= easeOut; }
+          if (hasIn && elapsed < aDur) { scaleX *= easeIn; scaleY *= easeIn; opacity *= easeIn; }
+          if (hasOut && remaining < aDur) { scaleX *= easeOut; scaleY *= easeOut; opacity *= easeOut; }
           break;
         case 'moveLeft': posX -= 0.15 * easedT * anim.intensity; break;
         case 'moveRight': posX += 0.15 * easedT * anim.intensity; break;

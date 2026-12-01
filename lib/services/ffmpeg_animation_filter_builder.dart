@@ -34,9 +34,10 @@ class FFmpegAnimationFilterBuilder {
       final aSec = (anim.durationMs / 1000.0).clamp(0.1, durSec);
       switch (anim.presetId) {
         case 'fadeIn':
-          if (!anim.isExit) {
+          if (anim.isEntrance) {
             filters.add('fade=t=in:st=0:d=$aSec');
-          } else {
+          }
+          if (anim.isExit) {
             final st = max(0.0, durSec - aSec);
             filters.add('fade=t=out:st=$st:d=$aSec');
           }

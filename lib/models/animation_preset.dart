@@ -30,9 +30,11 @@ class AnimationPreset {
     double intensity = 1.0,
     bool isLocked = false,
     String? direction,
+    bool? isEntrance,
     bool? isExit,
   }) {
     final exit = isExit ?? (category == AnimationCategory.exit || this.id.toLowerCase().contains('out'));
+    final entrance = isEntrance ?? !exit;
     String dir = direction ?? 'center';
     if (direction == null) {
       if (this.id.toLowerCase().contains('left')) dir = 'left';
@@ -51,6 +53,7 @@ class AnimationPreset {
       intensity: intensity,
       isLocked: isLocked,
       direction: dir,
+      isEntrance: entrance,
       isExit: exit,
     );
   }

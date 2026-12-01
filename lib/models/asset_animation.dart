@@ -26,7 +26,8 @@ class AssetAnimation {
   final double intensity;
   final bool isLocked;
   final String direction; // 'left', 'right', 'top', 'bottom', 'center'
-  final bool isExit; // false = In (entrance), true = Out (exit)
+  final bool isEntrance; // true = play on In (entrance)
+  final bool isExit; // true = play on Out (exit)
   final Map<String, List<KeyframeItem>> customKeyframes;
 
   const AssetAnimation({
@@ -39,6 +40,7 @@ class AssetAnimation {
     this.intensity = 1.0,
     this.isLocked = false,
     this.direction = 'center',
+    this.isEntrance = true,
     this.isExit = false,
     this.customKeyframes = const {},
   });
@@ -53,6 +55,7 @@ class AssetAnimation {
     double? intensity,
     bool? isLocked,
     String? direction,
+    bool? isEntrance,
     bool? isExit,
     Map<String, List<KeyframeItem>>? customKeyframes,
   }) {
@@ -66,6 +69,7 @@ class AssetAnimation {
       intensity: intensity ?? this.intensity,
       isLocked: isLocked ?? this.isLocked,
       direction: direction ?? this.direction,
+      isEntrance: isEntrance ?? this.isEntrance,
       isExit: isExit ?? this.isExit,
       customKeyframes: customKeyframes ?? this.customKeyframes,
     );
@@ -81,6 +85,7 @@ class AssetAnimation {
         'intensity': intensity,
         'isLocked': isLocked,
         'direction': direction,
+        'isEntrance': isEntrance,
         'isExit': isExit,
         'customKeyframes': customKeyframes.map(
           (k, v) => MapEntry(k, v.map((item) => item.toJson()).toList()),
@@ -106,6 +111,7 @@ class AssetAnimation {
 
     final preset = json['presetId'] as String;
     final inferredExit = json['isExit'] as bool? ?? (cat == AnimationCategory.exit || preset.toLowerCase().contains('out'));
+    final inferredEntrance = json['isEntrance'] as bool? ?? !inferredExit;
     String inferredDir = json['direction'] as String? ?? 'center';
     if (inferredDir == 'center') {
       if (preset.toLowerCase().contains('left')) inferredDir = 'left';
@@ -124,6 +130,7 @@ class AssetAnimation {
       intensity: (json['intensity'] as num?)?.toDouble() ?? 1.0,
       isLocked: json['isLocked'] as bool? ?? false,
       direction: inferredDir,
+      isEntrance: inferredEntrance,
       isExit: inferredExit,
       customKeyframes: customKeyframes,
     );
@@ -143,10 +150,11 @@ class AssetAnimation {
           intensity == other.intensity &&
           isLocked == other.isLocked &&
           direction == other.direction &&
+          isEntrance == other.isEntrance &&
           isExit == other.isExit;
 
   @override
   int get hashCode => Object.hash(
-        id, presetId, category, startOffsetMs, durationMs, easing, intensity, isLocked, direction, isExit,
+        id, presetId, category, startOffsetMs, durationMs, easing, intensity, isLocked, direction, isEntrance, isExit,
       );
 }

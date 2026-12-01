@@ -131,9 +131,14 @@ class AssetAnimationEditor extends ConsumerWidget {
   }
 
   Widget _phaseChip(WidgetRef ref, AssetAnimation a, {required bool isExit, required String label}) {
-    final active = a.isExit == isExit;
+    final active = isExit ? a.isExit : a.isEntrance;
     return InkWell(
-      onTap: () => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(isExit: isExit, category: isExit ? AnimationCategory.exit : AnimationCategory.entrance)),
+      onTap: () {
+        final next = isExit
+            ? a.copyWith(isExit: !a.isExit)
+            : a.copyWith(isEntrance: !a.isEntrance);
+        ref.read(projectProvider.notifier).updateImageAnimation(item.id, next);
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(color: active ? AppColors.accentBlue : AppColors.surfaceBorder, borderRadius: BorderRadius.circular(3)),
