@@ -217,7 +217,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surface,
+                                    color: Theme.of(context).cardColor,
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(color: AppColors.accentOrange, width: 1.5),
                                     boxShadow: [

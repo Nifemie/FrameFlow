@@ -89,7 +89,7 @@ class TimelineGapItem extends ConsumerWidget {
             onSecondaryTapUp: (details) async {
               final val = await showMenu<String>(
                 context: context,
-                color: AppColors.surface,
+                color: Theme.of(context).cardColor,
                 position: RelativeRect.fromLTRB(details.globalPosition.dx, details.globalPosition.dy, details.globalPosition.dx, details.globalPosition.dy),
                 items: [
                   PopupMenuItem(value: 'seek', child: Row(children: [const Icon(Icons.play_arrow, size: 14, color: Colors.white70), const SizedBox(width: 8), Text('Seek to $durationSec s', style: const TextStyle(fontSize: 11, color: Colors.white))])),

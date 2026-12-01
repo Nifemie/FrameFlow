@@ -41,7 +41,7 @@ class _ProjectRenameDialogState extends State<ProjectRenameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       title: const Text('Rename Project', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
       content: TextField(
         controller: _controller,

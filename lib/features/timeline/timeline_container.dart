@@ -105,7 +105,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: Theme.of(context).cardColor,
           title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -180,7 +180,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
 
     final selected = await showMenu<String>(
       context: context,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       constraints: const BoxConstraints(minWidth: 230, maxWidth: 380),
       position: RelativeRect.fromLTRB(
         details.globalPosition.dx,
@@ -928,7 +928,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                           onSecondaryTapUp: (details) async {
                                             final action = await showMenu<String>(
                                               context: context,
-                                              color: AppColors.surface,
+                                              color: Theme.of(context).cardColor,
                                               position: RelativeRect.fromLTRB(details.globalPosition.dx, details.globalPosition.dy, details.globalPosition.dx, details.globalPosition.dy),
                                               items: const [
                                                 PopupMenuItem(value: 'seek', child: Text('Jump to Marker', style: TextStyle(fontSize: 11, color: Colors.white))),

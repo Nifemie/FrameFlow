@@ -147,7 +147,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: rangeColor.withValues(alpha: 0.45)),
           ),
@@ -238,7 +238,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: rangeColor.withValues(alpha: 0.45)),
             ),

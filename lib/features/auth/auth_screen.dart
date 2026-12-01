@@ -76,7 +76,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             width: 440,
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.surfaceBorder, width: 1.2),
               boxShadow: const [

@@ -132,7 +132,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
               height: 30,
               child: PopupMenuButton<int>(
                 tooltip: 'Snap this audio to start at a specific image',
-                color: AppColors.surface,
+                color: Theme.of(context).cardColor,
                 offset: const Offset(0, 32),
                 onSelected: (targetMs) {
                   ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, targetMs);

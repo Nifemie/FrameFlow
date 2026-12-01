@@ -362,7 +362,7 @@ class TopNavBar extends ConsumerWidget {
     return PopupMenuButton<String>(
       tooltip: 'Account Settings',
       padding: EdgeInsets.zero,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       offset: const Offset(0, 38),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),

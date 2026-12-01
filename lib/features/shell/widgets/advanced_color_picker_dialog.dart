@@ -63,7 +63,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
     final b = (_color.b * 255).round().clamp(0, 255);
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       title: Row(
         children: [
           Container(
@@ -254,7 +254,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                             width: 14,
                             height: 14,
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: Theme.of(context).cardColor,
                               shape: BoxShape.circle,
                               border: Border.all(color: AppColors.surfaceBorder, width: 0.8),
                             ),

@@ -215,7 +215,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
     final picked = await showDialog<AssetBinItem>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: Text(
           'Fill Space ($rangeLabel) from Assets',

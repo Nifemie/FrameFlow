@@ -68,7 +68,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                       tooltip: 'Add Track Layer',
                       icon: Icon(Icons.add, size: 16, color: theme.iconColor('addTrack', theme.buttonColor)),
                       padding: EdgeInsets.zero,
-                      color: AppColors.surface,
+                      color: Theme.of(context).cardColor,
                       onSelected: (val) {
                         if (val == 'audio') notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
                         if (val == 'text') notifier.addTrack(name: 'Text / Titles', type: TrackType.text);

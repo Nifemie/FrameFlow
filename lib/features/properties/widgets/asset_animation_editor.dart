@@ -106,25 +106,27 @@ class AssetAnimationEditor extends ConsumerWidget {
             Expanded(child: Slider(value: a.durationMs.toDouble().clamp(100.0, 3000.0), min: 100.0, max: 3000.0, divisions: 29, activeColor: AppColors.accentBlue, onChanged: (v) => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(durationMs: v.round())))),
           ]),
           const SizedBox(height: 2),
-          DropdownButtonFormField<KeyframeEasing>(
-            initialValue: a.easing,
-            isDense: true,
-            dropdownColor: AppColors.surface,
-            decoration: const InputDecoration(
-              labelText: 'Interpolation',
-              labelStyle: TextStyle(fontSize: 10, color: AppColors.textMuted),
+          Builder(
+            builder: (context) => DropdownButtonFormField<KeyframeEasing>(
+              initialValue: a.easing,
               isDense: true,
-              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              border: OutlineInputBorder(),
+              dropdownColor: Theme.of(context).cardColor,
+              decoration: const InputDecoration(
+                labelText: 'Interpolation',
+                labelStyle: TextStyle(fontSize: 10, color: AppColors.textMuted),
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                border: OutlineInputBorder(),
+              ),
+              items: KeyframeEasing.values
+                  .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: const TextStyle(fontSize: 11, color: Colors.white))))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(easing: val));
+                }
+              },
             ),
-            items: KeyframeEasing.values
-                .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: const TextStyle(fontSize: 11, color: Colors.white))))
-                .toList(),
-            onChanged: (val) {
-              if (val != null) {
-                ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(easing: val));
-              }
-            },
           ),
         ],
       ),

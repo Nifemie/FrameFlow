@@ -18,7 +18,7 @@ class ShortcutsDialog extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (_) => SimpleDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: Text('Choose Key for $title', style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.bold)),
         children: _availableKeys.map((k) {
           final label = ref.read(shortcutProvider).keyLabel(k);
@@ -60,7 +60,7 @@ class ShortcutsDialog extends ConsumerWidget {
     ];
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

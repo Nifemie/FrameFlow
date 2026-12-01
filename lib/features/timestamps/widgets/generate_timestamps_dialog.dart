@@ -349,7 +349,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             selectedAssetId = trackAssets.isNotEmpty ? trackAssets.first.id : null;
           }
           return AlertDialog(
-            backgroundColor: AppColors.surface,
+            backgroundColor: Theme.of(context).cardColor,
             title: const Row(
               children: [
                 Icon(Icons.vertical_align_center, size: 18, color: AppColors.accentOrange),
@@ -500,7 +500,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     final targetTracks = project.effectiveTracks.where((t) => t.isVideoOrBg || t.type == TrackType.text).toList();
 
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: Container(
         width: _rows != null ? 880 : 540,

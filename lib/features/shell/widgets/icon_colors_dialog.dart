@@ -21,7 +21,7 @@ class IconColorsDialog extends ConsumerWidget {
     }
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       title: Row(
         children: [
           Icon(Icons.apps, size: 18, color: theme.buttonColor),

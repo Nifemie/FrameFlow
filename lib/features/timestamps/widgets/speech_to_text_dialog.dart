@@ -621,7 +621,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     initialValue: _selectedModel,
                     isDense: true,
                     isExpanded: true,
-                    dropdownColor: AppColors.surface,
+                    dropdownColor: Theme.of(context).cardColor,
                     decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
                     items: OfflineSttService.availableModels.map((m) {
                       final ok = _modelInstalled[m.id] == true;
@@ -681,7 +681,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                       const SizedBox(width: 8),
                       DropdownButton<int?>(
                         value: _wordsPerCaptionOverride,
-                        dropdownColor: AppColors.surface,
+                        dropdownColor: Theme.of(context).cardColor,
                         isDense: true,
                         items: [
                           DropdownMenuItem<int?>(value: null, child: Text('Preset (${_selectedPreset.wordsPerCaption})', style: const TextStyle(fontSize: 11))),
@@ -853,7 +853,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                   label: Text(cat, style: TextStyle(fontSize: 10.5, color: sel ? Colors.white : AppColors.textSecondary)),
                                   selected: sel,
                                   selectedColor: theme.buttonColor,
-                                  backgroundColor: AppColors.surface,
+                                  backgroundColor: Theme.of(context).cardColor,
                                   visualDensity: VisualDensity.compact,
                                   onSelected: (_) => setState(() => _selectedCategory = cat),
                                 );
@@ -972,7 +972,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               label: const Text('By Sentence', style: TextStyle(fontSize: 10.5)),
                               selected: _sendMode == 'sentence',
                               selectedColor: theme.buttonColor,
-                              backgroundColor: AppColors.surface,
+                              backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
                               labelStyle: TextStyle(color: _sendMode == 'sentence' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() {
@@ -984,7 +984,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               label: const Text('By Caption', style: TextStyle(fontSize: 10.5)),
                               selected: _sendMode == 'caption',
                               selectedColor: theme.buttonColor,
-                              backgroundColor: AppColors.surface,
+                              backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
                               labelStyle: TextStyle(color: _sendMode == 'caption' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() {
@@ -996,7 +996,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               label: const Text('By Word', style: TextStyle(fontSize: 10.5)),
                               selected: _sendMode == 'word',
                               selectedColor: theme.buttonColor,
-                              backgroundColor: AppColors.surface,
+                              backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
                               labelStyle: TextStyle(color: _sendMode == 'word' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() {
@@ -1008,7 +1008,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               label: const Text('Range', style: TextStyle(fontSize: 10.5)),
                               selected: _sendUseRange,
                               selectedColor: theme.rangeColor,
-                              backgroundColor: AppColors.surface,
+                              backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
                               labelStyle: TextStyle(color: _sendUseRange ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() => _sendUseRange = true),
@@ -1017,7 +1017,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               label: const Text('End', style: TextStyle(fontSize: 10.5)),
                               selected: !_sendUseRange,
                               selectedColor: AppColors.warningYellow,
-                              backgroundColor: AppColors.surface,
+                              backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
                               labelStyle: TextStyle(color: !_sendUseRange ? Colors.black : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() => _sendUseRange = false),
@@ -1025,7 +1025,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                             if (tracks.isNotEmpty)
                               DropdownButton<String>(
                                 value: _targetTrackId,
-                                dropdownColor: AppColors.surface,
+                                dropdownColor: Theme.of(context).cardColor,
                                 isDense: true,
                                 items: tracks
                                     .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 11))))
@@ -1108,7 +1108,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surface,
+                                          color: Theme.of(context).cardColor,
                                           borderRadius: BorderRadius.circular(4),
                                           border: Border.all(color: AppColors.warningYellow.withValues(alpha: 0.5)),
                                         ),
@@ -1138,7 +1138,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surface,
+                                          color: Theme.of(context).cardColor,
                                           borderRadius: BorderRadius.circular(4),
                                           border: Border.all(color: theme.rangeColor.withValues(alpha: 0.55)),
                                         ),

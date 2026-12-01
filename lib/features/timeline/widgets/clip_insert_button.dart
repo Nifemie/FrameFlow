@@ -49,7 +49,7 @@ class ClipInsertButton extends ConsumerWidget {
     return PopupMenuButton<String>(
       tooltip: 'Insert Asset / Fill Next Gap',
       padding: EdgeInsets.zero,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       offset: const Offset(0, 24),
       onSelected: (val) {
         if (val == 'video') _pickVideos(context, ref);
@@ -90,7 +90,7 @@ class ClipInsertButton extends ConsumerWidget {
       ],
       child: Container(
         width: 18, height: 18,
-        decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))]),
+        decoration: BoxDecoration(color: Theme.of(context).cardColor, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))]),
         child: const Center(child: Icon(Icons.add, size: 13, color: Colors.white)),
       ),
     );

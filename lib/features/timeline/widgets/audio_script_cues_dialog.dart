@@ -124,7 +124,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       title: const Row(
         children: [

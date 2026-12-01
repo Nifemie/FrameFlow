@@ -107,7 +107,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                       hintText: '#HEX',
                       filled: true,
-                      fillColor: AppColors.surface,
+                      fillColor: Theme.of(context).cardColor,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(4),
                         borderSide: const BorderSide(color: AppColors.surfaceBorder),
@@ -264,7 +264,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Theme.of(context).cardColor,
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.surfaceBorder, width: 0.7),
                         ),

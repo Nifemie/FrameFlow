@@ -199,7 +199,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
       decoration: BoxDecoration(
         color: isHighlighted
             ? AppColors.surfaceLight
-            : AppColors.surface.withValues(alpha: 0.8),
+            : Theme.of(context).cardColor.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isHighlighted ? AppColors.accentOrange : AppColors.surfaceBorder,

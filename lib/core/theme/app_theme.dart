@@ -57,6 +57,9 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: colors.cardSurfaceColor,
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: colors.cardSurfaceColor,
+      ),
       colorScheme: ColorScheme.dark(
         primary: colors.buttonColor,
         secondary: colors.rangeColor,

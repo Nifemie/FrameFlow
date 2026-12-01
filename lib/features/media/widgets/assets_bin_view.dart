@@ -142,7 +142,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
 
     final choice = await showMenu<String>(
       context: context,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       position: RelativeRect.fromLTRB(globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
       items: [
         if (item.isAudio) ...[
@@ -354,7 +354,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: Theme.of(context).cardColor,
           title: Row(
             children: [
               Icon(Icons.playlist_add, size: 18, color: theme.buttonColor),
@@ -619,7 +619,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: Theme.of(context).cardColor,
           title: const Row(
             children: [
               Icon(Icons.movie_filter_outlined, size: 18, color: AppColors.accentOrange),
@@ -708,7 +708,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: const Text('Rename Asset', style: TextStyle(fontSize: 14, color: Colors.white)),
         content: TextField(
           controller: ctrl,
@@ -735,7 +735,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: const Text('Set Asset Order Number', style: TextStyle(fontSize: 14, color: Colors.white)),
         content: TextField(
           controller: ctrl,
@@ -1002,7 +1002,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: accent, width: 1.5),
                 ),
@@ -1129,7 +1129,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: accent, width: 1.5),
               ),

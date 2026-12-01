@@ -70,7 +70,7 @@ class _VideoRangeDialogState extends ConsumerState<VideoRangeDialog> {
     final previewDurMs = (s != null && e != null && e > s) ? (e - s) : null;
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [

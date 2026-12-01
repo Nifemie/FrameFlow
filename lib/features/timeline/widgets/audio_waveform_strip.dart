@@ -35,7 +35,7 @@ class AudioWaveformStrip extends ConsumerWidget {
       final choice = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: AppColors.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          backgroundColor: Theme.of(context).cardColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           title: const Text('Add Audio Track Placement', style: TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.bold)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -558,7 +558,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                       width: 18,
                       height: 18,
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: Theme.of(context).cardColor,
                         shape: BoxShape.circle,
                         border: Border.all(color: AppColors.clipBlueLight, width: 1.5),
                         boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))],
@@ -708,7 +708,7 @@ class _AudioSideSplitButton extends ConsumerWidget {
           ? 'Split Audio at Playhead (${TimeParser.formatStandard(playheadMs)})'
           : 'Split / Audio Options',
       padding: EdgeInsets.zero,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       offset: const Offset(0, 22),
       onSelected: (val) {
         if (val == 'split_playhead') {
@@ -769,7 +769,7 @@ class _AudioSideSplitButton extends ConsumerWidget {
         width: 18,
         height: 18,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).cardColor,
           shape: BoxShape.circle,
           border: Border.all(color: Colors.white, width: 1.5),
           boxShadow: const [
@@ -808,15 +808,18 @@ class _AudioWordCuesBar extends ConsumerWidget {
       top: 0,
       height: 20,
       width: clipWidth,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: Size(clipWidth, 20),
-          painter: _WordCuesPainter(
-            wordCues: clip.wordCues,
-            fileStartOffsetMs: clip.fileStartOffsetMs,
-            durationMs: clip.durationMs,
-            pxPerSec: pxPerSec,
-            accentColor: wfColor,
+      child: Builder(
+        builder: (context) => RepaintBoundary(
+          child: CustomPaint(
+            size: Size(clipWidth, 20),
+            painter: _WordCuesPainter(
+              wordCues: clip.wordCues,
+              fileStartOffsetMs: clip.fileStartOffsetMs,
+              durationMs: clip.durationMs,
+              pxPerSec: pxPerSec,
+              accentColor: wfColor,
+              bgColor: Theme.of(context).cardColor,
+            ),
           ),
         ),
       ),
@@ -830,6 +833,7 @@ class _WordCuesPainter extends CustomPainter {
   final int durationMs;
   final double pxPerSec;
   final Color accentColor;
+  final Color bgColor;
 
   _WordCuesPainter({
     required this.wordCues,
@@ -837,12 +841,13 @@ class _WordCuesPainter extends CustomPainter {
     required this.durationMs,
     required this.pxPerSec,
     this.accentColor = AppColors.waveform,
+    this.bgColor = AppColors.surface,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final bgPaint = Paint()..color = AppColors.surface.withValues(alpha: 0.88);
+    final bgPaint = Paint()..color = bgColor.withValues(alpha: 0.88);
     final borderPaint = Paint()
       ..color = accentColor.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke

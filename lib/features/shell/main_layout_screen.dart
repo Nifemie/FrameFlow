@@ -374,7 +374,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         cursor: SystemMouseCursors.resizeUpDown,
         child: Container(
           height: 6,
-          color: AppColors.surface,
+          color: Theme.of(context).cardColor,
           alignment: Alignment.center,
           child: Container(
             width: 36,

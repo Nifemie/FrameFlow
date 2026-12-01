@@ -181,7 +181,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: FontLoaderService.presetFontFamilies.contains(item.fontFamily) || FontLoaderService.isFontLoaded(item.fontFamily) ? item.fontFamily : 'Roboto',
-                dropdownColor: AppColors.surface,
+                dropdownColor: Theme.of(context).cardColor,
                 decoration: const InputDecoration(labelText: 'Font', contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
                 items: [
                   ...FontLoaderService.presetFontFamilies.map((f) => DropdownMenuItem(value: f, child: Text(f, style: TextStyle(fontFamily: f, fontSize: 11)))),
@@ -262,7 +262,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         ],
         const SizedBox(height: 4),
         DropdownButtonFormField<TextAnimationType>(
-          initialValue: item.animationType, dropdownColor: AppColors.surface,
+          initialValue: item.animationType, dropdownColor: Theme.of(context).cardColor,
           decoration: const InputDecoration(labelText: 'Animation Effect', contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
           items: TextAnimationType.values.map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11)))).toList(),
           onChanged: (val) { if (val != null) notifier.updateTextOverlay(item.copyWith(animationType: val)); },
@@ -270,7 +270,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         const SizedBox(height: 6),
         DropdownButtonFormField<KeyframeEasing>(
           initialValue: item.easing,
-          dropdownColor: AppColors.surface,
+          dropdownColor: Theme.of(context).cardColor,
           decoration: const InputDecoration(
             labelText: 'Interpolation',
             contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),

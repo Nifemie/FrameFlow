@@ -43,7 +43,7 @@ class AssetContextMenus {
 
     final selected = await showMenu<String>(
       context: context,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
         const PopupMenuItem(
@@ -204,7 +204,7 @@ class AssetContextMenus {
 
     final selected = await showMenu<String>(
       context: context,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
         const PopupMenuItem(
@@ -283,7 +283,7 @@ class AssetContextMenus {
 
     final selected = await showMenu<String>(
       context: context,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
         const PopupMenuItem(
@@ -426,7 +426,7 @@ class AssetContextMenus {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: const Text('Change Clip Timing', style: TextStyle(fontSize: 14, color: Colors.white)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -458,7 +458,7 @@ class AssetContextMenus {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: const Text('Change Text Timing', style: TextStyle(fontSize: 14, color: Colors.white)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -519,7 +519,7 @@ class AssetContextMenus {
 
     final selected = await showMenu<String>(
       context: context,
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       constraints: const BoxConstraints(minWidth: 220, maxWidth: 420),
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
@@ -749,7 +749,7 @@ class AssetContextMenus {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: const Text('Create Blank Space', style: TextStyle(fontSize: 14, color: Colors.white)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -806,7 +806,7 @@ class AssetContextMenus {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: const Text('Rename Timeline', style: TextStyle(fontSize: 14, color: Colors.white)),
         content: TextField(
           controller: ctrl,
@@ -834,7 +834,7 @@ class AssetContextMenus {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: const Row(
           children: [
             Icon(Icons.swap_horiz, size: 18, color: AppColors.accentPurple),

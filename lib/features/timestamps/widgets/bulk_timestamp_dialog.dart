@@ -92,7 +92,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
     final itemTypeLabel = widget.isAudio ? 'soundtracks / clips' : 'images';
 
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Container(
         width: 530,

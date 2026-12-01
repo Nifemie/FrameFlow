@@ -14,7 +14,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).cardColor,
         title: const Text('Save Custom Theme', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
         content: TextField(
           controller: ctrl,
@@ -63,14 +63,14 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       (key: 'waveform', label: 'Audio Waveform Colour', color: theme.waveformColor),
       (key: 'clip', label: 'Timeline Clip Colour', color: theme.clipColor),
       (key: 'textTrack', label: 'Text Track Colour', color: theme.textTrackColor),
-      (key: 'cardSurface', label: 'Card & Dialog Surface', color: theme.cardSurfaceColor),
+      (key: 'cardSurface', label: 'Parent Background', color: theme.cardSurfaceColor),
       (key: 'border', label: 'Border & Divider Colour', color: theme.borderColor),
       (key: 'secondaryText', label: 'Secondary Text Colour', color: theme.secondaryTextColor),
       (key: 'selectionBorder', label: 'Selection / Transform Box', color: theme.selectionBorderColor),
     ];
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       title: Row(
         children: [
           Icon(Icons.palette_outlined, size: 18, color: theme.buttonColor),

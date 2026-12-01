@@ -41,7 +41,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
         playheadMs < widget.clip.startTimelineMs + _durationMs - 100;
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [

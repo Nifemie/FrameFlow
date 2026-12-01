@@ -276,7 +276,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
     final rangeDurationMs = (parsedEnd - parsedStart).clamp(0, project.totalDurationMs);
 
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Container(
         width: 540,

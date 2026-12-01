@@ -40,7 +40,7 @@ class ImageCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: BoxDecoration(
-        color: isSelected ? AppColors.surfaceLight : AppColors.surface,
+        color: isSelected ? AppColors.surfaceLight : Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: isSelected ? AppColors.accentOrange : AppColors.surfaceBorder,
