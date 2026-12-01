@@ -6,6 +6,7 @@ class AssetBinItem {
   final String filePath;
   final String displayName;
   final bool isVideo;
+  final bool isAudio;
   final int sourceStartOffsetMs;
   final int? customEndOffsetMs;
   final int? sourceDurationMs;
@@ -16,6 +17,7 @@ class AssetBinItem {
     required this.filePath,
     required this.displayName,
     this.isVideo = false,
+    this.isAudio = false,
     this.sourceStartOffsetMs = 0,
     this.customEndOffsetMs,
     this.sourceDurationMs,
@@ -23,13 +25,13 @@ class AssetBinItem {
   });
 
   bool get hasTrim =>
-      isVideo &&
+      (isVideo || isAudio) &&
       (sourceStartOffsetMs > 0 ||
           (customEndOffsetMs != null &&
               (sourceDurationMs == null || customEndOffsetMs! < sourceDurationMs!)));
 
   int? get trimmedDurationMs {
-    if (!isVideo) return null;
+    if (!isVideo && !isAudio) return null;
     final end = customEndOffsetMs ?? sourceDurationMs;
     if (end == null || end <= sourceStartOffsetMs) return null;
     return end - sourceStartOffsetMs;
@@ -40,6 +42,7 @@ class AssetBinItem {
     String? filePath,
     String? displayName,
     bool? isVideo,
+    bool? isAudio,
     int? sourceStartOffsetMs,
     int? customEndOffsetMs,
     bool clearCustomEnd = false,
@@ -51,6 +54,7 @@ class AssetBinItem {
       filePath: filePath ?? this.filePath,
       displayName: displayName ?? this.displayName,
       isVideo: isVideo ?? this.isVideo,
+      isAudio: isAudio ?? this.isAudio,
       sourceStartOffsetMs: sourceStartOffsetMs ?? this.sourceStartOffsetMs,
       customEndOffsetMs: clearCustomEnd ? null : (customEndOffsetMs ?? this.customEndOffsetMs),
       sourceDurationMs: sourceDurationMs ?? this.sourceDurationMs,

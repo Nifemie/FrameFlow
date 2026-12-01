@@ -460,6 +460,11 @@ class OfflineSttService {
     return chunks.isEmpty ? [(startMs: 0, endMs: totalWavMs)] : chunks;
   }
 
+  static final RegExp _attachToPrevRe = RegExp(
+    r"""^([.,!?;:…]+|'(?:re|s|t|ll|ve|m|d)|n't)$""",
+    caseSensitive: false,
+  );
+
   static _ChunkSttResult _parseWhisperJson(String rawJson, {required int offsetMs}) {
     final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
     final transcription = decoded['transcription'] as List<dynamic>? ?? const [];
@@ -468,7 +473,9 @@ class OfflineSttService {
 
     for (final seg in transcription) {
       if (seg is! Map<String, dynamic>) continue;
-      final segText = (seg['text'] as String? ?? '').trim();
+      final segText = (seg['text'] as String? ?? '')
+          .trim()
+          .replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1');
       final segOffsets = seg['offsets'] as Map<String, dynamic>?;
       final segFrom = (segOffsets?['from'] as num?)?.toInt() ?? 0;
       final segTo = (segOffsets?['to'] as num?)?.toInt() ?? (segFrom + 200);
@@ -483,16 +490,36 @@ class OfflineSttService {
         if (offsets == null) continue;
         final fromMs = (offsets['from'] as num?)?.toInt() ?? 0;
         final toMs = (offsets['to'] as num?)?.toInt() ?? (fromMs + 120);
+        final absStart = offsetMs + fromMs;
+        final absEnd = offsetMs + max(fromMs + 60, toMs);
+
+        // Merge standalone punctuation or contractions ('.', ',', "'re", etc.)
+        // directly onto the preceding word so a full stop never becomes its own line/word.
+        if (_attachToPrevRe.hasMatch(rawText) && words.isNotEmpty) {
+          final prev = words.removeLast();
+          final merged = AudioWordCue(
+            text: '${prev.text}$rawText',
+            startMs: prev.startMs,
+            endMs: max(prev.endMs, absEnd).toInt(),
+          );
+          words.add(merged);
+          if (segWords.isNotEmpty) {
+            segWords.removeLast();
+            segWords.add(merged);
+          }
+          continue;
+        }
+
         final cue = AudioWordCue(
           text: rawText,
-          startMs: offsetMs + fromMs,
-          endMs: offsetMs + max(fromMs + 60, toMs),
+          startMs: absStart.toInt(),
+          endMs: absEnd.toInt(),
         );
         words.add(cue);
         segWords.add(cue);
       }
 
-      if (segText.isNotEmpty && !segText.startsWith('[')) {
+      if (segText.isNotEmpty && !segText.startsWith('[') && !RegExp(r'^[.,!?;:\s]+$').hasMatch(segText)) {
         segments.add(SttLineSegment(
           text: segText,
           startMs: offsetMs + segFrom,
@@ -506,8 +533,8 @@ class OfflineSttService {
   }
 
   /// Groups word cues into natural sentence/phrase lines (max ~10 words or
-  /// ending at punctuation / > 600ms pause) so the line-by-line output is
-  /// clean and easy to edit.
+  /// ending at punctuation / > 650ms pause) so the line-by-line output is
+  /// clean and easy to edit. Punctuation always stays attached to its word.
   static List<SttLineSegment> _groupIntoSentenceLines(
     List<AudioWordCue> words,
     List<SttLineSegment> rawSegments,
@@ -518,8 +545,13 @@ class OfflineSttService {
 
     void flush() {
       if (buf.isEmpty) return;
-      final text = buf.map((w) => w.text).join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-      if (text.isNotEmpty) {
+      final text = buf
+          .map((w) => w.text)
+          .join(' ')
+          .replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      if (text.isNotEmpty && !RegExp(r'^[.,!?;:]+$').hasMatch(text)) {
         lines.add(SttLineSegment(
           text: text,
           startMs: buf.first.startMs,
@@ -542,6 +574,131 @@ class OfflineSttService {
     }
     flush();
     return lines;
+  }
+
+  /// Instantly maps edited [newScript] words onto already-timed [existingWords]
+  /// (e.g. changing "fine" -> "good") using LCS alignment in < 1ms without
+  /// re-running Whisper.
+  static List<AudioWordCue> instantSyncWords(
+    List<AudioWordCue> existingWords,
+    String newScript,
+  ) {
+    final newTokens = newScript
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (newTokens.isEmpty) return const [];
+    if (existingWords.isEmpty) return const [];
+
+    String norm(String s) =>
+        s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+    final n = existingWords.length;
+    final m = newTokens.length;
+
+    // Fast path: identical word count -> direct 1-to-1 slot replacement!
+    if (n == m) {
+      return [
+        for (int i = 0; i < m; i++)
+          AudioWordCue(
+            text: newTokens[i],
+            startMs: existingWords[i].startMs,
+            endMs: existingWords[i].endMs,
+          ),
+      ];
+    }
+
+    // LCS DP table to anchor unchanged words and interpolate edited/replaced spans
+    final dp = List.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
+    for (int i = n - 1; i >= 0; i--) {
+      final ni = norm(existingWords[i].text);
+      for (int j = m - 1; j >= 0; j--) {
+        if (ni.isNotEmpty && ni == norm(newTokens[j])) {
+          dp[i][j] = 1 + dp[i + 1][j + 1];
+        } else {
+          dp[i][j] = max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+    }
+
+    final anchors = <({int oldIdx, int newIdx})>[];
+    int i = 0, j = 0;
+    while (i < n && j < m) {
+      final ni = norm(existingWords[i].text);
+      if (ni.isNotEmpty && ni == norm(newTokens[j])) {
+        anchors.add((oldIdx: i, newIdx: j));
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        i++;
+      } else {
+        j++;
+      }
+    }
+
+    final result = List<AudioWordCue?>.filled(m, null);
+    for (final a in anchors) {
+      result[a.newIdx] = AudioWordCue(
+        text: newTokens[a.newIdx],
+        startMs: existingWords[a.oldIdx].startMs,
+        endMs: existingWords[a.oldIdx].endMs,
+      );
+    }
+
+    // Fill unmatched/replaced spans between anchors smoothly
+    int prevNew = -1;
+    int prevEndMs = existingWords.first.startMs;
+    for (int k = 0; k <= anchors.length; k++) {
+      final nextNew = k < anchors.length ? anchors[k].newIdx : m;
+      final nextStartMs = k < anchors.length
+          ? existingWords[anchors[k].oldIdx].startMs
+          : existingWords.last.endMs;
+      final gapCount = nextNew - prevNew - 1;
+      if (gapCount > 0) {
+        final spanMs = max(gapCount * 80, nextStartMs - prevEndMs);
+        final step = spanMs / gapCount;
+        for (int g = 0; g < gapCount; g++) {
+          final idx = prevNew + 1 + g;
+          final s = (prevEndMs + g * step).round();
+          final e = (prevEndMs + (g + 1) * step).round();
+          result[idx] = AudioWordCue(
+            text: newTokens[idx],
+            startMs: s,
+            endMs: max(s + 60, e),
+          );
+        }
+      }
+      if (k < anchors.length) {
+        prevNew = nextNew;
+        prevEndMs = existingWords[anchors[k].oldIdx].endMs;
+      }
+    }
+
+    return result.whereType<AudioWordCue>().toList();
+  }
+
+  /// Rebuilds [AudioWordCue]s from edited [segments] by distributing words across
+  /// each segment's [startMs..endMs] (using LCS against existing segment words
+  /// when available).
+  static List<AudioWordCue> rebuildWordsFromSegments(List<SttLineSegment> segments) {
+    final out = <AudioWordCue>[];
+    for (final seg in segments) {
+      final tokens = seg.text.trim().split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+      if (tokens.isEmpty) continue;
+      if (seg.words.isNotEmpty) {
+        out.addAll(instantSyncWords(seg.words, seg.text));
+      } else {
+        final span = max(tokens.length * 80, seg.endMs - seg.startMs);
+        final step = span / tokens.length;
+        for (int i = 0; i < tokens.length; i++) {
+          final s = (seg.startMs + i * step).round();
+          final e = (seg.startMs + (i + 1) * step).round();
+          out.add(AudioWordCue(text: tokens[i], startMs: s, endMs: max(s + 60, e)));
+        }
+      }
+    }
+    return out;
   }
 
   static String _buildSrt(List<SttLineSegment> segments) {

@@ -48,9 +48,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   bool _replaceExistingCaptions = false;
 
   int _rightTab = 0; // 0 = 100 Presets, 1 = Generated Output (Line-by-Line)
-  bool _sendByWord = false; // false = By Sentence, true = By Word
+  String _sendMode = 'sentence'; // 'sentence' | 'word' | 'caption'
   bool _sendUseRange = true; // true = Range (00:00 - 00:05), false = End (00:05)
   String _targetTrackId = 'track_v1';
+  final List<String> _createdCaptionIds = [];
+  bool _forceRetranscribe = false;
 
   final _vocabCtrl = TextEditingController();
   final List<TextEditingController> _lineCtrls = [];
@@ -173,12 +175,57 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     final res = _result;
     if (res == null) return;
     final edited = _currentEditedSegments();
+    final rebuiltWords = OfflineSttService.rebuildWordsFromSegments(edited);
+    final newTranscript = edited.map((s) => s.text).where((t) => t.isNotEmpty).join(' ');
     final updated = res.copyWith(
       segments: edited,
-      transcript: edited.map((s) => s.text).where((t) => t.isNotEmpty).join(' '),
+      wordCues: rebuiltWords.isNotEmpty ? rebuiltWords : res.wordCues,
+      transcript: newTranscript,
     );
     _result = updated;
     ref.read(lastGeneratedSttProvider.notifier).state = updated;
+
+    // Update Shared Brain cache & audio word cues
+    final cacheKey = res.sourcePath.toLowerCase();
+    final finalWords = updated.wordCues;
+    if (finalWords.isNotEmpty) {
+      final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+        ref.read(audioTranscriptCacheProvider),
+      );
+      cache[cacheKey] = (scriptText: newTranscript, wordCues: finalWords);
+      ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+
+      if (_alsoAttachWordCues) {
+        ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
+              res.sourcePath,
+              scriptText: newTranscript,
+              wordCues: finalWords,
+            );
+      }
+    }
+
+    // Live-update matching captions on the timeline
+    final notifier = ref.read(projectProvider.notifier);
+    final overlays = ref.read(projectProvider).textOverlays;
+    final targetOverlays = _createdCaptionIds.isNotEmpty
+        ? overlays.where((o) => _createdCaptionIds.contains(o.id)).toList()
+        : overlays;
+
+    if (targetOverlays.isNotEmpty && finalWords.isNotEmpty) {
+      final offsetMs = _timelineStartMs - _sourceStartMs;
+      for (final ov in targetOverlays) {
+        final overlapping = finalWords.where((w) {
+          final wMid = offsetMs + ((w.startMs + w.endMs) ~/ 2);
+          return wMid >= ov.startMs && wMid <= ov.endMs;
+        }).toList();
+        if (overlapping.isNotEmpty) {
+          final updatedText = overlapping.map((w) => w.text).join(' ');
+          if (updatedText.isNotEmpty && updatedText != ov.text) {
+            notifier.updateTextOverlay(ov.copyWith(text: updatedText), recordUndo: false);
+          }
+        }
+      }
+    }
   }
 
   Future<void> _runTranscription({required bool addCaptions}) async {
@@ -187,6 +234,53 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       setState(() => _error = 'No audio or video file found to transcribe.');
       return;
     }
+
+    // Shared Brain: reuse cached words instantly unless user opted to re-transcribe
+    final cacheKey = path.toLowerCase();
+    final cached = ref.read(audioTranscriptCacheProvider)[cacheKey];
+    if (!_forceRetranscribe && cached != null && cached.wordCues.isNotEmpty) {
+      final prevStt = ref.read(lastGeneratedSttProvider);
+      final List<SttLineSegment> segs;
+      if (prevStt != null && prevStt.sourcePath.toLowerCase() == cacheKey && prevStt.segments.isNotEmpty) {
+        segs = prevStt.segments;
+      } else {
+        // Group cached word cues into ~6-word lines
+        segs = [];
+        for (int i = 0; i < cached.wordCues.length; i += 6) {
+          final chunk = cached.wordCues.sublist(i, (i + 6).clamp(0, cached.wordCues.length));
+          segs.add(SttLineSegment(
+            startMs: chunk.first.startMs,
+            endMs: chunk.last.endMs,
+            text: chunk.map((w) => w.text).join(' '),
+          ));
+        }
+      }
+      final reused = SttResult(
+        sourcePath: path,
+        transcript: cached.scriptText,
+        wordCues: cached.wordCues,
+        segments: segs,
+        srtText: '',
+        createdAt: DateTime.now(),
+      );
+      _loadResult(reused);
+      ref.read(lastGeneratedSttProvider.notifier).state = reused;
+      if (_alsoAttachWordCues) {
+        ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
+              path,
+              scriptText: reused.transcript,
+              wordCues: reused.wordCues,
+            );
+        ref.read(showAudioWordCuesProvider.notifier).state = true;
+      }
+      if (addCaptions && reused.wordCues.isNotEmpty) {
+        _applyCaptionsToTimeline(fromWords: true);
+      } else {
+        setState(() => _rightTab = 1);
+      }
+      return;
+    }
+
     if (_modelInstalled[_selectedModel.id] != true) {
       setState(() => _error = 'Please download ${_selectedModel.name} first.');
       return;
@@ -219,6 +313,15 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       if (!mounted) return;
       _loadResult(res);
       ref.read(lastGeneratedSttProvider.notifier).state = res;
+
+      // Save to Shared Brain cache
+      if (res.wordCues.isNotEmpty) {
+        final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+          ref.read(audioTranscriptCacheProvider),
+        );
+        cache[path.toLowerCase()] = (scriptText: res.transcript, wordCues: res.wordCues);
+        ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+      }
 
       if (_alsoAttachWordCues && res.wordCues.isNotEmpty) {
         ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
@@ -267,9 +370,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       for (final t in existing) {
         notifier.deleteTextOverlay(t.id);
       }
+      _createdCaptionIds.clear();
     }
     for (final cap in captions) {
       notifier.addTextOverlay(cap);
+      _createdCaptionIds.add(cap.id);
     }
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -286,7 +391,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     final List<String> stamps;
     final List<GeneratedTimestampRow> tableRows = [];
 
-    if (_sendByWord) {
+    if (_sendMode == 'word') {
       for (int i = 0; i < res.wordCues.length; i++) {
         final w = res.wordCues[i];
         tableRows.add(GeneratedTimestampRow(
@@ -303,6 +408,42 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
             ? '${TimeParser.formatStandard(s)} - ${TimeParser.formatStandard(e)}'
             : TimeParser.formatStandard(e);
       }).toList();
+    } else if (_sendMode == 'caption') {
+      final overlays = List.of(ref.read(projectProvider).textOverlays)
+        ..sort((a, b) => a.startMs.compareTo(b.startMs));
+      if (overlays.isNotEmpty) {
+        for (int i = 0; i < overlays.length; i++) {
+          final ov = overlays[i];
+          tableRows.add(GeneratedTimestampRow(
+            index: i + 1,
+            startMs: ov.startMs,
+            endMs: ov.endMs,
+            text: ov.text,
+          ));
+        }
+      } else {
+        final caps = OfflineSttService.buildCaptionsFromWords(
+          words: res.wordCues,
+          preset: _selectedPreset,
+          timelineOffsetMs: _timelineStartMs,
+          sourceStartOffsetMs: _sourceStartMs,
+          customWordsPerCaption: _wordsPerCaptionOverride,
+        );
+        for (int i = 0; i < caps.length; i++) {
+          final c = caps[i];
+          tableRows.add(GeneratedTimestampRow(
+            index: i + 1,
+            startMs: c.startMs,
+            endMs: c.endMs,
+            text: c.text,
+          ));
+        }
+      }
+      stamps = tableRows
+          .map((r) => _sendUseRange
+              ? '${TimeParser.formatStandard(r.startMs)} - ${TimeParser.formatStandard(r.endMs)}'
+              : TimeParser.formatStandard(r.endMs))
+          .toList();
     } else {
       final segs = _currentEditedSegments();
       for (int i = 0; i < segs.length; i++) {
@@ -323,7 +464,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     ref.read(lastGeneratedTimestampsProvider.notifier).state = LastGeneratedTimestamps(
       audioPath: res.sourcePath,
       scriptText: res.transcript,
-      granularity: _sendByWord ? TimestampGranularity.word : TimestampGranularity.sentence,
+      granularity: _sendMode == 'word' ? TimestampGranularity.word : TimestampGranularity.sentence,
       formatMode: _sendUseRange ? TimestampFormatMode.both : TimestampFormatMode.endingOnly,
       rows: tableRows,
     );
@@ -336,7 +477,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Sent ${stamps.length} ${_sendByWord ? "word" : "sentence"} ${_sendUseRange ? "range" : "end"} timestamps to timeline!',
+          'Sent ${stamps.length} $_sendMode ${_sendUseRange ? "range" : "end"} timestamps to timeline!',
         ),
       ),
     );
@@ -405,6 +546,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                   DropdownButtonFormField<SttModelInfo>(
                     initialValue: _selectedModel,
                     isDense: true,
+                    isExpanded: true,
                     dropdownColor: AppColors.surface,
                     decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
                     items: OfflineSttService.availableModels.map((m) {
@@ -415,7 +557,14 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           children: [
                             Icon(ok ? Icons.check_circle : Icons.cloud_download_outlined, size: 14, color: ok ? AppColors.exportGreen : AppColors.textMuted),
                             const SizedBox(width: 6),
-                            Text('${m.name} (${m.sizeLabel})', style: const TextStyle(fontSize: 11, color: Colors.white)),
+                            Expanded(
+                              child: Text(
+                                '${m.name} (${m.sizeLabel})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11, color: Colors.white),
+                              ),
+                            ),
                           ],
                         ),
                       );
@@ -484,6 +633,14 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     activeColor: theme.buttonColor,
                     title: const Text('Replace existing text overlays on track', style: TextStyle(fontSize: 11, color: Colors.white)),
                     onChanged: (v) => setState(() => _replaceExistingCaptions = v ?? false),
+                  ),
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: _forceRetranscribe,
+                    activeColor: theme.buttonColor,
+                    title: const Text('Re-transcribe from scratch (ignore cache)', style: TextStyle(fontSize: 11, color: Colors.white)),
+                    onChanged: (v) => setState(() => _forceRetranscribe = v ?? false),
                   ),
                   if (_isTranscribing) ...[
                     const SizedBox(height: 8),
@@ -713,21 +870,30 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           children: [
                             ChoiceChip(
                               label: const Text('By Sentence', style: TextStyle(fontSize: 10.5)),
-                              selected: !_sendByWord,
+                              selected: _sendMode == 'sentence',
                               selectedColor: theme.buttonColor,
                               backgroundColor: AppColors.surface,
                               visualDensity: VisualDensity.compact,
-                              labelStyle: TextStyle(color: !_sendByWord ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
-                              onSelected: (_) => setState(() => _sendByWord = false),
+                              labelStyle: TextStyle(color: _sendMode == 'sentence' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              onSelected: (_) => setState(() => _sendMode = 'sentence'),
+                            ),
+                            ChoiceChip(
+                              label: const Text('By Caption', style: TextStyle(fontSize: 10.5)),
+                              selected: _sendMode == 'caption',
+                              selectedColor: theme.buttonColor,
+                              backgroundColor: AppColors.surface,
+                              visualDensity: VisualDensity.compact,
+                              labelStyle: TextStyle(color: _sendMode == 'caption' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              onSelected: (_) => setState(() => _sendMode = 'caption'),
                             ),
                             ChoiceChip(
                               label: const Text('By Word', style: TextStyle(fontSize: 10.5)),
-                              selected: _sendByWord,
+                              selected: _sendMode == 'word',
                               selectedColor: theme.buttonColor,
                               backgroundColor: AppColors.surface,
                               visualDensity: VisualDensity.compact,
-                              labelStyle: TextStyle(color: _sendByWord ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
-                              onSelected: (_) => setState(() => _sendByWord = true),
+                              labelStyle: TextStyle(color: _sendMode == 'word' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              onSelected: (_) => setState(() => _sendMode = 'word'),
                             ),
                             ChoiceChip(
                               label: const Text('Range', style: TextStyle(fontSize: 10.5)),

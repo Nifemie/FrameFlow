@@ -66,7 +66,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         else if (remaining < outMs) { scale *= pOut; opacity *= pOut; }
         break;
       case TextAnimationType.bounce:
-        if (elapsed < inMs) { scale *= Curves.elasticOut.transform(pIn); opacity *= pIn; }
+        if (elapsed < inMs) { scale *= Curves.elasticOut.transform(rawIn); opacity *= pIn; }
         else if (remaining < outMs) { scale *= pOut; opacity *= pOut; }
         break;
       case TextAnimationType.typewriter:
@@ -80,7 +80,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         else if (remaining < outMs) { opacity *= pOut; }
         break;
       case TextAnimationType.popScale:
-        if (elapsed < inMs) { scale *= (0.2 + 0.8 * Curves.easeOutBack.transform(pIn)); opacity *= pIn; }
+        if (elapsed < inMs) { scale *= (0.2 + 0.8 * pIn); opacity *= pIn; }
         else if (remaining < outMs) { scale *= pOut; opacity *= pOut; }
         break;
       case TextAnimationType.none: break;
@@ -96,7 +96,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         child: Transform.rotate(
           angle: rotation,
           child: Transform.scale(
-            scale: scale,
+            scale: scale.clamp(0.01, 5.0),
             child: Opacity(
               opacity: opacity.clamp(0.0, 1.0),
               child: MouseRegion(

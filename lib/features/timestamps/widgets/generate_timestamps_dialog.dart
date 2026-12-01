@@ -14,6 +14,7 @@ import '../../../models/audio_clip_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
+import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 
 class GenerateTimestampsDialog extends ConsumerStatefulWidget {
@@ -57,6 +58,10 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     if (audioClips.isNotEmpty) {
       _selectedTimelineAudioId = audioClips.first.id;
       _useTimelineAudio = true;
+      final cached = ref.read(audioTranscriptCacheProvider)[audioClips.first.filePath.toLowerCase()];
+      if (_scriptCtrl.text.isEmpty && cached != null && cached.scriptText.isNotEmpty) {
+        _scriptCtrl.text = cached.scriptText;
+      }
     } else {
       _useTimelineAudio = false;
     }
@@ -139,6 +144,75 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     if (script.isEmpty) {
       setState(() => _error = 'Please upload or paste your script.');
       return;
+    }
+
+    final cached = ref.read(audioTranscriptCacheProvider)[audioPath.toLowerCase()];
+    if (cached != null && cached.wordCues.isNotEmpty) {
+      final synced = OfflineSttService.instantSyncWords(cached.wordCues, script);
+      if (synced.isNotEmpty) {
+        final List<GeneratedTimestampRow> instantRows;
+        if (_granularity == TimestampGranularity.word) {
+          instantRows = [
+            for (int i = 0; i < synced.length; i++)
+              GeneratedTimestampRow(
+                index: i + 1,
+                startMs: synced[i].startMs,
+                endMs: synced[i].endMs,
+                text: synced[i].text,
+              ),
+          ];
+        } else {
+          // Sentence grouping from synced words
+          instantRows = [];
+          final buf = <AudioWordCue>[];
+          void flush() {
+            if (buf.isEmpty) return;
+            final txt = buf.map((w) => w.text).join(' ').replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1').trim();
+            if (txt.isNotEmpty) {
+              instantRows.add(GeneratedTimestampRow(
+                index: instantRows.length + 1,
+                startMs: buf.first.startMs,
+                endMs: buf.last.endMs,
+                text: txt,
+              ));
+            }
+            buf.clear();
+          }
+          for (final w in synced) {
+            if (buf.isNotEmpty) {
+              final pause = w.startMs - buf.last.endMs;
+              if (RegExp(r'[.!?]$').hasMatch(buf.last.text) || pause > 650 || buf.length >= 12) {
+                flush();
+              }
+            }
+            buf.add(w);
+          }
+          flush();
+        }
+        final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+          ref.read(audioTranscriptCacheProvider),
+        );
+        cache[audioPath.toLowerCase()] = (scriptText: script, wordCues: synced);
+        ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+        ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
+              audioPath,
+              scriptText: script,
+              wordCues: synced,
+            );
+        ref.read(lastGeneratedTimestampsProvider.notifier).state = LastGeneratedTimestamps(
+          audioPath: audioPath,
+          scriptText: script,
+          granularity: _granularity,
+          formatMode: _formatMode,
+          rows: instantRows,
+        );
+        setState(() {
+          _isGenerating = false;
+          _rows = instantRows;
+          _activeAudioPath = audioPath;
+        });
+        return;
+      }
     }
 
     setState(() {

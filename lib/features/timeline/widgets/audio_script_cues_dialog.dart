@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../providers/project_provider.dart';
+import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 
 /// Dialog for pasting a script for an audio clip so spoken words can be
@@ -20,6 +21,8 @@ class AudioScriptCuesDialog extends ConsumerStatefulWidget {
 class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
   late final TextEditingController _scriptCtrl;
   bool _highAccuracy = false;
+  bool _forceRealign = false;
+  bool _hasCachedBrain = false;
   bool _isGenerating = false;
   String _status = '';
   String? _error;
@@ -28,6 +31,10 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
   void initState() {
     super.initState();
     final cached = ref.read(audioTranscriptCacheProvider)[widget.clip.filePath.toLowerCase()];
+    final existingWords = widget.clip.wordCues.isNotEmpty
+        ? widget.clip.wordCues
+        : (cached?.wordCues ?? const <AudioWordCue>[]);
+    _hasCachedBrain = existingWords.isNotEmpty;
     final initialScript = widget.clip.transcriptScript ?? cached?.scriptText ?? '';
     _scriptCtrl = TextEditingController(text: initialScript);
   }
@@ -43,6 +50,32 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
     if (script.isEmpty) {
       setState(() => _error = 'Please paste the script for this audio.');
       return;
+    }
+
+    final cached = ref.read(audioTranscriptCacheProvider)[widget.clip.filePath.toLowerCase()];
+    final existingWords = widget.clip.wordCues.isNotEmpty
+        ? widget.clip.wordCues
+        : (cached?.wordCues ?? const <AudioWordCue>[]);
+
+    // Instant Shared Brain path: if words were already transcribed/aligned for
+    // this audio, swap/sync edited words in <1ms without re-running Whisper!
+    if (existingWords.isNotEmpty && !_forceRealign) {
+      final synced = OfflineSttService.instantSyncWords(existingWords, script);
+      if (synced.isNotEmpty) {
+        final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+          ref.read(audioTranscriptCacheProvider),
+        );
+        cache[widget.clip.filePath.toLowerCase()] = (scriptText: script, wordCues: synced);
+        ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+        ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
+              widget.clip.filePath,
+              scriptText: script,
+              wordCues: synced,
+            );
+        ref.read(showAudioWordCuesProvider.notifier).state = true;
+        Navigator.of(context).pop();
+        return;
+      }
     }
 
     setState(() {
@@ -138,6 +171,18 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
               ),
             ),
             const SizedBox(height: 10),
+            if (_hasCachedBrain)
+              CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: _forceRealign,
+                activeColor: AppColors.waveform,
+                title: const Text(
+                  'Re-run full Whisper alignment (unchecked = Instant word sync)',
+                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                ),
+                onChanged: _isGenerating ? null : (v) => setState(() => _forceRealign = v ?? false),
+              ),
             Row(
               children: [
                 const Text('Alignment Mode:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../models/asset_bin_item.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -60,31 +61,77 @@ class AudioWaveformStrip extends ConsumerWidget {
     }
   }
 
+  Future<void> _handleAudioAssetDrop(
+    BuildContext context,
+    WidgetRef ref,
+    List<AssetBinItem> dropped, {
+    int? dropMs,
+  }) async {
+    final audioItems = dropped.where((a) => a.isAudio).toList();
+    if (audioItems.isEmpty) return;
+    int? cursorMs = dropMs;
+    for (final item in audioItems) {
+      int dur = item.trimmedDurationMs ?? item.sourceDurationMs ?? 0;
+      if (dur <= 0) {
+        dur = await AudioProbeService.getAudioDurationMs(item.filePath);
+      }
+      if (dur <= 0) dur = 5000;
+      ref.read(projectProvider.notifier).addAudioClip(
+            item.filePath,
+            item.displayName,
+            dur,
+            customStartMs: cursorMs,
+          );
+      if (cursorMs != null) cursorMs += dur;
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('🎵 Dropped ${audioItems.length} audio asset(s) onto Audio Track')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final project = ref.watch(projectProvider);
     final clips = project.effectiveAudioClips;
     if (clips.isEmpty) {
-      return SizedBox(
-        width: contentWidth,
-        height: 38,
-        child: Container(
-          decoration: BoxDecoration(color: AppColors.surfaceLight.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder, width: 0.8)),
-          child: Center(
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.accentOrange,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      return DragTarget<List<AssetBinItem>>(
+        onWillAcceptWithDetails: (d) => d.data.any((a) => a.isAudio),
+        onAcceptWithDetails: (d) => _handleAudioAssetDrop(context, ref, d.data),
+        builder: (context, candidateData, _) {
+          final isHover = candidateData.isNotEmpty;
+          return SizedBox(
+            width: contentWidth,
+            height: 38,
+            child: Container(
+              decoration: BoxDecoration(
+                color: isHover
+                    ? AppColors.accentOrange.withValues(alpha: 0.2)
+                    : AppColors.surfaceLight.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: isHover ? AppColors.accentOrange : AppColors.surfaceBorder,
+                  width: isHover ? 1.5 : 0.8,
+                ),
               ),
-              onPressed: () => _pickAudio(context, ref),
-              icon: const Icon(Icons.music_note, size: 14, color: AppColors.accentOrange),
-              label: const Text(
-                '+ Add Audio Track / Music',
-                style: TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+              child: Center(
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.accentOrange,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  ),
+                  onPressed: () => _pickAudio(context, ref),
+                  icon: const Icon(Icons.music_note, size: 14, color: AppColors.accentOrange),
+                  label: const Text(
+                    '+ Add Audio Track / Music',
+                    style: TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       );
     }
     final lastEnd = clips.map((c) => c.endTimelineMs).reduce((a, b) => a > b ? a : b);
@@ -93,7 +140,18 @@ class AudioWaveformStrip extends ConsumerWidget {
     final stripHeight = showCuesBar ? 60.0 : 38.0;
     final topOffset = showCuesBar ? 22.0 : 0.0;
 
-    return SizedBox(
+    return DragTarget<List<AssetBinItem>>(
+      onWillAcceptWithDetails: (d) => d.data.any((a) => a.isAudio),
+      onAcceptWithDetails: (d) {
+        final box = context.findRenderObject() as RenderBox?;
+        int? dropMs;
+        if (box != null) {
+          final localDx = box.globalToLocal(d.offset).dx.clamp(0.0, contentWidth);
+          dropMs = ((localDx / pxPerSec) * 1000).round();
+        }
+        _handleAudioAssetDrop(context, ref, d.data, dropMs: dropMs);
+      },
+      builder: (context, candidateData, _) => SizedBox(
       width: contentWidth,
       height: stripHeight,
       child: Stack(
@@ -170,6 +228,7 @@ class AudioWaveformStrip extends ConsumerWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

@@ -9,6 +9,7 @@ import '../services/audio_probe_service.dart';
 final isLeftPanelCollapsedProvider = StateProvider<bool>((ref) => false);
 final leftPanelTabIndexProvider = StateProvider<int>((ref) => 0); // 0 = Clips, 1 = Assets
 final assetBinGridViewProvider = StateProvider<bool>((ref) => false);
+final assetBinShowAudioSectionProvider = StateProvider<bool>((ref) => false);
 final selectedAssetBinIdsProvider = StateProvider<Set<String>>((ref) => const {});
 final previewedAssetBinIdProvider = StateProvider<String?>((ref) => null);
 
@@ -22,16 +23,29 @@ class AssetBinNotifier extends StateNotifier<List<AssetBinItem>> {
 
   AssetBinNotifier() : super(const []);
 
+  List<AssetBinItem> _reindexed(List<AssetBinItem> items) {
+    int mediaIdx = 0;
+    int audioIdx = 0;
+    return items.map((a) {
+      if (a.isAudio) {
+        return a.copyWith(orderIndex: audioIdx++);
+      } else {
+        return a.copyWith(orderIndex: mediaIdx++);
+      }
+    }).toList();
+  }
+
   void addFiles(List<String> paths) {
     if (paths.isEmpty) return;
     final current = List<AssetBinItem>.from(state);
-    final addedVideos = <({String id, String path})>[];
+    final addedTimed = <({String id, String path})>[];
 
     for (final path in paths) {
       final ext = p.extension(path).toLowerCase().replaceAll('.', '');
       final isVideo = AppConstants.supportedVideoExtensions.contains(ext);
       final isImg = AppConstants.supportedImageExtensions.contains(ext);
-      if (!isVideo && !isImg) continue;
+      final isAudio = AppConstants.supportedAudioExtensions.contains(ext);
+      if (!isVideo && !isImg && !isAudio) continue;
 
       final id = _uuid.v4();
       current.add(AssetBinItem(
@@ -39,17 +53,18 @@ class AssetBinNotifier extends StateNotifier<List<AssetBinItem>> {
         filePath: path,
         displayName: p.basename(path),
         isVideo: isVideo,
-        orderIndex: current.length,
+        isAudio: isAudio,
+        orderIndex: 0,
       ));
-      if (isVideo) {
-        addedVideos.add((id: id, path: path));
+      if (isVideo || isAudio) {
+        addedTimed.add((id: id, path: path));
       }
     }
 
-    state = current;
+    state = _reindexed(current);
 
-    // Probe video durations asynchronously so pre-import trimming knows total length
-    for (final v in addedVideos) {
+    // Probe video/audio durations asynchronously so pre-import trimming knows total length
+    for (final v in addedTimed) {
       AudioProbeService.getAudioDurationMs(v.path).then((dur) {
         if (dur > 0 && mounted) {
           state = state
@@ -73,23 +88,31 @@ class AssetBinNotifier extends StateNotifier<List<AssetBinItem>> {
     final clampedNew = newIndex.clamp(0, updated.length - 1);
     final item = updated.removeAt(oldIndex);
     updated.insert(clampedNew, item);
-    for (int i = 0; i < updated.length; i++) {
-      updated[i] = updated[i].copyWith(orderIndex: i);
-    }
-    state = updated;
+    state = _reindexed(updated);
+  }
+
+  void reorderAssetInSection(bool isAudioSection, int oldIndex, int newIndex) {
+    final section = state.where((a) => a.isAudio == isAudioSection).toList();
+    final others = state.where((a) => a.isAudio != isAudioSection).toList();
+    if (oldIndex < 0 || oldIndex >= section.length) return;
+    if (newIndex > oldIndex) newIndex -= 1;
+    final clampedNew = newIndex.clamp(0, section.length - 1);
+    final item = section.removeAt(oldIndex);
+    section.insert(clampedNew, item);
+    state = _reindexed(isAudioSection ? [...others, ...section] : [...section, ...others]);
   }
 
   void moveAssetToNumber(String id, int oneBasedNumber) {
-    final oldIdx = state.indexWhere((a) => a.id == id);
+    final targetItem = state.where((a) => a.id == id).firstOrNull;
+    if (targetItem == null) return;
+    final section = state.where((a) => a.isAudio == targetItem.isAudio).toList();
+    final others = state.where((a) => a.isAudio != targetItem.isAudio).toList();
+    final oldIdx = section.indexWhere((a) => a.id == id);
     if (oldIdx < 0) return;
-    final targetIdx = (oneBasedNumber - 1).clamp(0, state.length - 1);
-    final updated = List<AssetBinItem>.from(state);
-    final item = updated.removeAt(oldIdx);
-    updated.insert(targetIdx, item);
-    for (int i = 0; i < updated.length; i++) {
-      updated[i] = updated[i].copyWith(orderIndex: i);
-    }
-    state = updated;
+    final targetIdx = (oneBasedNumber - 1).clamp(0, section.length - 1);
+    final item = section.removeAt(oldIdx);
+    section.insert(targetIdx, item);
+    state = _reindexed(targetItem.isAudio ? [...others, ...section] : [...section, ...others]);
   }
 
   void setVideoTrim(String id, int startMs, int endMs) {
@@ -108,31 +131,29 @@ class AssetBinNotifier extends StateNotifier<List<AssetBinItem>> {
   }
 
   void removeAsset(String id) {
-    final updated = state.where((a) => a.id != id).toList();
-    for (int i = 0; i < updated.length; i++) {
-      updated[i] = updated[i].copyWith(orderIndex: i);
-    }
-    state = updated;
+    state = _reindexed(state.where((a) => a.id != id).toList());
   }
 
   void replaceAsset(String id, String newFilePath) {
     final ext = p.extension(newFilePath).toLowerCase().replaceAll('.', '');
     final isVideo = AppConstants.supportedVideoExtensions.contains(ext);
     final isImg = AppConstants.supportedImageExtensions.contains(ext);
-    if (!isVideo && !isImg) return;
+    final isAudio = AppConstants.supportedAudioExtensions.contains(ext);
+    if (!isVideo && !isImg && !isAudio) return;
 
-    state = state.map((a) {
+    state = _reindexed(state.map((a) {
       if (a.id != id) return a;
       return AssetBinItem(
         id: a.id,
         filePath: newFilePath,
         displayName: p.basename(newFilePath),
         isVideo: isVideo,
+        isAudio: isAudio,
         orderIndex: a.orderIndex,
       );
-    }).toList();
+    }).toList());
 
-    if (isVideo) {
+    if (isVideo || isAudio) {
       AudioProbeService.getAudioDurationMs(newFilePath).then((dur) {
         if (dur > 0 && mounted) {
           state = state

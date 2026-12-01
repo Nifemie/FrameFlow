@@ -34,13 +34,20 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       allowedExtensions: [
         ...AppConstants.supportedVideoExtensions,
         ...AppConstants.supportedImageExtensions,
+        ...AppConstants.supportedAudioExtensions,
       ],
       allowMultiple: true,
     );
     if (result != null) {
-      ref.read(assetBinProvider.notifier).addFiles(
-            result.paths.whereType<String>().toList(),
-          );
+      final paths = result.paths.whereType<String>().toList();
+      ref.read(assetBinProvider.notifier).addFiles(paths);
+      final hasAudio = paths.any((p) => AppConstants.supportedAudioExtensions.contains(p.split('.').last.toLowerCase()));
+      final hasMedia = paths.any((p) => !AppConstants.supportedAudioExtensions.contains(p.split('.').last.toLowerCase()));
+      if (hasAudio && !hasMedia) {
+        ref.read(assetBinShowAudioSectionProvider.notifier).state = true;
+      } else if (hasMedia && !hasAudio) {
+        ref.read(assetBinShowAudioSectionProvider.notifier).state = false;
+      }
     }
   }
 
@@ -55,6 +62,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
     final allowed = <String>{
       ...AppConstants.supportedVideoExtensions,
       ...AppConstants.supportedImageExtensions,
+      ...AppConstants.supportedAudioExtensions,
     };
     final files = dir
         .listSync(recursive: false)
@@ -137,31 +145,58 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       color: AppColors.surface,
       position: RelativeRect.fromLTRB(globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
       items: [
-        PopupMenuItem(
-          value: 'add_custom',
-          child: Row(children: [
-            Icon(Icons.playlist_add, size: 15, color: theme.buttonColor),
-            const SizedBox(width: 8),
-            Text('Add to Timeline / Timestamps$countLabel...', style: const TextStyle(fontSize: 12, color: Colors.white)),
-          ]),
-        ),
-        PopupMenuItem(
-          value: 'paste_playhead',
-          child: Row(children: [
-            const Icon(Icons.vertical_align_center, size: 15, color: AppColors.playheadNeedle),
-            const SizedBox(width: 8),
-            Text('Paste at Playhead$countLabel', style: const TextStyle(fontSize: 12, color: Colors.white)),
-          ]),
-        ),
-        if (item.isVideo)
+        if (item.isAudio) ...[
+          PopupMenuItem(
+            value: 'add_audio_end',
+            child: Row(children: [
+              Icon(Icons.audiotrack, size: 15, color: theme.buttonColor),
+              const SizedBox(width: 8),
+              Text('Add to Audio Track (Append)$countLabel', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            ]),
+          ),
+          PopupMenuItem(
+            value: 'paste_playhead_audio',
+            child: Row(children: [
+              const Icon(Icons.vertical_align_center, size: 15, color: AppColors.playheadNeedle),
+              const SizedBox(width: 8),
+              Text('Add to Audio Track at Playhead$countLabel', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            ]),
+          ),
           const PopupMenuItem(
             value: 'trim_video',
             child: Row(children: [
-              Icon(Icons.movie_filter_outlined, size: 15, color: AppColors.accentOrange),
+              Icon(Icons.content_cut, size: 15, color: AppColors.accentOrange),
               SizedBox(width: 8),
-              Text('Trim Video (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: Colors.white)),
+              Text('Trim Audio (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: Colors.white)),
             ]),
           ),
+        ] else ...[
+          PopupMenuItem(
+            value: 'add_custom',
+            child: Row(children: [
+              Icon(Icons.playlist_add, size: 15, color: theme.buttonColor),
+              const SizedBox(width: 8),
+              Text('Add to Timeline / Timestamps$countLabel...', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            ]),
+          ),
+          PopupMenuItem(
+            value: 'paste_playhead',
+            child: Row(children: [
+              const Icon(Icons.vertical_align_center, size: 15, color: AppColors.playheadNeedle),
+              const SizedBox(width: 8),
+              Text('Paste at Playhead$countLabel', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            ]),
+          ),
+          if (item.isVideo)
+            const PopupMenuItem(
+              value: 'trim_video',
+              child: Row(children: [
+                Icon(Icons.movie_filter_outlined, size: 15, color: AppColors.accentOrange),
+                SizedBox(width: 8),
+                Text('Trim Video (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: Colors.white)),
+              ]),
+            ),
+        ],
         const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'replace_pc',
@@ -209,6 +244,26 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
 
     if (!context.mounted || choice == null) return;
     switch (choice) {
+      case 'add_audio_end':
+      case 'paste_playhead_audio':
+        final playhead = ref.read(playheadPositionProvider);
+        int? cursor = choice == 'paste_playhead_audio' ? playhead : null;
+        for (final a in targets.where((t) => t.isAudio)) {
+          final dur = a.trimmedDurationMs ?? a.sourceDurationMs ?? 5000;
+          ref.read(projectProvider.notifier).addAudioClip(
+                a.filePath,
+                a.displayName,
+                dur,
+                customStartMs: cursor,
+              );
+          if (cursor != null) cursor += dur;
+        }
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Added ${targets.length} audio asset(s) to Audio Track')),
+          );
+        }
+        break;
       case 'add_custom':
         _showAddToTimelineDialog(context, targets);
         break;
@@ -225,10 +280,12 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       case 'replace_pc':
         final picked = await FilePicker.platform.pickFiles(
           type: FileType.custom,
-          allowedExtensions: [
-            ...AppConstants.supportedVideoExtensions,
-            ...AppConstants.supportedImageExtensions,
-          ],
+          allowedExtensions: item.isAudio
+              ? AppConstants.supportedAudioExtensions
+              : [
+                  ...AppConstants.supportedVideoExtensions,
+                  ...AppConstants.supportedImageExtensions,
+                ],
           dialogTitle: 'Replace "${item.displayName}" from PC',
         );
         if (picked != null && picked.files.single.path != null) {
@@ -706,7 +763,11 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
 
   @override
   Widget build(BuildContext context) {
-    final assets = ref.watch(assetBinProvider);
+    final allAssets = ref.watch(assetBinProvider);
+    final showAudio = ref.watch(assetBinShowAudioSectionProvider);
+    final mediaAssets = allAssets.where((a) => !a.isAudio).toList();
+    final audioAssets = allAssets.where((a) => a.isAudio).toList();
+    final assets = showAudio ? audioAssets : mediaAssets;
     final selectedIds = ref.watch(selectedAssetBinIdsProvider);
     final isGrid = ref.watch(assetBinGridViewProvider);
     final theme = ref.watch(themeProvider);
@@ -808,6 +869,79 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           ),
         ),
         const Divider(height: 1, color: AppColors.surfaceBorder),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => ref.read(assetBinShowAudioSectionProvider.notifier).state = false,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: !showAudio ? theme.buttonColor.withValues(alpha: 0.2) : AppColors.background,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: !showAudio ? theme.buttonColor : AppColors.surfaceBorder),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.perm_media_outlined, size: 12, color: !showAudio ? theme.buttonColor : AppColors.textMuted),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'Media (${mediaAssets.length})',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: !showAudio ? Colors.white : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: InkWell(
+                  onTap: () => ref.read(assetBinShowAudioSectionProvider.notifier).state = true,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: showAudio ? AppColors.accentOrange.withValues(alpha: 0.2) : AppColors.background,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: showAudio ? AppColors.accentOrange : AppColors.surfaceBorder),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.audiotrack, size: 12, color: showAudio ? AppColors.accentOrange : AppColors.textMuted),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'Audio (${audioAssets.length})',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: showAudio ? Colors.white : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1, color: AppColors.surfaceBorder),
         Expanded(
           child: assets.isEmpty
               ? Center(
@@ -816,34 +950,43 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.inventory_2_outlined, size: 32, color: AppColors.textMuted.withValues(alpha: 0.55)),
+                        Icon(
+                          showAudio ? Icons.audiotrack : Icons.inventory_2_outlined,
+                          size: 32,
+                          color: AppColors.textMuted.withValues(alpha: 0.55),
+                        ),
                         const SizedBox(height: 8),
-                        const Text('Assets Window Empty', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                        Text(
+                          showAudio ? 'Audio Assets Empty' : 'Assets Window Empty',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted),
+                        ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Drop images or videos here to organize, number, pre-trim videos, and drag onto any timeline track.',
+                        Text(
+                          showAudio
+                              ? 'Add audio files here to organize, number, pre-trim, and drag onto the Audio Track.'
+                              : 'Drop images or videos here to organize, number, pre-trim videos, and drag onto any timeline track.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                          style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
                         ),
                       ],
                     ),
                   ),
                 )
               : isGrid
-                  ? _buildGrid(assets, selectedIds, theme.buttonColor)
-                  : _buildVerticalList(assets, selectedIds, theme.buttonColor),
+                  ? _buildGrid(assets, selectedIds, showAudio ? AppColors.accentOrange : theme.buttonColor)
+                  : _buildVerticalList(assets, selectedIds, showAudio ? AppColors.accentOrange : theme.buttonColor, showAudio),
         ),
       ],
     );
   }
 
-  Widget _buildVerticalList(List<AssetBinItem> assets, Set<String> selectedIds, Color accent) {
+  Widget _buildVerticalList(List<AssetBinItem> assets, Set<String> selectedIds, Color accent, bool isAudioSection) {
     return ReorderableListView.builder(
       padding: const EdgeInsets.all(6),
       buildDefaultDragHandles: false,
       itemCount: assets.length,
       onReorder: (oldIndex, newIndex) =>
-          ref.read(assetBinProvider.notifier).reorderAsset(oldIndex, newIndex),
+          ref.read(assetBinProvider.notifier).reorderAssetInSection(isAudioSection, oldIndex, newIndex),
       itemBuilder: (context, index) {
         final item = assets[index];
         final isSel = selectedIds.contains(item.id);
@@ -866,7 +1009,13 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(item.isVideo ? Icons.videocam : Icons.image, size: 14, color: accent),
+                    Icon(
+                      item.isAudio
+                          ? Icons.audiotrack
+                          : (item.isVideo ? Icons.videocam : Icons.image),
+                      size: 14,
+                      color: accent,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       dragPayload.length > 1
@@ -934,9 +1083,9 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                         ],
                       ),
                     ),
-                    if (item.isVideo)
+                    if (item.isVideo || item.isAudio)
                       Tooltip(
-                        message: 'Trim video (In / Out) before import',
+                        message: item.isAudio ? 'Trim audio (In / Out) before import' : 'Trim video (In / Out) before import',
                         child: IconButton(
                           icon: Icon(
                             Icons.content_cut,
@@ -1061,6 +1210,17 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
   }
 
   Widget _buildThumb(AssetBinItem item, double w, double h) {
+    if (item.isAudio) {
+      return Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: const Center(child: Icon(Icons.audiotrack, size: 16, color: AppColors.accentOrange)),
+      );
+    }
     if (item.isVideo) {
       return Container(
         width: w,

@@ -125,17 +125,25 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                 onHorizontalDragEnd: (_) => ref.read(activeSnapLineMsProvider.notifier).state = null,
                 child: Container(
                   color: Colors.transparent, padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                  child: Row(
-                    children: [
-                      Icon(Icons.title, size: 12, color: textCol),
-                      if (item.isMarked) ...[
-                        const SizedBox(width: 2),
-                        Icon(Icons.bookmark, size: 11, color: textCol),
-                      ],
-                      const SizedBox(width: 4),
-                      Expanded(child: Text(item.text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor), overflow: TextOverflow.ellipsis)),
-                      Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: TextStyle(fontSize: 8.5, color: textCol)),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (_, box) {
+                      final w = box.maxWidth;
+                      return Row(
+                        children: [
+                          if (w >= 44) ...[
+                            Icon(Icons.title, size: 12, color: textCol),
+                            if (item.isMarked && w >= 60) ...[
+                              const SizedBox(width: 2),
+                              Icon(Icons.bookmark, size: 11, color: textCol),
+                            ],
+                            const SizedBox(width: 4),
+                          ],
+                          Expanded(child: Text(item.text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor), overflow: TextOverflow.ellipsis)),
+                          if (w >= 72)
+                            Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: TextStyle(fontSize: 8.5, color: textCol)),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
