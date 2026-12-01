@@ -20,20 +20,16 @@ class PreviewPanel extends ConsumerWidget {
     final project = ref.watch(projectProvider);
     final playheadMs = ref.watch(playheadPositionProvider);
 
-    final videoTracks = project.effectiveTracks.where((t) => t.isVideoOrBg).toList();
-    videoTracks.sort((a, b) {
-      int weight(TimelineTrackItem t) {
-        if (t.type == TrackType.backgroundUnderlay) return 0;
-        if (t.type == TrackType.mainVideo) return 1;
-        return 2;
-      }
-      final wDiff = weight(a).compareTo(weight(b));
-      if (wDiff != 0) return wDiff;
-      return a.orderIndex.compareTo(b.orderIndex);
-    });
+    // Bottom-to-top track order: tracks lower in the timeline render at the back,
+    // tracks higher in the timeline render on top.
+    final bottomToTopTracks = project.effectiveTracks.reversed.toList();
+    final bottomToTopTrackIds = bottomToTopTracks.map((t) => t.id).toList();
+    final textTrack = bottomToTopTracks.where((t) => t.type == TrackType.text).firstOrNull;
+    final textTrackId = textTrack?.id ?? 'track_t1';
 
     final activeLayers = <({ImageItem image, bool isVisible})>[];
-    for (final tr in videoTracks) {
+    for (final tr in bottomToTopTracks) {
+      if (!tr.isVideoOrBg) continue;
       final trImages = project.imagesForTrack(tr.id);
       if (trImages.isNotEmpty) {
         final idx = TimingEngine.findActiveImageIndex(trImages, playheadMs);
@@ -43,7 +39,7 @@ class PreviewPanel extends ConsumerWidget {
       }
     }
 
-    final isTextVisible = project.isTrackVisible('track_t1');
+    final isTextVisible = project.isTrackVisible(textTrackId);
     final viewportColor = ref.watch(themeProvider.select((t) => t.viewportColor));
     final previewedBinId = ref.watch(previewedAssetBinIdProvider);
     final binAssets = ref.watch(assetBinProvider);
@@ -73,6 +69,8 @@ class PreviewPanel extends ConsumerWidget {
                         textOverlays: project.textOverlays,
                         playheadMs: playheadMs,
                         isTextTrackVisible: isTextVisible,
+                        bottomToTopTrackIds: bottomToTopTrackIds,
+                        textTrackId: textTrackId,
                       ),
               ),
             ),

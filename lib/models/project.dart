@@ -88,11 +88,11 @@ class Project {
     list.sort((a, b) {
       int rank(TrackType t) {
         switch (t) {
+          case TrackType.text: return 0;
           case TrackType.overlayVideo:
           case TrackType.mainVideo:
-            return 0;
-          case TrackType.backgroundUnderlay: return 1;
-          case TrackType.text: return 2;
+            return 1;
+          case TrackType.backgroundUnderlay: return 2;
           case TrackType.audio: return 3;
         }
       }

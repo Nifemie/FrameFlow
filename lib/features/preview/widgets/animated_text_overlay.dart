@@ -25,12 +25,55 @@ class AnimatedTextOverlay extends ConsumerStatefulWidget {
 
 class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
   final GlobalKey _fallbackBoxKey = GlobalKey();
+  late final TextEditingController _inlineCtrl;
+  late final FocusNode _inlineFocus;
+  bool _isEditingInline = false;
   double _dragX = 0.0;
   double _dragY = 0.0;
   double _scaleStart = 1.0;
   double _scaleStartDist = 1.0;
   double _rotateStartAngle = 0.0;
   double _rotateStartVal = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _inlineCtrl = TextEditingController(text: widget.item.text);
+    _inlineFocus = FocusNode();
+    _inlineFocus.addListener(() {
+      if (!_inlineFocus.hasFocus && _isEditingInline && mounted) {
+        setState(() => _isEditingInline = false);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedTextOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isEditingInline && oldWidget.item.text != widget.item.text) {
+      _inlineCtrl.text = widget.item.text;
+    }
+  }
+
+  @override
+  void dispose() {
+    _inlineCtrl.dispose();
+    _inlineFocus.dispose();
+    super.dispose();
+  }
+
+  void _startInlineEdit() {
+    SelectionHelper.selectTextOverlay(ref, widget.item.id);
+    ref.read(projectProvider.notifier).recordSnapshot();
+    _inlineCtrl.text = widget.item.text;
+    setState(() => _isEditingInline = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _inlineFocus.requestFocus();
+        _inlineCtrl.selection = TextSelection(baseOffset: 0, extentOffset: _inlineCtrl.text.length);
+      }
+    });
+  }
 
   GlobalKey get _boxKey => widget.contentKey ?? _fallbackBoxKey;
 
@@ -184,13 +227,16 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                         onTap: () {
                           SelectionHelper.selectTextOverlay(ref, item.id);
                         },
+                        onDoubleTap: _startInlineEdit,
                         onPanStart: (_) {
+                          if (_isEditingInline) return;
                           SelectionHelper.selectTextOverlay(ref, item.id);
                           _dragX = item.positionX;
                           _dragY = item.positionY;
                           ref.read(projectProvider.notifier).recordSnapshot();
                         },
                         onPanUpdate: (details) {
+                          if (_isEditingInline) return;
                           final box = context.findRenderObject() as RenderBox?;
                           final w = (box != null && box.hasSize && box.size.width > 50) ? box.size.width : 500.0;
                           final h = (box != null && box.hasSize && box.size.height > 50) ? box.size.height : 300.0;
@@ -217,14 +263,36 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                                   borderRadius: BorderRadius.circular(item.hasBackground ? item.backgroundRadius : 4),
                                 )
                               : null,
-                          child: item.hasOutline
-                              ? Stack(
-                                  children: [
-                                    Text(displayText, textAlign: item.textAlign, style: style.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = item.outlineWidth..color = item.outlineColor)),
-                                    Text(displayText, textAlign: item.textAlign, style: style),
-                                  ],
+                          child: _isEditingInline
+                              ? IntrinsicWidth(
+                                  child: TextField(
+                                    controller: _inlineCtrl,
+                                    focusNode: _inlineFocus,
+                                    autofocus: true,
+                                    maxLines: null,
+                                    textAlign: item.textAlign,
+                                    style: style,
+                                    cursorColor: AppColors.accentBlue,
+                                    decoration: const InputDecoration(
+                                      isDense: true,
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                    onChanged: (val) => ref.read(projectProvider.notifier).updateTextOverlay(
+                                          item.copyWith(text: val),
+                                          recordUndo: false,
+                                        ),
+                                    onSubmitted: (_) => setState(() => _isEditingInline = false),
+                                  ),
                                 )
-                              : Text(displayText, textAlign: item.textAlign, style: style),
+                              : (item.hasOutline
+                                  ? Stack(
+                                      children: [
+                                        Text(displayText, textAlign: item.textAlign, style: style.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = item.outlineWidth..color = item.outlineColor)),
+                                        Text(displayText, textAlign: item.textAlign, style: style),
+                                      ],
+                                    )
+                                  : Text(displayText, textAlign: item.textAlign, style: style)),
                         ),
                       ),
                     ),

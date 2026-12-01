@@ -24,6 +24,8 @@ class PreviewCanvas extends ConsumerStatefulWidget {
   final List<TextOverlayItem> textOverlays;
   final int playheadMs;
   final bool isTextTrackVisible;
+  final List<String> bottomToTopTrackIds;
+  final String textTrackId;
 
   const PreviewCanvas({
     super.key,
@@ -33,6 +35,8 @@ class PreviewCanvas extends ConsumerStatefulWidget {
     this.textOverlays = const [],
     this.playheadMs = 0,
     this.isTextTrackVisible = true,
+    this.bottomToTopTrackIds = const [],
+    this.textTrackId = 'track_t1',
   });
 
   @override
@@ -269,8 +273,11 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     List<({ImageItem image, bool isVisible})> visibleLayers,
     String? selectedId,
   ) {
-    // 1. Check active visible text overlays first (topmost layer)
-    if (widget.isTextTrackVisible) {
+    final box = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
+    final localPos = (box != null && box.hasSize) ? box.globalToLocal(globalPos) : null;
+
+    bool hitTestText() {
+      if (!widget.isTextTrackVisible) return false;
       for (int i = widget.textOverlays.length - 1; i >= 0; i--) {
         final t = widget.textOverlays[i];
         if (widget.playheadMs < t.startMs || widget.playheadMs > t.endMs) continue;
@@ -279,16 +286,49 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
           final tLocal = tBox.globalToLocal(globalPos);
           if (tBox.size.contains(tLocal)) {
             SelectionHelper.selectTextOverlay(ref, t.id);
-            return;
+            return true;
           }
         }
       }
+      return false;
     }
 
-    // 2. Otherwise hit-test visible image/video layers top-to-bottom
-    final box = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    final localPos = box.globalToLocal(globalPos);
+    bool hitTestTrackLayer(String trackId) {
+      if (localPos == null) return false;
+      for (int i = visibleLayers.length - 1; i >= 0; i--) {
+        final item = visibleLayers[i].image;
+        if (item.trackId != trackId) continue;
+        final evalT = _evaluatedTransform(item, selectedId);
+        final hit = TransformGizmo.hitTestLayer(
+          canvasLocalPos: localPos,
+          canvasSize: canvasSize,
+          transform: evalT,
+          naturalImageSize: ImageDimensionService.getSize(item.filePath),
+          fitMode: item.fitMode,
+        );
+        if (hit) {
+          SelectionHelper.selectImage(ref, item.id);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    if (widget.bottomToTopTrackIds.isNotEmpty) {
+      for (int i = widget.bottomToTopTrackIds.length - 1; i >= 0; i--) {
+        final tid = widget.bottomToTopTrackIds[i];
+        if (tid == widget.textTrackId) {
+          if (hitTestText()) return;
+        } else {
+          if (hitTestTrackLayer(tid)) return;
+        }
+      }
+      SelectionHelper.clearAll(ref);
+      return;
+    }
+
+    if (hitTestText()) return;
+    if (localPos == null) return;
     for (int i = visibleLayers.length - 1; i >= 0; i--) {
       final item = visibleLayers[i].image;
       final evalT = _evaluatedTransform(item, selectedId);
@@ -357,7 +397,34 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        ...visibleLayers.map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
+                        if (widget.bottomToTopTrackIds.isNotEmpty)
+                          for (final tid in widget.bottomToTopTrackIds) ...[
+                            if (tid == widget.textTrackId && widget.isTextTrackVisible)
+                              ...widget.textOverlays.map((item) {
+                                final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
+                                return AnimatedTextOverlay(
+                                  item: item,
+                                  playheadMs: widget.playheadMs,
+                                  contentKey: tKey,
+                                );
+                              })
+                            else
+                              ...visibleLayers
+                                  .where((l) => l.image.trackId == tid)
+                                  .map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
+                          ]
+                        else ...[
+                          ...visibleLayers.map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
+                          if (widget.isTextTrackVisible)
+                            ...widget.textOverlays.map((item) {
+                              final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
+                              return AnimatedTextOverlay(
+                                item: item,
+                                playheadMs: widget.playheadMs,
+                                contentKey: tKey,
+                              );
+                            }),
+                        ],
                         if (widget.activeLayers.isEmpty && !widget.hasMedia)
                           const Center(
                             child: Padding(
@@ -377,15 +444,6 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                               ),
                             ),
                           ),
-                        if (widget.isTextTrackVisible)
-                          ...widget.textOverlays.map((item) {
-                            final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
-                            return AnimatedTextOverlay(
-                              item: item,
-                              playheadMs: widget.playheadMs,
-                              contentKey: tKey,
-                            );
-                          }),
                       ],
                     ),
                   ),
