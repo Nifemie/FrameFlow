@@ -66,8 +66,16 @@ class TopNavBar extends ConsumerWidget {
           final isCompact = constraints.maxWidth < 1440;
           final isVeryCompact = constraints.maxWidth < 1220;
 
-          return Row(
-            children: [
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: constraints.maxWidth),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
               SizedBox(
                 width: 22,
                 height: 22,
@@ -201,9 +209,13 @@ class TopNavBar extends ConsumerWidget {
                 _buildFocusButton(ref, WorkspaceFocusMode.media, Icons.perm_media_rounded, 'Media Focus'),
               ],
 
-              const Spacer(),
-
-              // Theme & Color Customizer button
+                    ],
+                  ),
+                  const SizedBox(width: 8),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Theme & Color Customizer button
               IconButton(
                 icon: Icon(Icons.palette_outlined, size: 18, color: theme.iconColor('themeCustomize', theme.buttonColor)),
                 tooltip: 'Customize Theme & Colors',
@@ -342,9 +354,13 @@ class TopNavBar extends ConsumerWidget {
               VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
               const SizedBox(width: 6),
 
-              // User Account Profile Pill
-              _buildUserAccountPill(context, ref, isVeryCompact),
-            ],
+                      // User Account Profile Pill
+                      _buildUserAccountPill(context, ref, isVeryCompact),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),
