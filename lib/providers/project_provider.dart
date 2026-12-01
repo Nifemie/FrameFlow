@@ -1071,11 +1071,28 @@ class ProjectNotifier extends StateNotifier<Project> {
     state = state.copyWith(images: updated);
   }
 
-  String addTrack({required String name, required TrackType type}) {
+  String addTrack({required String name, required TrackType type, bool? insertAtTop}) {
     _undoRedo.recordSnapshot(state);
-    final current = state.effectiveTracks;
+    final current = List<TimelineTrackItem>.from(state.effectiveTracks);
     final id = 'track_${_uuid.v4().substring(0, 8)}';
-    state = state.copyWith(tracks: [...current, TimelineTrackItem(id: id, name: name, type: type, orderIndex: current.length)]);
+    final newTrack = TimelineTrackItem(id: id, name: name, type: type, orderIndex: 0);
+    final putTop = insertAtTop ?? (type == TrackType.overlayVideo);
+    if (putTop) {
+      current.insert(0, newTrack);
+    } else if (type == TrackType.overlayVideo || type == TrackType.mainVideo) {
+      final lastVideoIdx = current.lastIndexWhere((t) => t.type == TrackType.mainVideo || t.type == TrackType.overlayVideo);
+      if (lastVideoIdx >= 0) {
+        current.insert(lastVideoIdx + 1, newTrack);
+      } else {
+        current.insert(0, newTrack);
+      }
+    } else {
+      current.add(newTrack);
+    }
+    final reindexed = [
+      for (int i = 0; i < current.length; i++) current[i].copyWith(orderIndex: i),
+    ];
+    state = state.copyWith(tracks: reindexed);
     return id;
   }
 

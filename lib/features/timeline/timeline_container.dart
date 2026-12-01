@@ -407,6 +407,66 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     );
   }
 
+  Future<void> _handleAutoCreateDropBin(
+    List<AssetBinItem> items,
+    int dropMs, {
+    required bool insertAtTop,
+  }) async {
+    final notifier = ref.read(projectProvider.notifier);
+    final hasAudio = items.any((a) => a.isAudio);
+    final hasMedia = items.any((a) => !a.isAudio);
+    if (hasAudio) {
+      final hasAudioTrack = ref.read(projectProvider).effectiveTracks.any((t) => t.type == TrackType.audio);
+      if (!hasAudioTrack) {
+        notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
+      }
+      int cursor = dropMs;
+      for (final a in items.where((x) => x.isAudio)) {
+        int dur = a.trimmedDurationMs ?? a.sourceDurationMs ?? 0;
+        if (dur <= 0) {
+          dur = await AudioProbeService.getAudioDurationMs(a.filePath);
+        }
+        if (dur <= 0) dur = 5000;
+        notifier.addAudioClip(a.filePath, a.displayName, dur, customStartMs: cursor);
+        cursor += dur;
+      }
+    }
+    if (hasMedia) {
+      final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
+      final newTrackId = notifier.addTrack(
+        name: 'Assets ${existingVideoCount + 1}',
+        type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
+        insertAtTop: insertAtTop,
+      );
+      notifier.addAssetBinItems(
+        items.where((x) => !x.isAudio).toList(),
+        trackId: newTrackId,
+        insertAtMs: dropMs,
+      );
+    }
+  }
+
+  void _handleAutoCreateDropClip(
+    TimelineClipDragPayload payload,
+    int dropMs, {
+    required bool insertAtTop,
+  }) {
+    final notifier = ref.read(projectProvider.notifier);
+    final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
+    final newTrackId = notifier.addTrack(
+      name: 'Assets ${existingVideoCount + 1}',
+      type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
+      insertAtTop: insertAtTop,
+    );
+    notifier.placeClipGroupOnTrack(
+      clips: payload.clips,
+      primaryClip: payload.primary,
+      targetTrackId: newTrackId,
+      startMs: dropMs,
+      duplicate: HardwareKeyboard.instance.isShiftPressed,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final project = ref.watch(projectProvider);
@@ -792,13 +852,22 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                         Expanded(
                                           child: LayoutBuilder(
                                             builder: (context, trackAreaConstraints) {
-                                              final usedTracksHeight = tracks.length * 68.0;
+                                              final usedTracksHeight = tracks.length * 68.0 + 22.0;
                                               final remainingHeight = max(84.0, trackAreaConstraints.maxHeight - usedTracksHeight);
                                               return SingleChildScrollView(
                                             controller: _tracksVerticalController,
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
+                                                // Top drop zone: drag above existing tracks to create an Assets track above
+                                                _AutoCreateTrackDropZone(
+                                                  contentWidth: contentWidth,
+                                                  height: 22.0,
+                                                  pxPerSec: pxPerSec,
+                                                  isTopZone: true,
+                                                  onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: true),
+                                                  onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: true),
+                                                ),
                                                 for (final tr in tracks) ...[
                                                   if (tr.isVideoOrBg) ...[
                                                     Opacity(
@@ -834,54 +903,8 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                   contentWidth: contentWidth,
                                                   height: remainingHeight,
                                                   pxPerSec: pxPerSec,
-                                                  onDropBinItems: (items, dropMs) async {
-                                                    final notifier = ref.read(projectProvider.notifier);
-                                                    final hasAudio = items.any((a) => a.isAudio);
-                                                    final hasMedia = items.any((a) => !a.isAudio);
-                                                    if (hasAudio) {
-                                                      final hasAudioTrack = ref.read(projectProvider).effectiveTracks.any((t) => t.type == TrackType.audio);
-                                                      if (!hasAudioTrack) {
-                                                        notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
-                                                      }
-                                                      int cursor = dropMs;
-                                                      for (final a in items.where((x) => x.isAudio)) {
-                                                        int dur = a.trimmedDurationMs ?? a.sourceDurationMs ?? 0;
-                                                        if (dur <= 0) {
-                                                          dur = await AudioProbeService.getAudioDurationMs(a.filePath);
-                                                        }
-                                                        if (dur <= 0) dur = 5000;
-                                                        notifier.addAudioClip(a.filePath, a.displayName, dur, customStartMs: cursor);
-                                                        cursor += dur;
-                                                      }
-                                                    }
-                                                    if (hasMedia) {
-                                                      final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
-                                                      final newTrackId = notifier.addTrack(
-                                                        name: 'Assets ${existingVideoCount + 1}',
-                                                        type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
-                                                      );
-                                                      notifier.addAssetBinItems(
-                                                        items.where((x) => !x.isAudio).toList(),
-                                                        trackId: newTrackId,
-                                                        insertAtMs: dropMs,
-                                                      );
-                                                    }
-                                                  },
-                                                  onDropClip: (payload, dropMs) {
-                                                    final notifier = ref.read(projectProvider.notifier);
-                                                    final existingVideoCount = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).length;
-                                                    final newTrackId = notifier.addTrack(
-                                                      name: 'Assets ${existingVideoCount + 1}',
-                                                      type: existingVideoCount == 0 ? TrackType.mainVideo : TrackType.overlayVideo,
-                                                    );
-                                                    notifier.placeClipGroupOnTrack(
-                                                      clips: payload.clips,
-                                                      primaryClip: payload.primary,
-                                                      targetTrackId: newTrackId,
-                                                      startMs: dropMs,
-                                                      duplicate: HardwareKeyboard.instance.isShiftPressed,
-                                                    );
-                                                  },
+                                                  onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: false),
+                                                  onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: false),
                                                 ),
                                               ],
                                             ),
@@ -1244,6 +1267,7 @@ class _AutoCreateTrackDropZone extends StatefulWidget {
   final double contentWidth;
   final double height;
   final double pxPerSec;
+  final bool isTopZone;
   final void Function(List<AssetBinItem> items, int dropMs) onDropBinItems;
   final void Function(TimelineClipDragPayload payload, int dropMs) onDropClip;
 
@@ -1251,6 +1275,7 @@ class _AutoCreateTrackDropZone extends StatefulWidget {
     required this.contentWidth,
     required this.height,
     required this.pxPerSec,
+    this.isTopZone = false,
     required this.onDropBinItems,
     required this.onDropClip,
   });
@@ -1313,9 +1338,10 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
         },
         builder: (context, clipCand, _) {
           final active = _hoverMs != null || binCand.isNotEmpty || clipCand.isNotEmpty;
-          return Container(
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
             width: widget.contentWidth,
-            height: widget.height,
+            height: widget.isTopZone && active ? 48.0 : widget.height,
             decoration: active
                 ? BoxDecoration(
                     color: AppColors.accentOrange.withValues(alpha: 0.14),
