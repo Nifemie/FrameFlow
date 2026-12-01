@@ -171,35 +171,36 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
             scale: scale.clamp(0.01, 5.0),
             child: Opacity(
               opacity: opacity.clamp(0.0, 1.0),
-              child: MouseRegion(
-                cursor: SystemMouseCursors.move,
-                child: GestureDetector(
-                  onTap: () {
-                    SelectionHelper.selectTextOverlay(ref, item.id);
-                  },
-                  onPanStart: (_) {
-                    SelectionHelper.selectTextOverlay(ref, item.id);
-                    _dragX = item.positionX;
-                    _dragY = item.positionY;
-                    ref.read(projectProvider.notifier).recordSnapshot();
-                  },
-                  onPanUpdate: (details) {
-                    final box = context.findRenderObject() as RenderBox?;
-                    final w = (box != null && box.hasSize && box.size.width > 50) ? box.size.width : 500.0;
-                    final h = (box != null && box.hasSize && box.size.height > 50) ? box.size.height : 300.0;
-                    _dragX = (_dragX + (details.delta.dx / (w / 2.0))).clamp(-1.0, 1.0);
-                    _dragY = (_dragY + (details.delta.dy / (h / 2.0))).clamp(-1.0, 1.0);
-                    ref.read(projectProvider.notifier).updateTextOverlay(
-                      item.copyWith(positionX: _dragX, positionY: _dragY),
-                      recordUndo: false,
-                    );
-                  },
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.all(isSelected ? 34.0 : 0.0),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(34.0),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.move,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          SelectionHelper.selectTextOverlay(ref, item.id);
+                        },
+                        onPanStart: (_) {
+                          SelectionHelper.selectTextOverlay(ref, item.id);
+                          _dragX = item.positionX;
+                          _dragY = item.positionY;
+                          ref.read(projectProvider.notifier).recordSnapshot();
+                        },
+                        onPanUpdate: (details) {
+                          final box = context.findRenderObject() as RenderBox?;
+                          final w = (box != null && box.hasSize && box.size.width > 50) ? box.size.width : 500.0;
+                          final h = (box != null && box.hasSize && box.size.height > 50) ? box.size.height : 300.0;
+                          _dragX = (_dragX + (details.delta.dx / (w / 2.0))).clamp(-1.0, 1.0);
+                          _dragY = (_dragY + (details.delta.dy / (h / 2.0))).clamp(-1.0, 1.0);
+                          ref.read(projectProvider.notifier).updateTextOverlay(
+                            item.copyWith(positionX: _dragX, positionY: _dragY),
+                            recordUndo: false,
+                          );
+                        },
                         child: Container(
                           key: _boxKey,
                           padding: item.hasBackground
@@ -226,45 +227,45 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                               : Text(displayText, textAlign: item.textAlign, style: style),
                         ),
                       ),
-                      if (isSelected) ...[
-                        // Top-center rotation handle
-                        Positioned(
-                          top: 2,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onPanStart: _onRotateStart,
-                                onPanUpdate: _onRotateUpdate,
-                                child: MouseRegion(
-                                  cursor: SystemMouseCursors.grab,
-                                  child: Container(
-                                    width: 22,
-                                    height: 22,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.accentBlue,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.white, width: 1.5),
-                                      boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
-                                    ),
-                                    child: const Icon(Icons.rotate_right, size: 13, color: Colors.white),
-                                  ),
-                                ),
-                              ),
-                              Container(width: 1.5, height: 10, color: AppColors.accentBlue),
-                            ],
-                          ),
-                        ),
-                        // 4 White Corner Scale Dots
-                        _buildScaleDot(left: 24, top: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight),
-                        _buildScaleDot(right: 24, top: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft),
-                        _buildScaleDot(left: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft),
-                        _buildScaleDot(right: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
+                  if (isSelected) ...[
+                    // Top-center rotation handle
+                    Positioned(
+                      top: 2,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onPanStart: _onRotateStart,
+                            onPanUpdate: _onRotateUpdate,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.grab,
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: AppColors.accentBlue,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 1.5),
+                                  boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
+                                ),
+                                child: const Icon(Icons.rotate_right, size: 13, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                          Container(width: 1.5, height: 10, color: AppColors.accentBlue),
+                        ],
+                      ),
+                    ),
+                    // 4 White Corner Scale Dots
+                    _buildScaleDot(left: 24, top: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight),
+                    _buildScaleDot(right: 24, top: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft),
+                    _buildScaleDot(left: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft),
+                    _buildScaleDot(right: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight),
+                  ],
+                ],
               ),
             ),
           ),
