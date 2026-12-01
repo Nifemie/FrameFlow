@@ -40,6 +40,7 @@ class PreviewCanvas extends ConsumerStatefulWidget {
 }
 
 class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
+  final GlobalKey _canvasKey = GlobalKey();
   AssetTransform? _ephemeralTransform;
   String? _ephemeralId;
 
@@ -246,11 +247,12 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     );
   }
 
-  Widget _buildTransformedLayer(ImageItem item, BoxConstraints constraints, String? selectedId) {
+  AssetTransform _evaluatedTransform(ImageItem item, String? selectedId) {
     final isSelected = selectedId == item.id;
-    final baseT = (isSelected && _ephemeralId == item.id && _ephemeralTransform != null) ? _ephemeralTransform! : item.transform;
-
-    final evalT = item.animations.isEmpty
+    final baseT = (isSelected && _ephemeralId == item.id && _ephemeralTransform != null)
+        ? _ephemeralTransform!
+        : item.transform;
+    return item.animations.isEmpty
         ? baseT
         : AnimationTransformEvaluator.evaluate(
             baseTransform: baseT,
@@ -258,20 +260,46 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
             clipElapsedMs: widget.playheadMs - item.startMs,
             clipDurationMs: item.durationMs,
           );
+  }
 
+  void _selectTopLayerAtGlobal(
+    Offset globalPos,
+    Size canvasSize,
+    List<({ImageItem image, bool isVisible})> visibleLayers,
+    String? selectedId,
+  ) {
+    final box = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final localPos = box.globalToLocal(globalPos);
+    for (int i = visibleLayers.length - 1; i >= 0; i--) {
+      final item = visibleLayers[i].image;
+      final evalT = _evaluatedTransform(item, selectedId);
+      final hit = TransformGizmo.hitTestLayer(
+        canvasLocalPos: localPos,
+        canvasSize: canvasSize,
+        transform: evalT,
+        naturalImageSize: ImageDimensionService.getSize(item.filePath),
+        fitMode: item.fitMode,
+      );
+      if (hit) {
+        SelectionHelper.selectImage(ref, item.id);
+        return;
+      }
+    }
+  }
+
+  Widget _buildTransformedLayer(ImageItem item, BoxConstraints constraints, String? selectedId) {
+    final evalT = _evaluatedTransform(item, selectedId);
     final offsetX = evalT.positionX * constraints.maxWidth * 0.5;
     final offsetY = evalT.positionY * constraints.maxHeight * 0.5;
 
-    return GestureDetector(
-      onTap: () => ref.read(selectedImageIdProvider.notifier).state = item.id,
-      child: Transform.translate(
-        offset: Offset(offsetX, offsetY),
-        child: Transform.rotate(
-          angle: evalT.rotation,
-          child: Transform.scale(
-            scale: evalT.scaleX,
-            child: Opacity(opacity: evalT.opacity.clamp(0.0, 1.0), child: _buildImageContent(item)),
-          ),
+    return Transform.translate(
+      offset: Offset(offsetX, offsetY),
+      child: Transform.rotate(
+        angle: evalT.rotation,
+        child: Transform.scale(
+          scale: evalT.scaleX,
+          child: Opacity(opacity: evalT.opacity.clamp(0.0, 1.0), child: _buildImageContent(item)),
         ),
       ),
     );
@@ -292,38 +320,48 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
             return Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: Colors.black, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder, width: 1),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 4))],
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTapUp: (d) => _selectTopLayerAtGlobal(
+                    d.globalPosition,
+                    canvasSize,
+                    visibleLayers,
+                    selectedImageId,
                   ),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ...visibleLayers.map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
-                      if (widget.activeLayers.isEmpty && !widget.hasMedia)
-                        const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(8),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted),
-                                  SizedBox(height: 6),
-                                  Text('Preview Stage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
-                                  SizedBox(height: 2),
-                                  Text('Add images or background to begin', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
-                                ],
+                  child: Container(
+                    key: _canvasKey,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: Colors.black, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder, width: 1),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 4))],
+                    ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ...visibleLayers.map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
+                        if (widget.activeLayers.isEmpty && !widget.hasMedia)
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(8),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted),
+                                    SizedBox(height: 6),
+                                    Text('Preview Stage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                                    SizedBox(height: 2),
+                                    Text('Add images or background to begin', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      if (widget.isTextTrackVisible)
-                        ...widget.textOverlays.map((item) => AnimatedTextOverlay(item: item, playheadMs: widget.playheadMs)),
-                    ],
+                        if (widget.isTextTrackVisible)
+                          ...widget.textOverlays.map((item) => AnimatedTextOverlay(item: item, playheadMs: widget.playheadMs)),
+                      ],
+                    ),
                   ),
                 ),
                 if (selectedLayer != null && !selectedLayer.image.isColorBackground)
@@ -332,6 +370,12 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                     canvasSize: canvasSize,
                     naturalImageSize: ImageDimensionService.getSize(selectedLayer.image.filePath),
                     fitMode: selectedLayer.image.fitMode,
+                    onBodyTap: (globalPos) => _selectTopLayerAtGlobal(
+                      globalPos,
+                      canvasSize,
+                      visibleLayers,
+                      selectedImageId,
+                    ),
                     onTransformChanged: (newT) => setState(() { _ephemeralId = selectedLayer.image.id; _ephemeralTransform = newT; }),
                     onTransformCommitted: (finalT) {
                       setState(() { _ephemeralId = null; _ephemeralTransform = null; });

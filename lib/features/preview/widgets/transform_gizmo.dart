@@ -11,6 +11,7 @@ class TransformGizmo extends StatefulWidget {
   final ImageFitMode fitMode;
   final ValueChanged<AssetTransform> onTransformChanged;
   final ValueChanged<AssetTransform> onTransformCommitted;
+  final ValueChanged<Offset>? onBodyTap;
 
   const TransformGizmo({
     super.key,
@@ -20,7 +21,59 @@ class TransformGizmo extends StatefulWidget {
     this.fitMode = ImageFitMode.fit,
     required this.onTransformChanged,
     required this.onTransformCommitted,
+    this.onBodyTap,
   });
+
+  static Size computeBaseSize(
+    Size canvasSize,
+    Size? naturalImageSize,
+    ImageFitMode fitMode,
+  ) {
+    final cW = canvasSize.width;
+    final cH = canvasSize.height;
+    double baseW = cW;
+    double baseH = cH;
+    if (naturalImageSize != null &&
+        naturalImageSize.height > 0 &&
+        (fitMode == ImageFitMode.fit ||
+            fitMode == ImageFitMode.blurredBackground)) {
+      final imgAspect = naturalImageSize.width / naturalImageSize.height;
+      final canvasAspect = cW / cH;
+      if (imgAspect > canvasAspect) {
+        baseW = cW;
+        baseH = cW / imgAspect;
+      } else {
+        baseH = cH;
+        baseW = cH * imgAspect;
+      }
+    } else if (naturalImageSize != null && fitMode == ImageFitMode.center) {
+      baseW = min(cW, naturalImageSize.width);
+      baseH = min(cH, naturalImageSize.height);
+    }
+    return Size(baseW, baseH);
+  }
+
+  static bool hitTestLayer({
+    required Offset canvasLocalPos,
+    required Size canvasSize,
+    required AssetTransform transform,
+    required Size? naturalImageSize,
+    required ImageFitMode fitMode,
+  }) {
+    final base = computeBaseSize(canvasSize, naturalImageSize, fitMode);
+    final boxW = max(24.0, base.width * transform.scaleX);
+    final boxH = max(24.0, base.height * transform.scaleY);
+    final center = Offset(
+      (canvasSize.width * 0.5) + (transform.positionX * canvasSize.width * 0.5),
+      (canvasSize.height * 0.5) + (transform.positionY * canvasSize.height * 0.5),
+    );
+    final d = canvasLocalPos - center;
+    final cosA = cos(-transform.rotation);
+    final sinA = sin(-transform.rotation);
+    final rx = d.dx * cosA - d.dy * sinA;
+    final ry = d.dx * sinA + d.dy * cosA;
+    return rx.abs() <= boxW * 0.5 && ry.abs() <= boxH * 0.5;
+  }
 
   @override
   State<TransformGizmo> createState() => _TransformGizmoState();
@@ -151,28 +204,13 @@ class _TransformGizmoState extends State<TransformGizmo> {
   Widget build(BuildContext context) {
     final cW = widget.canvasSize.width;
     final cH = widget.canvasSize.height;
-    double baseW = cW;
-    double baseH = cH;
-
-    if (widget.naturalImageSize != null &&
-        widget.naturalImageSize!.height > 0 &&
-        (widget.fitMode == ImageFitMode.fit ||
-            widget.fitMode == ImageFitMode.blurredBackground)) {
-      final imgAspect =
-          widget.naturalImageSize!.width / widget.naturalImageSize!.height;
-      final canvasAspect = cW / cH;
-      if (imgAspect > canvasAspect) {
-        baseW = cW;
-        baseH = cW / imgAspect;
-      } else {
-        baseH = cH;
-        baseW = cH * imgAspect;
-      }
-    } else if (widget.naturalImageSize != null &&
-        widget.fitMode == ImageFitMode.center) {
-      baseW = min(cW, widget.naturalImageSize!.width);
-      baseH = min(cH, widget.naturalImageSize!.height);
-    }
+    final baseSize = TransformGizmo.computeBaseSize(
+      widget.canvasSize,
+      widget.naturalImageSize,
+      widget.fitMode,
+    );
+    final baseW = baseSize.width;
+    final baseH = baseSize.height;
 
     final boxW = max(24.0, baseW * _current.scaleX);
     final boxH = max(24.0, baseH * _current.scaleY);
@@ -192,6 +230,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
           children: [
             // Main selection frame & move area
             GestureDetector(
+              onTapUp: (d) => widget.onBodyTap?.call(d.globalPosition),
               onPanStart: _onMoveStart,
               onPanUpdate: _onMoveUpdate,
               onPanEnd: (_) => _onGestureEnd(),
