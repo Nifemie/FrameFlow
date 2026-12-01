@@ -400,12 +400,13 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           },
         builder: (context, candidateData, _) {
           final isDropHover = isAnyHover || candidateData.isNotEmpty || binCandidates.isNotEmpty;
+          final accent = Theme.of(context).colorScheme.primary;
           return Container(
             height: 64, width: contentWidth,
             decoration: BoxDecoration(
-              color: isDropHover ? AppColors.accentOrange.withValues(alpha: 0.14) : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.15),
+              color: isDropHover ? accent.withValues(alpha: 0.14) : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: isDropHover ? AppColors.accentOrange : Theme.of(context).dividerColor, width: isDropHover ? 1.8 : 0.8),
+              border: Border.all(color: isDropHover ? accent : Theme.of(context).dividerColor, width: isDropHover ? 1.8 : 0.8),
             ),
             child: Stack(
               children: [
@@ -415,28 +416,28 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                     children: [
                       TextButton.icon(
                         style: TextButton.styleFrom(
-                          foregroundColor: AppColors.accentOrange,
+                          foregroundColor: accent,
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         ),
                         onPressed: onAdd,
-                        icon: const Icon(Icons.add_photo_alternate, size: 14, color: AppColors.accentOrange),
+                        icon: Icon(Icons.add_photo_alternate, size: 14, color: accent),
                         label: Text(
                           emptyLabel,
-                          style: const TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 10.5, color: accent, fontWeight: FontWeight.bold),
                         ),
                       ),
                       if (onAddFolder != null) ...[
                         const SizedBox(width: 8),
                         TextButton.icon(
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.accentOrange,
+                            foregroundColor: accent,
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           ),
                           onPressed: onAddFolder,
-                          icon: const Icon(Icons.folder_open, size: 14, color: AppColors.accentOrange),
-                          label: const Text(
+                          icon: Icon(Icons.folder_open, size: 14, color: accent),
+                          label: Text(
                             'Import Folder',
-                            style: TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 10.5, color: accent, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
