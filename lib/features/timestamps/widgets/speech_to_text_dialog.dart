@@ -41,6 +41,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   double _downloadProgress = 0.0;
 
   String _selectedCategory = 'All';
+  bool _categoriesExpanded = false;
   String _searchQuery = '';
   CaptionPreset _selectedPreset = CaptionPresetsLibrary.presets.first;
   int? _wordsPerCaptionOverride;
@@ -807,46 +808,72 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                   const SizedBox(height: 8),
 
                   if (_rightTab == 0) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 30,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: CaptionPresetsLibrary.categories.length,
-                              separatorBuilder: (_, _) => const SizedBox(width: 6),
-                              itemBuilder: (_, idx) {
-                                final cat = CaptionPresetsLibrary.categories[idx];
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: theme.borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          InkWell(
+                            onTap: () => setState(() => _categoriesExpanded = !_categoriesExpanded),
+                            child: Row(
+                              children: [
+                                Icon(Icons.category_outlined, size: 13, color: theme.buttonColor),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Category: $_selectedCategory (${CaptionPresetsLibrary.categories.length})',
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  _categoriesExpanded ? 'Collapse' : 'Show All',
+                                  style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                                ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  _categoriesExpanded ? Icons.expand_less : Icons.expand_more,
+                                  size: 16,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (_categoriesExpanded) ...[
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: CaptionPresetsLibrary.categories.map((cat) {
                                 final sel = cat == _selectedCategory;
                                 return ChoiceChip(
                                   label: Text(cat, style: TextStyle(fontSize: 10.5, color: sel ? Colors.white : AppColors.textSecondary)),
                                   selected: sel,
                                   selectedColor: theme.buttonColor,
-                                  backgroundColor: AppColors.background,
+                                  backgroundColor: AppColors.surface,
                                   visualDensity: VisualDensity.compact,
                                   onSelected: (_) => setState(() => _selectedCategory = cat),
                                 );
-                              },
+                              }).toList(),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 160,
-                          child: TextField(
-                            onChanged: (v) => setState(() => _searchQuery = v),
-                            style: const TextStyle(fontSize: 11.5, color: Colors.white),
-                            decoration: const InputDecoration(
-                              hintText: 'Search presets...',
-                              prefixIcon: Icon(Icons.search, size: 15),
-                              isDense: true,
-                              contentPadding: EdgeInsets.symmetric(vertical: 6),
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                        ),
-                      ],
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      onChanged: (v) => setState(() => _searchQuery = v),
+                      style: const TextStyle(fontSize: 11.5, color: Colors.white),
+                      decoration: const InputDecoration(
+                        hintText: 'Search presets...',
+                        prefixIcon: Icon(Icons.search, size: 15),
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 7),
+                        border: OutlineInputBorder(),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     _AnimatedCaptionPreview(
