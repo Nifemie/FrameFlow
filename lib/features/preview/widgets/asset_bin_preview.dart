@@ -158,14 +158,16 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                 color: theme.iconColor('assetPreview', rangeColor),
               ),
               const SizedBox(width: 6),
-              Text(
-                'ASSET PREVIEW • #${item.orderIndex + 1} ${item.displayName}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: theme.textColor,
+              Flexible(
+                child: Text(
+                  'ASSET PREVIEW • #${item.orderIndex + 1} ${item.displayName}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: theme.textColor,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -183,29 +185,45 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
           ),
         ),
         const SizedBox(height: 8),
-        // Preview Canvas
+        // Preview Canvas — explicitly sized to fill available space while keeping aspect ratio
         Expanded(
-          child: Center(
-            child: AspectRatio(
-              aspectRatio: widget.aspectRatio.ratioValue,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  border: Border.all(color: rangeColor.withValues(alpha: 0.6), width: 1.5),
-                  borderRadius: BorderRadius.circular(4),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxW = constraints.maxWidth.isFinite ? constraints.maxWidth : 640.0;
+              final maxH = constraints.maxHeight.isFinite ? constraints.maxHeight : 360.0;
+              final ratio = widget.aspectRatio.ratioValue;
+              double w = maxW;
+              double h = w / ratio;
+              if (h > maxH) {
+                h = maxH;
+                w = h * ratio;
+              }
+              return Center(
+                child: SizedBox(
+                  width: w,
+                  height: h,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      border: Border.all(color: rangeColor.withValues(alpha: 0.6), width: 1.5),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: item.isVideo
+                        ? _buildVideoPreview(item)
+                        : Image.file(
+                            File(item.filePath),
+                            fit: BoxFit.contain,
+                            width: w,
+                            height: h,
+                            errorBuilder: (_, _, _) => const Center(
+                              child: Icon(Icons.broken_image, size: 36, color: AppColors.textMuted),
+                            ),
+                          ),
+                  ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: item.isVideo
-                    ? _buildVideoPreview(item)
-                    : Image.file(
-                        File(item.filePath),
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Icon(Icons.broken_image, size: 36, color: AppColors.textMuted),
-                        ),
-                      ),
-              ),
-            ),
+              );
+            },
           ),
         ),
         // Video Range Visualizer (only when video is selected)
@@ -237,11 +255,14 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: rangeColor),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      '${TimeParser.formatStandard(startMs)} → ${TimeParser.formatStandard(endMs)}  (${((endMs - startMs) / 1000.0).toStringAsFixed(1)}s)',
-                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: Colors.white),
+                    Expanded(
+                      child: Text(
+                        '${TimeParser.formatStandard(startMs)} → ${TimeParser.formatStandard(endMs)}  (${((endMs - startMs) / 1000.0).toStringAsFixed(1)}s)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: Colors.white),
+                      ),
                     ),
-                    const Spacer(),
                     IconButton(
                       icon: Icon(
                         _isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,

@@ -46,7 +46,9 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
   @override
   void initState() {
     super.initState();
-    _prefetch();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _prefetch();
+    });
   }
 
   @override

@@ -26,6 +26,7 @@ class AssetsBinView extends ConsumerStatefulWidget {
 }
 
 class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
+  String? _anchorAssetId;
   Future<void> _pickAssets() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -93,19 +94,32 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
   }
 
   void _toggleSelect(AssetBinItem item) {
-    final cur = Set<String>.from(ref.read(selectedAssetBinIdsProvider));
-    if (cur.contains(item.id)) {
-      cur.remove(item.id);
-      final currentPreview = ref.read(previewedAssetBinIdProvider);
-      if (currentPreview == item.id) {
-        ref.read(previewedAssetBinIdProvider.notifier).state =
-            cur.isNotEmpty ? cur.last : null;
+    final isShift = HardwareKeyboard.instance.isShiftPressed;
+    final all = ref.read(assetBinProvider);
+
+    if (isShift) {
+      final cur = Set<String>.from(ref.read(selectedAssetBinIdsProvider));
+      final anchorId = _anchorAssetId;
+      final anchorIdx = anchorId == null ? -1 : all.indexWhere((a) => a.id == anchorId);
+      final clickedIdx = all.indexWhere((a) => a.id == item.id);
+
+      if (anchorIdx >= 0 && clickedIdx >= 0) {
+        final start = anchorIdx < clickedIdx ? anchorIdx : clickedIdx;
+        final end = anchorIdx > clickedIdx ? anchorIdx : clickedIdx;
+        for (int i = start; i <= end; i++) {
+          cur.add(all[i].id);
+        }
+      } else {
+        cur.add(item.id);
+        _anchorAssetId ??= item.id;
       }
+      ref.read(selectedAssetBinIdsProvider.notifier).state = cur;
+      ref.read(previewedAssetBinIdProvider.notifier).state = item.id;
     } else {
-      cur.add(item.id);
+      _anchorAssetId = item.id;
+      ref.read(selectedAssetBinIdsProvider.notifier).state = {item.id};
       ref.read(previewedAssetBinIdProvider.notifier).state = item.id;
     }
-    ref.read(selectedAssetBinIdsProvider.notifier).state = cur;
   }
 
   Future<void> _showAssetMenu(
