@@ -32,6 +32,7 @@ class StudioIconCatalog {
     StudioIconDef(id: 'themeCustomize', label: 'Customize Theme', group: 'Top Bar', icon: Icons.palette_outlined, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'shortcuts', label: 'Keyboard Shortcuts', group: 'Top Bar', icon: Icons.keyboard_outlined, defaultColor: Color(0xFF9CA3AF)),
     StudioIconDef(id: 'manualTimelines', label: 'Manual Timelines', group: 'Top Bar', icon: Icons.bookmarks_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'autoCaptions', label: 'Auto-Captions (STT)', group: 'Top Bar', icon: Icons.subtitles_outlined, defaultColor: Color(0xFFF59E0B)),
     StudioIconDef(id: 'generateTimestamps', label: 'Generate Timestamps', group: 'Top Bar', icon: Icons.record_voice_over_outlined, defaultColor: Color(0xFF6366F1)),
     StudioIconDef(id: 'timestampHistory', label: 'Timestamp History Table', group: 'Top Bar', icon: Icons.history, defaultColor: Color(0xFF818CF8)),
     StudioIconDef(id: 'exportVideo', label: 'Export Video', group: 'Top Bar', icon: Icons.file_upload_outlined, defaultColor: Color(0xFFFFFFFF)),

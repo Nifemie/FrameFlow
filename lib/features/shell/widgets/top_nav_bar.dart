@@ -14,6 +14,7 @@ import '../../../services/project_storage_service.dart';
 import '../../export/widgets/export_dialog.dart';
 import '../../timestamps/widgets/generate_timestamps_dialog.dart';
 import '../../timestamps/widgets/manual_timelines_dialog.dart';
+import '../../timestamps/widgets/speech_to_text_dialog.dart';
 import 'project_rename_dialog.dart';
 import 'shortcuts_dialog.dart';
 import 'theme_customizer_dialog.dart';
@@ -227,6 +228,17 @@ class TopNavBar extends ConsumerWidget {
                 tooltip: 'Manual Timelines (Create, Save & Reuse)',
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const ManualTimelinesDialog()),
+              ),
+              // Offline Speech-to-Text & Auto-Captions (100 Presets)
+              IconButton(
+                icon: Icon(
+                  Icons.subtitles_outlined,
+                  size: 18,
+                  color: theme.iconColor('autoCaptions', theme.textTrackColor),
+                ),
+                tooltip: 'Offline Speech-to-Text & Auto-Captions (100 Presets)',
+                splashRadius: 16,
+                onPressed: () => showDialog(context: context, builder: (_) => const SpeechToTextDialog()),
               ),
               const SizedBox(width: 4),
 

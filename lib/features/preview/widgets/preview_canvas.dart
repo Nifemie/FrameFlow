@@ -289,51 +289,56 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
-            return Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: Colors.black, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder, width: 1),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 4))],
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ...visibleLayers.map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
-                  if (widget.activeLayers.isEmpty && !widget.hasMedia)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(8),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted),
-                              SizedBox(height: 6),
-                              Text('Preview Stage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
-                              SizedBox(height: 2),
-                              Text('Add images or background to begin', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
-                            ],
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: Colors.black, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder, width: 1),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 4))],
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ...visibleLayers.map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
+                      if (widget.activeLayers.isEmpty && !widget.hasMedia)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(8),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted),
+                                  SizedBox(height: 6),
+                                  Text('Preview Stage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                                  SizedBox(height: 2),
+                                  Text('Add images or background to begin', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  if (widget.isTextTrackVisible)
-                    ...widget.textOverlays.map((item) => AnimatedTextOverlay(item: item, playheadMs: widget.playheadMs)),
-                  if (selectedLayer != null && !selectedLayer.image.isColorBackground)
-                    TransformGizmo(
-                      transform: (_ephemeralId == selectedLayer.image.id && _ephemeralTransform != null) ? _ephemeralTransform! : selectedLayer.image.transform,
-                      canvasSize: canvasSize,
-                      naturalImageSize: ImageDimensionService.getSize(selectedLayer.image.filePath),
-                      fitMode: selectedLayer.image.fitMode,
-                      onTransformChanged: (newT) => setState(() { _ephemeralId = selectedLayer.image.id; _ephemeralTransform = newT; }),
-                      onTransformCommitted: (finalT) {
-                        setState(() { _ephemeralId = null; _ephemeralTransform = null; });
-                        ref.read(projectProvider.notifier).updateImageTransform(selectedLayer.image.id, finalT);
-                      },
-                    ),
-                ],
-              ),
+                      if (widget.isTextTrackVisible)
+                        ...widget.textOverlays.map((item) => AnimatedTextOverlay(item: item, playheadMs: widget.playheadMs)),
+                    ],
+                  ),
+                ),
+                if (selectedLayer != null && !selectedLayer.image.isColorBackground)
+                  TransformGizmo(
+                    transform: (_ephemeralId == selectedLayer.image.id && _ephemeralTransform != null) ? _ephemeralTransform! : selectedLayer.image.transform,
+                    canvasSize: canvasSize,
+                    naturalImageSize: ImageDimensionService.getSize(selectedLayer.image.filePath),
+                    fitMode: selectedLayer.image.fitMode,
+                    onTransformChanged: (newT) => setState(() { _ephemeralId = selectedLayer.image.id; _ephemeralTransform = newT; }),
+                    onTransformCommitted: (finalT) {
+                      setState(() { _ephemeralId = null; _ephemeralTransform = null; });
+                      ref.read(projectProvider.notifier).updateImageTransform(selectedLayer.image.id, finalT);
+                    },
+                  ),
+              ],
             );
           },
         ),

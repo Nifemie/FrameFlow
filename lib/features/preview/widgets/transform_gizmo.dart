@@ -34,6 +34,14 @@ class _TransformGizmoState extends State<TransformGizmo> {
   double _moveStartPosX = 0.0;
   double _moveStartPosY = 0.0;
 
+  double _scaleStartScale = 1.0;
+  double _scaleStartDist = 1.0;
+
+  double _rotateStartAngle = 0.0;
+  double _rotateStartValue = 0.0;
+
+  final GlobalKey _boxKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +54,14 @@ class _TransformGizmoState extends State<TransformGizmo> {
     if (!_isInteracting && widget.transform != oldWidget.transform) {
       _current = widget.transform;
     }
+  }
+
+  Offset _globalAssetCenter() {
+    final box = _boxKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      return box.localToGlobal(Offset(box.size.width * 0.5, box.size.height * 0.5));
+    }
+    return Offset.zero;
   }
 
   void _onMoveStart(DragStartDetails details) {
@@ -65,28 +81,60 @@ class _TransformGizmoState extends State<TransformGizmo> {
         positionX: (_moveStartPosX + dx).clamp(-2.0, 2.0),
         positionY: (_moveStartPosY + dy).clamp(-2.0, 2.0),
       );
-      _activeFeedback = 'X: ${(_current.positionX * 100).round()}%  Y: ${(_current.positionY * 100).round()}%';
+      _activeFeedback =
+          'X: ${(_current.positionX * 100).round()}%  Y: ${(_current.positionY * 100).round()}%';
     });
     widget.onTransformChanged(_current);
   }
 
-  void _onScaleUpdate(DragUpdateDetails details, {required double dirX, required double dirY}) {
-    final scaleDelta = (details.delta.dx * dirX + details.delta.dy * dirY) / 100.0;
+  void _onScaleStart(DragStartDetails details) {
+    final center = _globalAssetCenter();
+    _scaleStartDist = max(12.0, (details.globalPosition - center).distance);
+    _scaleStartScale = _current.scaleX;
+    setState(() => _isInteracting = true);
+  }
+
+  void _onScaleUpdate(DragUpdateDetails details) {
+    final center = _globalAssetCenter();
+    final curDist = max(4.0, (details.globalPosition - center).distance);
+    final ratio = curDist / _scaleStartDist;
+    final newScale = (_scaleStartScale * ratio).clamp(0.05, 5.0);
     setState(() {
       _isInteracting = true;
-      final newScale = (_current.scaleX + scaleDelta).clamp(0.1, 5.0);
       _current = _current.copyWith(scaleX: newScale, scaleY: newScale);
       _activeFeedback = 'Scale: ${(newScale * 100).round()}%';
     });
     widget.onTransformChanged(_current);
   }
 
-  void _onRotateUpdate(DragUpdateDetails details, Offset center) {
-    final angle = atan2(details.localPosition.dy - center.dy, details.localPosition.dx - center.dx);
+  void _onRotateStart(DragStartDetails details) {
+    final center = _globalAssetCenter();
+    _rotateStartAngle = atan2(
+      details.globalPosition.dy - center.dy,
+      details.globalPosition.dx - center.dx,
+    );
+    _rotateStartValue = _current.rotation;
+    setState(() => _isInteracting = true);
+  }
+
+  void _onRotateUpdate(DragUpdateDetails details) {
+    final center = _globalAssetCenter();
+    final curAngle = atan2(
+      details.globalPosition.dy - center.dy,
+      details.globalPosition.dx - center.dx,
+    );
+    double deltaAngle = curAngle - _rotateStartAngle;
+    while (deltaAngle > pi) {
+      deltaAngle -= 2 * pi;
+    }
+    while (deltaAngle < -pi) {
+      deltaAngle += 2 * pi;
+    }
+    final newRot = _rotateStartValue + deltaAngle;
     setState(() {
       _isInteracting = true;
-      _current = _current.copyWith(rotation: angle);
-      _activeFeedback = 'Rot: ${(angle * 180 / pi).round()}°';
+      _current = _current.copyWith(rotation: newRot);
+      _activeFeedback = 'Rot: ${(newRot * 180 / pi).round()}°';
     });
     widget.onTransformChanged(_current);
   }
@@ -99,24 +147,6 @@ class _TransformGizmoState extends State<TransformGizmo> {
     widget.onTransformCommitted(_current);
   }
 
-  Widget _handle(MouseCursor cursor, Function(DragUpdateDetails) onUpdate) {
-    return GestureDetector(
-      onPanUpdate: onUpdate,
-      onPanEnd: (_) => _onGestureEnd(),
-      child: MouseRegion(
-        cursor: cursor,
-        child: Container(
-          width: 12, height: 12,
-          decoration: BoxDecoration(
-            color: Colors.white, shape: BoxShape.circle,
-            border: Border.all(color: AppColors.accentBlue, width: 2),
-            boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final cW = widget.canvasSize.width;
@@ -124,8 +154,12 @@ class _TransformGizmoState extends State<TransformGizmo> {
     double baseW = cW;
     double baseH = cH;
 
-    if (widget.naturalImageSize != null && widget.fitMode == ImageFitMode.fit && widget.naturalImageSize!.height > 0) {
-      final imgAspect = widget.naturalImageSize!.width / widget.naturalImageSize!.height;
+    if (widget.naturalImageSize != null &&
+        widget.naturalImageSize!.height > 0 &&
+        (widget.fitMode == ImageFitMode.fit ||
+            widget.fitMode == ImageFitMode.blurredBackground)) {
+      final imgAspect =
+          widget.naturalImageSize!.width / widget.naturalImageSize!.height;
       final canvasAspect = cW / cH;
       if (imgAspect > canvasAspect) {
         baseW = cW;
@@ -134,10 +168,14 @@ class _TransformGizmoState extends State<TransformGizmo> {
         baseH = cH;
         baseW = cH * imgAspect;
       }
+    } else if (widget.naturalImageSize != null &&
+        widget.fitMode == ImageFitMode.center) {
+      baseW = min(cW, widget.naturalImageSize!.width);
+      baseH = min(cH, widget.naturalImageSize!.height);
     }
 
-    final boxW = baseW * _current.scaleX;
-    final boxH = baseH * _current.scaleY;
+    final boxW = max(24.0, baseW * _current.scaleX);
+    final boxH = max(24.0, baseH * _current.scaleY);
     final centerX = (cW * 0.5) + (_current.positionX * cW * 0.5);
     final centerY = (cH * 0.5) + (_current.positionY * cH * 0.5);
 
@@ -149,8 +187,10 @@ class _TransformGizmoState extends State<TransformGizmo> {
       child: Transform.rotate(
         angle: _current.rotation,
         child: Stack(
+          key: _boxKey,
           clipBehavior: Clip.none,
           children: [
+            // Main selection frame & move area
             GestureDetector(
               onPanStart: _onMoveStart,
               onPanUpdate: _onMoveUpdate,
@@ -159,33 +199,222 @@ class _TransformGizmoState extends State<TransformGizmo> {
                 cursor: SystemMouseCursors.move,
                 child: Container(
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.accentBlue.withValues(alpha: 0.9), width: 1.5),
-                    color: AppColors.accentBlue.withValues(alpha: 0.05),
+                    border: Border.all(
+                      color: AppColors.accentBlue.withValues(alpha: 0.95),
+                      width: 1.6,
+                    ),
+                    color: AppColors.accentBlue.withValues(alpha: 0.04),
                   ),
                 ),
               ),
             ),
-            Positioned(left: -6, top: -6, child: _handle(SystemMouseCursors.resizeUpLeftDownRight, (d) => _onScaleUpdate(d, dirX: -1, dirY: -1))),
-            Positioned(right: -6, top: -6, child: _handle(SystemMouseCursors.resizeUpRightDownLeft, (d) => _onScaleUpdate(d, dirX: 1, dirY: -1))),
-            Positioned(left: -6, bottom: -6, child: _handle(SystemMouseCursors.resizeUpRightDownLeft, (d) => _onScaleUpdate(d, dirX: -1, dirY: 1))),
-            Positioned(right: -6, bottom: -6, child: _handle(SystemMouseCursors.resizeUpLeftDownRight, (d) => _onScaleUpdate(d, dirX: 1, dirY: 1))),
-            Positioned(
-              left: (boxW * 0.5) - 6, top: -26,
-              child: _handle(SystemMouseCursors.click, (d) => _onRotateUpdate(d, Offset(boxW * 0.5, boxH * 0.5))),
+
+            // 4 Corner Handles (Scale dot + Hover Rotate & Scale icons)
+            _CornerScaleRotateHandle(
+              left: -8,
+              top: -8,
+              cursor: SystemMouseCursors.resizeUpLeftDownRight,
+              rotateOffset: const Offset(-14, -14),
+              onScaleStart: _onScaleStart,
+              onScaleUpdate: _onScaleUpdate,
+              onRotateStart: _onRotateStart,
+              onRotateUpdate: _onRotateUpdate,
+              onEnd: _onGestureEnd,
             ),
-            Positioned(
-              left: (boxW * 0.5) - 0.5, top: -20,
-              child: Container(width: 1, height: 14, color: AppColors.accentBlue),
+            _CornerScaleRotateHandle(
+              right: -8,
+              top: -8,
+              cursor: SystemMouseCursors.resizeUpRightDownLeft,
+              rotateOffset: const Offset(14, -14),
+              onScaleStart: _onScaleStart,
+              onScaleUpdate: _onScaleUpdate,
+              onRotateStart: _onRotateStart,
+              onRotateUpdate: _onRotateUpdate,
+              onEnd: _onGestureEnd,
             ),
-            if (_activeFeedback.isNotEmpty)
+            _CornerScaleRotateHandle(
+              left: -8,
+              bottom: -8,
+              cursor: SystemMouseCursors.resizeUpRightDownLeft,
+              rotateOffset: const Offset(-14, 14),
+              onScaleStart: _onScaleStart,
+              onScaleUpdate: _onScaleUpdate,
+              onRotateStart: _onRotateStart,
+              onRotateUpdate: _onRotateUpdate,
+              onEnd: _onGestureEnd,
+            ),
+            _CornerScaleRotateHandle(
+              right: -8,
+              bottom: -8,
+              cursor: SystemMouseCursors.resizeUpLeftDownRight,
+              rotateOffset: const Offset(14, 14),
+              onScaleStart: _onScaleStart,
+              onScaleUpdate: _onScaleUpdate,
+              onRotateStart: _onRotateStart,
+              onRotateUpdate: _onRotateUpdate,
+              onEnd: _onGestureEnd,
+            ),
+
+            // Top-center dedicated Rotate Handle with icon
+            Positioned(
+              left: boxW * 0.5 - 10,
+              top: -28,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onPanStart: _onRotateStart,
+                    onPanUpdate: _onRotateUpdate,
+                    onPanEnd: (_) => _onGestureEnd(),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentBlue,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
+                        ),
+                        child: const Icon(Icons.rotate_right, size: 12, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  Container(width: 1.5, height: 8, color: AppColors.accentBlue),
+                ],
+              ),
+            ),
+
+            // Live transform feedback pill
+            if (_isInteracting && _activeFeedback.isNotEmpty)
               Positioned(
-                bottom: -28, left: (boxW * 0.5) - 45,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.accentBlue, width: 0.5)),
-                  child: Text(_activeFeedback, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold)),
+                bottom: -24,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black87,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: AppColors.accentBlue, width: 0.8),
+                    ),
+                    child: Text(
+                      _activeFeedback,
+                      style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Corner handle: white dot scales; hovering at the corner angle reveals both
+/// Scale and Rotate icons so you can scale or rotate directly from any corner.
+class _CornerScaleRotateHandle extends StatefulWidget {
+  final double? left;
+  final double? right;
+  final double? top;
+  final double? bottom;
+  final MouseCursor cursor;
+  final Offset rotateOffset;
+  final GestureDragStartCallback onScaleStart;
+  final GestureDragUpdateCallback onScaleUpdate;
+  final GestureDragStartCallback onRotateStart;
+  final GestureDragUpdateCallback onRotateUpdate;
+  final VoidCallback onEnd;
+
+  const _CornerScaleRotateHandle({
+    this.left,
+    this.right,
+    this.top,
+    this.bottom,
+    required this.cursor,
+    required this.rotateOffset,
+    required this.onScaleStart,
+    required this.onScaleUpdate,
+    required this.onRotateStart,
+    required this.onRotateUpdate,
+    required this.onEnd,
+  });
+
+  @override
+  State<_CornerScaleRotateHandle> createState() => _CornerScaleRotateHandleState();
+}
+
+class _CornerScaleRotateHandleState extends State<_CornerScaleRotateHandle> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: widget.left,
+      right: widget.right,
+      top: widget.top,
+      bottom: widget.bottom,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Outer Rotate hotspot & icon at the corner angle when hovered
+            if (_hovered)
+              Transform.translate(
+                offset: widget.rotateOffset,
+                child: GestureDetector(
+                  onPanStart: widget.onRotateStart,
+                  onPanUpdate: widget.onRotateUpdate,
+                  onPanEnd: (_) => widget.onEnd(),
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.grab,
+                    child: Tooltip(
+                      message: 'Drag to Rotate',
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentBlue,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.3),
+                          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
+                        ),
+                        child: const Icon(Icons.rotate_right, size: 11, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            // Primary white dot for Scaling (shows Scale icon on hover)
+            GestureDetector(
+              onPanStart: widget.onScaleStart,
+              onPanUpdate: widget.onScaleUpdate,
+              onPanEnd: (_) => widget.onEnd(),
+              child: MouseRegion(
+                cursor: widget.cursor,
+                child: Tooltip(
+                  message: 'Drag to Scale',
+                  child: Container(
+                    width: _hovered ? 16 : 13,
+                    height: _hovered ? 16 : 13,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.accentBlue, width: 2),
+                      boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
+                    ),
+                    child: _hovered
+                        ? const Icon(Icons.open_in_full, size: 9, color: AppColors.accentBlue)
+                        : null,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

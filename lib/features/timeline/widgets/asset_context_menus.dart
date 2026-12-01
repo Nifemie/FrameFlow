@@ -24,6 +24,7 @@ import '../../properties/widgets/audio_range_dialog.dart';
 import '../../properties/widgets/video_range_dialog.dart';
 import '../../shell/widgets/advanced_color_picker_dialog.dart';
 import '../../timestamps/widgets/bulk_timestamp_dialog.dart';
+import '../../timestamps/widgets/speech_to_text_dialog.dart';
 import 'animation_randomisation_dialog.dart';
 import 'audio_script_cues_dialog.dart';
 import 'audio_volume_dialog.dart';
@@ -62,6 +63,10 @@ class AssetContextMenus {
           child: Row(children: [Icon(Icons.auto_awesome, size: 15, color: AppColors.accentOrange), SizedBox(width: 8), Text('Randomise / Edit Animations...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
         if (item.isVideo) ...[
+          const PopupMenuItem(
+            value: 'stt_captions',
+            child: Row(children: [Icon(Icons.subtitles_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          ),
           const PopupMenuItem(
             value: 'video_range',
             child: Row(children: [Icon(Icons.movie_filter_outlined, size: 15, color: AppColors.accentOrange), SizedBox(width: 8), Text('Set Video Range (In / Out)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
@@ -130,6 +135,9 @@ class AssetContextMenus {
         break;
       case 'video_range':
         showDialog(context: context, builder: (_) => VideoRangeDialog(item: item));
+        break;
+      case 'stt_captions':
+        showDialog(context: context, builder: (_) => SpeechToTextDialog(videoClip: item));
         break;
       case 'toggle_mute':
         notifier.toggleImageMute(item.id);
@@ -300,6 +308,14 @@ class AssetContextMenus {
           ]),
         ),
         const PopupMenuItem(
+          value: 'stt_captions',
+          child: Row(children: [
+            Icon(Icons.mic_none_outlined, size: 15, color: AppColors.accentBlue),
+            SizedBox(width: 8),
+            Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: Colors.white)),
+          ]),
+        ),
+        const PopupMenuItem(
           value: 'audio_range',
           child: Row(children: [Icon(Icons.graphic_eq, size: 15, color: AppColors.accentOrange), SizedBox(width: 8), Text('Set Audio Range (In / Out)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
@@ -351,6 +367,9 @@ class AssetContextMenus {
         break;
       case 'paste_script_cues':
         showDialog(context: context, builder: (_) => AudioScriptCuesDialog(clip: clip));
+        break;
+      case 'stt_captions':
+        showDialog(context: context, builder: (_) => SpeechToTextDialog(audioClip: clip));
         break;
       case 'audio_range':
         showDialog(context: context, builder: (_) => AudioRangeDialog(clip: clip));
