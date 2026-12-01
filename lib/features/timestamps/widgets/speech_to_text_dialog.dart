@@ -56,6 +56,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
 
   final _vocabCtrl = TextEditingController();
   final List<TextEditingController> _lineCtrls = [];
+  List<SttLineSegment> _visibleLines = const [];
   bool _isTranscribing = false;
   double _transcribeProgress = 0.0;
   String _statusText = '';
@@ -76,15 +77,50 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     }
   }
 
-  void _loadResult(SttResult res) {
+  List<SttLineSegment> _computeLinesForMode() {
+    final res = _result;
+    if (res == null) return const [];
+    if (_sendMode == 'word') {
+      return res.wordCues
+          .map((w) => SttLineSegment(text: w.text, startMs: w.startMs, endMs: w.endMs))
+          .toList();
+    }
+    if (_sendMode == 'caption') {
+      final overlays = List.of(ref.read(projectProvider).textOverlays)
+        ..sort((a, b) => a.startMs.compareTo(b.startMs));
+      if (overlays.isNotEmpty) {
+        return overlays
+            .map((ov) => SttLineSegment(text: ov.text, startMs: ov.startMs, endMs: ov.endMs))
+            .toList();
+      }
+      final caps = OfflineSttService.buildCaptionsFromWords(
+        words: res.wordCues,
+        preset: _selectedPreset,
+        timelineOffsetMs: _timelineStartMs,
+        sourceStartOffsetMs: _sourceStartMs,
+        customWordsPerCaption: _wordsPerCaptionOverride,
+      );
+      return caps
+          .map((c) => SttLineSegment(text: c.text, startMs: c.startMs, endMs: c.endMs))
+          .toList();
+    }
+    return res.segments;
+  }
+
+  void _rebuildLineControllers() {
     for (final c in _lineCtrls) {
       c.dispose();
     }
     _lineCtrls.clear();
-    for (final seg in res.segments) {
+    _visibleLines = _computeLinesForMode();
+    for (final seg in _visibleLines) {
       _lineCtrls.add(TextEditingController(text: seg.text));
     }
+  }
+
+  void _loadResult(SttResult res) {
     _result = res;
+    _rebuildLineControllers();
   }
 
   @override
@@ -163,6 +199,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   List<SttLineSegment> _currentEditedSegments() {
     final res = _result;
     if (res == null) return const [];
+    if (_sendMode != 'sentence') return res.segments;
     final out = <SttLineSegment>[];
     for (int i = 0; i < res.segments.length; i++) {
       final edited = i < _lineCtrls.length ? _lineCtrls[i].text.trim() : res.segments[i].text;
@@ -174,12 +211,48 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   void _syncEditedToSavedProvider() {
     final res = _result;
     if (res == null) return;
-    final edited = _currentEditedSegments();
-    final rebuiltWords = OfflineSttService.rebuildWordsFromSegments(edited);
-    final newTranscript = edited.map((s) => s.text).where((t) => t.isNotEmpty).join(' ');
+    final notifier = ref.read(projectProvider.notifier);
+
+    List<SttLineSegment> editedSegments = res.segments;
+    List<AudioWordCue> finalWords = res.wordCues;
+    String newTranscript = res.transcript;
+
+    if (_sendMode == 'word') {
+      final updatedWords = <AudioWordCue>[];
+      for (int i = 0; i < res.wordCues.length; i++) {
+        final text = i < _lineCtrls.length ? _lineCtrls[i].text.trim() : res.wordCues[i].text;
+        updatedWords.add(AudioWordCue(
+          text: text.isEmpty ? res.wordCues[i].text : text,
+          startMs: res.wordCues[i].startMs,
+          endMs: res.wordCues[i].endMs,
+        ));
+      }
+      finalWords = updatedWords;
+      newTranscript = finalWords.map((w) => w.text).where((t) => t.isNotEmpty).join(' ');
+    } else if (_sendMode == 'caption') {
+      final overlays = List.of(ref.read(projectProvider).textOverlays)
+        ..sort((a, b) => a.startMs.compareTo(b.startMs));
+      final editedCaps = <SttLineSegment>[];
+      for (int i = 0; i < _visibleLines.length; i++) {
+        final text = i < _lineCtrls.length ? _lineCtrls[i].text.trim() : _visibleLines[i].text;
+        editedCaps.add(_visibleLines[i].copyWith(text: text));
+        if (i < overlays.length && text.isNotEmpty && text != overlays[i].text) {
+          notifier.updateTextOverlay(overlays[i].copyWith(text: text), recordUndo: false);
+        }
+      }
+      final rebuilt = OfflineSttService.rebuildWordsFromSegments(editedCaps);
+      if (rebuilt.isNotEmpty) finalWords = rebuilt;
+      newTranscript = editedCaps.map((s) => s.text).where((t) => t.isNotEmpty).join(' ');
+    } else {
+      editedSegments = _currentEditedSegments();
+      final rebuiltWords = OfflineSttService.rebuildWordsFromSegments(editedSegments);
+      if (rebuiltWords.isNotEmpty) finalWords = rebuiltWords;
+      newTranscript = editedSegments.map((s) => s.text).where((t) => t.isNotEmpty).join(' ');
+    }
+
     final updated = res.copyWith(
-      segments: edited,
-      wordCues: rebuiltWords.isNotEmpty ? rebuiltWords : res.wordCues,
+      segments: editedSegments,
+      wordCues: finalWords,
       transcript: newTranscript,
     );
     _result = updated;
@@ -187,7 +260,6 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
 
     // Update Shared Brain cache & audio word cues
     final cacheKey = res.sourcePath.toLowerCase();
-    final finalWords = updated.wordCues;
     if (finalWords.isNotEmpty) {
       final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
         ref.read(audioTranscriptCacheProvider),
@@ -196,32 +268,33 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       ref.read(audioTranscriptCacheProvider.notifier).state = cache;
 
       if (_alsoAttachWordCues) {
-        ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
-              res.sourcePath,
-              scriptText: newTranscript,
-              wordCues: finalWords,
-            );
+        notifier.attachWordCuesForAudioPath(
+          res.sourcePath,
+          scriptText: newTranscript,
+          wordCues: finalWords,
+        );
       }
     }
 
-    // Live-update matching captions on the timeline
-    final notifier = ref.read(projectProvider.notifier);
-    final overlays = ref.read(projectProvider).textOverlays;
-    final targetOverlays = _createdCaptionIds.isNotEmpty
-        ? overlays.where((o) => _createdCaptionIds.contains(o.id)).toList()
-        : overlays;
+    // Live-update matching captions on the timeline when editing by sentence or by word
+    if (_sendMode != 'caption') {
+      final overlays = ref.read(projectProvider).textOverlays;
+      final targetOverlays = _createdCaptionIds.isNotEmpty
+          ? overlays.where((o) => _createdCaptionIds.contains(o.id)).toList()
+          : overlays;
 
-    if (targetOverlays.isNotEmpty && finalWords.isNotEmpty) {
-      final offsetMs = _timelineStartMs - _sourceStartMs;
-      for (final ov in targetOverlays) {
-        final overlapping = finalWords.where((w) {
-          final wMid = offsetMs + ((w.startMs + w.endMs) ~/ 2);
-          return wMid >= ov.startMs && wMid <= ov.endMs;
-        }).toList();
-        if (overlapping.isNotEmpty) {
-          final updatedText = overlapping.map((w) => w.text).join(' ');
-          if (updatedText.isNotEmpty && updatedText != ov.text) {
-            notifier.updateTextOverlay(ov.copyWith(text: updatedText), recordUndo: false);
+      if (targetOverlays.isNotEmpty && finalWords.isNotEmpty) {
+        final offsetMs = _timelineStartMs - _sourceStartMs;
+        for (final ov in targetOverlays) {
+          final overlapping = finalWords.where((w) {
+            final wMid = offsetMs + ((w.startMs + w.endMs) ~/ 2);
+            return wMid >= ov.startMs && wMid <= ov.endMs;
+          }).toList();
+          if (overlapping.isNotEmpty) {
+            final updatedText = overlapping.map((w) => w.text).join(' ');
+            if (updatedText.isNotEmpty && updatedText != ov.text) {
+              notifier.updateTextOverlay(ov.copyWith(text: updatedText), recordUndo: false);
+            }
           }
         }
       }
@@ -720,7 +793,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                         label: Text(
                           _result == null
                               ? 'Generated Output'
-                              : 'Generated Output (${_result!.segments.length} Lines)',
+                              : 'Generated Output (${_visibleLines.length} ${_sendMode == 'word' ? 'Words' : _sendMode == 'caption' ? 'Captions' : 'Lines'})',
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                         selected: _rightTab == 1,
@@ -875,7 +948,10 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               backgroundColor: AppColors.surface,
                               visualDensity: VisualDensity.compact,
                               labelStyle: TextStyle(color: _sendMode == 'sentence' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
-                              onSelected: (_) => setState(() => _sendMode = 'sentence'),
+                              onSelected: (_) => setState(() {
+                                _sendMode = 'sentence';
+                                _rebuildLineControllers();
+                              }),
                             ),
                             ChoiceChip(
                               label: const Text('By Caption', style: TextStyle(fontSize: 10.5)),
@@ -884,7 +960,10 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               backgroundColor: AppColors.surface,
                               visualDensity: VisualDensity.compact,
                               labelStyle: TextStyle(color: _sendMode == 'caption' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
-                              onSelected: (_) => setState(() => _sendMode = 'caption'),
+                              onSelected: (_) => setState(() {
+                                _sendMode = 'caption';
+                                _rebuildLineControllers();
+                              }),
                             ),
                             ChoiceChip(
                               label: const Text('By Word', style: TextStyle(fontSize: 10.5)),
@@ -893,7 +972,10 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               backgroundColor: AppColors.surface,
                               visualDensity: VisualDensity.compact,
                               labelStyle: TextStyle(color: _sendMode == 'word' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
-                              onSelected: (_) => setState(() => _sendMode = 'word'),
+                              onSelected: (_) => setState(() {
+                                _sendMode = 'word';
+                                _rebuildLineControllers();
+                              }),
                             ),
                             ChoiceChip(
                               label: const Text('Range', style: TextStyle(fontSize: 10.5)),
@@ -961,10 +1043,10 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           ),
                           child: ListView.separated(
                             padding: const EdgeInsets.all(6),
-                            itemCount: _result!.segments.length,
+                            itemCount: _visibleLines.length,
                             separatorBuilder: (_, _) => Divider(height: 8, color: theme.borderColor),
                             itemBuilder: (_, idx) {
-                              final seg = _result!.segments[idx];
+                              final seg = _visibleLines[idx];
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
