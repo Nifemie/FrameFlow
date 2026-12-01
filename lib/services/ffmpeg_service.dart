@@ -364,15 +364,21 @@ class FFmpegService {
       final fontPath = _resolveFontPath(t.fontFamily, t.fontFilePath);
       if (fontPath == null) continue;
       final safeFont = fontPath.replaceAll(r'\', '/').replaceAll(':', r'\:');
-      final text = t.text.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(":", r"\:").replaceAll('%', r'\%');
+      final rawText = t.isUppercase ? t.text.toUpperCase() : t.text;
+      final text = rawText.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(":", r"\:").replaceAll('%', r'\%');
       final s = (t.startMs / 1000.0).toStringAsFixed(2), e = (t.endMs / 1000.0).toStringAsFixed(2);
       final size = (t.fontSize * scale * t.scale).round().clamp(10, 400);
       final cHex = (t.textColor.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+      final textAlpha = t.opacity.clamp(0.0, 1.0).toStringAsFixed(2);
       final shHex = (t.shadowColor.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
       final shadow = t.hasShadow ? ':shadowcolor=0x$shHex@0.8:shadowx=${(t.shadowOffsetX * scale).round()}:shadowy=${(t.shadowOffsetY * scale).round()}' : '';
       final bHex = (t.outlineColor.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
       final border = t.hasOutline ? ':bordercolor=0x$bHex:borderw=${(t.outlineWidth * scale).round()}' : '';
-      buf.write(",drawtext=fontfile='$safeFont':text='$text':expansion=none:fontsize=$size:fontcolor=0x$cHex$shadow$border:x=(w-text_w)/2+(${t.positionX}*w/2):y=(h-text_h)/2+(${t.positionY}*h/2):enable='between(t,$s,$e)'");
+      final bgHex = (t.backgroundColor.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+      final bgAlpha = t.backgroundOpacity.clamp(0.0, 1.0).toStringAsFixed(2);
+      final bgPad = (((t.backgroundPaddingX + t.backgroundPaddingY) / 2.0) * scale).round().clamp(0, 120);
+      final box = t.hasBackground ? ':box=1:boxcolor=0x$bgHex@$bgAlpha:boxborderw=$bgPad' : '';
+      buf.write(",drawtext=fontfile='$safeFont':text='$text':expansion=none:fontsize=$size:fontcolor=0x$cHex@$textAlpha$box$shadow$border:x=(w-text_w)/2+(${t.positionX}*w/2):y=(h-text_h)/2+(${t.positionY}*h/2):enable='between(t,$s,$e)'");
     }
     return buf.toString();
   }

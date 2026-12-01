@@ -70,6 +70,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               if (target == 'text') n.updateTextOverlay(widget.item.copyWith(textColor: c), recordUndo: false);
               if (target == 'shadow') n.updateTextOverlay(widget.item.copyWith(shadowColor: c), recordUndo: false);
               if (target == 'outline') n.updateTextOverlay(widget.item.copyWith(outlineColor: c), recordUndo: false);
+              if (target == 'bg') n.updateTextOverlay(widget.item.copyWith(backgroundColor: c), recordUndo: false);
             },
           ),
       ],
@@ -83,6 +84,51 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         Expanded(child: Slider(value: val.clamp(min, max), min: min, max: max, activeColor: Colors.amber, onChanged: onChanged)),
         Text(display, style: const TextStyle(fontSize: 10, color: Colors.white70)),
       ],
+    );
+  }
+
+  Widget _buildStyleToggle(String label, bool active, VoidCallback onTap, {bool bold = false, bool italic = false}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        width: 28,
+        height: 24,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? Colors.amber : AppColors.background,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: active ? Colors.amber : AppColors.surfaceBorder),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: bold ? FontWeight.bold : FontWeight.w600,
+            fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+            color: active ? Colors.black : Colors.white70,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAlignBtn(IconData icon, TextAlign align, TextOverlayItem item, ProjectNotifier notifier) {
+    final active = item.textAlign == align;
+    return InkWell(
+      onTap: () => notifier.updateTextOverlay(item.copyWith(textAlign: align)),
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        width: 26,
+        height: 24,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? Colors.amber : AppColors.background,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: active ? Colors.amber : AppColors.surfaceBorder),
+        ),
+        child: Icon(icon, size: 13, color: active ? Colors.black : Colors.white70),
+      ),
     );
   }
 
@@ -149,10 +195,39 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           ],
         ),
         const SizedBox(height: 6),
+        // Pro Typography Toolbar: Bold, Italic, Uppercase, Alignment
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            _buildStyleToggle('B', item.isBold, () => notifier.updateTextOverlay(item.copyWith(isBold: !item.isBold)), bold: true),
+            _buildStyleToggle('I', item.isItalic, () => notifier.updateTextOverlay(item.copyWith(isItalic: !item.isItalic)), italic: true),
+            _buildStyleToggle('AA', item.isUppercase, () => notifier.updateTextOverlay(item.copyWith(isUppercase: !item.isUppercase))),
+            const SizedBox(width: 4),
+            _buildAlignBtn(Icons.format_align_left, TextAlign.left, item, notifier),
+            _buildAlignBtn(Icons.format_align_center, TextAlign.center, item, notifier),
+            _buildAlignBtn(Icons.format_align_right, TextAlign.right, item, notifier),
+          ],
+        ),
+        const SizedBox(height: 6),
         _buildColorButton('text', 'Text Color', item.textColor),
         const SizedBox(height: 4),
         _buildSliderRow('Size', item.fontSize, 14.0, 100.0, '${item.fontSize.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(fontSize: v), recordUndo: false)),
         _buildSliderRow('Scale', item.scale, 0.4, 2.5, '${(item.scale * 100).round()}%', (v) => notifier.updateTextOverlay(item.copyWith(scale: v), recordUndo: false)),
+        _buildSliderRow('Opacity', item.opacity, 0.0, 1.0, '${(item.opacity * 100).round()}%', (v) => notifier.updateTextOverlay(item.copyWith(opacity: v), recordUndo: false)),
+        _buildSliderRow('Spacing', item.letterSpacing, -2.0, 16.0, '${item.letterSpacing.toStringAsFixed(1)}px', (v) => notifier.updateTextOverlay(item.copyWith(letterSpacing: v), recordUndo: false)),
+        _buildSliderRow('Line Ht', item.lineHeight, 0.8, 2.5, '${item.lineHeight.toStringAsFixed(2)}x', (v) => notifier.updateTextOverlay(item.copyWith(lineHeight: v), recordUndo: false)),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero, title: const Text('Text Background', style: TextStyle(fontSize: 11, color: Colors.white)),
+          value: item.hasBackground, activeTrackColor: Colors.amber, onChanged: (v) => notifier.updateTextOverlay(item.copyWith(hasBackground: v)),
+        ),
+        if (item.hasBackground) ...[
+          _buildColorButton('bg', 'Bg Color', item.backgroundColor),
+          _buildSliderRow('Bg Opac', item.backgroundOpacity, 0.05, 1.0, '${(item.backgroundOpacity * 100).round()}%', (v) => notifier.updateTextOverlay(item.copyWith(backgroundOpacity: v), recordUndo: false)),
+          _buildSliderRow('Radius', item.backgroundRadius, 0.0, 48.0, '${item.backgroundRadius.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(backgroundRadius: v), recordUndo: false)),
+          _buildSliderRow('Pad X', item.backgroundPaddingX, 0.0, 60.0, '${item.backgroundPaddingX.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(backgroundPaddingX: v), recordUndo: false)),
+          _buildSliderRow('Pad Y', item.backgroundPaddingY, 0.0, 60.0, '${item.backgroundPaddingY.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(backgroundPaddingY: v), recordUndo: false)),
+        ],
         SwitchListTile(
           contentPadding: EdgeInsets.zero, title: const Text('Drop Shadow', style: TextStyle(fontSize: 11, color: Colors.white)),
           value: item.hasShadow, activeTrackColor: Colors.amber, onChanged: (v) => notifier.updateTextOverlay(item.copyWith(hasShadow: v)),
@@ -160,12 +235,17 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         if (item.hasShadow) ...[
           _buildColorButton('shadow', 'Shadow Color', item.shadowColor),
           _buildSliderRow('Blur', item.shadowBlur, 0.0, 20.0, '${item.shadowBlur.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(shadowBlur: v), recordUndo: false)),
+          _buildSliderRow('Offset X', item.shadowOffsetX, -20.0, 20.0, '${item.shadowOffsetX.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(shadowOffsetX: v), recordUndo: false)),
+          _buildSliderRow('Offset Y', item.shadowOffsetY, -20.0, 20.0, '${item.shadowOffsetY.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(shadowOffsetY: v), recordUndo: false)),
         ],
         SwitchListTile(
           contentPadding: EdgeInsets.zero, title: const Text('Outline Stroke', style: TextStyle(fontSize: 11, color: Colors.white)),
           value: item.hasOutline, activeTrackColor: Colors.amber, onChanged: (v) => notifier.updateTextOverlay(item.copyWith(hasOutline: v)),
         ),
-        if (item.hasOutline) _buildColorButton('outline', 'Outline Color', item.outlineColor),
+        if (item.hasOutline) ...[
+          _buildColorButton('outline', 'Outline Color', item.outlineColor),
+          _buildSliderRow('Width', item.outlineWidth, 1.0, 12.0, '${item.outlineWidth.round()}px', (v) => notifier.updateTextOverlay(item.copyWith(outlineWidth: v), recordUndo: false)),
+        ],
         const SizedBox(height: 4),
         DropdownButtonFormField<TextAnimationType>(
           initialValue: item.animationType, dropdownColor: AppColors.surface,

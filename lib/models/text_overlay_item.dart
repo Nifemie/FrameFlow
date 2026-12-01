@@ -23,6 +23,18 @@ class TextOverlayItem {
   final bool hasOutline;
   final Color outlineColor;
   final double outlineWidth;
+  final bool hasBackground;
+  final Color backgroundColor;
+  final double backgroundOpacity;
+  final double backgroundRadius;
+  final double backgroundPaddingX;
+  final double backgroundPaddingY;
+  final bool isBold;
+  final bool isItalic;
+  final bool isUppercase;
+  final TextAlign textAlign;
+  final double letterSpacing;
+  final double lineHeight;
   final double positionX; // -1.0 to 1.0
   final double positionY; // -1.0 to 1.0
   final double scale;
@@ -50,6 +62,18 @@ class TextOverlayItem {
     this.hasOutline = false,
     this.outlineColor = Colors.black,
     this.outlineWidth = 2.0,
+    this.hasBackground = false,
+    this.backgroundColor = Colors.black,
+    this.backgroundOpacity = 0.75,
+    this.backgroundRadius = 8.0,
+    this.backgroundPaddingX = 14.0,
+    this.backgroundPaddingY = 8.0,
+    this.isBold = true,
+    this.isItalic = false,
+    this.isUppercase = false,
+    this.textAlign = TextAlign.center,
+    this.letterSpacing = 0.0,
+    this.lineHeight = 1.2,
     this.positionX = 0.0,
     this.positionY = 0.7,
     this.scale = 1.0,
@@ -81,6 +105,18 @@ class TextOverlayItem {
     bool? hasOutline,
     Color? outlineColor,
     double? outlineWidth,
+    bool? hasBackground,
+    Color? backgroundColor,
+    double? backgroundOpacity,
+    double? backgroundRadius,
+    double? backgroundPaddingX,
+    double? backgroundPaddingY,
+    bool? isBold,
+    bool? isItalic,
+    bool? isUppercase,
+    TextAlign? textAlign,
+    double? letterSpacing,
+    double? lineHeight,
     double? positionX,
     double? positionY,
     double? scale,
@@ -108,6 +144,18 @@ class TextOverlayItem {
       hasOutline: hasOutline ?? this.hasOutline,
       outlineColor: outlineColor ?? this.outlineColor,
       outlineWidth: outlineWidth ?? this.outlineWidth,
+      hasBackground: hasBackground ?? this.hasBackground,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      backgroundOpacity: backgroundOpacity ?? this.backgroundOpacity,
+      backgroundRadius: backgroundRadius ?? this.backgroundRadius,
+      backgroundPaddingX: backgroundPaddingX ?? this.backgroundPaddingX,
+      backgroundPaddingY: backgroundPaddingY ?? this.backgroundPaddingY,
+      isBold: isBold ?? this.isBold,
+      isItalic: isItalic ?? this.isItalic,
+      isUppercase: isUppercase ?? this.isUppercase,
+      textAlign: textAlign ?? this.textAlign,
+      letterSpacing: letterSpacing ?? this.letterSpacing,
+      lineHeight: lineHeight ?? this.lineHeight,
       positionX: positionX ?? this.positionX,
       positionY: positionY ?? this.positionY,
       scale: scale ?? this.scale,
@@ -137,6 +185,18 @@ class TextOverlayItem {
     'hasOutline': hasOutline,
     'outlineColor': outlineColor.toARGB32(),
     'outlineWidth': outlineWidth,
+    'hasBackground': hasBackground,
+    'backgroundColor': backgroundColor.toARGB32(),
+    'backgroundOpacity': backgroundOpacity,
+    'backgroundRadius': backgroundRadius,
+    'backgroundPaddingX': backgroundPaddingX,
+    'backgroundPaddingY': backgroundPaddingY,
+    'isBold': isBold,
+    'isItalic': isItalic,
+    'isUppercase': isUppercase,
+    'textAlign': textAlign.name,
+    'letterSpacing': letterSpacing,
+    'lineHeight': lineHeight,
     'positionX': positionX,
     'positionY': positionY,
     'scale': scale,
@@ -165,6 +225,18 @@ class TextOverlayItem {
     hasOutline: json['hasOutline'] as bool? ?? false,
     outlineColor: json['outlineColor'] != null ? Color(json['outlineColor'] as int) : Colors.black,
     outlineWidth: (json['outlineWidth'] as num?)?.toDouble() ?? 2.0,
+    hasBackground: json['hasBackground'] as bool? ?? false,
+    backgroundColor: json['backgroundColor'] != null ? Color(json['backgroundColor'] as int) : Colors.black,
+    backgroundOpacity: (json['backgroundOpacity'] as num?)?.toDouble() ?? 0.75,
+    backgroundRadius: (json['backgroundRadius'] as num?)?.toDouble() ?? 8.0,
+    backgroundPaddingX: (json['backgroundPaddingX'] as num?)?.toDouble() ?? 14.0,
+    backgroundPaddingY: (json['backgroundPaddingY'] as num?)?.toDouble() ?? 8.0,
+    isBold: json['isBold'] as bool? ?? true,
+    isItalic: json['isItalic'] as bool? ?? false,
+    isUppercase: json['isUppercase'] as bool? ?? false,
+    textAlign: TextAlign.values.firstWhere((e) => e.name == json['textAlign'], orElse: () => TextAlign.center),
+    letterSpacing: (json['letterSpacing'] as num?)?.toDouble() ?? 0.0,
+    lineHeight: (json['lineHeight'] as num?)?.toDouble() ?? 1.2,
     positionX: (json['positionX'] as num?)?.toDouble() ?? 0.0,
     positionY: (json['positionY'] as num?)?.toDouble() ?? 0.7,
     scale: (json['scale'] as num?)?.toDouble() ?? 1.0,

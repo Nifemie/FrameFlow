@@ -86,8 +86,20 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       case TextAnimationType.none: break;
     }
 
+    if (item.isUppercase) {
+      displayText = displayText.toUpperCase();
+    }
     final shadows = item.hasShadow ? [Shadow(color: item.shadowColor, blurRadius: item.shadowBlur, offset: Offset(item.shadowOffsetX, item.shadowOffsetY))] : null;
-    final style = TextStyle(fontFamily: item.fontFamily, fontSize: item.fontSize, color: item.textColor, fontWeight: FontWeight.bold, shadows: shadows);
+    final style = TextStyle(
+      fontFamily: item.fontFamily,
+      fontSize: item.fontSize,
+      color: item.textColor,
+      fontWeight: item.isBold ? FontWeight.bold : FontWeight.normal,
+      fontStyle: item.isItalic ? FontStyle.italic : FontStyle.normal,
+      letterSpacing: item.letterSpacing,
+      height: item.lineHeight,
+      shadows: shadows,
+    );
 
     return Align(
       alignment: Alignment(item.positionX, item.positionY),
@@ -123,16 +135,26 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                     );
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: isSelected ? BoxDecoration(border: Border.all(color: Colors.amber, width: 1.5), borderRadius: BorderRadius.circular(4)) : null,
+                    padding: item.hasBackground
+                        ? EdgeInsets.symmetric(horizontal: item.backgroundPaddingX, vertical: item.backgroundPaddingY)
+                        : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: (item.hasBackground || isSelected)
+                        ? BoxDecoration(
+                            color: item.hasBackground
+                                ? item.backgroundColor.withValues(alpha: item.backgroundOpacity.clamp(0.0, 1.0))
+                                : null,
+                            border: isSelected ? Border.all(color: Colors.amber, width: 1.5) : null,
+                            borderRadius: BorderRadius.circular(item.hasBackground ? item.backgroundRadius : 4),
+                          )
+                        : null,
                     child: item.hasOutline
                         ? Stack(
                             children: [
-                              Text(displayText, style: style.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = item.outlineWidth..color = item.outlineColor)),
-                              Text(displayText, style: style),
+                              Text(displayText, textAlign: item.textAlign, style: style.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = item.outlineWidth..color = item.outlineColor)),
+                              Text(displayText, textAlign: item.textAlign, style: style),
                             ],
                           )
-                        : Text(displayText, style: style),
+                        : Text(displayText, textAlign: item.textAlign, style: style),
                   ),
                 ),
               ),
