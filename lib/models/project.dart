@@ -75,35 +75,49 @@ class Project {
     }
     // Auto-reveal Audio Track if voice-over or audio clips exist
     if ((audioClips.isNotEmpty || voiceOver != null) && !list.any((t) => t.type == TrackType.audio)) {
-      list.add(const TimelineTrackItem(id: 'track_a1', name: 'Audio Track', type: TrackType.audio, orderIndex: 3));
+      list.add(TimelineTrackItem(id: 'track_a1', name: 'Audio Track', type: TrackType.audio, orderIndex: list.length));
     }
     // Auto-reveal Text Track if text overlays exist
     if (textOverlays.isNotEmpty && !list.any((t) => t.type == TrackType.text)) {
-      list.add(const TimelineTrackItem(id: 'track_t1', name: 'Text / Titles', type: TrackType.text, orderIndex: 2));
+      list.insert(0, const TimelineTrackItem(id: 'track_t1', name: 'Text / Titles', type: TrackType.text, orderIndex: 0));
     }
     // Auto-reveal BG Underlay Track if clips are assigned to track_bg
     if (images.any((img) => img.trackId == 'track_bg') && !list.any((t) => t.type == TrackType.backgroundUnderlay)) {
-      list.add(const TimelineTrackItem(id: 'track_bg', name: 'BG (Underlay)', type: TrackType.backgroundUnderlay, orderIndex: 1));
+      list.add(TimelineTrackItem(id: 'track_bg', name: 'BG (Underlay)', type: TrackType.backgroundUnderlay, orderIndex: list.length));
     }
-    list.sort((a, b) {
-      int rank(TrackType t) {
-        switch (t) {
-          case TrackType.text: return 0;
-          case TrackType.overlayVideo:
-          case TrackType.mainVideo:
-            return 1;
-          case TrackType.backgroundUnderlay: return 2;
-          case TrackType.audio: return 3;
+    if (tracks.isEmpty) {
+      list.sort((a, b) {
+        int rank(TrackType t) {
+          switch (t) {
+            case TrackType.text: return 0;
+            case TrackType.overlayVideo:
+            case TrackType.mainVideo:
+              return 1;
+            case TrackType.backgroundUnderlay: return 2;
+            case TrackType.audio: return 3;
+          }
         }
-      }
-      final rA = rank(a.type), rB = rank(b.type);
-      if (rA != rB) return rA.compareTo(rB);
-      return a.orderIndex.compareTo(b.orderIndex);
-    });
+        final rA = rank(a.type), rB = rank(b.type);
+        if (rA != rB) return rA.compareTo(rB);
+        return a.orderIndex.compareTo(b.orderIndex);
+      });
+    } else {
+      list.sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+    }
     return list;
   }
 
   List<ImageItem> imagesForTrack(String trackId) => images.where((i) => i.trackId == trackId).toList();
+
+  List<AudioClipItem> audioClipsForTrack(String trackId) {
+    final audioTrackIds = effectiveTracks.where((t) => t.type == TrackType.audio).map((t) => t.id).toSet();
+    final firstAudioId = effectiveTracks.where((t) => t.type == TrackType.audio).firstOrNull?.id;
+    return effectiveAudioClips.where((c) {
+      if (c.trackId == trackId) return true;
+      if (trackId == firstAudioId && !audioTrackIds.contains(c.trackId)) return true;
+      return false;
+    }).toList();
+  }
 
   bool isTrackVisible(String trackId) {
     final t = effectiveTracks.where((tr) => tr.id == trackId).firstOrNull;

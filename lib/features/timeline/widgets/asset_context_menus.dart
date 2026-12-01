@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
@@ -17,6 +18,7 @@ import '../../../providers/export_range_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/audio_probe_service.dart';
+import '../../../services/ffmpeg_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import '../../../services/playback_controller.dart';
 import '../../../services/video_playback_engine.dart';
@@ -24,6 +26,7 @@ import '../../properties/widgets/audio_range_dialog.dart';
 import '../../properties/widgets/video_range_dialog.dart';
 import '../../shell/widgets/advanced_color_picker_dialog.dart';
 import '../../timestamps/widgets/bulk_timestamp_dialog.dart';
+import '../../timestamps/widgets/generate_timestamps_dialog.dart';
 import '../../timestamps/widgets/speech_to_text_dialog.dart';
 import 'animation_randomisation_dialog.dart';
 import 'audio_script_cues_dialog.dart';
@@ -66,6 +69,14 @@ class AssetContextMenus {
           const PopupMenuItem(
             value: 'stt_captions',
             child: Row(children: [Icon(Icons.subtitles_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          ),
+          const PopupMenuItem(
+            value: 'generate_timestamps',
+            child: Row(children: [Icon(Icons.record_voice_over_outlined, size: 15, color: AppColors.accentOrange), SizedBox(width: 8), Text('Generate Timestamps (Offline)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          ),
+          const PopupMenuItem(
+            value: 'extract_audio',
+            child: Row(children: [Icon(Icons.audiotrack_outlined, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Extract Audio to New Track', style: TextStyle(fontSize: 12, color: Colors.white))]),
           ),
           const PopupMenuItem(
             value: 'video_range',
@@ -138,6 +149,51 @@ class AssetContextMenus {
         break;
       case 'stt_captions':
         showDialog(context: context, builder: (_) => SpeechToTextDialog(videoClip: item));
+        break;
+      case 'generate_timestamps':
+        showDialog(context: context, builder: (_) => GenerateTimestampsDialog(initialVideoClip: item));
+        break;
+      case 'extract_audio':
+        final baseName = p.basenameWithoutExtension(item.filePath);
+        final outName = '${baseName}_extracted.wav';
+        final outPath = p.join(
+          Directory.systemTemp.path,
+          'frameflow_audio_${item.id}_${DateTime.now().millisecondsSinceEpoch}.wav',
+        );
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Extracting audio from "${item.displayName}"...')),
+          );
+        }
+        final ok = await FFmpegService.extractAudio(
+          videoPath: item.filePath,
+          outputPath: outPath,
+          startMs: item.sourceStartOffsetMs,
+          durationMs: item.durationMs,
+        );
+        if (ok) {
+          final newTrackId = notifier.addTrack(
+            name: 'Audio ($baseName)',
+            type: TrackType.audio,
+            insertAfterTrackId: item.trackId,
+          );
+          notifier.addExtractedAudioClip(
+            filePath: outPath,
+            fileName: outName,
+            startTimelineMs: item.startMs,
+            durationMs: item.durationMs,
+            trackId: newTrackId,
+          );
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Extracted audio to new track directly under "${item.displayName}"')),
+            );
+          }
+        } else if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not extract audio (video may have no audio stream or FFmpeg is missing).')),
+          );
+        }
         break;
       case 'toggle_mute':
         notifier.toggleImageMute(item.id);

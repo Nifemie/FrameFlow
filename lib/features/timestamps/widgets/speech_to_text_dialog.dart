@@ -171,30 +171,39 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     }
   }
 
+  ImageItem? get _fallbackVideoClip {
+    if (widget.audioClip != null || widget.videoClip != null) return null;
+    final p = ref.read(projectProvider);
+    if (p.effectiveAudioClips.isNotEmpty || p.voiceOver != null) return null;
+    return p.images.where((i) => i.isVideo).firstOrNull;
+  }
+
   String? get _targetMediaPath {
     if (widget.audioClip != null) return widget.audioClip!.filePath;
     if (widget.videoClip != null) return widget.videoClip!.filePath;
     final clips = ref.read(projectProvider).effectiveAudioClips;
     if (clips.isNotEmpty) return clips.first.filePath;
-    return ref.read(projectProvider).voiceOver?.filePath;
+    final vo = ref.read(projectProvider).voiceOver?.filePath;
+    if (vo != null) return vo;
+    return _fallbackVideoClip?.filePath;
   }
 
   int get _sourceStartMs {
     if (widget.audioClip != null) return widget.audioClip!.fileStartOffsetMs;
     if (widget.videoClip != null) return widget.videoClip!.sourceStartOffsetMs;
-    return 0;
+    return _fallbackVideoClip?.sourceStartOffsetMs ?? 0;
   }
 
   int? get _sourceDurMs {
     if (widget.audioClip != null) return widget.audioClip!.durationMs;
     if (widget.videoClip != null) return widget.videoClip!.durationMs;
-    return null;
+    return _fallbackVideoClip?.durationMs;
   }
 
   int get _timelineStartMs {
     if (widget.audioClip != null) return widget.audioClip!.startTimelineMs;
     if (widget.videoClip != null) return widget.videoClip!.startMs;
-    return 0;
+    return _fallbackVideoClip?.startMs ?? 0;
   }
 
   List<SttLineSegment> _currentEditedSegments() {

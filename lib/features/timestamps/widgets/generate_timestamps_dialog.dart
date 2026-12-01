@@ -11,6 +11,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../models/audio_clip_item.dart';
+import '../../../models/image_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
@@ -19,8 +20,13 @@ import '../../../services/offline_timestamp_service.dart';
 
 class GenerateTimestampsDialog extends ConsumerStatefulWidget {
   final bool showLastResults;
+  final ImageItem? initialVideoClip;
 
-  const GenerateTimestampsDialog({super.key, this.showLastResults = false});
+  const GenerateTimestampsDialog({
+    super.key,
+    this.showLastResults = false,
+    this.initialVideoClip,
+  });
 
   @override
   ConsumerState<GenerateTimestampsDialog> createState() => _GenerateTimestampsDialogState();
@@ -55,13 +61,20 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     super.initState();
     final project = ref.read(projectProvider);
     final audioClips = project.effectiveAudioClips;
-    if (audioClips.isNotEmpty) {
+    final videoClips = project.images.where((i) => i.isVideo).toList();
+    if (widget.initialVideoClip != null) {
+      _selectedTimelineAudioId = widget.initialVideoClip!.id;
+      _useTimelineAudio = true;
+    } else if (audioClips.isNotEmpty) {
       _selectedTimelineAudioId = audioClips.first.id;
       _useTimelineAudio = true;
       final cached = ref.read(audioTranscriptCacheProvider)[audioClips.first.filePath.toLowerCase()];
       if (_scriptCtrl.text.isEmpty && cached != null && cached.scriptText.isNotEmpty) {
         _scriptCtrl.text = cached.scriptText;
       }
+    } else if (videoClips.isNotEmpty) {
+      _selectedTimelineAudioId = videoClips.first.id;
+      _useTimelineAudio = true;
     } else {
       _useTimelineAudio = false;
     }
@@ -99,9 +112,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
 
   Future<void> _pickAudioFile() async {
     final res = await FilePicker.platform.pickFiles(
-      dialogTitle: 'Select Audio File',
+      dialogTitle: 'Select Audio or Video File',
       type: FileType.custom,
-      allowedExtensions: AppConstants.supportedAudioExtensions,
+      allowedExtensions: [
+        ...AppConstants.supportedAudioExtensions,
+        ...AppConstants.supportedVideoExtensions,
+      ],
     );
     if (res != null && res.files.single.path != null) {
       setState(() {
@@ -129,9 +145,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
 
   String? _resolveAudioPath() {
     if (!_useTimelineAudio) return _uploadedAudioPath;
-    final clips = ref.read(projectProvider).effectiveAudioClips;
-    final match = clips.where((c) => c.id == _selectedTimelineAudioId).firstOrNull;
-    return match?.filePath;
+    final project = ref.read(projectProvider);
+    final audioMatch = project.effectiveAudioClips.where((c) => c.id == _selectedTimelineAudioId).firstOrNull;
+    if (audioMatch != null) return audioMatch.filePath;
+    final videoMatch = project.images.where((i) => i.isVideo && i.id == _selectedTimelineAudioId).firstOrNull;
+    return videoMatch?.filePath;
   }
 
   Future<void> _runGeneration() async {
@@ -497,6 +515,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
   Widget build(BuildContext context) {
     final project = ref.watch(projectProvider);
     final audioClips = project.effectiveAudioClips;
+    final videoClips = project.images.where((i) => i.isVideo).toList();
     final targetTracks = project.effectiveTracks.where((t) => t.isVideoOrBg || t.type == TrackType.text).toList();
 
     return Dialog(
@@ -506,13 +525,14 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         width: _rows != null ? 880 : 540,
         padding: const EdgeInsets.all(20),
         child: _rows == null
-            ? _buildSetupView(audioClips)
+            ? _buildSetupView(audioClips, videoClips)
             : _buildResultsView(targetTracks),
       ),
     );
   }
 
-  Widget _buildSetupView(List<AudioClipItem> audioClips) {
+  Widget _buildSetupView(List<AudioClipItem> audioClips, List<ImageItem> videoClips) {
+    final hasTimelineMedia = audioClips.isNotEmpty || videoClips.isNotEmpty;
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -533,7 +553,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           ),
           const SizedBox(height: 12),
 
-          const Text('1. Choose Audio Source', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+          const Text('1. Choose Audio / Video Source', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -542,13 +562,13 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                   label: const Text('Pick from Timeline', style: TextStyle(fontSize: 11)),
                   selected: _useTimelineAudio,
                   selectedColor: AppColors.accentOrange.withValues(alpha: 0.25),
-                  onSelected: audioClips.isEmpty ? null : (_) => setState(() => _useTimelineAudio = true),
+                  onSelected: !hasTimelineMedia ? null : (_) => setState(() => _useTimelineAudio = true),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: ChoiceChip(
-                  label: const Text('Upload Audio File', style: TextStyle(fontSize: 11)),
+                  label: const Text('Upload Audio / Video', style: TextStyle(fontSize: 11)),
                   selected: !_useTimelineAudio,
                   selectedColor: AppColors.accentOrange.withValues(alpha: 0.25),
                   onSelected: (_) => setState(() => _useTimelineAudio = false),
@@ -558,16 +578,20 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           ),
           const SizedBox(height: 8),
 
-          if (_useTimelineAudio && audioClips.isNotEmpty)
+          if (_useTimelineAudio && hasTimelineMedia)
             DropdownButtonFormField<String>(
               initialValue: _selectedTimelineAudioId,
-              decoration: const InputDecoration(labelText: 'Timeline Audio Clip', isDense: true),
-              items: audioClips
-                  .map((c) => DropdownMenuItem(
-                        value: c.id,
-                        child: Text('${c.fileName} (${TimeParser.formatStandard(c.durationMs)})', style: const TextStyle(fontSize: 11.5)),
-                      ))
-                  .toList(),
+              decoration: const InputDecoration(labelText: 'Timeline Audio / Video Clip', isDense: true),
+              items: [
+                ...audioClips.map((c) => DropdownMenuItem(
+                      value: c.id,
+                      child: Text('[Audio] ${c.fileName} (${TimeParser.formatStandard(c.durationMs)})', style: const TextStyle(fontSize: 11.5)),
+                    )),
+                ...videoClips.map((v) => DropdownMenuItem(
+                      value: v.id,
+                      child: Text('[Video] ${v.displayName} (${TimeParser.formatStandard(v.durationMs)})', style: const TextStyle(fontSize: 11.5)),
+                    )),
+              ],
               onChanged: (v) => setState(() => _selectedTimelineAudioId = v),
             )
           else
@@ -576,12 +600,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 ElevatedButton.icon(
                   onPressed: _pickAudioFile,
                   icon: const Icon(Icons.audio_file_outlined, size: 15),
-                  label: const Text('Browse Audio...', style: TextStyle(fontSize: 11.5)),
+                  label: const Text('Browse Media...', style: TextStyle(fontSize: 11.5)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    _uploadedAudioPath != null ? p.basename(_uploadedAudioPath!) : 'No audio selected',
+                    _uploadedAudioPath != null ? p.basename(_uploadedAudioPath!) : 'No audio or video selected',
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                   ),

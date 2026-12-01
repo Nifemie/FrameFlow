@@ -30,6 +30,7 @@ class AudioClipItem {
   final String id;
   final String filePath;
   final String fileName;
+  final String trackId;
   final int startTimelineMs;
   final int fileStartOffsetMs;
   final int durationMs;
@@ -44,6 +45,7 @@ class AudioClipItem {
     required this.id,
     required this.filePath,
     required this.fileName,
+    this.trackId = 'track_a1',
     required this.startTimelineMs,
     this.fileStartOffsetMs = 0,
     required this.durationMs,
@@ -61,6 +63,7 @@ class AudioClipItem {
     String? id,
     String? filePath,
     String? fileName,
+    String? trackId,
     int? startTimelineMs,
     int? fileStartOffsetMs,
     int? durationMs,
@@ -75,6 +78,7 @@ class AudioClipItem {
       id: id ?? this.id,
       filePath: filePath ?? this.filePath,
       fileName: fileName ?? this.fileName,
+      trackId: trackId ?? this.trackId,
       startTimelineMs: startTimelineMs ?? this.startTimelineMs,
       fileStartOffsetMs: fileStartOffsetMs ?? this.fileStartOffsetMs,
       durationMs: durationMs ?? this.durationMs,

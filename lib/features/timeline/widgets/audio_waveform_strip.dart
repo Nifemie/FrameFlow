@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../models/asset_bin_item.dart';
 import '../../../models/audio_clip_item.dart';
+import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
@@ -17,17 +18,20 @@ import 'asset_context_menus.dart';
 import 'audio_volume_dialog.dart';
 
 class AudioWaveformStrip extends ConsumerWidget {
+  final TimelineTrackItem? track;
   final double pxPerSec;
   final double contentWidth;
   const AudioWaveformStrip({
     super.key,
+    this.track,
     required this.pxPerSec,
     required this.contentWidth,
   });
 
   Future<void> _pickAudio(BuildContext context, WidgetRef ref, {int? explicitStartMs}) async {
     final playheadMs = ref.read(playheadPositionProvider);
-    final clips = ref.read(projectProvider).effectiveAudioClips;
+    final proj = ref.read(projectProvider);
+    final clips = track != null ? proj.audioClipsForTrack(track!.id) : proj.effectiveAudioClips;
     final lastEnd = clips.isNotEmpty ? clips.last.endTimelineMs : 0;
     int? customStart = explicitStartMs;
 
@@ -94,7 +98,7 @@ class AudioWaveformStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final project = ref.watch(projectProvider);
-    final clips = project.effectiveAudioClips;
+    final clips = track != null ? project.audioClipsForTrack(track!.id) : project.effectiveAudioClips;
     if (clips.isEmpty) {
       return DragTarget<List<AssetBinItem>>(
         onWillAcceptWithDetails: (d) => d.data.any((a) => a.isAudio),

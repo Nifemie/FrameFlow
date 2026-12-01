@@ -885,7 +885,45 @@ class ProjectNotifier extends StateNotifier<Project> {
     state = state.copyWith(voiceOver: voiceOver, audioClips: [clip], images: TimingEngine.calculateSequence(images: state.images, voiceOverDurationMs: voiceOver.durationMs, snapFinalImageToAudio: false));
   }
 
-  void addAudioClip(String filePath, String fileName, int durationMs, {int? customStartMs}) {
+  void addExtractedAudioClip({
+    required String filePath,
+    required String fileName,
+    required int startTimelineMs,
+    required int durationMs,
+    required String trackId,
+  }) {
+    _undoRedo.recordSnapshot(state);
+    var cur = List<AudioClipItem>.from(state.audioClips);
+    if (cur.isEmpty && state.voiceOver != null) {
+      cur = [
+        AudioClipItem(
+          id: _uuid.v4(),
+          filePath: state.voiceOver!.filePath,
+          fileName: state.voiceOver!.fileName,
+          startTimelineMs: 0,
+          durationMs: state.voiceOver!.durationMs,
+          orderIndex: 0,
+        ),
+      ];
+    }
+    final newClip = AudioClipItem(
+      id: _uuid.v4(),
+      filePath: filePath,
+      fileName: fileName,
+      trackId: trackId,
+      startTimelineMs: startTimelineMs,
+      durationMs: durationMs,
+      sourceDurationMs: durationMs,
+      orderIndex: cur.length,
+    );
+    cur.add(newClip);
+    state = state.copyWith(
+      audioClips: cur,
+      voiceOver: state.voiceOver ?? VoiceOver(filePath: filePath, fileName: fileName, durationMs: startTimelineMs + durationMs),
+    );
+  }
+
+  void addAudioClip(String filePath, String fileName, int durationMs, {int? customStartMs, String trackId = 'track_a1'}) {
     _undoRedo.recordSnapshot(state);
     var cur = state.audioClips;
     if (cur.isEmpty && state.voiceOver != null) {
@@ -1071,13 +1109,20 @@ class ProjectNotifier extends StateNotifier<Project> {
     state = state.copyWith(images: updated);
   }
 
-  String addTrack({required String name, required TrackType type, bool? insertAtTop}) {
+  String addTrack({required String name, required TrackType type, bool? insertAtTop, String? insertAfterTrackId}) {
     _undoRedo.recordSnapshot(state);
     final current = List<TimelineTrackItem>.from(state.effectiveTracks);
     final id = 'track_${_uuid.v4().substring(0, 8)}';
     final newTrack = TimelineTrackItem(id: id, name: name, type: type, orderIndex: 0);
     final putTop = insertAtTop ?? (type == TrackType.overlayVideo);
-    if (putTop) {
+    if (insertAfterTrackId != null) {
+      final afterIdx = current.indexWhere((t) => t.id == insertAfterTrackId);
+      if (afterIdx >= 0) {
+        current.insert(afterIdx + 1, newTrack);
+      } else {
+        current.add(newTrack);
+      }
+    } else if (putTop) {
       current.insert(0, newTrack);
     } else if (type == TrackType.overlayVideo || type == TrackType.mainVideo) {
       final lastVideoIdx = current.lastIndexWhere((t) => t.type == TrackType.mainVideo || t.type == TrackType.overlayVideo);

@@ -894,7 +894,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                   ] else if (tr.type == TrackType.audio) ...[
                                                     Opacity(
                                                       opacity: tr.isVisible ? 1.0 : 0.32,
-                                                      child: AudioWaveformStrip(pxPerSec: pxPerSec, contentWidth: contentWidth),
+                                                      child: AudioWaveformStrip(track: tr, pxPerSec: pxPerSec, contentWidth: contentWidth),
                                                     ),
                                                     const SizedBox(height: 4),
                                                   ],

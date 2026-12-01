@@ -60,6 +60,35 @@ class FFmpegService {
 
   void cancel() { _isCancelled = true; _activeProcess?.kill(); _activeProcess = null; }
 
+  /// Extracts audio from [videoPath] into [outputPath] (WAV PCM 16-bit 44.1kHz stereo),
+  /// optionally trimmed to [startMs] and [durationMs]. Returns `true` on success.
+  static Future<bool> extractAudio({
+    required String videoPath,
+    required String outputPath,
+    int startMs = 0,
+    int? durationMs,
+  }) async {
+    final ffmpegPath = await findFFmpeg();
+    if (ffmpegPath == null) return false;
+    final args = <String>[
+      '-y',
+      if (startMs > 0) ...['-ss', (startMs / 1000.0).toStringAsFixed(3)],
+      '-i',
+      videoPath,
+      if (durationMs != null && durationMs > 0) ...['-t', (durationMs / 1000.0).toStringAsFixed(3)],
+      '-vn',
+      '-c:a',
+      'pcm_s16le',
+      '-ar',
+      '44100',
+      '-ac',
+      '2',
+      outputPath,
+    ];
+    final res = await Process.run(ffmpegPath, args);
+    return res.exitCode == 0 && File(outputPath).existsSync() && File(outputPath).lengthSync() > 44;
+  }
+
   static String? _findDefaultSystemFont() {
     if (!Platform.isWindows) return null;
     for (final p in const [r'C:\Windows\Fonts\arial.ttf', r'C:\Windows\Fonts\segoeui.ttf', r'C:\Windows\Fonts\calibri.ttf']) { if (File(p).existsSync()) return p; }
