@@ -7,6 +7,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/asset_bin_item.dart';
 import '../../../models/project.dart';
 import '../../../providers/asset_bin_provider.dart';
@@ -39,10 +40,39 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
   StreamSubscription<bool>? _playSub;
   bool _isPlaying = false;
   int _currentPosMs = 0;
+  late final TextEditingController _startCtrl = TextEditingController();
+  late final TextEditingController _endCtrl = TextEditingController();
+  late final FocusNode _startFocus = FocusNode();
+  late final FocusNode _endFocus = FocusNode();
+
+  int get _totalMs =>
+      (widget.item.sourceDurationMs != null && widget.item.sourceDurationMs! > 200)
+          ? widget.item.sourceDurationMs!
+          : 10000;
+
+  int get _startMs => widget.item.sourceStartOffsetMs.clamp(0, _totalMs - 200);
+
+  int get _endMs => (widget.item.customEndOffsetMs ?? _totalMs).clamp(_startMs + 200, _totalMs);
+
+  void _syncRangeControllers() {
+    if (!_startFocus.hasFocus) {
+      _startCtrl.text = TimeParser.formatStandard(_startMs);
+    }
+    if (!_endFocus.hasFocus) {
+      _endCtrl.text = TimeParser.formatStandard(_endMs);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _syncRangeControllers();
+    _startFocus.addListener(() {
+      if (!_startFocus.hasFocus) _commitStart(_startCtrl.text);
+    });
+    _endFocus.addListener(() {
+      if (!_endFocus.hasFocus) _commitEnd(_endCtrl.text);
+    });
     _initMedia();
   }
 
@@ -52,7 +82,11 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
     if (oldWidget.item.id != widget.item.id ||
         oldWidget.item.filePath != widget.item.filePath) {
       _disposePlayer();
+      _syncRangeControllers();
       _initMedia();
+    } else if (oldWidget.item.sourceStartOffsetMs != widget.item.sourceStartOffsetMs ||
+        oldWidget.item.customEndOffsetMs != widget.item.customEndOffsetMs) {
+      _syncRangeControllers();
     }
   }
 
@@ -74,12 +108,17 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
     _posSub = player.stream.position.listen((pos) {
       if (!mounted) return;
       final ms = pos.inMilliseconds;
-      final outMs = widget.item.customEndOffsetMs ??
-          widget.item.sourceDurationMs ??
-          10000;
-      if (_isPlaying && ms >= outMs) {
-        player.pause();
-        player.seek(Duration(milliseconds: widget.item.sourceStartOffsetMs));
+      final startMs = _startMs;
+      final outMs = _endMs;
+      if (_isPlaying) {
+        if (ms < startMs - 80) {
+          player.seek(Duration(milliseconds: startMs));
+        } else if (ms >= outMs) {
+          player.pause();
+          player.seek(Duration(milliseconds: startMs));
+          setState(() => _currentPosMs = startMs);
+          return;
+        }
       }
       setState(() => _currentPosMs = ms);
     });
@@ -108,8 +147,41 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
 
   @override
   void dispose() {
+    _startCtrl.dispose();
+    _endCtrl.dispose();
+    _startFocus.dispose();
+    _endFocus.dispose();
     _disposePlayer();
     super.dispose();
+  }
+
+  void _commitStart(String text) {
+    final parsed = TimeParser.parseToMs(text);
+    if (parsed == null) {
+      _startCtrl.text = TimeParser.formatStandard(_startMs);
+      return;
+    }
+    final clamped = parsed.clamp(0, _endMs - 200);
+    ref.read(assetBinProvider.notifier).setVideoTrim(widget.item.id, clamped, _endMs);
+    _startCtrl.text = TimeParser.formatStandard(clamped);
+    _currentPosMs = clamped;
+    _player?.seek(Duration(milliseconds: clamped));
+  }
+
+  void _commitEnd(String text) {
+    final parsed = TimeParser.parseToMs(text);
+    if (parsed == null) {
+      _endCtrl.text = TimeParser.formatStandard(_endMs);
+      return;
+    }
+    final clamped = parsed.clamp(_startMs + 200, _totalMs);
+    ref.read(assetBinProvider.notifier).setVideoTrim(widget.item.id, _startMs, clamped);
+    _endCtrl.text = TimeParser.formatStandard(clamped);
+    if (_currentPosMs >= clamped || _currentPosMs < _startMs) {
+      if (_isPlaying) _player?.pause();
+      _currentPosMs = _startMs;
+      _player?.seek(Duration(milliseconds: _startMs));
+    }
   }
 
   void _togglePlay() async {
@@ -118,11 +190,10 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
     if (_isPlaying) {
       await player.pause();
     } else {
-      final startMs = widget.item.sourceStartOffsetMs;
-      final outMs = widget.item.customEndOffsetMs ??
-          widget.item.sourceDurationMs ??
-          10000;
-      if (_currentPosMs < startMs || _currentPosMs >= outMs) {
+      final startMs = _startMs;
+      final outMs = _endMs;
+      if (_currentPosMs < startMs || _currentPosMs >= outMs - 50) {
+        _currentPosMs = startMs;
         await player.seek(Duration(milliseconds: startMs));
       }
       await player.play();
@@ -257,16 +328,38 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'In / Out Range',
+                      'In / Out',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: rangeColor),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
+                    _buildTimeField(
+                      controller: _startCtrl,
+                      focusNode: _startFocus,
+                      maxMs: _endMs - 200,
+                      accent: rangeColor,
+                      tooltip: 'Start time (MM:SS.ms or seconds, Up/Down arrows step)',
+                      onSubmit: _commitStart,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4),
+                      child: Text('→', style: TextStyle(fontSize: 11, color: Colors.white70)),
+                    ),
+                    _buildTimeField(
+                      controller: _endCtrl,
+                      focusNode: _endFocus,
+                      minMs: _startMs + 200,
+                      maxMs: _totalMs,
+                      accent: rangeColor,
+                      tooltip: 'End time (MM:SS.ms or seconds, Up/Down arrows step)',
+                      onSubmit: _commitEnd,
+                    ),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        '${TimeParser.formatStandard(startMs)} → ${TimeParser.formatStandard(endMs)}  (${((endMs - startMs) / 1000.0).toStringAsFixed(1)}s)',
+                        '(${((endMs - startMs) / 1000.0).toStringAsFixed(1)}s)',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: Colors.white),
+                        style: TextStyle(fontFamily: 'Consolas', fontSize: 10.5, color: theme.secondaryTextColor),
                       ),
                     ),
                     IconButton(
@@ -392,6 +485,52 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildTimeField({
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    int minMs = 0,
+    required int maxMs,
+    required Color accent,
+    required String tooltip,
+    required ValueChanged<String> onSubmit,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 70,
+        height: 24,
+        child: ArrowStepWrapper(
+          controller: controller,
+          isTimestamp: true,
+          minValue: minMs.toDouble(),
+          maxValue: maxMs.toDouble(),
+          onStepApplied: onSubmit,
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: Colors.white),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              filled: true,
+              fillColor: Theme.of(context).scaffoldBackgroundColor,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+                borderSide: BorderSide(color: Theme.of(context).dividerColor, width: 0.8),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+                borderSide: BorderSide(color: accent, width: 1.2),
+              ),
+            ),
+            onSubmitted: onSubmit,
+          ),
+        ),
+      ),
     );
   }
 }
