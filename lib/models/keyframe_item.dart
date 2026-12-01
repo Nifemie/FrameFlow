@@ -5,9 +5,26 @@ enum KeyframeEasing {
   easeIn('Ease In', Curves.easeIn),
   easeOut('Ease Out', Curves.easeOut),
   easeInOut('Ease In-Out', Curves.easeInOut),
-  bounceOut('Bounce', Curves.bounceOut),
-  elasticOut('Elastic', Curves.elasticOut),
-  easeOutBack('Back Out', Curves.easeOutBack);
+  easeInCubic('Ease In Cubic', Curves.easeInCubic),
+  easeOutCubic('Ease Out Cubic', Curves.easeOutCubic),
+  easeInOutCubic('Ease In-Out Cubic', Curves.easeInOutCubic),
+  easeInQuart('Ease In Quart', Curves.easeInQuart),
+  easeOutQuart('Ease Out Quart', Curves.easeOutQuart),
+  easeInOutQuart('Ease In-Out Quart', Curves.easeInOutQuart),
+  easeInExpo('Ease In Expo', Curves.easeInExpo),
+  easeOutExpo('Ease Out Expo', Curves.easeOutExpo),
+  easeInOutExpo('Ease In-Out Expo', Curves.easeInOutExpo),
+  easeInBack('Back In', Curves.easeInBack),
+  easeOutBack('Back Out', Curves.easeOutBack),
+  easeInOutBack('Back In-Out', Curves.easeInOutBack),
+  bounceIn('Bounce In', Curves.bounceIn),
+  bounceOut('Bounce Out', Curves.bounceOut),
+  bounceInOut('Bounce In-Out', Curves.bounceInOut),
+  elasticIn('Elastic In', Curves.elasticIn),
+  elasticOut('Elastic Out', Curves.elasticOut),
+  elasticInOut('Elastic In-Out', Curves.elasticInOut),
+  fastOutSlowIn('Fast Out Slow In', Curves.fastOutSlowIn),
+  decelerate('Decelerate', Curves.decelerate);
 
   final String label;
   final Curve curve;

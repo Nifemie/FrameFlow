@@ -781,8 +781,13 @@ class _WordCuesPainter extends CustomPainter {
       if (cue.startMs >= srcEnd) break;
       final relStartMs = max(0, cue.startMs - srcStart);
       final x = (relStartMs / 1000.0) * pxPerSec;
-      if (x >= size.width - 6) break;
-      if (x < nextFreeX) continue;
+      if (x >= size.width - 4) break;
+
+      // Only skip if the tick position itself is obscured by the previous word's
+      // text. At low zoom the gap between words may be smaller than their rendered
+      // text, so we always draw the tick and clamp the word label to the remaining
+      // space rather than dropping the word entirely.
+      final availWidth = max(4.0, (nextFreeX > x) ? size.width - nextFreeX - 2 : size.width - x - 4);
 
       final tp = TextPainter(
         text: TextSpan(
@@ -796,11 +801,19 @@ class _WordCuesPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
         maxLines: 1,
-      )..layout(maxWidth: max(12.0, size.width - x - 4));
+      )..layout(maxWidth: availWidth);
 
+      // Always draw the tick mark so position is always visible.
       canvas.drawLine(Offset(x, 3), Offset(x, size.height - 3), tickPaint);
-      tp.paint(canvas, Offset(x + 3, (size.height - tp.height) / 2));
-      nextFreeX = x + tp.width + 8.0;
+
+      // Draw the label only if there's at least 10px of horizontal space
+      // starting at the later of x+3 or nextFreeX.
+      final labelX = max(x + 3, nextFreeX);
+      if (labelX < size.width - 6 && tp.width > 0) {
+        tp.paint(canvas, Offset(labelX, (size.height - tp.height) / 2));
+      }
+      // Advance cursor: tick is 1px + 3px gap, label needs tp.width + 3px gap.
+      nextFreeX = labelX + tp.width + 3.0;
     }
 
     canvas.restore();

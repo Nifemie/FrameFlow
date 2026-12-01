@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'asset_bin_provider.dart';
 
 /// Workspace Focus Modes as specified in the PRD.
 enum WorkspaceFocusMode {
@@ -63,6 +64,7 @@ final activeSnapLineMsProvider = StateProvider<int?>((ref) => null);
 /// clears conflicting selections and immediately displays that asset's properties.
 class SelectionHelper {
   static void selectImage(WidgetRef ref, String id) {
+    ref.read(previewedAssetBinIdProvider.notifier).state = null;
     ref.read(selectedAudioClipIdProvider.notifier).state = null;
     ref.read(selectedTextOverlayIdProvider.notifier).state = null;
     ref.read(selectedClipIdsProvider.notifier).state = {id};
@@ -70,6 +72,7 @@ class SelectionHelper {
   }
 
   static void selectTextOverlay(WidgetRef ref, String id) {
+    ref.read(previewedAssetBinIdProvider.notifier).state = null;
     ref.read(selectedAudioClipIdProvider.notifier).state = null;
     ref.read(selectedImageIdProvider.notifier).state = null;
     ref.read(selectedClipIdsProvider.notifier).state = {};
@@ -77,6 +80,7 @@ class SelectionHelper {
   }
 
   static void selectAudioClip(WidgetRef ref, String id) {
+    ref.read(previewedAssetBinIdProvider.notifier).state = null;
     ref.read(selectedImageIdProvider.notifier).state = null;
     ref.read(selectedClipIdsProvider.notifier).state = {};
     ref.read(selectedTextOverlayIdProvider.notifier).state = null;
@@ -84,6 +88,7 @@ class SelectionHelper {
   }
 
   static void clearAll(WidgetRef ref) {
+    ref.read(previewedAssetBinIdProvider.notifier).state = null;
     ref.read(selectedImageIdProvider.notifier).state = null;
     ref.read(selectedClipIdsProvider.notifier).state = {};
     ref.read(selectedTextOverlayIdProvider.notifier).state = null;

@@ -10,6 +10,7 @@ final isLeftPanelCollapsedProvider = StateProvider<bool>((ref) => false);
 final leftPanelTabIndexProvider = StateProvider<int>((ref) => 0); // 0 = Clips, 1 = Assets
 final assetBinGridViewProvider = StateProvider<bool>((ref) => false);
 final selectedAssetBinIdsProvider = StateProvider<Set<String>>((ref) => const {});
+final previewedAssetBinIdProvider = StateProvider<String?>((ref) => null);
 
 final assetBinProvider =
     StateNotifierProvider<AssetBinNotifier, List<AssetBinItem>>(

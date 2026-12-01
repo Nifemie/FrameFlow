@@ -44,6 +44,10 @@ class StudioIconCatalog {
     StudioIconDef(id: 'bulkTimestamps', label: 'Bulk Timestamps', group: 'Left Panel', icon: Icons.playlist_add_check, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'importFolder', label: 'Import Folder', group: 'Left Panel', icon: Icons.folder_open, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'addMedia', label: 'Add Media', group: 'Left Panel', icon: Icons.add_photo_alternate, defaultColor: Color(0xFFFFFFFF)),
+    StudioIconDef(id: 'addFolder', label: 'Import Assets Folder', group: 'Left Panel', icon: Icons.create_new_folder_outlined, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'assetPreview', label: 'Asset Preview', group: 'Left Panel', icon: Icons.preview_outlined, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'rangeTimestamp', label: 'Range Timestamp', group: 'Timestamps', icon: Icons.linear_scale, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'endTimestamp', label: 'End Timestamp', group: 'Timestamps', icon: Icons.last_page, defaultColor: Color(0xFFEAB308)),
 
     // Viewport Controls
     StudioIconDef(id: 'prevCut', label: 'Previous Cut', group: 'Viewport Controls', icon: Icons.skip_previous, defaultColor: Color(0xFFF3F4F6)),
@@ -83,6 +87,7 @@ class StudioThemeColors {
   final Color buttonColor;
   final Color playheadColor;
   final Color exportColor;
+  final Color rangeColor;
   final Map<String, Color> iconColors;
 
   const StudioThemeColors({
@@ -97,6 +102,7 @@ class StudioThemeColors {
     required this.buttonColor,
     required this.playheadColor,
     required this.exportColor,
+    this.rangeColor = const Color(0xFF8B5CF6),
     this.iconColors = const {},
   });
 
@@ -114,6 +120,7 @@ class StudioThemeColors {
     buttonColor: Color(0xFFFF6600),
     playheadColor: Color(0xFFFF6600),
     exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFF8B5CF6),
     iconColors: {},
   );
 
@@ -129,6 +136,7 @@ class StudioThemeColors {
     buttonColor: Color(0xFFFF6600),
     playheadColor: Color(0xFFFF6600),
     exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFFA78BFA),
     iconColors: {},
   );
 
@@ -144,6 +152,7 @@ class StudioThemeColors {
     Color? buttonColor,
     Color? playheadColor,
     Color? exportColor,
+    Color? rangeColor,
     Map<String, Color>? iconColors,
   }) {
     return StudioThemeColors(
@@ -158,6 +167,7 @@ class StudioThemeColors {
       buttonColor: buttonColor ?? this.buttonColor,
       playheadColor: playheadColor ?? this.playheadColor,
       exportColor: exportColor ?? this.exportColor,
+      rangeColor: rangeColor ?? this.rangeColor,
       iconColors: iconColors ?? this.iconColors,
     );
   }
@@ -174,6 +184,7 @@ class StudioThemeColors {
         'buttonColor': buttonColor.toARGB32(),
         'playheadColor': playheadColor.toARGB32(),
         'exportColor': exportColor.toARGB32(),
+        'rangeColor': rangeColor.toARGB32(),
         'iconColors': iconColors.map((k, v) => MapEntry(k, v.toARGB32())),
       };
 
@@ -203,6 +214,7 @@ class StudioThemeColors {
       buttonColor: c('buttonColor', defaultTheme.buttonColor),
       playheadColor: c('playheadColor', defaultTheme.playheadColor),
       exportColor: c('exportColor', defaultTheme.exportColor),
+      rangeColor: c('rangeColor', defaultTheme.rangeColor),
       iconColors: parsedIcons,
     );
   }
@@ -317,6 +329,9 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
         break;
       case 'export':
         state = state.copyWith(presetName: 'custom', exportColor: color);
+        break;
+      case 'range':
+        state = state.copyWith(presetName: 'custom', rangeColor: color);
         break;
     }
     _save();

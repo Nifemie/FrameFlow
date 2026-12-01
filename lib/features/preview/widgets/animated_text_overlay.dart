@@ -31,8 +31,10 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     final remaining = item.endMs - playheadMs;
     final inMs = max(50, item.animationDurationMs);
     final outMs = max(50, item.animationOutDurationMs);
-    final pIn = (elapsed / inMs).clamp(0.0, 1.0);
-    final pOut = (remaining / outMs).clamp(0.0, 1.0);
+    final rawIn = (elapsed / inMs).clamp(0.0, 1.0);
+    final rawOut = (remaining / outMs).clamp(0.0, 1.0);
+    final pIn = item.easing.curve.transform(rawIn);
+    final pOut = item.easing.curve.transform(rawOut);
 
     double opacity = item.opacity;
     double scale = item.scale;

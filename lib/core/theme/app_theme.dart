@@ -22,6 +22,8 @@ class AppColors {
 
   // Secondary Accents & Status
   static const Color accentBlue = Color(0xFF3B82F6);
+  static const Color accentPurple = Color(0xFF8B5CF6); // Range / interval colour
+  static const Color accentPurpleHover = Color(0xFFA78BFA);
   static const Color warningYellow = Color(0xFFEAB308);
   static const Color exportGreen = Color(0xFF10B981);
   static const Color exportGreenHover = Color(0xFF34D399);

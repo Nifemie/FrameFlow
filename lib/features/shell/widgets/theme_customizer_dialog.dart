@@ -59,6 +59,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       (key: 'button', label: 'Button Colour', color: theme.buttonColor),
       (key: 'playhead', label: 'Playhead Colour', color: theme.playheadColor),
       (key: 'export', label: 'Export Colour', color: theme.exportColor),
+      (key: 'range', label: 'Range Colour', color: theme.rangeColor),
     ];
 
     return AlertDialog(

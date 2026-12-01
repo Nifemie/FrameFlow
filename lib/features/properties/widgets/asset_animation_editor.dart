@@ -6,6 +6,7 @@ import '../../../models/animation_preset.dart';
 import '../../../models/asset_animation.dart';
 import '../../../models/asset_transform.dart';
 import '../../../models/image_item.dart';
+import '../../../models/keyframe_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../services/animation_library.dart';
 
@@ -103,6 +104,27 @@ class AssetAnimationEditor extends ConsumerWidget {
             Text('${a.durationMs}ms', style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
             Expanded(child: Slider(value: a.durationMs.toDouble().clamp(100.0, 3000.0), min: 100.0, max: 3000.0, divisions: 29, activeColor: AppColors.accentBlue, onChanged: (v) => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(durationMs: v.round())))),
           ]),
+          const SizedBox(height: 2),
+          DropdownButtonFormField<KeyframeEasing>(
+            initialValue: a.easing,
+            isDense: true,
+            dropdownColor: AppColors.surface,
+            decoration: const InputDecoration(
+              labelText: 'Interpolation',
+              labelStyle: TextStyle(fontSize: 10, color: AppColors.textMuted),
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              border: OutlineInputBorder(),
+            ),
+            items: KeyframeEasing.values
+                .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: const TextStyle(fontSize: 11, color: Colors.white))))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(easing: val));
+              }
+            },
+          ),
         ],
       ),
     );

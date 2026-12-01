@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'keyframe_item.dart';
 
 enum TextAnimationType {
   none, fadeIn, fadeOut, fadeBoth, slideUp, slideDown, slideLeft, slideRight, zoomIn, bounce, typewriter, rotateIn, popScale
@@ -29,6 +30,7 @@ class TextOverlayItem {
   final TextAnimationType animationType;
   final int animationDurationMs; // In duration
   final int animationOutDurationMs; // Out duration
+  final KeyframeEasing easing;
   final bool isMarked;
 
   const TextOverlayItem({
@@ -55,6 +57,7 @@ class TextOverlayItem {
     this.animationType = TextAnimationType.fadeIn,
     this.animationDurationMs = 350,
     this.animationOutDurationMs = 350,
+    this.easing = KeyframeEasing.easeInOut,
     this.isMarked = false,
   });
 
@@ -85,6 +88,7 @@ class TextOverlayItem {
     TextAnimationType? animationType,
     int? animationDurationMs,
     int? animationOutDurationMs,
+    KeyframeEasing? easing,
     bool? isMarked,
   }) {
     return TextOverlayItem(
@@ -111,6 +115,7 @@ class TextOverlayItem {
       animationType: animationType ?? this.animationType,
       animationDurationMs: animationDurationMs ?? this.animationDurationMs,
       animationOutDurationMs: animationOutDurationMs ?? this.animationOutDurationMs,
+      easing: easing ?? this.easing,
       isMarked: isMarked ?? this.isMarked,
     );
   }
@@ -139,6 +144,7 @@ class TextOverlayItem {
     'animationType': animationType.name,
     'animationDurationMs': animationDurationMs,
     'animationOutDurationMs': animationOutDurationMs,
+    'easing': easing.name,
     'isMarked': isMarked,
   };
 
@@ -166,6 +172,7 @@ class TextOverlayItem {
     animationType: TextAnimationType.values.firstWhere((e) => e.name == json['animationType'], orElse: () => TextAnimationType.fadeIn),
     animationDurationMs: json['animationDurationMs'] as int? ?? 350,
     animationOutDurationMs: json['animationOutDurationMs'] as int? ?? 350,
+    easing: KeyframeEasing.values.firstWhere((e) => e.name == json['easing'], orElse: () => KeyframeEasing.easeInOut),
     isMarked: json['isMarked'] as bool? ?? false,
   );
 }

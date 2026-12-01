@@ -21,6 +21,9 @@ class ManualTimelinesDialog extends ConsumerStatefulWidget {
 class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
   final _nameCtrl = TextEditingController();
   final _slotsCtrl = TextEditingController();
+  final _quickStartCtrl = TextEditingController(text: '00:00:00');
+  final _quickEndCtrl = TextEditingController(text: '00:05:00');
+  bool _isRangeMode = true; // true = Range (00:00:00 - 00:05:00), false = End (00:15:00)
   String? _editingId;
   String? _selectedTrackId;
   String? _error;
@@ -36,7 +39,25 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
   void dispose() {
     _nameCtrl.dispose();
     _slotsCtrl.dispose();
+    _quickStartCtrl.dispose();
+    _quickEndCtrl.dispose();
     super.dispose();
+  }
+
+  void _appendQuickSlot() {
+    final endText = _quickEndCtrl.text.trim();
+    if (endText.isEmpty) return;
+    final line = _isRangeMode
+        ? '${_quickStartCtrl.text.trim()} - $endText'
+        : endText;
+    final cur = _slotsCtrl.text.trim();
+    _slotsCtrl.text = cur.isEmpty ? line : '$cur\n$line';
+    // Advance quick-start to the previous end for convenience
+    if (_isRangeMode) {
+      _quickStartCtrl.text = endText;
+    }
+    _quickEndCtrl.clear();
+    setState(() => _error = null);
   }
 
   List<ManualTimelineSlot> _parseSlots(String raw) {
@@ -310,7 +331,80 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                       isDense: true,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Range (Start - End)', style: TextStyle(fontSize: 10.5)),
+                        selected: _isRangeMode,
+                        selectedColor: theme.rangeColor.withValues(alpha: 0.25),
+                        side: BorderSide(color: _isRangeMode ? theme.rangeColor : AppColors.surfaceBorder),
+                        labelStyle: TextStyle(color: _isRangeMode ? theme.rangeColor : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => _isRangeMode = true),
+                      ),
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        label: const Text('End Only', style: TextStyle(fontSize: 10.5)),
+                        selected: !_isRangeMode,
+                        selectedColor: AppColors.warningYellow.withValues(alpha: 0.22),
+                        side: BorderSide(color: !_isRangeMode ? AppColors.warningYellow : AppColors.surfaceBorder),
+                        labelStyle: TextStyle(color: !_isRangeMode ? AppColors.warningYellow : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => _isRangeMode = false),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      if (_isRangeMode) ...[
+                        Expanded(
+                          child: TextField(
+                            controller: _quickStartCtrl,
+                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                            decoration: const InputDecoration(
+                              labelText: 'Start',
+                              hintText: '00:00:00',
+                              isDense: true,
+                              filled: true,
+                              fillColor: AppColors.background,
+                            ),
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4),
+                          child: Text('-', style: TextStyle(color: AppColors.textMuted)),
+                        ),
+                      ],
+                      Expanded(
+                        child: TextField(
+                          controller: _quickEndCtrl,
+                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                          decoration: InputDecoration(
+                            labelText: _isRangeMode ? 'End' : 'End Timestamp',
+                            hintText: _isRangeMode ? '00:05:00' : '00:15:00',
+                            isDense: true,
+                            filled: true,
+                            fillColor: AppColors.background,
+                          ),
+                          onSubmitted: (_) => _appendQuickSlot(),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _isRangeMode ? theme.rangeColor : AppColors.warningYellow,
+                          foregroundColor: _isRangeMode ? Colors.white : Colors.black,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          minimumSize: const Size(0, 32),
+                        ),
+                        onPressed: _appendQuickSlot,
+                        child: const Text('+ Add', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   Expanded(
                     child: TextField(
                       controller: _slotsCtrl,
@@ -320,9 +414,13 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                       onChanged: (_) => setState(() => _error = null),
                       style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white, height: 1.45),
                       decoration: InputDecoration(
-                        labelText: 'Timestamps (one per line)',
+                        labelText: _isRangeMode
+                            ? 'Ranges (e.g. 00:00:00 - 00:05:00)'
+                            : 'Ending Timestamps (e.g. 00:15:00)',
                         alignLabelWithHint: true,
-                        hintText: '00:00.00 - 00:03.50\n00:03.50 - 00:08.00\n00:08.00 - 00:12.40',
+                        hintText: _isRangeMode
+                            ? '00:00:00 - 00:05:00\n00:05:00 - 00:10:00\n00:10:00 - 00:15:00'
+                            : '00:05:00\n00:10:00\n00:15:00',
                         hintStyle: const TextStyle(color: AppColors.textMuted),
                         filled: true,
                         fillColor: AppColors.background,

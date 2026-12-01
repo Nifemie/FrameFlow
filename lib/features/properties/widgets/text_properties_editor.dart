@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../models/keyframe_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -171,6 +172,21 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           decoration: const InputDecoration(labelText: 'Animation Effect', contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
           items: TextAnimationType.values.map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11)))).toList(),
           onChanged: (val) { if (val != null) notifier.updateTextOverlay(item.copyWith(animationType: val)); },
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<KeyframeEasing>(
+          initialValue: item.easing,
+          dropdownColor: AppColors.surface,
+          decoration: const InputDecoration(
+            labelText: 'Interpolation',
+            contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          ),
+          items: KeyframeEasing.values
+              .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: const TextStyle(fontSize: 11))))
+              .toList(),
+          onChanged: (val) {
+            if (val != null) notifier.updateTextOverlay(item.copyWith(easing: val));
+          },
         ),
         const SizedBox(height: 4),
         _buildSliderRow('Duration In', item.animationDurationMs.toDouble(), 100, 2000, '${(item.animationDurationMs / 1000).toStringAsFixed(2)}s', (v) => notifier.updateTextOverlay(item.copyWith(animationDurationMs: v.round()), recordUndo: false)),

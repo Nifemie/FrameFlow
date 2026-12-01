@@ -42,6 +42,47 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
     }
   }
 
+  Future<void> _pickFolder() async {
+    final dirPath = await FilePicker.platform.getDirectoryPath(
+      dialogTitle: 'Import Folder into Assets Window',
+    );
+    if (dirPath == null) return;
+    final dir = Directory(dirPath);
+    if (!await dir.exists()) return;
+
+    final allowed = <String>{
+      ...AppConstants.supportedVideoExtensions,
+      ...AppConstants.supportedImageExtensions,
+    };
+    final files = dir
+        .listSync(recursive: false)
+        .whereType<File>()
+        .where((f) {
+          final dot = f.path.lastIndexOf('.');
+          if (dot < 0) return false;
+          final ext = f.path.substring(dot + 1).toLowerCase();
+          return allowed.contains(ext);
+        })
+        .map((f) => f.path)
+        .toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+    if (files.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No supported images or videos found in folder.')),
+        );
+      }
+      return;
+    }
+    ref.read(assetBinProvider.notifier).addFiles(files);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Added ${files.length} asset(s) from folder.')),
+      );
+    }
+  }
+
   List<AssetBinItem> _assetsForAction(AssetBinItem clicked) {
     final all = ref.read(assetBinProvider);
     final selected = ref.read(selectedAssetBinIdsProvider);
@@ -55,8 +96,14 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
     final cur = Set<String>.from(ref.read(selectedAssetBinIdsProvider));
     if (cur.contains(item.id)) {
       cur.remove(item.id);
+      final currentPreview = ref.read(previewedAssetBinIdProvider);
+      if (currentPreview == item.id) {
+        ref.read(previewedAssetBinIdProvider.notifier).state =
+            cur.isNotEmpty ? cur.last : null;
+      }
     } else {
       cur.add(item.id);
+      ref.read(previewedAssetBinIdProvider.notifier).state = item.id;
     }
     ref.read(selectedAssetBinIdsProvider.notifier).state = cur;
   }
@@ -165,7 +212,11 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
         );
         break;
       case 'remove':
+        final prevId = ref.read(previewedAssetBinIdProvider);
         for (final t in targets) {
+          if (t.id == prevId) {
+            ref.read(previewedAssetBinIdProvider.notifier).state = null;
+          }
           ref.read(assetBinProvider.notifier).removeAsset(t.id);
         }
         ref.read(selectedAssetBinIdsProvider.notifier).state = {};
@@ -178,14 +229,28 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
     final tracks = project.effectiveTracks.where((t) => t.isVideoOrBg).toList();
     if (tracks.isEmpty) return;
 
+    final theme = ref.read(themeProvider);
     final presets = ref.read(manualTimelinesProvider);
     final lastAuto = ref.read(lastGeneratedTimestampsProvider);
     final playhead = ref.read(playheadPositionProvider);
 
     String trackId = tracks.first.id;
-    String mode = 'playhead'; // playhead | custom | append | manual_preset | auto_ts
+    // Default to 'custom' (End/Range timestamps) when adding multiple selected assets
+    String mode = assets.length > 1 ? 'custom' : 'playhead';
+    bool isRangeMode = false; // false = Ending Timestamp (00:15:00), true = Range (00:00:00 - 00:05:00)
     String? selectedPresetId = presets.isNotEmpty ? presets.first.id : null;
-    final customTimeCtrl = TextEditingController(text: TimeParser.formatStandard(playhead));
+
+    // Track end cursor to pre-fill sensible sequential defaults
+    final existingOnTrack = project.imagesForTrack(trackId);
+    int seedCursor = existingOnTrack.isEmpty ? 0 : existingOnTrack.last.endMs;
+    final startCtrls = <TextEditingController>[];
+    final endCtrls = <TextEditingController>[];
+    for (final a in assets) {
+      final dur = a.trimmedDurationMs ?? 3000;
+      startCtrls.add(TextEditingController(text: TimeParser.formatStandard(seedCursor)));
+      endCtrls.add(TextEditingController(text: TimeParser.formatStandard(seedCursor + dur)));
+      seedCursor += dur;
+    }
 
     showDialog(
       context: context,
@@ -194,7 +259,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           backgroundColor: AppColors.surface,
           title: Row(
             children: [
-              const Icon(Icons.playlist_add, size: 18, color: AppColors.accentOrange),
+              Icon(Icons.playlist_add, size: 18, color: theme.buttonColor),
               const SizedBox(width: 8),
               Text(
                 'Add ${assets.length} Asset(s) to Timeline',
@@ -203,112 +268,220 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
             ],
           ),
           content: SizedBox(
-            width: 390,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: trackId,
-                  decoration: const InputDecoration(labelText: 'Target Timeline Track', isDense: true),
-                  items: tracks
-                      .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 12))))
-                      .toList(),
-                  onChanged: (v) => setDlgState(() => trackId = v ?? trackId),
-                ),
-                const SizedBox(height: 12),
-                const Text('Placement / Timing', style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                RadioListTile<String>(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: 'playhead',
-                  groupValue: mode,
-                  title: Text('At Playhead (${TimeParser.formatStandard(playhead)})', style: const TextStyle(fontSize: 12, color: Colors.white)),
-                  onChanged: (v) => setDlgState(() => mode = v!),
-                ),
-                RadioListTile<String>(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: 'custom',
-                  groupValue: mode,
-                  title: const Text('At Specific Timestamp', style: TextStyle(fontSize: 12, color: Colors.white)),
-                  onChanged: (v) => setDlgState(() => mode = v!),
-                ),
-                if (mode == 'custom')
-                  Padding(
-                    padding: const EdgeInsets.only(left: 28, bottom: 8),
-                    child: TextField(
-                      controller: customTimeCtrl,
-                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white),
-                      decoration: const InputDecoration(
-                        labelText: 'Timestamp (MM:SS.ms)',
-                        isDense: true,
-                        filled: true,
-                        fillColor: AppColors.background,
-                      ),
-                    ),
+            width: assets.length > 1 ? 480 : 410,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: trackId,
+                    decoration: const InputDecoration(labelText: 'Target Timeline Track', isDense: true),
+                    items: tracks
+                        .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 12))))
+                        .toList(),
+                    onChanged: (v) => setDlgState(() => trackId = v ?? trackId),
                   ),
-                RadioListTile<String>(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: 'append',
-                  groupValue: mode,
-                  title: const Text('Append to End of Track', style: TextStyle(fontSize: 12, color: Colors.white)),
-                  onChanged: (v) => setDlgState(() => mode = v!),
-                ),
-                if (presets.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('Placement / Timing', style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
                   RadioListTile<String>(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    value: 'manual_preset',
+                    value: 'playhead',
                     groupValue: mode,
-                    title: const Text('Use Saved Manual Timeline', style: TextStyle(fontSize: 12, color: Colors.white)),
+                    title: Text('At Playhead (${TimeParser.formatStandard(playhead)})', style: const TextStyle(fontSize: 12, color: Colors.white)),
                     onChanged: (v) => setDlgState(() => mode = v!),
                   ),
-                  if (mode == 'manual_preset')
-                    Padding(
-                      padding: const EdgeInsets.only(left: 28, bottom: 8),
-                      child: DropdownButtonFormField<String>(
-                        initialValue: selectedPresetId,
-                        isDense: true,
-                        decoration: const InputDecoration(labelText: 'Saved Manual Timeline', isDense: true),
-                        items: presets
-                            .map((pr) => DropdownMenuItem(
-                                  value: pr.id,
-                                  child: Text('${pr.name} (${pr.slots.length} slots)', style: const TextStyle(fontSize: 11.5)),
-                                ))
-                            .toList(),
-                        onChanged: (v) => setDlgState(() => selectedPresetId = v),
-                      ),
-                    ),
-                ],
-                if (lastAuto != null && lastAuto.rows.isNotEmpty)
                   RadioListTile<String>(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    value: 'auto_ts',
+                    value: 'custom',
                     groupValue: mode,
                     title: Text(
-                      'Use Auto-Generated Timestamps (${lastAuto.rows.length} items)',
+                      assets.length > 1
+                          ? 'Individual Timestamps (End or Range)'
+                          : 'At Specific Timestamp (End or Range)',
                       style: const TextStyle(fontSize: 12, color: Colors.white),
                     ),
                     onChanged: (v) => setDlgState(() => mode = v!),
                   ),
-              ],
+                  if (mode == 'custom') ...[
+                    Padding(
+                      padding: const EdgeInsets.only(left: 24, bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              ChoiceChip(
+                                label: const Text('1. Ending Timestamp', style: TextStyle(fontSize: 10.5)),
+                                selected: !isRangeMode,
+                                selectedColor: AppColors.warningYellow.withValues(alpha: 0.22),
+                                side: BorderSide(color: !isRangeMode ? AppColors.warningYellow : AppColors.surfaceBorder),
+                                labelStyle: TextStyle(
+                                  color: !isRangeMode ? AppColors.warningYellow : AppColors.textSecondary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) => setDlgState(() => isRangeMode = false),
+                              ),
+                              const SizedBox(width: 6),
+                              ChoiceChip(
+                                label: const Text('2. Range (Start - End)', style: TextStyle(fontSize: 10.5)),
+                                selected: isRangeMode,
+                                selectedColor: theme.rangeColor.withValues(alpha: 0.25),
+                                side: BorderSide(color: isRangeMode ? theme.rangeColor : AppColors.surfaceBorder),
+                                labelStyle: TextStyle(
+                                  color: isRangeMode ? theme.rangeColor : AppColors.textSecondary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) => setDlgState(() => isRangeMode = true),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 210),
+                            child: ListView.separated(
+                              shrinkWrap: true,
+                              itemCount: assets.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 6),
+                              itemBuilder: (_, idx) {
+                                final a = assets[idx];
+                                return Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 110,
+                                      child: Text(
+                                        '#${a.orderIndex + 1} ${a.displayName}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 11, color: Colors.white70),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    if (isRangeMode) ...[
+                                      Expanded(
+                                        child: TextField(
+                                          controller: startCtrls[idx],
+                                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                                          decoration: InputDecoration(
+                                            labelText: 'Start',
+                                            isDense: true,
+                                            filled: true,
+                                            fillColor: AppColors.background,
+                                            enabledBorder: OutlineInputBorder(
+                                              borderSide: BorderSide(color: theme.rangeColor.withValues(alpha: 0.5)),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 4),
+                                        child: Text('-', style: TextStyle(color: AppColors.textMuted)),
+                                      ),
+                                    ],
+                                    Expanded(
+                                      child: TextField(
+                                        controller: endCtrls[idx],
+                                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                                        decoration: InputDecoration(
+                                          labelText: isRangeMode ? 'End' : 'End (e.g. 00:15:00)',
+                                          isDense: true,
+                                          filled: true,
+                                          fillColor: AppColors.background,
+                                          enabledBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: (isRangeMode ? theme.rangeColor : AppColors.warningYellow).withValues(alpha: 0.5),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  RadioListTile<String>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: 'append',
+                    groupValue: mode,
+                    title: const Text('Append to End of Track', style: TextStyle(fontSize: 12, color: Colors.white)),
+                    onChanged: (v) => setDlgState(() => mode = v!),
+                  ),
+                  if (presets.isNotEmpty) ...[
+                    RadioListTile<String>(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: 'manual_preset',
+                      groupValue: mode,
+                      title: const Text('Use Saved Manual Timeline', style: TextStyle(fontSize: 12, color: Colors.white)),
+                      onChanged: (v) => setDlgState(() => mode = v!),
+                    ),
+                    if (mode == 'manual_preset')
+                      Padding(
+                        padding: const EdgeInsets.only(left: 28, bottom: 8),
+                        child: DropdownButtonFormField<String>(
+                          initialValue: selectedPresetId,
+                          isDense: true,
+                          decoration: const InputDecoration(labelText: 'Saved Manual Timeline', isDense: true),
+                          items: presets
+                              .map((pr) => DropdownMenuItem(
+                                    value: pr.id,
+                                    child: Text('${pr.name} (${pr.slots.length} slots)', style: const TextStyle(fontSize: 11.5)),
+                                  ))
+                              .toList(),
+                          onChanged: (v) => setDlgState(() => selectedPresetId = v),
+                        ),
+                      ),
+                  ],
+                  if (lastAuto != null && lastAuto.rows.isNotEmpty)
+                    RadioListTile<String>(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: 'auto_ts',
+                      groupValue: mode,
+                      title: Text(
+                        'Use Auto-Generated Timestamps (${lastAuto.rows.length} items)',
+                        style: const TextStyle(fontSize: 12, color: Colors.white),
+                      ),
+                      onChanged: (v) => setDlgState(() => mode = v!),
+                    ),
+                ],
+              ),
             ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentOrange, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: mode == 'custom' && isRangeMode ? theme.rangeColor : theme.buttonColor,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 final notifier = ref.read(projectProvider.notifier);
                 if (mode == 'playhead') {
                   notifier.addAssetBinItems(assets, trackId: trackId, insertAtMs: playhead);
                 } else if (mode == 'custom') {
-                  final ms = TimeParser.parseToMs(customTimeCtrl.text) ?? playhead;
-                  notifier.addAssetBinItems(assets, trackId: trackId, insertAtMs: ms);
+                  final stamps = <String>[];
+                  for (int i = 0; i < assets.length; i++) {
+                    final e = endCtrls[i].text.trim();
+                    if (isRangeMode) {
+                      final s = startCtrls[i].text.trim();
+                      stamps.add('$s - $e');
+                    } else {
+                      stamps.add(e);
+                    }
+                  }
+                  notifier.addAssetBinItems(assets, trackId: trackId, timestamps: stamps);
                 } else if (mode == 'append') {
                   notifier.addAssetBinItems(assets, trackId: trackId);
                 } else if (mode == 'manual_preset' && selectedPresetId != null) {
@@ -544,6 +717,20 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     },
                   ),
                 ),
+              Tooltip(
+                message: 'Import a folder of images/videos into Assets Window',
+                child: IconButton(
+                  icon: Icon(
+                    Icons.create_new_folder_outlined,
+                    size: 16,
+                    color: theme.iconColor('addFolder', theme.rangeColor),
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  splashRadius: 14,
+                  onPressed: _pickFolder,
+                ),
+              ),
               Tooltip(
                 message: 'Import images or videos into Assets Window',
                 child: ElevatedButton.icon(
