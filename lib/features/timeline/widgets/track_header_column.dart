@@ -42,17 +42,17 @@ class TrackHeaderColumn extends ConsumerWidget {
 
     return Container(
       width: 148,
-      decoration: BoxDecoration(color: headerBg, border: const Border(right: BorderSide(color: AppColors.surfaceBorder, width: 1))),
+      decoration: BoxDecoration(color: headerBg, border: Border(right: BorderSide(color: theme.borderColor, width: 1))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             height: 32, padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.surfaceBorder))),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: theme.borderColor))),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('TRACKS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
+                Text('TRACKS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.secondaryTextColor, letterSpacing: 0.5)),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -175,11 +175,11 @@ class TrackHeaderColumn extends ConsumerWidget {
       builder: (context, ref, _) {
         final theme = ref.watch(themeProvider);
         final cardBg = customColor != null
-            ? (Color.lerp(AppColors.surfaceLight, customColor, 0.35) ?? AppColors.surfaceLight)
-            : AppColors.surfaceLight;
+            ? (Color.lerp(theme.cardSurfaceColor, customColor, 0.35) ?? theme.cardSurfaceColor)
+            : theme.cardSurfaceColor;
         final cardBorder = customColor != null
             ? customColor.withValues(alpha: 0.75)
-            : AppColors.surfaceBorder;
+            : theme.borderColor;
         return GestureDetector(
       onSecondaryTapUp: onSecondaryTapUp,
       child: Opacity(
@@ -202,7 +202,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                   onDoubleTap: onRename,
                   child: Tooltip(
                     message: '$label (Double-click to rename)',
-                    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor)),
                   ),
                 ),
               ),
