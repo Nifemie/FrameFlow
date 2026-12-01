@@ -518,23 +518,24 @@ class ProjectNotifier extends StateNotifier<Project> {
   void moveImageClipStart(String clipId, int newStartMs) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: TimelineArrangementService.moveClipStart(images: state.images, clipId: clipId, newStartMs: newStartMs, voiceOverDurationMs: state.voiceOver?.durationMs)); }
 
   /// Places a dropped clip onto [targetTrackId] at [startMs] while strictly preserving its duration.
+  /// Moves the clip by default; duplicates only when [duplicate] is true (Shift+Drag).
   void placeClipOnTrack({
     required ImageItem clip,
     required String targetTrackId,
     required int startMs,
+    bool duplicate = false,
   }) {
     _undoRedo.recordSnapshot(state);
     final dur = clip.durationMs > 0 ? clip.durationMs : TimingEngine.defaultImageDurationMs;
     int clampedStart = startMs.clamp(0, 36000000);
 
     final existingIdx = state.images.indexWhere((i) => i.id == clip.id);
-    final bool isSameTrack = existingIdx >= 0 && state.images[existingIdx].trackId == targetTrackId;
 
     final updated = <ImageItem>[];
     final othersOnTrack = <ImageItem>[];
     for (int i = 0; i < state.images.length; i++) {
       final img = state.images[i];
-      if (isSameTrack && i == existingIdx) continue;
+      if (!duplicate && i == existingIdx) continue;
       if (img.trackId == targetTrackId) {
         othersOnTrack.add(img);
       } else {
@@ -555,7 +556,7 @@ class ProjectNotifier extends StateNotifier<Project> {
 
     final endMs = clampedStart + dur;
     final newOrMoved = clip.copyWith(
-      id: (existingIdx >= 0 && !isSameTrack) ? _uuid.v4() : clip.id,
+      id: (duplicate && existingIdx >= 0) ? _uuid.v4() : clip.id,
       trackId: targetTrackId,
       startMs: clampedStart,
       endMs: endMs,
@@ -612,14 +613,21 @@ class ProjectNotifier extends StateNotifier<Project> {
     );
   }
   /// Places a group of selected clips onto [targetTrackId] preserving their relative spacing.
+  /// Moves by default; duplicates only when [duplicate] is true (Shift+Drag).
   void placeClipGroupOnTrack({
     required List<ImageItem> clips,
     required ImageItem primaryClip,
     required String targetTrackId,
     required int startMs,
+    bool duplicate = false,
   }) {
     if (clips.length <= 1) {
-      placeClipOnTrack(clip: primaryClip, targetTrackId: targetTrackId, startMs: startMs);
+      placeClipOnTrack(
+        clip: primaryClip,
+        targetTrackId: targetTrackId,
+        startMs: startMs,
+        duplicate: duplicate,
+      );
       return;
     }
     _undoRedo.recordSnapshot(state);
@@ -634,7 +642,7 @@ class ProjectNotifier extends StateNotifier<Project> {
     final updated = <ImageItem>[];
     final othersOnTarget = <ImageItem>[];
     for (final img in state.images) {
-      if (movingIds.contains(img.id)) continue;
+      if (!duplicate && movingIds.contains(img.id)) continue;
       if (img.trackId == targetTrackId) {
         othersOnTarget.add(img);
       } else {
@@ -648,6 +656,7 @@ class ProjectNotifier extends StateNotifier<Project> {
       final ns = (c.startMs + rawDelta).clamp(0, 36000000);
       final ne = ns + dur;
       movedGroup.add(c.copyWith(
+        id: duplicate ? _uuid.v4() : c.id,
         trackId: targetTrackId,
         startMs: ns,
         endMs: ne,

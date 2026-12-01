@@ -388,12 +388,14 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           onLeave: (_) => _clearHover(),
           onAcceptWithDetails: (details) {
             final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+            final isDup = HardwareKeyboard.instance.isShiftPressed;
             _clearHover();
             ref.read(projectProvider.notifier).placeClipGroupOnTrack(
               clips: details.data.clips,
               primaryClip: details.data.primary,
               targetTrackId: track.id,
               startMs: dropStartMs,
+              duplicate: isDup,
             );
           },
         builder: (context, candidateData, _) {
@@ -498,12 +500,14 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
         onAcceptWithDetails: (details) {
           final dropped = details.data;
           final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+          final isDup = HardwareKeyboard.instance.isShiftPressed;
           _clearHover();
           ref.read(projectProvider.notifier).placeClipGroupOnTrack(
             clips: dropped.clips,
             primaryClip: dropped.primary,
             targetTrackId: track.id,
             startMs: dropStartMs,
+            duplicate: isDup,
           );
         },
       builder: (context, candidateData, _) {

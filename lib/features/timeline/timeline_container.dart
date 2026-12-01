@@ -790,7 +790,11 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                         ),
                                         const SizedBox(height: 6),
                                         Expanded(
-                                          child: SingleChildScrollView(
+                                          child: LayoutBuilder(
+                                            builder: (context, trackAreaConstraints) {
+                                              final usedTracksHeight = tracks.length * 68.0;
+                                              final remainingHeight = max(84.0, trackAreaConstraints.maxHeight - usedTracksHeight);
+                                              return SingleChildScrollView(
                                             controller: _tracksVerticalController,
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -828,6 +832,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                 // Auto-create track when dragging media or audio below existing tracks
                                                 _AutoCreateTrackDropZone(
                                                   contentWidth: contentWidth,
+                                                  height: remainingHeight,
                                                   pxPerSec: pxPerSec,
                                                   onDropBinItems: (items, dropMs) async {
                                                     final notifier = ref.read(projectProvider.notifier);
@@ -876,11 +881,14 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                       primaryClip: payload.primary,
                                                       targetTrackId: newTrackId,
                                                       startMs: dropMs,
+                                                      duplicate: HardwareKeyboard.instance.isShiftPressed,
                                                     );
                                                   },
                                                 ),
                                               ],
                                             ),
+                                          );
+                                            },
                                           ),
                                         ),
                                       ],
@@ -1236,12 +1244,14 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
 
 class _AutoCreateTrackDropZone extends StatefulWidget {
   final double contentWidth;
+  final double height;
   final double pxPerSec;
   final void Function(List<AssetBinItem> items, int dropMs) onDropBinItems;
   final void Function(TimelineClipDragPayload payload, int dropMs) onDropClip;
 
   const _AutoCreateTrackDropZone({
     required this.contentWidth,
+    required this.height,
     required this.pxPerSec,
     required this.onDropBinItems,
     required this.onDropClip,
@@ -1307,7 +1317,7 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
           final active = _hoverMs != null || binCand.isNotEmpty || clipCand.isNotEmpty;
           return Container(
             width: widget.contentWidth,
-            height: 54,
+            height: widget.height,
             decoration: active
                 ? BoxDecoration(
                     color: AppColors.accentOrange.withValues(alpha: 0.14),
