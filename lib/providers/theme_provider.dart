@@ -267,6 +267,144 @@ class StudioThemeColors {
     iconColors: {},
   );
 
+  static const StudioThemeColors cyberpunkTheme = StudioThemeColors(
+    presetName: 'cyberpunk',
+    topPanelColor: Color(0xFF140F24),
+    leftPanelColor: Color(0xFF140F24),
+    rightPanelColor: Color(0xFF140F24),
+    viewportColor: Color(0xFF0B0816),
+    viewportControlsColor: Color(0xFF140F24),
+    timelineColor: Color(0xFF0B0816),
+    textColor: Color(0xFFFAF5FF),
+    buttonColor: Color(0xFFEC4899),
+    playheadColor: Color(0xFF06B6D4),
+    exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFFA855F7),
+    waveformColor: Color(0xFF22D3EE),
+    clipColor: Color(0xFF8B5CF6),
+    textTrackColor: Color(0xFFF472B6),
+    cardSurfaceColor: Color(0xFF1E1736),
+    borderColor: Color(0xFF33275C),
+    secondaryTextColor: Color(0xFFC4B5FD),
+    selectionBorderColor: Color(0xFF22D3EE),
+    iconColors: {},
+  );
+
+  static const StudioThemeColors arcticTheme = StudioThemeColors(
+    presetName: 'arctic',
+    topPanelColor: Color(0xFF0E1722),
+    leftPanelColor: Color(0xFF0E1722),
+    rightPanelColor: Color(0xFF0E1722),
+    viewportColor: Color(0xFF070D14),
+    viewportControlsColor: Color(0xFF0E1722),
+    timelineColor: Color(0xFF070D14),
+    textColor: Color(0xFFF0F9FF),
+    buttonColor: Color(0xFF0EA5E9),
+    playheadColor: Color(0xFF38BDF8),
+    exportColor: Color(0xFF14B8A6),
+    rangeColor: Color(0xFF818CF8),
+    waveformColor: Color(0xFF38BDF8),
+    clipColor: Color(0xFF0284C7),
+    textTrackColor: Color(0xFF7DD3FC),
+    cardSurfaceColor: Color(0xFF152233),
+    borderColor: Color(0xFF233852),
+    secondaryTextColor: Color(0xFF93C5FD),
+    selectionBorderColor: Color(0xFF38BDF8),
+    iconColors: {},
+  );
+
+  static const StudioThemeColors royalTheme = StudioThemeColors(
+    presetName: 'royal',
+    topPanelColor: Color(0xFF181123),
+    leftPanelColor: Color(0xFF181123),
+    rightPanelColor: Color(0xFF181123),
+    viewportColor: Color(0xFF0E0916),
+    viewportControlsColor: Color(0xFF181123),
+    timelineColor: Color(0xFF0E0916),
+    textColor: Color(0xFFFAF5FF),
+    buttonColor: Color(0xFF9333EA),
+    playheadColor: Color(0xFFFBBF24),
+    exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFFC084FC),
+    waveformColor: Color(0xFFE879F9),
+    clipColor: Color(0xFF7E22CE),
+    textTrackColor: Color(0xFFFDE047),
+    cardSurfaceColor: Color(0xFF241A36),
+    borderColor: Color(0xFF3D2B59),
+    secondaryTextColor: Color(0xFFC4B5FD),
+    selectionBorderColor: Color(0xFFC084FC),
+    iconColors: {},
+  );
+
+  static const StudioThemeColors sunsetTheme = StudioThemeColors(
+    presetName: 'sunset',
+    topPanelColor: Color(0xFF1D1315),
+    leftPanelColor: Color(0xFF1D1315),
+    rightPanelColor: Color(0xFF1D1315),
+    viewportColor: Color(0xFF110B0C),
+    viewportControlsColor: Color(0xFF1D1315),
+    timelineColor: Color(0xFF110B0C),
+    textColor: Color(0xFFFFF1F2),
+    buttonColor: Color(0xFFF43F5E),
+    playheadColor: Color(0xFFFB923C),
+    exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFFF472B6),
+    waveformColor: Color(0xFFFB923C),
+    clipColor: Color(0xFFE11D48),
+    textTrackColor: Color(0xFFFDBA74),
+    cardSurfaceColor: Color(0xFF291B1E),
+    borderColor: Color(0xFF452B31),
+    secondaryTextColor: Color(0xFFFDA4AF),
+    selectionBorderColor: Color(0xFFFB7185),
+    iconColors: {},
+  );
+
+  static const StudioThemeColors oliveTheme = StudioThemeColors(
+    presetName: 'olive',
+    topPanelColor: Color(0xFF141812),
+    leftPanelColor: Color(0xFF141812),
+    rightPanelColor: Color(0xFF141812),
+    viewportColor: Color(0xFF0B0E0A),
+    viewportControlsColor: Color(0xFF141812),
+    timelineColor: Color(0xFF0B0E0A),
+    textColor: Color(0xFFF7FEE7),
+    buttonColor: Color(0xFF65A30D),
+    playheadColor: Color(0xFFA3E635),
+    exportColor: Color(0xFF16A34A),
+    rangeColor: Color(0xFF14B8A6),
+    waveformColor: Color(0xFF84CC16),
+    clipColor: Color(0xFF4D7C0F),
+    textTrackColor: Color(0xFFBEF264),
+    cardSurfaceColor: Color(0xFF1E241B),
+    borderColor: Color(0xFF323D2D),
+    secondaryTextColor: Color(0xFFA3B899),
+    selectionBorderColor: Color(0xFFA3E635),
+    iconColors: {},
+  );
+
+  static const StudioThemeColors graphiteTheme = StudioThemeColors(
+    presetName: 'graphite',
+    topPanelColor: Color(0xFF18181B),
+    leftPanelColor: Color(0xFF18181B),
+    rightPanelColor: Color(0xFF18181B),
+    viewportColor: Color(0xFF0F0F12),
+    viewportControlsColor: Color(0xFF18181B),
+    timelineColor: Color(0xFF0F0F12),
+    textColor: Color(0xFFFAFAFA),
+    buttonColor: Color(0xFF3B82F6),
+    playheadColor: Color(0xFF60A5FA),
+    exportColor: Color(0xFF10B981),
+    rangeColor: Color(0xFF8B5CF6),
+    waveformColor: Color(0xFF60A5FA),
+    clipColor: Color(0xFF2563EB),
+    textTrackColor: Color(0xFF93C5FD),
+    cardSurfaceColor: Color(0xFF222226),
+    borderColor: Color(0xFF37373D),
+    secondaryTextColor: Color(0xFFA1A1AA),
+    selectionBorderColor: Color(0xFF60A5FA),
+    iconColors: {},
+  );
+
   static StudioThemeColors? presetByName(String name) {
     switch (name) {
       case 'default':
@@ -281,6 +419,18 @@ class StudioThemeColors {
         return crimsonTheme;
       case 'mocha':
         return mochaTheme;
+      case 'cyberpunk':
+        return cyberpunkTheme;
+      case 'arctic':
+        return arcticTheme;
+      case 'royal':
+        return royalTheme;
+      case 'sunset':
+        return sunsetTheme;
+      case 'olive':
+        return oliveTheme;
+      case 'graphite':
+        return graphiteTheme;
       default:
         return null;
     }
