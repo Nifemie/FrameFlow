@@ -352,11 +352,14 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
             final dur = details.data
                 .where((a) => !a.isAudio)
                 .fold<int>(0, (s, a) => s + (a.trimmedDurationMs ?? 5000));
-            setState(() {
-              _isBinHover = true;
-              _hoverDropStartMs = dropStartMs;
-              _hoverDropDurMs = dur > 0 ? dur : 5000;
-            });
+            final nextDur = dur > 0 ? dur : 5000;
+            if (!_isBinHover || _hoverDropStartMs != dropStartMs || _hoverDropDurMs != nextDur) {
+              setState(() {
+                _isBinHover = true;
+                _hoverDropStartMs = dropStartMs;
+                _hoverDropDurMs = nextDur;
+              });
+            }
           },
           onLeave: (_) => _clearHover(),
           onAcceptWithDetails: (details) {
@@ -374,11 +377,13 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           onMove: (details) {
             final dropStartMs = _computeDropStartMs(context, ref, details.offset);
             final dur = details.data.durationMs > 0 ? details.data.durationMs : 5000;
-            setState(() {
-              _isClipHover = true;
-              _hoverDropStartMs = dropStartMs;
-              _hoverDropDurMs = dur;
-            });
+            if (!_isClipHover || _hoverDropStartMs != dropStartMs || _hoverDropDurMs != dur) {
+              setState(() {
+                _isClipHover = true;
+                _hoverDropStartMs = dropStartMs;
+                _hoverDropDurMs = dur;
+              });
+            }
           },
           onLeave: (_) => _clearHover(),
           onAcceptWithDetails: (details) {
@@ -456,11 +461,14 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           final dur = details.data
               .where((a) => !a.isAudio)
               .fold<int>(0, (s, a) => s + (a.trimmedDurationMs ?? 5000));
-          setState(() {
-            _isBinHover = true;
-            _hoverDropStartMs = dropStartMs;
-            _hoverDropDurMs = dur > 0 ? dur : 5000;
-          });
+          final nextDur = dur > 0 ? dur : 5000;
+          if (!_isBinHover || _hoverDropStartMs != dropStartMs || _hoverDropDurMs != nextDur) {
+            setState(() {
+              _isBinHover = true;
+              _hoverDropStartMs = dropStartMs;
+              _hoverDropDurMs = nextDur;
+            });
+          }
         },
         onLeave: (_) => _clearHover(),
         onAcceptWithDetails: (details) {
@@ -477,11 +485,13 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
         onMove: (details) {
           final dropStartMs = _computeDropStartMs(context, ref, details.offset);
           final dur = details.data.durationMs > 0 ? details.data.durationMs : 5000;
-          setState(() {
-            _isClipHover = true;
-            _hoverDropStartMs = dropStartMs;
-            _hoverDropDurMs = dur;
-          });
+          if (!_isClipHover || _hoverDropStartMs != dropStartMs || _hoverDropDurMs != dur) {
+            setState(() {
+              _isClipHover = true;
+              _hoverDropStartMs = dropStartMs;
+              _hoverDropDurMs = dur;
+            });
+          }
         },
         onLeave: (_) => _clearHover(),
         onAcceptWithDetails: (details) {
