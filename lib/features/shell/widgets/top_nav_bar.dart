@@ -86,9 +86,9 @@ class TopNavBar extends ConsumerWidget {
                     width: 22,
                     height: 22,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const Icon(
+                    errorBuilder: (_, _, _) => Icon(
                       Icons.movie_creation_outlined,
-                      color: AppColors.accentOrange,
+                      color: Theme.of(context).colorScheme.primary,
                       size: 20,
                     ),
                   ),
@@ -456,10 +456,10 @@ class TopNavBar extends ConsumerWidget {
           children: [
             CircleAvatar(
               radius: 10,
-              backgroundColor: AppColors.accentOrange.withValues(alpha: 0.25),
+              backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
               child: Text(
                 name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.accentOrange),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
               ),
             ),
             const SizedBox(width: 6),

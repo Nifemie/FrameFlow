@@ -74,7 +74,7 @@ class _VideoRangeDialogState extends ConsumerState<VideoRangeDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [
-          const Icon(Icons.movie_filter_outlined, size: 18, color: AppColors.accentOrange),
+          Icon(Icons.movie_filter_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 8),
           const Text('Set Video Source Range', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
         ],
@@ -179,7 +179,7 @@ class _VideoRangeDialogState extends ConsumerState<VideoRangeDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentOrange, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
           onPressed: _apply,
           child: const Text('Apply Range'),
         ),

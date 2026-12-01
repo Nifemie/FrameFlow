@@ -162,10 +162,10 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
               Text('Add to Audio Track at Playhead$countLabel', style: const TextStyle(fontSize: 12, color: Colors.white)),
             ]),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'trim_video',
             child: Row(children: [
-              Icon(Icons.content_cut, size: 15, color: AppColors.accentOrange),
+              Icon(Icons.content_cut, size: 15, color: Theme.of(context).colorScheme.primary),
               SizedBox(width: 8),
               Text('Trim Audio (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: Colors.white)),
             ]),
@@ -188,10 +188,10 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
             ]),
           ),
           if (item.isVideo)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'trim_video',
               child: Row(children: [
-                Icon(Icons.movie_filter_outlined, size: 15, color: AppColors.accentOrange),
+                Icon(Icons.movie_filter_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
                 SizedBox(width: 8),
                 Text('Trim Video (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: Colors.white)),
               ]),
@@ -620,9 +620,9 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
           backgroundColor: Theme.of(context).cardColor,
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.movie_filter_outlined, size: 18, color: AppColors.accentOrange),
+              Icon(Icons.movie_filter_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
               SizedBox(width: 8),
               Text('Trim Video Before Import', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
             ],
@@ -680,7 +680,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentOrange, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
               onPressed: () {
                 final s = TimeParser.parseToMs(startCtrl.text);
                 final e = TimeParser.parseToMs(endCtrl.text);
@@ -913,14 +913,14 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
                     decoration: BoxDecoration(
-                      color: showAudio ? AppColors.accentOrange.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
+                      color: showAudio ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: showAudio ? AppColors.accentOrange : Theme.of(context).dividerColor),
+                      border: Border.all(color: showAudio ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.audiotrack, size: 12, color: showAudio ? AppColors.accentOrange : AppColors.textMuted),
+                        Icon(Icons.audiotrack, size: 12, color: showAudio ? Theme.of(context).colorScheme.primary : AppColors.textMuted),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
@@ -973,8 +973,8 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                   ),
                 )
               : isGrid
-                  ? _buildGrid(assets, selectedIds, showAudio ? AppColors.accentOrange : theme.buttonColor)
-                  : _buildVerticalList(assets, selectedIds, showAudio ? AppColors.accentOrange : theme.buttonColor, showAudio),
+                  ? _buildGrid(assets, selectedIds, showAudio ? Theme.of(context).colorScheme.primary : theme.buttonColor)
+                  : _buildVerticalList(assets, selectedIds, showAudio ? Theme.of(context).colorScheme.primary : theme.buttonColor, showAudio),
         ),
       ],
     );
@@ -1078,7 +1078,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                           if (item.hasTrim && item.trimmedDurationMs != null)
                             Text(
                               'Trimmed: ${TimeParser.formatStandard(item.sourceStartOffsetMs)} → ${TimeParser.formatStandard(item.sourceStartOffsetMs + item.trimmedDurationMs!)}',
-                              style: const TextStyle(fontSize: 9.5, color: AppColors.accentOrange),
+                              style: TextStyle(fontSize: 9.5, color: Theme.of(context).colorScheme.primary),
                             ),
                         ],
                       ),
@@ -1090,7 +1090,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                           icon: Icon(
                             Icons.content_cut,
                             size: 13,
-                            color: item.hasTrim ? AppColors.accentOrange : AppColors.textMuted,
+                            color: item.hasTrim ? Theme.of(context).colorScheme.primary : AppColors.textMuted,
                           ),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
@@ -1186,7 +1186,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                               child: Icon(
                                 Icons.videocam,
                                 size: 11,
-                                color: item.hasTrim ? AppColors.accentOrange : Colors.white,
+                                color: item.hasTrim ? Theme.of(context).colorScheme.primary : Colors.white,
                               ),
                             ),
                           ),
@@ -1218,7 +1218,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(3),
         ),
-        child: const Center(child: Icon(Icons.audiotrack, size: 16, color: AppColors.accentOrange)),
+        child: Center(child: Icon(Icons.audiotrack, size: 16, color: Theme.of(context).colorScheme.primary)),
       );
     }
     if (item.isVideo) {
@@ -1229,7 +1229,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(3),
         ),
-        child: const Center(child: Icon(Icons.movie_outlined, size: 16, color: AppColors.accentOrange)),
+        child: Center(child: Icon(Icons.movie_outlined, size: 16, color: Theme.of(context).colorScheme.primary)),
       );
     }
     final file = File(item.filePath);

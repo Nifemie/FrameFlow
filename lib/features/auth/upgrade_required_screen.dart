@@ -39,13 +39,13 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.accentOrange.withValues(alpha: 0.15),
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.accentOrange, width: 1.5),
+                    border: Border.all(color: Theme.of(context).colorScheme.primary, width: 1.5),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.lock_outline_rounded,
-                    color: AppColors.accentOrange,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 32,
                   ),
                 ),
@@ -103,7 +103,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                         price: '\$19',
                         period: '/ month',
                         badge: 'MOST POPULAR',
-                        badgeColor: AppColors.accentOrange,
+                        badgeColor: Theme.of(context).colorScheme.primary,
                         features: const [
                           '1080p & 4K UHD 60 FPS Export',
                           'No Watermarks',
@@ -202,13 +202,13 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
             : Theme.of(context).cardColor.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isHighlighted ? AppColors.accentOrange : Theme.of(context).dividerColor,
+          color: isHighlighted ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
           width: isHighlighted ? 2.0 : 1.0,
         ),
         boxShadow: isHighlighted
             ? [
                 BoxShadow(
-                  color: AppColors.accentOrange.withValues(alpha: 0.25),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
                   blurRadius: 18,
                   offset: const Offset(0, 4),
                 ),
@@ -281,7 +281,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                   Icon(
                     Icons.check_circle,
                     size: 14,
-                    color: isHighlighted ? AppColors.accentOrange : Colors.greenAccent,
+                    color: isHighlighted ? Theme.of(context).colorScheme.primary : Colors.greenAccent,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -297,7 +297,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
           const SizedBox(height: 18),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: isHighlighted ? AppColors.accentOrange : Theme.of(context).dividerColor,
+              backgroundColor: isHighlighted ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),

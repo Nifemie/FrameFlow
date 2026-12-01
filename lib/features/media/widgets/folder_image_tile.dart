@@ -30,8 +30,10 @@ class FolderImageTile extends StatelessWidget {
       }
       return Container(
         color: Colors.black54,
-        child: const Center(
-          child: Icon(Icons.videocam_rounded, size: 20, color: AppColors.accentOrange),
+        child: Center(
+          child: Builder(
+            builder: (context) => Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary),
+          ),
         ),
       );
     }

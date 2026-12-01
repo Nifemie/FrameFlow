@@ -196,7 +196,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                           decoration: isDropHover
                               ? BoxDecoration(
                                   border: Border(
-                                    top: BorderSide(color: AppColors.accentOrange, width: 2),
+                                    top: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
                                   ),
                                 )
                               : null,
@@ -211,10 +211,10 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                                   decoration: BoxDecoration(
                                     color: Theme.of(context).cardColor,
                                     borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: AppColors.accentOrange, width: 1.5),
+                                    border: Border.all(color: Theme.of(context).colorScheme.primary, width: 1.5),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppColors.accentOrange.withValues(alpha: 0.35),
+                                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
                                         blurRadius: 8,
                                       ),
                                     ],
@@ -222,7 +222,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(item.isVideo ? Icons.videocam_rounded : Icons.image_rounded, size: 14, color: AppColors.accentOrange),
+                                      Icon(item.isVideo ? Icons.videocam_rounded : Icons.image_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
                                       const SizedBox(width: 6),
                                       Text(item.displayName, style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
                                     ],

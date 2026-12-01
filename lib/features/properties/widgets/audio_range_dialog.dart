@@ -179,7 +179,7 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentOrange, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
           onPressed: _apply,
           child: const Text('Apply Range'),
         ),

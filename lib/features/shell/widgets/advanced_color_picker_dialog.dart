@@ -211,8 +211,8 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                   ),
                   TextButton.icon(
                     onPressed: () => recNotifier.addColor(_color),
-                    icon: const Icon(Icons.add, size: 13, color: AppColors.accentOrange),
-                    label: const Text('Add Current', style: TextStyle(fontSize: 11, color: AppColors.accentOrange)),
+                    icon: Icon(Icons.add, size: 13, color: Theme.of(context).colorScheme.primary),
+                    label: Text('Add Current', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary)),
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       minimumSize: Size.zero,
@@ -289,16 +289,16 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
           padding: const EdgeInsets.symmetric(vertical: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? AppColors.accentOrange.withValues(alpha: 0.2) : Theme.of(context).colorScheme.surfaceContainerHighest,
+            color: active ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.2) : Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: active ? AppColors.accentOrange : Theme.of(context).dividerColor),
+            border: Border.all(color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
-              color: active ? AppColors.accentOrange : AppColors.textSecondary,
+              color: active ? Theme.of(context).colorScheme.primary : AppColors.textSecondary,
             ),
           ),
         ),

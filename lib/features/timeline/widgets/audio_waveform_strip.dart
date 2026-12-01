@@ -111,25 +111,25 @@ class AudioWaveformStrip extends ConsumerWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: isHover
-                    ? AppColors.accentOrange.withValues(alpha: 0.2)
+                    ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.2)
                     : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(
-                  color: isHover ? AppColors.accentOrange : Theme.of(context).dividerColor,
+                  color: isHover ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
                   width: isHover ? 1.5 : 0.8,
                 ),
               ),
               child: Center(
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.accentOrange,
+                    foregroundColor: Theme.of(context).colorScheme.primary,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                   ),
                   onPressed: () => _pickAudio(context, ref),
-                  icon: const Icon(Icons.music_note, size: 14, color: AppColors.accentOrange),
-                  label: const Text(
+                  icon: Icon(Icons.music_note, size: 14, color: Theme.of(context).colorScheme.primary),
+                  label: Text(
                     '+ Add Audio Track / Music',
-                    style: TextStyle(fontSize: 10.5, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 10.5, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -434,14 +434,14 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(
                         color: isSelected
-                            ? AppColors.accentOrange
+                            ? Theme.of(context).colorScheme.primary
                             : (_isHovered ? Colors.white38 : Theme.of(context).dividerColor),
                         width: isSelected ? 2.2 : 1.0,
                       ),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: AppColors.accentOrange.withValues(alpha: 0.65),
+                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.65),
                                 blurRadius: 8,
                                 spreadRadius: 1.5,
                               ),
@@ -489,7 +489,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                   decoration: BoxDecoration(
-                                    color: isSelected ? AppColors.accentOrange : const Color(0xFF6B21A8),
+                                    color: isSelected ? Theme.of(context).colorScheme.primary : const Color(0xFF6B21A8),
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                   child: Row(
@@ -732,7 +732,7 @@ class _AudioSideSplitButton extends ConsumerWidget {
             value: 'split_playhead',
             child: Row(
               children: [
-                const Icon(Icons.content_cut, size: 14, color: AppColors.accentOrange),
+                Icon(Icons.content_cut, size: 14, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 Text('Split at Playhead (${TimeParser.formatStandard(playheadMs)})', style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
               ],

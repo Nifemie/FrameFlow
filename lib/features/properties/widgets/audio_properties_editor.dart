@@ -74,12 +74,12 @@ class AudioPropertiesEditor extends ConsumerWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.accentOrange,
-                side: BorderSide(color: AppColors.accentOrange.withValues(alpha: 0.6)),
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                side: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.6)),
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
               ),
-              icon: const Icon(Icons.playlist_add_check, size: 15, color: AppColors.accentOrange),
+              icon: Icon(Icons.playlist_add_check, size: 15, color: Theme.of(context).colorScheme.primary),
               label: const Text(
                 'Bulk Timestamps / CSV...',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
@@ -143,7 +143,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                       value: img.startMs,
                       child: Row(
                         children: [
-                          Icon(img.isVideo ? Icons.movie : Icons.image, size: 13, color: AppColors.accentOrange),
+                          Icon(img.isVideo ? Icons.movie : Icons.image, size: 13, color: Theme.of(context).colorScheme.primary),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -156,7 +156,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Text(
                             TimeParser.formatStandard(img.startMs),
-                            style: const TextStyle(fontSize: 10, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -167,19 +167,19 @@ class AudioPropertiesEditor extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: AppColors.accentOrange.withValues(alpha: 0.6), width: 0.8),
+                    border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.6), width: 0.8),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.photo_library_outlined, size: 12, color: AppColors.accentOrange),
+                      Icon(Icons.photo_library_outlined, size: 12, color: Theme.of(context).colorScheme.primary),
                       SizedBox(width: 6),
                       Text(
                         'Align to Image in Timeline...',
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.accentOrange),
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
                       ),
                       Spacer(),
-                      Icon(Icons.arrow_drop_down, size: 16, color: AppColors.accentOrange),
+                      Icon(Icons.arrow_drop_down, size: 16, color: Theme.of(context).colorScheme.primary),
                     ],
                   ),
                 ),
@@ -262,7 +262,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                     : Theme.of(context).colorScheme.surfaceContainerHighest,
                 foregroundColor: isClipMuted ? AppColors.errorRed : Colors.white,
                 side: BorderSide(
-                  color: isClipMuted ? AppColors.errorRed : AppColors.accentOrange,
+                  color: isClipMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
                   width: 1.2,
                 ),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -271,7 +271,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
               icon: Icon(
                 isClipMuted ? Icons.volume_off : Icons.volume_up,
                 size: 16,
-                color: isClipMuted ? AppColors.errorRed : AppColors.accentOrange,
+                color: isClipMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
               ),
               label: Text(
                 isClipMuted ? 'Muted (Click to Unmute)' : 'Mute Audio',
@@ -376,9 +376,9 @@ class AudioPropertiesEditor extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      side: const BorderSide(color: AppColors.accentOrange),
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
                     ),
-                    icon: const Icon(Icons.graphic_eq, size: 13, color: AppColors.accentOrange),
+                    icon: Icon(Icons.graphic_eq, size: 13, color: Theme.of(context).colorScheme.primary),
                     label: const Text('Cut / Set Range (In - Out)', style: TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold)),
                     onPressed: () => showDialog(context: context, builder: (_) => AudioRangeDialog(clip: clip)),
                   ),
@@ -580,7 +580,7 @@ class _AudioTimestampEditorState extends ConsumerState<_AudioTimestampEditor> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: AppColors.accentOrange, width: 1.2)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.2)),
                     ),
                     onSubmitted: _submitStart,
                   ),
@@ -591,7 +591,7 @@ class _AudioTimestampEditorState extends ConsumerState<_AudioTimestampEditor> {
                 height: 32,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accentOrange,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),

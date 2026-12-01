@@ -101,7 +101,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 final isVideo = tr.isVideoOrBg;
                 final hasAudioCues = tr.type == TrackType.audio && project.effectiveAudioClips.any((c) => c.wordCues.isNotEmpty);
                 final showAudioCues = ref.watch(showAudioWordCuesProvider) && hasAudioCues;
-                final defaultBadgeColor = tr.type == TrackType.overlayVideo ? AppColors.accentOrange : (tr.type == TrackType.backgroundUnderlay ? Colors.purpleAccent : (tr.type == TrackType.text ? Colors.amber : (tr.type == TrackType.audio ? AppColors.waveform : AppColors.clipBlue)));
+                final defaultBadgeColor = tr.type == TrackType.overlayVideo ? Theme.of(context).colorScheme.primary : (tr.type == TrackType.backgroundUnderlay ? Colors.purpleAccent : (tr.type == TrackType.text ? Colors.amber : (tr.type == TrackType.audio ? AppColors.waveform : AppColors.clipBlue)));
                 final badgeColor = tr.customColor ?? defaultBadgeColor;
 
                 return _buildRow(

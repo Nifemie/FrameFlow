@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -23,7 +22,7 @@ class LiveStampButton extends ConsumerWidget {
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           content: Text(
             '✂️ Cut "$fileName" stamped at $timeFormatted',
-            style: const TextStyle(fontSize: 12, color: AppColors.accentOrange, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
           ),
         ),
       );

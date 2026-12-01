@@ -21,7 +21,7 @@ class ImageCard extends StatelessWidget {
         children: [
           Image.file(File(thumb), cacheWidth: 100, fit: BoxFit.cover),
           Container(color: Colors.black38),
-          const Center(child: Icon(Icons.play_circle_fill_rounded, size: 16, color: AppColors.accentOrange)),
+          Center(child: Icon(Icons.play_circle_fill_rounded, size: 16, color: Theme.of(context).colorScheme.primary)),
         ],
       );
     }
@@ -29,8 +29,8 @@ class ImageCard extends StatelessWidget {
     VideoMetadataService.getThumbnailPath(item.filePath);
     return Container(
       color: Colors.black87,
-      child: const Center(
-        child: Icon(Icons.videocam_rounded, size: 20, color: AppColors.accentOrange),
+      child: Center(
+        child: Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary),
       ),
     );
   }
@@ -43,7 +43,7 @@ class ImageCard extends StatelessWidget {
         color: isSelected ? Theme.of(context).colorScheme.surfaceContainerHighest : Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: isSelected ? AppColors.accentOrange : Theme.of(context).dividerColor,
+          color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
           width: isSelected ? 1.5 : 1.0,
         ),
       ),
@@ -83,11 +83,11 @@ class ImageCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                             margin: const EdgeInsets.only(right: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.accentOrange.withValues(alpha: 0.25),
+                              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
                               borderRadius: BorderRadius.circular(2),
-                              border: Border.all(color: AppColors.accentOrange, width: 0.5),
+                              border: Border.all(color: Theme.of(context).colorScheme.primary, width: 0.5),
                             ),
-                            child: const Text('VIDEO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: AppColors.accentOrange)),
+                            child: Text('VIDEO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
                           )
                         else
                           Container(

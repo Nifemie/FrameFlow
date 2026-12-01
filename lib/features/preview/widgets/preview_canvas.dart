@@ -203,8 +203,8 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
         ? Image.file(File(thumbPath), cacheWidth: cacheW, gaplessPlayback: true, fit: boxFit)
         : Container(
             color: Colors.black,
-            child: const Center(
-              child: Icon(Icons.movie_creation_rounded, size: 40, color: AppColors.accentOrange),
+            child: Center(
+              child: Icon(Icons.movie_creation_rounded, size: 40, color: Theme.of(context).colorScheme.primary),
             ),
           );
 

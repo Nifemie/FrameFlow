@@ -114,7 +114,7 @@ class TransportControls extends ConsumerWidget {
                                       : 'Place playhead inside a clip (>100ms from edges) to split',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: ok ? AppColors.accentOrange : AppColors.errorRed,
+                                    color: ok ? Theme.of(context).colorScheme.primary : AppColors.errorRed,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

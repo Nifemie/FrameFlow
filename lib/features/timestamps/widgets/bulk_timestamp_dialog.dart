@@ -104,7 +104,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
             Row(children: [
               Icon(
                 widget.isAudio ? Icons.audiotrack : Icons.playlist_add_check,
-                color: widget.isAudio ? AppColors.accentOrange : AppColors.clipBlue,
+                color: widget.isAudio ? Theme.of(context).colorScheme.primary : AppColors.clipBlue,
               ),
               const SizedBox(width: 8),
               Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
@@ -112,8 +112,8 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
               TextButton.icon(onPressed: _exportCsvFile, icon: const Icon(Icons.download, size: 14), label: const Text('Export', style: TextStyle(fontSize: 11))),
               TextButton.icon(
                 onPressed: () => _fillDemo(targetCount),
-                icon: const Icon(Icons.auto_awesome, size: 14, color: AppColors.accentOrange),
-                label: const Text('Fill Demo', style: TextStyle(fontSize: 11, color: AppColors.accentOrange)),
+                icon: Icon(Icons.auto_awesome, size: 14, color: Theme.of(context).colorScheme.primary),
+                label: Text('Fill Demo', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary)),
               ),
             ]),
             const SizedBox(height: 6),
@@ -153,9 +153,9 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Row(children: [
-                Icon(matchCount == targetCount && targetCount > 0 ? Icons.check_circle : Icons.info_outline, size: 14, color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen : AppColors.accentOrange),
+                Icon(matchCount == targetCount && targetCount > 0 ? Icons.check_circle : Icons.info_outline, size: 14, color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen : Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 6),
-                Text('$matchCount valid timestamps detected for $targetCount $itemTypeLabel on this track.', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen : AppColors.accentOrange)),
+                Text('$matchCount valid timestamps detected for $targetCount $itemTypeLabel on this track.', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen : Theme.of(context).colorScheme.primary)),
               ]),
             ),
             const SizedBox(height: 14),
@@ -165,7 +165,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
               const SizedBox(width: 8),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: widget.isAudio ? AppColors.accentOrange : AppColors.clipBlue,
+                  backgroundColor: widget.isAudio ? Theme.of(context).colorScheme.primary : AppColors.clipBlue,
                   foregroundColor: Colors.white,
                 ),
                 onPressed: _parsedList.isEmpty ? null : () {

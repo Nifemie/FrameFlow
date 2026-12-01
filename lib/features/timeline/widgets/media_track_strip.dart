@@ -86,12 +86,12 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
       child: IgnorePointer(
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.accentOrange.withValues(alpha: 0.25),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: AppColors.accentOrange, width: 1.8),
+            border: Border.all(color: Theme.of(context).colorScheme.primary, width: 1.8),
             boxShadow: [
               BoxShadow(
-                color: AppColors.accentOrange.withValues(alpha: 0.35),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
                 blurRadius: 8,
               ),
             ],
@@ -112,7 +112,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppColors.accentOrange,
+                    color: Theme.of(context).colorScheme.primary,
                     borderRadius: BorderRadius.circular(3),
                   ),
                   child: Text(
@@ -236,15 +236,15 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                   height: 24,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.accentOrange.withValues(alpha: 0.2),
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     '#${asset.orderIndex + 1}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.accentOrange,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),
@@ -258,7 +258,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                   asset.isVideo ? 'Video' : 'Image',
                   style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
                 ),
-                trailing: const Icon(Icons.add_circle_outline, size: 16, color: AppColors.accentOrange),
+                trailing: Icon(Icons.add_circle_outline, size: 16, color: Theme.of(context).colorScheme.primary),
                 onTap: () => Navigator.of(ctx).pop(asset),
               );
             },
@@ -516,8 +516,8 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
         return Container(
           height: 64, width: contentWidth,
           decoration: isDropHover ? BoxDecoration(
-            color: AppColors.accentOrange.withValues(alpha: 0.10),
-            border: Border.all(color: AppColors.accentOrange, width: 1.8),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
+            border: Border.all(color: Theme.of(context).colorScheme.primary, width: 1.8),
             borderRadius: BorderRadius.circular(4),
           ) : const BoxDecoration(color: Colors.transparent),
           child: Stack(

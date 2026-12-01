@@ -221,11 +221,11 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
               InkWell(
                 onTap: () => recNotifier.addColor(_color),
                 borderRadius: BorderRadius.circular(4),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Text(
                     '+ Add',
-                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.accentOrange),
+                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
                   ),
                 ),
               ),
@@ -291,16 +291,16 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
           padding: const EdgeInsets.symmetric(vertical: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? AppColors.accentOrange.withValues(alpha: 0.2) : Theme.of(context).colorScheme.surfaceContainerHighest,
+            color: active ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.2) : Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: active ? AppColors.accentOrange : Theme.of(context).dividerColor),
+            border: Border.all(color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
-              color: active ? AppColors.accentOrange : AppColors.textSecondary,
+              color: active ? Theme.of(context).colorScheme.primary : AppColors.textSecondary,
             ),
           ),
         ),

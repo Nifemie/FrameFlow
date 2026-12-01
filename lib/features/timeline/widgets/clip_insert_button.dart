@@ -56,12 +56,12 @@ class ClipInsertButton extends ConsumerWidget {
         if (val == 'image') _pickImages(context, ref);
         if (val == 'color') _addColorBg(ref);
       },
-      itemBuilder: (_) => const [
+      itemBuilder: (_) => [
         PopupMenuItem(
           value: 'video',
           child: Row(
             children: [
-              Icon(Icons.videocam_rounded, size: 14, color: AppColors.accentOrange),
+              Icon(Icons.videocam_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
               SizedBox(width: 8),
               Text('+ Insert Video(s)', style: TextStyle(fontSize: 11, color: Colors.white)),
             ],

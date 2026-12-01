@@ -267,7 +267,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
         PopupMenuItem(
           value: 'seek_here',
           child: Row(children: [
-            const Icon(Icons.my_location, size: 15, color: AppColors.accentOrange),
+            Icon(Icons.my_location, size: 15, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
             Flexible(child: Text('Move Playhead Here ($timeLabel)', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white))),
           ]),
@@ -1345,9 +1345,9 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
             height: widget.isTopZone && active ? 48.0 : widget.height,
             decoration: active
                 ? BoxDecoration(
-                    color: AppColors.accentOrange.withValues(alpha: 0.14),
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: AppColors.accentOrange, width: 1.8),
+                    border: Border.all(color: Theme.of(context).colorScheme.primary, width: 1.8),
                   )
                 : const BoxDecoration(color: Colors.transparent),
             child: active
@@ -1361,7 +1361,7 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.accentOrange,
+                              color: Theme.of(context).colorScheme.primary,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Row(

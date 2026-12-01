@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_constants.dart';
-import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../shell/main_layout_screen.dart';
 import 'auth_screen.dart';
@@ -30,9 +29,9 @@ class AuthGate extends ConsumerWidget {
                   width: 48,
                   height: 48,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(
+                  errorBuilder: (_, _, _) => Icon(
                     Icons.movie_creation_outlined,
-                    color: AppColors.accentOrange,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 40,
                   ),
                 ),
@@ -47,12 +46,12 @@ class AuthGate extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const SizedBox(
+              SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.accentOrange,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ],

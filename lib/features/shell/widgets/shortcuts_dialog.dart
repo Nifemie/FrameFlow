@@ -84,7 +84,7 @@ class ShortcutsDialog extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(2)),
-                    child: Text(cat, style: TextStyle(fontSize: 8.5, color: onEdit != null ? AppColors.accentOrange : AppColors.textMuted)),
+                    child: Text(cat, style: TextStyle(fontSize: 8.5, color: onEdit != null ? Theme.of(context).colorScheme.primary : AppColors.textMuted)),
                   ),
                   InkWell(
                     onTap: onEdit,

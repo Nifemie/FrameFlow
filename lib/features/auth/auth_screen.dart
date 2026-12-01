@@ -107,13 +107,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           errorBuilder: (_, _, _) => Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppColors.accentOrange.withValues(alpha: 0.15),
+                              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.accentOrange, width: 1),
+                              border: Border.all(color: Theme.of(context).colorScheme.primary, width: 1),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.movie_creation_outlined,
-                              color: AppColors.accentOrange,
+                              color: Theme.of(context).colorScheme.primary,
                               size: 26,
                             ),
                           ),
@@ -165,7 +165,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: !_isSignUp ? AppColors.accentOrange : Colors.transparent,
+                                color: !_isSignUp ? Theme.of(context).colorScheme.primary : Colors.transparent,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -190,7 +190,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: _isSignUp ? AppColors.accentOrange : Colors.transparent,
+                                color: _isSignUp ? Theme.of(context).colorScheme.primary : Colors.transparent,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -344,7 +344,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     height: 42,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accentOrange,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         foregroundColor: Colors.white,
                         elevation: 4,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -470,7 +470,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.accentOrange, width: 1.5),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),

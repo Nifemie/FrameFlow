@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/time_parser.dart';
 import '../../providers/asset_bin_provider.dart';
 import '../../providers/export_range_provider.dart';
@@ -203,7 +202,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(milliseconds: 1200),
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        content: Text('✂️ Cut "$fileName" at $timeStr', style: const TextStyle(fontSize: 12, color: AppColors.accentOrange, fontWeight: FontWeight.bold)),
+        content: Text('✂️ Cut "$fileName" at $timeStr', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
       ));
     }
   }

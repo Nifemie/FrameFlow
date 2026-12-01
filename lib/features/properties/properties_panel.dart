@@ -123,7 +123,7 @@ class PropertiesPanel extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Video Source Range', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.accentOrange)),
+                            Text('Video Source Range', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
                             if (selectedItem.sourceDurationMs != null && selectedItem.sourceDurationMs! > 0)
                               Text(
                                 'Total: ${TimeParser.formatStandard(selectedItem.sourceDurationMs!)}',
@@ -143,9 +143,9 @@ class PropertiesPanel extends ConsumerWidget {
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(horizontal: 8),
-                              side: const BorderSide(color: AppColors.accentOrange),
+                              side: BorderSide(color: Theme.of(context).colorScheme.primary),
                             ),
-                            icon: const Icon(Icons.movie_filter_outlined, size: 13, color: AppColors.accentOrange),
+                            icon: Icon(Icons.movie_filter_outlined, size: 13, color: Theme.of(context).colorScheme.primary),
                             label: const Text('Cut / Set Range (In - Out)', style: TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold)),
                             onPressed: () => showDialog(context: context, builder: (_) => VideoRangeDialog(item: selectedItem!)),
                           ),
@@ -167,7 +167,7 @@ class PropertiesPanel extends ConsumerWidget {
                                 : Theme.of(context).colorScheme.surfaceContainerHighest,
                             foregroundColor: isMuted ? AppColors.errorRed : Colors.white,
                             side: BorderSide(
-                              color: isMuted ? AppColors.errorRed : AppColors.accentOrange,
+                              color: isMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
                               width: 1.2,
                             ),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -176,7 +176,7 @@ class PropertiesPanel extends ConsumerWidget {
                           icon: Icon(
                             isMuted ? Icons.volume_off : Icons.volume_up,
                             size: 16,
-                            color: isMuted ? AppColors.errorRed : AppColors.accentOrange,
+                            color: isMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
                           ),
                           label: Text(
                             isMuted ? 'Unmute Video Audio' : 'Mute Video Audio',

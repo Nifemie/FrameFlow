@@ -94,8 +94,8 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
   Widget _buildVideoFallback() {
     return Container(
       color: Colors.black54,
-      child: const Center(
-        child: Icon(Icons.videocam_rounded, size: 20, color: AppColors.accentOrange),
+      child: Center(
+        child: Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary),
       ),
     );
   }
@@ -302,7 +302,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.82),
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: AppColors.accentOrange),
+                            border: Border.all(color: Theme.of(context).colorScheme.primary),
                           ),
                           child: Text(
                             'Moving ${dragClips.length} clips',

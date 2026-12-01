@@ -51,12 +51,12 @@ class AlignmentToolbar extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'ALIGNMENT & DISTRIBUTION',
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.bold,
-            color: AppColors.accentOrange,
+            color: Theme.of(context).colorScheme.primary,
             letterSpacing: 0.8,
           ),
         ),
