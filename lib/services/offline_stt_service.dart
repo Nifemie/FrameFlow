@@ -113,7 +113,7 @@ class OfflineSttService {
   static const List<SttModelInfo> availableModels = [
     SttModelInfo(
       id: 'tiny.en',
-      name: 'Whisper Tiny (Fast)',
+      name: 'Fast',
       fileName: 'ggml-tiny.en.bin',
       sizeLabel: '75 MB',
       description: 'Fastest on CPU. Best for quick drafts & clear speech.',
@@ -121,7 +121,7 @@ class OfflineSttService {
     ),
     SttModelInfo(
       id: 'base.en',
-      name: 'Whisper Base (Balanced)',
+      name: 'Balanced',
       fileName: 'ggml-base.en.bin',
       sizeLabel: '142 MB',
       description: 'Good punctuation and speed for everyday voice-overs.',
@@ -129,7 +129,7 @@ class OfflineSttService {
     ),
     SttModelInfo(
       id: 'small.en-q5_1',
-      name: 'Whisper Small Q5 (High Accuracy)',
+      name: 'High Accuracy',
       fileName: 'ggml-small.en-q5_1.bin',
       sizeLabel: '190 MB',
       description: 'Recommended: sharp accuracy for captions, names & accents.',
@@ -137,7 +137,7 @@ class OfflineSttService {
     ),
     SttModelInfo(
       id: 'medium.en-q5_0',
-      name: 'Whisper Medium Q5 (Studio)',
+      name: 'Studio',
       fileName: 'ggml-medium.en-q5_0.bin',
       sizeLabel: '539 MB',
       description: 'Highest English accuracy for difficult audio & complex terms.',
@@ -145,7 +145,7 @@ class OfflineSttService {
     ),
     SttModelInfo(
       id: 'large-v3-turbo-q5_0',
-      name: 'Whisper Large v3 Turbo (Multilingual)',
+      name: 'Multilingual',
       fileName: 'ggml-large-v3-turbo-q5_0.bin',
       sizeLabel: '574 MB',
       description: 'Best multilingual & non-English model (auto-detects 99 languages).',

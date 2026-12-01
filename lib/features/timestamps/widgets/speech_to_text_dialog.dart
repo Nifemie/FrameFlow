@@ -632,7 +632,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                '${m.name} (${m.sizeLabel})',
+                                m.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 11, color: Colors.white),
