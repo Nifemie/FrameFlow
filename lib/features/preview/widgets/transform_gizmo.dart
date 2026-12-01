@@ -1,10 +1,11 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/asset_transform.dart';
 import '../../../models/image_item.dart';
+import '../../../providers/theme_provider.dart';
 
-class TransformGizmo extends StatefulWidget {
+class TransformGizmo extends ConsumerStatefulWidget {
   final AssetTransform transform;
   final Size canvasSize;
   final Size? naturalImageSize;
@@ -76,10 +77,10 @@ class TransformGizmo extends StatefulWidget {
   }
 
   @override
-  State<TransformGizmo> createState() => _TransformGizmoState();
+  ConsumerState<TransformGizmo> createState() => _TransformGizmoState();
 }
 
-class _TransformGizmoState extends State<TransformGizmo> {
+class _TransformGizmoState extends ConsumerState<TransformGizmo> {
   late AssetTransform _current;
   bool _isInteracting = false;
   String _activeFeedback = '';
@@ -202,6 +203,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
 
   @override
   Widget build(BuildContext context) {
+    final selColor = ref.watch(themeProvider.select((t) => t.selectionBorderColor));
     final cW = widget.canvasSize.width;
     final cH = widget.canvasSize.height;
     final baseSize = TransformGizmo.computeBaseSize(
@@ -245,10 +247,10 @@ class _TransformGizmoState extends State<TransformGizmo> {
                   child: Container(
                     decoration: BoxDecoration(
                       border: Border.all(
-                        color: AppColors.accentBlue.withValues(alpha: 0.95),
+                        color: selColor.withValues(alpha: 0.95),
                         width: 1.6,
                       ),
-                      color: AppColors.accentBlue.withValues(alpha: 0.04),
+                      color: selColor.withValues(alpha: 0.04),
                     ),
                   ),
                 ),
@@ -260,6 +262,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
               left: pad - 10,
               top: pad - 10,
               cursor: SystemMouseCursors.resizeUpLeftDownRight,
+              accentColor: selColor,
               onScaleStart: _onScaleStart,
               onScaleUpdate: _onScaleUpdate,
               onEnd: _onGestureEnd,
@@ -268,6 +271,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
               right: pad - 10,
               top: pad - 10,
               cursor: SystemMouseCursors.resizeUpRightDownLeft,
+              accentColor: selColor,
               onScaleStart: _onScaleStart,
               onScaleUpdate: _onScaleUpdate,
               onEnd: _onGestureEnd,
@@ -276,6 +280,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
               left: pad - 10,
               bottom: pad - 10,
               cursor: SystemMouseCursors.resizeUpRightDownLeft,
+              accentColor: selColor,
               onScaleStart: _onScaleStart,
               onScaleUpdate: _onScaleUpdate,
               onEnd: _onGestureEnd,
@@ -284,6 +289,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
               right: pad - 10,
               bottom: pad - 10,
               cursor: SystemMouseCursors.resizeUpLeftDownRight,
+              accentColor: selColor,
               onScaleStart: _onScaleStart,
               onScaleUpdate: _onScaleUpdate,
               onEnd: _onGestureEnd,
@@ -307,7 +313,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
                         width: 24,
                         height: 24,
                         decoration: BoxDecoration(
-                          color: AppColors.accentBlue,
+                          color: selColor,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 1.5),
                           boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
@@ -316,7 +322,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
                       ),
                     ),
                   ),
-                  Container(width: 1.5, height: 8, color: AppColors.accentBlue),
+                  Container(width: 1.5, height: 8, color: selColor),
                 ],
               ),
             ),
@@ -333,7 +339,7 @@ class _TransformGizmoState extends State<TransformGizmo> {
                     decoration: BoxDecoration(
                       color: Colors.black87,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.accentBlue, width: 0.8),
+                      border: Border.all(color: selColor, width: 0.8),
                     ),
                     child: Text(
                       _activeFeedback,
@@ -356,6 +362,7 @@ class _CornerScaleHandle extends StatefulWidget {
   final double? top;
   final double? bottom;
   final MouseCursor cursor;
+  final Color accentColor;
   final GestureDragStartCallback onScaleStart;
   final GestureDragUpdateCallback onScaleUpdate;
   final VoidCallback onEnd;
@@ -366,6 +373,7 @@ class _CornerScaleHandle extends StatefulWidget {
     this.top,
     this.bottom,
     required this.cursor,
+    required this.accentColor,
     required this.onScaleStart,
     required this.onScaleUpdate,
     required this.onEnd,
@@ -404,11 +412,11 @@ class _CornerScaleHandleState extends State<_CornerScaleHandle> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.accentBlue, width: 2),
+                  border: Border.all(color: widget.accentColor, width: 2),
                   boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
                 ),
                 child: _hovered
-                    ? const Icon(Icons.open_in_full, size: 8, color: AppColors.accentBlue)
+                    ? Icon(Icons.open_in_full, size: 8, color: widget.accentColor)
                     : null,
               ),
             ),

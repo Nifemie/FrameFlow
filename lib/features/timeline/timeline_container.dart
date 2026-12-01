@@ -522,24 +522,25 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                 Consumer(
                   builder: (context, ref, _) {
                     final snapOn = ref.watch(snappingEnabledProvider);
+                    final snapColor = theme.iconColor('snapToggle', theme.buttonColor);
                     return InkWell(
                       onTap: () => ref.read(snappingEnabledProvider.notifier).state = !snapOn,
                       borderRadius: BorderRadius.circular(4),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                         decoration: BoxDecoration(
-                          color: snapOn ? AppColors.accentOrange.withValues(alpha: 0.2) : AppColors.surfaceLight,
+                          color: snapOn ? snapColor.withValues(alpha: 0.2) : theme.cardSurfaceColor,
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: snapOn ? AppColors.accentOrange : AppColors.surfaceBorder),
+                          border: Border.all(color: snapOn ? snapColor : theme.borderColor),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.vertical_align_center, size: 11, color: snapOn ? theme.iconColor('snapToggle', theme.buttonColor) : AppColors.textMuted),
+                            Icon(Icons.vertical_align_center, size: 11, color: snapOn ? snapColor : theme.secondaryTextColor),
                             const SizedBox(width: 4),
                             Text(
                               snapOn ? 'Snap ON' : 'Snap OFF',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: snapOn ? AppColors.accentOrange : AppColors.textMuted),
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: snapOn ? snapColor : theme.secondaryTextColor),
                             ),
                           ],
                         ),
@@ -558,9 +559,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
+                      color: theme.cardSurfaceColor,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(color: theme.borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -580,9 +581,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
+                      color: theme.cardSurfaceColor,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(color: theme.borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -730,9 +731,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                       trackHeight: 2,
                       thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
                       overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),
-                      activeTrackColor: AppColors.accentOrange,
-                      thumbColor: AppColors.accentOrange,
-                      inactiveTrackColor: AppColors.surfaceBorder,
+                      activeTrackColor: theme.buttonColor,
+                      thumbColor: theme.buttonColor,
+                      inactiveTrackColor: theme.borderColor,
                     ),
                     child: Slider(
                       value: zoom.clamp(TimelineZoomController.minZoom, TimelineZoomController.maxZoom),
@@ -763,9 +764,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
+                      color: theme.cardSurfaceColor,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(color: theme.borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

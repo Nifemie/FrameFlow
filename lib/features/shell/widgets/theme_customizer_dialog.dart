@@ -66,6 +66,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       (key: 'cardSurface', label: 'Card & Dialog Surface', color: theme.cardSurfaceColor),
       (key: 'border', label: 'Border & Divider Colour', color: theme.borderColor),
       (key: 'secondaryText', label: 'Secondary Text Colour', color: theme.secondaryTextColor),
+      (key: 'selectionBorder', label: 'Selection / Transform Box', color: theme.selectionBorderColor),
     ];
 
     return AlertDialog(

@@ -2,11 +2,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../services/text_editing_service.dart';
 import 'asset_context_menus.dart';
 import 'text_timeline_item.dart';
@@ -69,6 +69,8 @@ class TextTimelineStrip extends ConsumerWidget {
     final selectedId = ref.watch(selectedTextOverlayIdProvider);
     final playheadMs = ref.watch(playheadPositionProvider);
     final textTrack = project.tracks.where((t) => t.type == TrackType.text).firstOrNull;
+    final theme = ref.watch(themeProvider);
+    final textAccent = theme.textTrackColor;
 
     final sharedBoundaries = <int>{
       0,
@@ -127,11 +129,11 @@ class TextTimelineStrip extends ConsumerWidget {
                     width: 22,
                     height: 22,
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
+                      color: theme.cardSurfaceColor,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.accentOrange, width: 1),
+                      border: Border.all(color: textAccent, width: 1),
                     ),
-                    child: const Icon(Icons.add, size: 15, color: AppColors.accentOrange),
+                    child: Icon(Icons.add, size: 15, color: textAccent),
                   ),
                 ),
               ),

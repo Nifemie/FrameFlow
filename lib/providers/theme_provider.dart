@@ -101,6 +101,7 @@ class StudioThemeColors {
   final Color cardSurfaceColor;
   final Color borderColor;
   final Color secondaryTextColor;
+  final Color selectionBorderColor;
   final Map<String, Color> iconColors;
 
   const StudioThemeColors({
@@ -122,6 +123,7 @@ class StudioThemeColors {
     this.cardSurfaceColor = const Color(0xFF181B24),
     this.borderColor = const Color(0xFF282D3C),
     this.secondaryTextColor = const Color(0xFF9CA3AF),
+    this.selectionBorderColor = const Color(0xFF3B82F6),
     this.iconColors = const {},
   });
 
@@ -146,6 +148,7 @@ class StudioThemeColors {
     cardSurfaceColor: Color(0xFF181B24),
     borderColor: Color(0xFF282D3C),
     secondaryTextColor: Color(0xFF9CA3AF),
+    selectionBorderColor: Color(0xFF3B82F6),
     iconColors: {},
   );
 
@@ -168,6 +171,7 @@ class StudioThemeColors {
     cardSurfaceColor: Color(0xFF0B0B0B),
     borderColor: Color(0xFF1F1F1F),
     secondaryTextColor: Color(0xFF9CA3AF),
+    selectionBorderColor: Color(0xFF3B82F6),
     iconColors: {},
   );
 
@@ -190,6 +194,7 @@ class StudioThemeColors {
     cardSurfaceColor: Color(0xFF162038),
     borderColor: Color(0xFF243252),
     secondaryTextColor: Color(0xFF94A3B8),
+    selectionBorderColor: Color(0xFF6366F1),
     iconColors: {},
   );
 
@@ -212,6 +217,7 @@ class StudioThemeColors {
     cardSurfaceColor: Color(0xFF132620),
     borderColor: Color(0xFF1F3D34),
     secondaryTextColor: Color(0xFF86EFAC),
+    selectionBorderColor: Color(0xFF34D399),
     iconColors: {},
   );
 
@@ -234,6 +240,7 @@ class StudioThemeColors {
     cardSurfaceColor: Color(0xFF24161C),
     borderColor: Color(0xFF3D222D),
     secondaryTextColor: Color(0xFFD1A3B3),
+    selectionBorderColor: Color(0xFFFB7185),
     iconColors: {},
   );
 
@@ -256,6 +263,7 @@ class StudioThemeColors {
     cardSurfaceColor: Color(0xFF261E19),
     borderColor: Color(0xFF3F3128),
     secondaryTextColor: Color(0xFFC4B09B),
+    selectionBorderColor: Color(0xFFF59E0B),
     iconColors: {},
   );
 
@@ -297,6 +305,7 @@ class StudioThemeColors {
     Color? cardSurfaceColor,
     Color? borderColor,
     Color? secondaryTextColor,
+    Color? selectionBorderColor,
     Map<String, Color>? iconColors,
   }) {
     return StudioThemeColors(
@@ -318,6 +327,7 @@ class StudioThemeColors {
       cardSurfaceColor: cardSurfaceColor ?? this.cardSurfaceColor,
       borderColor: borderColor ?? this.borderColor,
       secondaryTextColor: secondaryTextColor ?? this.secondaryTextColor,
+      selectionBorderColor: selectionBorderColor ?? this.selectionBorderColor,
       iconColors: iconColors ?? this.iconColors,
     );
   }
@@ -341,6 +351,7 @@ class StudioThemeColors {
         'cardSurfaceColor': cardSurfaceColor.toARGB32(),
         'borderColor': borderColor.toARGB32(),
         'secondaryTextColor': secondaryTextColor.toARGB32(),
+        'selectionBorderColor': selectionBorderColor.toARGB32(),
         'iconColors': iconColors.map((k, v) => MapEntry(k, v.toARGB32())),
       };
 
@@ -377,6 +388,7 @@ class StudioThemeColors {
       cardSurfaceColor: c('cardSurfaceColor', defaultTheme.cardSurfaceColor),
       borderColor: c('borderColor', defaultTheme.borderColor),
       secondaryTextColor: c('secondaryTextColor', defaultTheme.secondaryTextColor),
+      selectionBorderColor: c('selectionBorderColor', defaultTheme.selectionBorderColor),
       iconColors: parsedIcons,
     );
   }
@@ -518,6 +530,9 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
         break;
       case 'secondaryText':
         state = state.copyWith(presetName: 'custom', secondaryTextColor: color);
+        break;
+      case 'selectionBorder':
+        state = state.copyWith(presetName: 'custom', selectionBorderColor: color);
         break;
     }
     _save();
