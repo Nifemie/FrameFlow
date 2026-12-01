@@ -69,13 +69,22 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
         }),
       );
     }
-    return Image.file(
-      File(item.filePath),
-      cacheWidth: 240,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        color: AppColors.surfaceBorder,
-        child: const Icon(Icons.image, size: 20, color: AppColors.textMuted),
+    final tileCount = (clipWidth / 64.0).ceil().clamp(1, 150);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: List.generate(
+        tileCount,
+        (_) => Expanded(
+          child: Image.file(
+            File(item.filePath),
+            cacheWidth: 160,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Container(
+              color: AppColors.surfaceBorder,
+              child: const Icon(Icons.image, size: 20, color: AppColors.textMuted),
+            ),
+          ),
+        ),
       ),
     );
   }

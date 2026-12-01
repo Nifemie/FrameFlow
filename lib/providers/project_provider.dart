@@ -311,7 +311,7 @@ class ProjectNotifier extends StateNotifier<Project> {
     );
     final updated = List<ImageItem>.from(state.images)..insert(idx, item);
     for (int i = 0; i < updated.length; i++) { updated[i] = updated[i].copyWith(orderIndex: i); }
-    state = state.copyWith(images: TimingEngine.calculateSequence(images: updated, voiceOverDurationMs: state.voiceOver?.durationMs));
+    state = state.copyWith(images: TimingEngine.calculateSequence(images: updated, voiceOverDurationMs: state.voiceOver?.durationMs, snapFinalImageToAudio: false));
   }
 
   void updateImageColor(String imageId, Color color, {bool recordUndo = true}) {
@@ -327,7 +327,7 @@ class ProjectNotifier extends StateNotifier<Project> {
     final items = paths.map((path) => ImageItem(id: _uuid.v4(), filePath: path, displayName: p.basename(path), orderIndex: idx, trackId: trackId)).toList();
     final updated = List<ImageItem>.from(state.images)..insertAll(idx, items);
     for (int i = 0; i < updated.length; i++) { updated[i] = updated[i].copyWith(orderIndex: i); }
-    state = state.copyWith(images: TimingEngine.calculateSequence(images: updated, voiceOverDurationMs: state.voiceOver?.durationMs));
+    state = state.copyWith(images: TimingEngine.calculateSequence(images: updated, voiceOverDurationMs: state.voiceOver?.durationMs, snapFinalImageToAudio: false));
 
     for (final item in items) {
       if (item.isVideo) {
@@ -373,7 +373,7 @@ class ProjectNotifier extends StateNotifier<Project> {
       return;
     }
     _undoRedo.recordSnapshot(state);
-    final updated = TimingEngine.calculateSequence(images: state.images.where((img) => img.id != id).toList(), voiceOverDurationMs: state.voiceOver?.durationMs);
+    final updated = TimingEngine.calculateSequence(images: state.images.where((img) => img.id != id).toList(), voiceOverDurationMs: state.voiceOver?.durationMs, snapFinalImageToAudio: false);
     state = _pruneEmptySecondaryTracks(state.copyWith(images: updated));
   }
 
@@ -512,7 +512,7 @@ class ProjectNotifier extends StateNotifier<Project> {
     final list = List<ImageItem>.from(state.images);
     final item = list.removeAt(oldIndex);
     list.insert(newIndex > oldIndex ? newIndex - 1 : newIndex, item);
-    state = state.copyWith(images: TimingEngine.calculateSequence(images: list, voiceOverDurationMs: state.voiceOver?.durationMs));
+    state = state.copyWith(images: TimingEngine.calculateSequence(images: list, voiceOverDurationMs: state.voiceOver?.durationMs, snapFinalImageToAudio: false));
   }
 
   void moveImageClipStart(String clipId, int newStartMs) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: TimelineArrangementService.moveClipStart(images: state.images, clipId: clipId, newStartMs: newStartMs, voiceOverDurationMs: state.voiceOver?.durationMs)); }
