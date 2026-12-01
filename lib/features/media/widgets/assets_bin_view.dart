@@ -163,6 +163,14 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           ),
         const PopupMenuDivider(),
         const PopupMenuItem(
+          value: 'replace_pc',
+          child: Row(children: [
+            Icon(Icons.swap_horiz, size: 15, color: AppColors.accentBlue),
+            SizedBox(width: 8),
+            Text('Replace Asset (Import from PC)...', style: TextStyle(fontSize: 12, color: Colors.white)),
+          ]),
+        ),
+        const PopupMenuItem(
           value: 'rename',
           child: Row(children: [
             Icon(Icons.edit_outlined, size: 15, color: Colors.white70),
@@ -212,6 +220,24 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
         break;
       case 'trim_video':
         _showPreImportTrimDialog(context, item);
+        break;
+      case 'replace_pc':
+        final picked = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: [
+            ...AppConstants.supportedVideoExtensions,
+            ...AppConstants.supportedImageExtensions,
+          ],
+          dialogTitle: 'Replace "${item.displayName}" from PC',
+        );
+        if (picked != null && picked.files.single.path != null) {
+          ref.read(assetBinProvider.notifier).replaceAsset(item.id, picked.files.single.path!);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Replaced with "${picked.files.single.name}"')),
+            );
+          }
+        }
         break;
       case 'rename':
         _showRenameDialog(context, item);

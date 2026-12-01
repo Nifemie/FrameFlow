@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
+import '../core/constants/app_constants.dart';
 import '../core/utils/time_parser.dart';
 import '../features/timestamps/services/csv_service.dart';
 import '../models/asset_animation.dart';
@@ -20,6 +21,7 @@ import '../services/alignment_service.dart';
 import '../services/asset_animation_service.dart';
 import '../services/animation_randomisation_engine.dart';
 import '../services/audio_editing_service.dart';
+import '../services/audio_probe_service.dart';
 import '../services/clip_editing_service.dart';
 import '../services/text_editing_service.dart';
 import '../services/timeline_arrangement_service.dart';
@@ -38,6 +40,69 @@ class ProjectNotifier extends StateNotifier<Project> {
   bool undo() { final p = _undoRedo.undo(state); if (p != null) { state = p; return true; } return false; }
   bool redo() { final n = _undoRedo.redo(state); if (n != null) { state = n; return true; } return false; }
   void setProjectName(String name) { _undoRedo.recordSnapshot(state); state = state.copyWith(name: name); }
+
+  /// Replaces the underlying media file of a timeline clip while keeping its
+  /// timeline slot (start/end/duration), track, transform, and animations.
+  void replaceImageMedia(
+    String imageId, {
+    required String newFilePath,
+    String? newDisplayName,
+    int sourceStartOffsetMs = 0,
+    int? sourceDurationMs,
+  }) {
+    _undoRedo.recordSnapshot(state);
+    final displayName = newDisplayName ?? p.basename(newFilePath);
+    final isVideo = AppConstants.supportedVideoExtensions.contains(
+      p.extension(newFilePath).toLowerCase().replaceAll('.', ''),
+    );
+    state = state.copyWith(
+      images: state.images.map((img) {
+        if (img.id != imageId) return img;
+        return img.copyWith(
+          filePath: newFilePath,
+          displayName: displayName,
+          sourceStartOffsetMs: sourceStartOffsetMs,
+          sourceDurationMs: sourceDurationMs,
+        );
+      }).toList(),
+    );
+    if (sourceDurationMs == null && isVideo) {
+      AudioProbeService.getAudioDurationMs(newFilePath).then((dur) {
+        if (dur > 0 && mounted) {
+          state = state.copyWith(
+            images: state.images
+                .map((i) => i.id == imageId ? i.copyWith(sourceDurationMs: dur) : i)
+                .toList(),
+          );
+        }
+      });
+    }
+  }
+
+  /// Replaces the underlying audio file of a timeline audio clip while keeping
+  /// its timeline start position.
+  void replaceAudioMedia(
+    String audioId, {
+    required String newFilePath,
+    required String newFileName,
+    required int newSourceDurationMs,
+  }) {
+    _undoRedo.recordSnapshot(state);
+    final updated = state.effectiveAudioClips.map((c) {
+      if (c.id != audioId) return c;
+      final clampedDur = c.durationMs.clamp(200, newSourceDurationMs > 200 ? newSourceDurationMs : c.durationMs);
+      return c.copyWith(
+        filePath: newFilePath,
+        fileName: newFileName,
+        fileStartOffsetMs: 0,
+        durationMs: clampedDur,
+        sourceDurationMs: newSourceDurationMs,
+        wordCues: const [],
+        transcriptScript: '',
+      );
+    }).toList();
+    state = state.copyWith(audioClips: updated);
+  }
 
   /// Imports one or more [AssetBinItem]s (preserving pre-import video trim, custom names,
   /// and optional bulk timestamps) onto [trackId] at [insertAtMs] (or appended if null).

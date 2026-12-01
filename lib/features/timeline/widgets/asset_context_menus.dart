@@ -1,16 +1,21 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../models/image_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../models/timeline_track_item.dart';
+import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/export_range_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
+import '../../../services/audio_probe_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import '../../../services/playback_controller.dart';
 import '../../../services/video_playback_engine.dart';
@@ -71,6 +76,15 @@ class AssetContextMenus {
         ],
         const PopupMenuDivider(),
         const PopupMenuItem(
+          value: 'replace_assets',
+          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentPurple), SizedBox(width: 8), Text('Replace from Assets Window...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        const PopupMenuItem(
+          value: 'replace_pc',
+          child: Row(children: [Icon(Icons.folder_open_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Replace from PC...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
           value: 'split',
           child: Row(children: [Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Split at Playhead (S)', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
@@ -119,6 +133,31 @@ class AssetContextMenus {
       case 'toggle_mute':
         notifier.toggleImageMute(item.id);
         VideoPlaybackEngine.setVolume(!item.isMuted ? 0.0 : 100.0);
+        break;
+      case 'replace_assets':
+        _showReplaceFromAssetsDialog(context, ref, item);
+        break;
+      case 'replace_pc':
+        final picked = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: [
+            ...AppConstants.supportedVideoExtensions,
+            ...AppConstants.supportedImageExtensions,
+          ],
+          dialogTitle: 'Replace "${item.displayName}" from PC',
+        );
+        if (picked != null && picked.files.single.path != null) {
+          notifier.replaceImageMedia(
+            item.id,
+            newFilePath: picked.files.single.path!,
+            newDisplayName: picked.files.single.name,
+          );
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Replaced with "${picked.files.single.name}"')),
+            );
+          }
+        }
         break;
       case 'split':
         final ok = notifier.splitAtPlayhead(playhead);
@@ -272,6 +311,10 @@ class AssetContextMenus {
           child: Row(children: [Icon(Icons.volume_up, size: 15, color: AppColors.waveform), SizedBox(width: 8), Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
         const PopupMenuItem(
+          value: 'replace_audio_pc',
+          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Replace Audio from PC...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        const PopupMenuItem(
           value: 'split',
           child: Row(children: [Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Split Audio at Playhead (S)', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
@@ -320,6 +363,29 @@ class AssetContextMenus {
         break;
       case 'volume':
         showDialog(context: context, builder: (_) => AudioVolumeDialog(clip: clip));
+        break;
+      case 'replace_audio_pc':
+        final picked = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: AppConstants.supportedAudioExtensions,
+          dialogTitle: 'Replace Audio "${clip.fileName}" from PC',
+        );
+        if (picked != null && picked.files.single.path != null) {
+          final path = picked.files.single.path!;
+          final name = picked.files.single.name;
+          final dur = await AudioProbeService.getAudioDurationMs(path);
+          notifier.replaceAudioMedia(
+            clip.id,
+            newFilePath: path,
+            newFileName: name,
+            newSourceDurationMs: dur > 0 ? dur : clip.durationMs,
+          );
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Replaced audio with "$name"')),
+            );
+          }
+        }
         break;
       case 'split':
         notifier.splitSpecificAudioClip(clip.id, atTimelineMs: playhead);
@@ -709,6 +775,100 @@ class AssetContextMenus {
             onPressed: () => submit(ctx),
             child: const Text('Save'),
           ),
+        ],
+      ),
+    );
+  }
+
+  static void _showReplaceFromAssetsDialog(BuildContext context, WidgetRef ref, ImageItem item) {
+    final binAssets = ref.read(assetBinProvider);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Row(
+          children: [
+            Icon(Icons.swap_horiz, size: 18, color: AppColors.accentPurple),
+            SizedBox(width: 8),
+            Text('Replace from Assets Window', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+          ],
+        ),
+        content: SizedBox(
+          width: 380,
+          height: 320,
+          child: binAssets.isEmpty
+              ? const Center(
+                  child: Text(
+                    'Assets Window is empty.\nAdd images or videos to the Assets tab first.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
+                )
+              : ListView.separated(
+                  itemCount: binAssets.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                  itemBuilder: (_, idx) {
+                    final a = binAssets[idx];
+                    return InkWell(
+                      onTap: () {
+                        ref.read(projectProvider.notifier).replaceImageMedia(
+                              item.id,
+                              newFilePath: a.filePath,
+                              newDisplayName: a.displayName,
+                              sourceStartOffsetMs: a.sourceStartOffsetMs,
+                              sourceDurationMs: a.sourceDurationMs ?? a.customEndOffsetMs,
+                            );
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Replaced "${item.displayName}" with "${a.displayName}"')),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: AppColors.surfaceBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 32,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: Colors.black,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: a.isVideo
+                                  ? const Icon(Icons.videocam, size: 18, color: AppColors.accentOrange)
+                                  : Image.file(
+                                      File(a.filePath),
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 96,
+                                      errorBuilder: (_, _, _) => const Icon(Icons.image, size: 16, color: AppColors.textMuted),
+                                    ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '#${a.orderIndex + 1} ${a.displayName}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, color: Colors.white),
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         ],
       ),
     );

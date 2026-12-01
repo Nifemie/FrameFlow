@@ -115,6 +115,34 @@ class AssetBinNotifier extends StateNotifier<List<AssetBinItem>> {
     state = updated;
   }
 
+  void replaceAsset(String id, String newFilePath) {
+    final ext = p.extension(newFilePath).toLowerCase().replaceAll('.', '');
+    final isVideo = AppConstants.supportedVideoExtensions.contains(ext);
+    final isImg = AppConstants.supportedImageExtensions.contains(ext);
+    if (!isVideo && !isImg) return;
+
+    state = state.map((a) {
+      if (a.id != id) return a;
+      return AssetBinItem(
+        id: a.id,
+        filePath: newFilePath,
+        displayName: p.basename(newFilePath),
+        isVideo: isVideo,
+        orderIndex: a.orderIndex,
+      );
+    }).toList();
+
+    if (isVideo) {
+      AudioProbeService.getAudioDurationMs(newFilePath).then((dur) {
+        if (dur > 0 && mounted) {
+          state = state
+              .map((a) => a.id == id ? a.copyWith(sourceDurationMs: dur) : a)
+              .toList();
+        }
+      });
+    }
+  }
+
   void clearAll() {
     state = const [];
   }
