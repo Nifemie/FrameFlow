@@ -151,7 +151,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: AppColors.surfaceBorder),
+                        side: BorderSide(color: Theme.of(context).dividerColor),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                       icon: _isChecking
@@ -198,11 +198,11 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: isHighlighted
-            ? AppColors.surfaceLight
+            ? Theme.of(context).colorScheme.surfaceContainerHighest
             : Theme.of(context).cardColor.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isHighlighted ? AppColors.accentOrange : AppColors.surfaceBorder,
+          color: isHighlighted ? AppColors.accentOrange : Theme.of(context).dividerColor,
           width: isHighlighted ? 2.0 : 1.0,
         ),
         boxShadow: isHighlighted
@@ -271,7 +271,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
           const SizedBox(height: 16),
           ...features.map(
             (f) => Padding(
@@ -297,7 +297,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
           const SizedBox(height: 18),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: isHighlighted ? AppColors.accentOrange : AppColors.surfaceBorder,
+              backgroundColor: isHighlighted ? AppColors.accentOrange : Theme.of(context).dividerColor,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),

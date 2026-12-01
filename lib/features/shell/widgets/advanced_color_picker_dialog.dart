@@ -183,7 +183,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                     decoration: BoxDecoration(
                       color: _color,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                   ),
                 ),
@@ -199,7 +199,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
               ),
 
               const SizedBox(height: 14),
-              const Divider(height: 1, color: AppColors.surfaceBorder),
+              Divider(height: 1, color: Theme.of(context).dividerColor),
               const SizedBox(height: 10),
 
               Row(
@@ -239,7 +239,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                             color: c,
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
-                              color: selected ? Colors.white : AppColors.surfaceBorder,
+                              color: selected ? Colors.white : Theme.of(context).dividerColor,
                               width: selected ? 2.2 : 1,
                             ),
                           ),
@@ -256,7 +256,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                             decoration: BoxDecoration(
                               color: Theme.of(context).cardColor,
                               shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.surfaceBorder, width: 0.8),
+                              border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
                             ),
                             child: const Icon(Icons.close, size: 9, color: Colors.white70),
                           ),
@@ -289,9 +289,9 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
           padding: const EdgeInsets.symmetric(vertical: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? AppColors.accentOrange.withValues(alpha: 0.2) : AppColors.surfaceLight,
+            color: active ? AppColors.accentOrange.withValues(alpha: 0.2) : Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: active ? AppColors.accentOrange : AppColors.surfaceBorder),
+            border: Border.all(color: active ? AppColors.accentOrange : Theme.of(context).dividerColor),
           ),
           child: Text(
             label,
@@ -343,7 +343,7 @@ class _LabeledSlider extends StatelessWidget {
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
             activeTrackColor: activeColor,
             thumbColor: Colors.white,
-            inactiveTrackColor: AppColors.surfaceBorder,
+            inactiveTrackColor: Theme.of(context).dividerColor,
           ),
           child: Slider(
             value: value.clamp(0.0, max),

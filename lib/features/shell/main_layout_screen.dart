@@ -202,7 +202,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(milliseconds: 1200),
-        backgroundColor: AppColors.surfaceLight,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         content: Text('✂️ Cut "$fileName" at $timeStr', style: const TextStyle(fontSize: 12, color: AppColors.accentOrange, fontWeight: FontWeight.bold)),
       ));
     }
@@ -256,7 +256,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       width: 32,
       decoration: BoxDecoration(
         color: theme.leftPanelColor,
-        border: const Border(right: BorderSide(color: AppColors.surfaceBorder, width: 1)),
+        border: Border(right: BorderSide(color: Theme.of(context).dividerColor, width: 1)),
       ),
       child: Column(
         children: [
@@ -380,7 +380,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
             width: 36,
             height: 2,
             decoration: BoxDecoration(
-              color: AppColors.surfaceBorder,
+              color: Theme.of(context).dividerColor,
               borderRadius: BorderRadius.circular(1),
             ),
           ),

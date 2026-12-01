@@ -33,12 +33,12 @@ class RandomisationPreviewTable extends StatelessWidget {
     }
 
     return Container(
-      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.surfaceBorder)),
+      decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(6), border: Border.all(color: Theme.of(context).dividerColor)),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            color: AppColors.surfaceBorder.withValues(alpha: 0.5),
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
             child: const Row(
               children: [
                 SizedBox(width: 28, child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
@@ -49,11 +49,11 @@ class RandomisationPreviewTable extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
           Expanded(
             child: ListView.separated(
               itemCount: assignments.length,
-              separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
+              separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
               itemBuilder: (context, idx) {
                 final row = assignments[idx];
                 return Padding(

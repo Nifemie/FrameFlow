@@ -34,7 +34,7 @@ class PropertiesPanel extends ConsumerWidget {
       if (audioClip != null) {
         return Container(
           width: 260,
-          decoration: BoxDecoration(color: theme.rightPanelColor, border: const Border(left: BorderSide(color: AppColors.surfaceBorder, width: 1))),
+          decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
           child: AudioPropertiesEditor(clip: audioClip),
         );
       }
@@ -45,7 +45,7 @@ class PropertiesPanel extends ConsumerWidget {
       if (textItem != null) {
         return Container(
           width: 260,
-          decoration: BoxDecoration(color: theme.rightPanelColor, border: const Border(left: BorderSide(color: AppColors.surfaceBorder, width: 1))),
+          decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
           child: TextPropertiesEditor(item: textItem),
         );
       }
@@ -63,7 +63,7 @@ class PropertiesPanel extends ConsumerWidget {
 
     return Container(
       width: 260,
-      decoration: BoxDecoration(color: theme.rightPanelColor, border: const Border(left: BorderSide(color: AppColors.surfaceBorder, width: 1))),
+      decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
       child: selectedItem == null
           ? const Center(child: Padding(padding: EdgeInsets.all(16), child: Text('Select an image, background, or text overlay', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textMuted))))
           : ListView(
@@ -73,7 +73,7 @@ class PropertiesPanel extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Text(selectedItem.isColorBackground ? 'Solid Color Background' : selectedItem.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.surfaceBorder),
+                Divider(height: 1, color: Theme.of(context).dividerColor),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -87,7 +87,7 @@ class PropertiesPanel extends ConsumerWidget {
                 const SizedBox(height: 16),
                 TimestampEditor(item: selectedItem, isLastImage: isLast, hasVoiceOver: project.voiceOver != null),
                 const SizedBox(height: 16),
-                const Divider(height: 1, color: AppColors.surfaceBorder),
+                Divider(height: 1, color: Theme.of(context).dividerColor),
                 const SizedBox(height: 12),
                 if (selectedItem.isColorBackground) ...[
                   const Text('Background Color', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white70)),
@@ -99,23 +99,23 @@ class PropertiesPanel extends ConsumerWidget {
                 ] else
                   FitModeSelector(currentMode: selectedItem.fitMode, onModeChanged: (mode) => ref.read(projectProvider.notifier).updateFitMode(selectedItem!.id, mode)),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.surfaceBorder),
+                Divider(height: 1, color: Theme.of(context).dividerColor),
                 const SizedBox(height: 12),
                 const AlignmentToolbar(),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.surfaceBorder),
+                Divider(height: 1, color: Theme.of(context).dividerColor),
                 const SizedBox(height: 12),
                 AssetAnimationEditor(item: selectedItem),
                 const SizedBox(height: 16),
-                const Divider(height: 1, color: AppColors.surfaceBorder),
+                Divider(height: 1, color: Theme.of(context).dividerColor),
                 const SizedBox(height: 10),
                 if (selectedItem.isVideo) ...[
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: Theme.of(context).scaffoldBackgroundColor,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +164,7 @@ class PropertiesPanel extends ConsumerWidget {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: isMuted
                                 ? AppColors.errorRed.withValues(alpha: 0.15)
-                                : AppColors.surfaceLight,
+                                : Theme.of(context).colorScheme.surfaceContainerHighest,
                             foregroundColor: isMuted ? AppColors.errorRed : Colors.white,
                             side: BorderSide(
                               color: isMuted ? AppColors.errorRed : AppColors.accentOrange,
@@ -229,7 +229,7 @@ class PropertiesPanel extends ConsumerWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 6), side: const BorderSide(color: AppColors.surfaceBorder)),
+                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 6), side: BorderSide(color: Theme.of(context).dividerColor)),
                         icon: const Icon(Icons.copy, size: 12, color: AppColors.textSecondary),
                         label: const Text('Copy (D)', style: TextStyle(fontSize: 10, color: Colors.white)),
                         onPressed: () => ref.read(projectProvider.notifier).duplicateImage(selectedItem!.id),
@@ -254,15 +254,17 @@ class PropertiesPanel extends ConsumerWidget {
 
   Widget _buildStatChip(String label, String value) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder)),
-        child: Column(
-          children: [
-            Text(label, style: const TextStyle(fontSize: 9, color: AppColors.textMuted)),
-            const SizedBox(height: 2),
-            Text(value, style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-          ],
+      child: Builder(
+        builder: (context) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(4), border: Border.all(color: Theme.of(context).dividerColor)),
+          child: Column(
+            children: [
+              Text(label, style: const TextStyle(fontSize: 9, color: AppColors.textMuted)),
+              const SizedBox(height: 2),
+              Text(value, style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            ],
+          ),
         ),
       ),
     );

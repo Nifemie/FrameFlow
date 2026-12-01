@@ -65,7 +65,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                 ),
                 selected: _tabIndex == 0,
                 selectedColor: AppColors.accentBlue,
-                backgroundColor: AppColors.surfaceBorder,
+                backgroundColor: Theme.of(context).dividerColor,
                 onSelected: (_) => setState(() => _tabIndex = 0),
               ),
             ),
@@ -78,7 +78,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                 ),
                 selected: _tabIndex == 1,
                 selectedColor: AppColors.accentPurple,
-                backgroundColor: AppColors.surfaceBorder,
+                backgroundColor: Theme.of(context).dividerColor,
                 onSelected: (_) => setState(() => _tabIndex = 1),
               ),
             ),
@@ -97,7 +97,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                     label: Text('All (${AnimationLibrary.presets.length})', style: TextStyle(fontSize: 11, color: _currentCat == null ? Colors.white : AppColors.textMuted)),
                     selected: _currentCat == null,
                     selectedColor: AppColors.accentBlue,
-                    backgroundColor: AppColors.surfaceBorder,
+                    backgroundColor: Theme.of(context).dividerColor,
                     onSelected: (_) => setState(() => _currentCat = null),
                   ),
                 ),
@@ -109,7 +109,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                       label: Text(cat.label, style: TextStyle(fontSize: 11, color: isSel ? Colors.white : AppColors.textMuted)),
                       selected: isSel,
                       selectedColor: AppColors.accentBlue,
-                      backgroundColor: AppColors.surfaceBorder,
+                      backgroundColor: Theme.of(context).dividerColor,
                       onSelected: (_) => setState(() => _currentCat = cat),
                     ),
                   );
@@ -133,10 +133,10 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
           const SizedBox(height: 4),
           Expanded(
             child: Container(
-              decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.surfaceBorder)),
+              decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(6), border: Border.all(color: Theme.of(context).dividerColor)),
               child: ListView.separated(
                 itemCount: visiblePresets.length,
-                separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
+                separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
                 itemBuilder: (context, index) {
                   final preset = visiblePresets[index];
                   final isChecked = widget.selectedIds.contains(preset.id);
@@ -189,10 +189,10 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
           const SizedBox(height: 4),
           Expanded(
             child: Container(
-              decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.surfaceBorder)),
+              decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(6), border: Border.all(color: Theme.of(context).dividerColor)),
               child: ListView.separated(
                 itemCount: KeyframeEasing.values.length,
-                separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
+                separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
                 itemBuilder: (context, index) {
                   final easing = KeyframeEasing.values[index];
                   final isChecked = widget.selectedEasings.contains(easing);

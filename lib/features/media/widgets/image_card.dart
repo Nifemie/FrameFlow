@@ -40,10 +40,10 @@ class ImageCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: BoxDecoration(
-        color: isSelected ? AppColors.surfaceLight : Theme.of(context).cardColor,
+        color: isSelected ? Theme.of(context).colorScheme.surfaceContainerHighest : Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: isSelected ? AppColors.accentOrange : AppColors.surfaceBorder,
+          color: isSelected ? AppColors.accentOrange : Theme.of(context).dividerColor,
           width: isSelected ? 1.5 : 1.0,
         ),
       ),
@@ -56,7 +56,7 @@ class ImageCard extends StatelessWidget {
             children: [
               Container(
                 width: 22, height: 22, alignment: Alignment.center,
-                decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(4)),
                 child: Text('${item.orderIndex + 1}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
               ),
               const SizedBox(width: 8),
@@ -68,7 +68,7 @@ class ImageCard extends StatelessWidget {
                       ? Container(color: item.backgroundColor ?? Colors.black, child: const Icon(Icons.palette_outlined, size: 18, color: Colors.white70))
                       : (item.isVideo
                           ? _buildVideoThumbnail(context)
-                          : Image.file(File(item.filePath), cacheWidth: 100, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: AppColors.background, child: const Icon(Icons.broken_image, size: 18, color: AppColors.textMuted)))),
+                          : Image.file(File(item.filePath), cacheWidth: 100, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: Theme.of(context).scaffoldBackgroundColor, child: const Icon(Icons.broken_image, size: 18, color: AppColors.textMuted)))),
                 ),
               ),
               const SizedBox(width: 8),

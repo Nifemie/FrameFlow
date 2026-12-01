@@ -127,7 +127,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
 
             Container(
               height: 160,
-              decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.surfaceBorder)),
+              decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(6), border: Border.all(color: Theme.of(context).dividerColor)),
               child: TextField(
                 controller: _textController,
                 onChanged: _onTextChanged,
@@ -149,7 +149,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen.withValues(alpha: 0.15) : AppColors.surfaceLight,
+                color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen.withValues(alpha: 0.15) : Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Row(children: [

@@ -416,7 +416,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                                 label: const Text('1. Ending Timestamp', style: TextStyle(fontSize: 10.5)),
                                 selected: !isRangeMode,
                                 selectedColor: AppColors.warningYellow.withValues(alpha: 0.22),
-                                side: BorderSide(color: !isRangeMode ? AppColors.warningYellow : AppColors.surfaceBorder),
+                                side: BorderSide(color: !isRangeMode ? AppColors.warningYellow : Theme.of(context).dividerColor),
                                 labelStyle: TextStyle(
                                   color: !isRangeMode ? AppColors.warningYellow : AppColors.textSecondary,
                                   fontWeight: FontWeight.bold,
@@ -429,7 +429,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                                 label: const Text('2. Range (Start - End)', style: TextStyle(fontSize: 10.5)),
                                 selected: isRangeMode,
                                 selectedColor: theme.rangeColor.withValues(alpha: 0.25),
-                                side: BorderSide(color: isRangeMode ? theme.rangeColor : AppColors.surfaceBorder),
+                                side: BorderSide(color: isRangeMode ? theme.rangeColor : Theme.of(context).dividerColor),
                                 labelStyle: TextStyle(
                                   color: isRangeMode ? theme.rangeColor : AppColors.textSecondary,
                                   fontWeight: FontWeight.bold,
@@ -472,7 +472,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                                                 labelText: 'Start',
                                                 isDense: true,
                                                 filled: true,
-                                                fillColor: AppColors.background,
+                                                fillColor: Theme.of(context).scaffoldBackgroundColor,
                                                 enabledBorder: OutlineInputBorder(
                                                   borderSide: BorderSide(color: theme.rangeColor.withValues(alpha: 0.5)),
                                                 ),
@@ -496,7 +496,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                                               labelText: isRangeMode ? 'End' : 'End (e.g. 00:15:00)',
                                               isDense: true,
                                               filled: true,
-                                              fillColor: AppColors.background,
+                                              fillColor: Theme.of(context).scaffoldBackgroundColor,
                                               enabledBorder: OutlineInputBorder(
                                                 borderSide: BorderSide(
                                                   color: (isRangeMode ? theme.rangeColor : AppColors.warningYellow).withValues(alpha: 0.5),
@@ -652,7 +652,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                         child: TextField(
                           controller: startCtrl,
                           style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
-                          decoration: const InputDecoration(labelText: 'Start (In)', isDense: true, filled: true, fillColor: AppColors.background),
+                          decoration: InputDecoration(labelText: 'Start (In)', isDense: true, filled: true, fillColor: Theme.of(context).scaffoldBackgroundColor),
                         ),
                       ),
                     ),
@@ -664,7 +664,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                         child: TextField(
                           controller: endCtrl,
                           style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
-                          decoration: const InputDecoration(labelText: 'End (Out)', isDense: true, filled: true, fillColor: AppColors.background),
+                          decoration: InputDecoration(labelText: 'End (Out)', isDense: true, filled: true, fillColor: Theme.of(context).scaffoldBackgroundColor),
                         ),
                       ),
                     ),
@@ -714,7 +714,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           controller: ctrl,
           autofocus: true,
           style: const TextStyle(fontSize: 13, color: Colors.white),
-          decoration: const InputDecoration(labelText: 'Display Name', filled: true, fillColor: AppColors.background),
+          decoration: InputDecoration(labelText: 'Display Name', filled: true, fillColor: Theme.of(context).scaffoldBackgroundColor),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
@@ -742,7 +742,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           autofocus: true,
           keyboardType: TextInputType.number,
           style: const TextStyle(fontSize: 13, color: Colors.white),
-          decoration: const InputDecoration(labelText: 'Position # (1-based)', filled: true, fillColor: AppColors.background),
+          decoration: InputDecoration(labelText: 'Position # (1-based)', filled: true, fillColor: Theme.of(context).scaffoldBackgroundColor),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
@@ -868,7 +868,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
             ],
           ),
         ),
-        const Divider(height: 1, color: AppColors.surfaceBorder),
+        Divider(height: 1, color: Theme.of(context).dividerColor),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Row(
@@ -880,9 +880,9 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
                     decoration: BoxDecoration(
-                      color: !showAudio ? theme.buttonColor.withValues(alpha: 0.2) : AppColors.background,
+                      color: !showAudio ? theme.buttonColor.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: !showAudio ? theme.buttonColor : AppColors.surfaceBorder),
+                      border: Border.all(color: !showAudio ? theme.buttonColor : Theme.of(context).dividerColor),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -913,9 +913,9 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
                     decoration: BoxDecoration(
-                      color: showAudio ? AppColors.accentOrange.withValues(alpha: 0.2) : AppColors.background,
+                      color: showAudio ? AppColors.accentOrange.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: showAudio ? AppColors.accentOrange : AppColors.surfaceBorder),
+                      border: Border.all(color: showAudio ? AppColors.accentOrange : Theme.of(context).dividerColor),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -941,7 +941,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
             ],
           ),
         ),
-        const Divider(height: 1, color: AppColors.surfaceBorder),
+        Divider(height: 1, color: Theme.of(context).dividerColor),
         Expanded(
           child: assets.isEmpty
               ? Center(
@@ -1033,9 +1033,9 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
                 decoration: BoxDecoration(
-                  color: isSel ? accent.withValues(alpha: 0.16) : AppColors.background,
+                  color: isSel ? accent.withValues(alpha: 0.16) : Theme.of(context).scaffoldBackgroundColor,
                   borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: isSel ? accent : AppColors.surfaceBorder),
+                  border: Border.all(color: isSel ? accent : Theme.of(context).dividerColor),
                 ),
                 child: Row(
                   children: [
@@ -1146,9 +1146,9 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
             onSecondaryTapUp: (d) => _showAssetMenu(context, d.globalPosition, item),
             child: Container(
               decoration: BoxDecoration(
-                color: isSel ? accent.withValues(alpha: 0.16) : AppColors.background,
+                color: isSel ? accent.withValues(alpha: 0.16) : Theme.of(context).scaffoldBackgroundColor,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: isSel ? accent : AppColors.surfaceBorder),
+                border: Border.all(color: isSel ? accent : Theme.of(context).dividerColor),
               ),
               padding: const EdgeInsets.all(5),
               child: Column(
@@ -1215,7 +1215,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
         width: w,
         height: h,
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(3),
         ),
         child: const Center(child: Icon(Icons.audiotrack, size: 16, color: AppColors.accentOrange)),
@@ -1226,7 +1226,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
         width: w,
         height: h,
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(3),
         ),
         child: const Center(child: Icon(Icons.movie_outlined, size: 16, color: AppColors.accentOrange)),
@@ -1237,7 +1237,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       return Container(
         width: w,
         height: h,
-        color: AppColors.surfaceLight,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: const Center(child: Icon(Icons.broken_image_outlined, size: 14, color: AppColors.textMuted)),
       );
     }

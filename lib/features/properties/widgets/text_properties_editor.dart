@@ -99,9 +99,9 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         height: 24,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? accent : AppColors.background,
+          color: active ? accent : Theme.of(context).scaffoldBackgroundColor,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: active ? accent : AppColors.surfaceBorder),
+          border: Border.all(color: active ? accent : Theme.of(context).dividerColor),
         ),
         child: Text(
           label,
@@ -127,9 +127,9 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         height: 24,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? accent : AppColors.background,
+          color: active ? accent : Theme.of(context).scaffoldBackgroundColor,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: active ? accent : AppColors.surfaceBorder),
+          border: Border.all(color: active ? accent : Theme.of(context).dividerColor),
         ),
         child: Icon(icon, size: 13, color: active ? activeFg : Colors.white70),
       ),
@@ -163,8 +163,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           style: const TextStyle(fontSize: 12, color: Colors.white),
           decoration: InputDecoration(
             labelText: 'Text Content', labelStyle: const TextStyle(color: Colors.white70, fontSize: 11),
-            filled: true, fillColor: AppColors.background,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: AppColors.surfaceBorder)),
+            filled: true, fillColor: Theme.of(context).scaffoldBackgroundColor,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
           ),
           onChanged: (val) => notifier.updateTextOverlay(item.copyWith(text: val)),
         ),

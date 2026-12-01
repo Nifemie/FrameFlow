@@ -82,7 +82,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
             cacheWidth: 160,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Container(
-              color: AppColors.surfaceBorder,
+              color: Theme.of(context).dividerColor,
               child: const Icon(Icons.image, size: 20, color: AppColors.textMuted),
             ),
           ),
@@ -109,7 +109,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
     return Container(
       width: width, height: 64, margin: const EdgeInsets.only(right: 1),
       decoration: BoxDecoration(
-        color: item.isColorBackground ? (item.backgroundColor ?? AppColors.surfaceLight) : AppColors.surfaceLight,
+        color: item.isColorBackground ? (item.backgroundColor ?? Theme.of(context).colorScheme.surfaceContainerHighest) : Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(3),
         border: Border.all(
           color: isSwap ? theme.exportColor : (widget.isSelected ? theme.buttonColor : (item.isColorBackground ? Colors.purpleAccent : theme.borderColor)),

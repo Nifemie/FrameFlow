@@ -91,8 +91,8 @@ class MediaPanel extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: theme.leftPanelColor,
-        border: const Border(
-          right: BorderSide(color: AppColors.surfaceBorder, width: 1),
+        border: Border(
+          right: BorderSide(color: Theme.of(context).dividerColor, width: 1),
         ),
       ),
       child: MediaDropTarget(
@@ -103,8 +103,8 @@ class MediaPanel extends ConsumerWidget {
             Container(
               height: 32,
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.surfaceBorder, width: 0.8)),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 0.8)),
               ),
               child: Row(
                 children: [
@@ -127,7 +127,7 @@ class MediaPanel extends ConsumerWidget {
             ),
             if (activeTab == 0) ...[
               const AudioDropCard(),
-              const Divider(height: 1, color: AppColors.surfaceBorder),
+              Divider(height: 1, color: Theme.of(context).dividerColor),
               const Expanded(child: ImageListView()),
             ] else
               const Expanded(child: AssetsBinView()),

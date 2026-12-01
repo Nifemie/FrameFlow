@@ -34,7 +34,7 @@ class BottomStatusBar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: timelineColor,
-        border: const Border(top: BorderSide(color: AppColors.surfaceBorder, width: 1)),
+        border: Border(top: BorderSide(color: Theme.of(context).dividerColor, width: 1)),
       ),
       child: Row(
         children: [
@@ -59,7 +59,7 @@ class BottomStatusBar extends ConsumerWidget {
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
                 trackHeight: 2,
                 activeTrackColor: AppColors.clipBlue,
-                inactiveTrackColor: AppColors.surfaceBorder,
+                inactiveTrackColor: Theme.of(context).dividerColor,
               ),
               child: Slider(
                 value: zoom,
@@ -109,7 +109,7 @@ class BottomStatusBar extends ConsumerWidget {
           ),
 
           const SizedBox(width: 16),
-          const VerticalDivider(width: 1, indent: 8, endIndent: 8, color: AppColors.surfaceBorder),
+          VerticalDivider(width: 1, indent: 8, endIndent: 8, color: Theme.of(context).dividerColor),
           const SizedBox(width: 16),
 
           Text(

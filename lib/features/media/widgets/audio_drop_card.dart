@@ -46,7 +46,7 @@ class AudioDropCard extends ConsumerWidget {
         margin: const EdgeInsets.all(8),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: AppColors.waveform.withValues(alpha: 0.5)),
         ),

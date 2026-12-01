@@ -78,7 +78,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             decoration: BoxDecoration(
               color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.surfaceBorder, width: 1.2),
+              border: Border.all(color: Theme.of(context).dividerColor, width: 1.2),
               boxShadow: const [
                 BoxShadow(
                   color: Colors.black87,
@@ -148,9 +148,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: Row(
                       children: [
@@ -371,8 +371,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   // "OR" Divider
                   Row(
                     children: [
-                      const Expanded(
-                        child: Divider(color: AppColors.surfaceBorder, thickness: 1),
+                      Expanded(
+                        child: Divider(color: Theme.of(context).dividerColor, thickness: 1),
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -385,8 +385,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ),
                         ),
                       ),
-                      const Expanded(
-                        child: Divider(color: AppColors.surfaceBorder, thickness: 1),
+                      Expanded(
+                        child: Divider(color: Theme.of(context).dividerColor, thickness: 1),
                       ),
                     ],
                   ),
@@ -398,9 +398,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     height: 42,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: AppColors.surfaceLight,
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: AppColors.surfaceBorder, width: 1.2),
+                        side: BorderSide(color: Theme.of(context).dividerColor, width: 1.2),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       onPressed: authState.isLoading
@@ -462,11 +462,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       prefixIcon: Icon(icon, size: 16, color: AppColors.textSecondary),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: AppColors.surfaceLight,
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.surfaceBorder, width: 1),
+        borderSide: BorderSide(color: Theme.of(context).dividerColor, width: 1),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),

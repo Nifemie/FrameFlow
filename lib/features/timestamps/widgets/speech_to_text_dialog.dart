@@ -731,7 +731,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.background,
+                        color: Theme.of(context).scaffoldBackgroundColor,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: theme.borderColor),
                       ),
@@ -785,7 +785,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                         label: const Text('100 Caption Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                         selected: _rightTab == 0,
                         selectedColor: theme.buttonColor,
-                        backgroundColor: AppColors.background,
+                        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                         labelStyle: TextStyle(color: _rightTab == 0 ? Colors.white : AppColors.textSecondary),
                         onSelected: (_) => setState(() => _rightTab = 0),
                       ),
@@ -799,7 +799,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                         ),
                         selected: _rightTab == 1,
                         selectedColor: theme.rangeColor,
-                        backgroundColor: AppColors.background,
+                        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                         labelStyle: TextStyle(color: _rightTab == 1 ? Colors.white : AppColors.textSecondary),
                         onSelected: (_) => setState(() => _rightTab = 1),
                       ),
@@ -811,7 +811,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.background,
+                        color: Theme.of(context).scaffoldBackgroundColor,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: theme.borderColor),
                       ),
@@ -899,7 +899,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                               decoration: BoxDecoration(
-                                color: sel ? theme.buttonColor.withValues(alpha: 0.18) : AppColors.background,
+                                color: sel ? theme.buttonColor.withValues(alpha: 0.18) : Theme.of(context).scaffoldBackgroundColor,
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(color: sel ? theme.buttonColor : theme.borderColor),
                               ),
@@ -959,7 +959,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: Theme.of(context).scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: theme.rangeColor.withValues(alpha: 0.45)),
                         ),
@@ -1064,7 +1064,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                       Expanded(
                         child: Container(
                           decoration: BoxDecoration(
-                            color: AppColors.background,
+                            color: Theme.of(context).scaffoldBackgroundColor,
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(color: theme.borderColor),
                           ),

@@ -107,7 +107,7 @@ class TransportControls extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 duration: const Duration(milliseconds: 1400),
-                                backgroundColor: AppColors.surfaceLight,
+                                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 content: Text(
                                   ok
                                       ? '✂️ Clip split at ${TimeParser.formatDetailed(playheadMs)}'
@@ -142,7 +142,7 @@ class TransportControls extends ConsumerWidget {
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<PreviewQuality>(
                             value: quality,
-                            dropdownColor: AppColors.surfaceLight,
+                            dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                             icon: Icon(Icons.high_quality_outlined, size: 15, color: theme.iconColor('previewQuality', AppColors.textSecondary)),
                             style: TextStyle(fontSize: 11, color: theme.textColor),
                             items: PreviewQuality.values.map((q) {
@@ -168,7 +168,7 @@ class TransportControls extends ConsumerWidget {
                   DropdownButtonHideUnderline(
                     child: DropdownButton<VideoAspectRatio>(
                       value: project.aspectRatio,
-                      dropdownColor: AppColors.surfaceLight,
+                      dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       icon: Icon(Icons.aspect_ratio, size: 15, color: theme.iconColor('aspectRatio', AppColors.textSecondary)),
                       style: const TextStyle(fontSize: 11, color: AppColors.textPrimary),
                       items: VideoAspectRatio.values.map((ratio) {

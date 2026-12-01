@@ -201,10 +201,10 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceLight,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: isSelected ? saved.colors.buttonColor : AppColors.surfaceBorder,
+                            color: isSelected ? saved.colors.buttonColor : Theme.of(context).dividerColor,
                             width: isSelected ? 1.5 : 1,
                           ),
                         ),
@@ -238,7 +238,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
               ],
 
               const SizedBox(height: 14),
-              const Divider(height: 1, color: AppColors.surfaceBorder),
+              Divider(height: 1, color: Theme.of(context).dividerColor),
               const SizedBox(height: 12),
               InkWell(
                 onTap: () => showDialog<void>(
@@ -249,7 +249,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: theme.buttonColor.withValues(alpha: 0.6), width: 1),
                   ),
@@ -325,9 +325,9 @@ class _PresetCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isSelected ? accentPreview : AppColors.surfaceBorder, width: isSelected ? 1.6 : 1),
+          border: Border.all(color: isSelected ? accentPreview : Theme.of(context).dividerColor, width: isSelected ? 1.6 : 1),
         ),
         child: Row(
           children: [
@@ -337,7 +337,7 @@ class _PresetCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: bgPreview,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: Theme.of(context).dividerColor),
               ),
               child: Column(
                 children: [
@@ -403,9 +403,9 @@ class _ColorSettingRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            color: AppColors.surfaceLight,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: AppColors.surfaceBorder, width: 0.7),
+            border: Border.all(color: Theme.of(context).dividerColor, width: 0.7),
           ),
           child: Row(
             children: [
@@ -418,7 +418,7 @@ class _ColorSettingRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: color,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppColors.surfaceBorder),
+                  border: Border.all(color: Theme.of(context).dividerColor),
                 ),
               ),
             ],

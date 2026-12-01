@@ -68,7 +68,7 @@ class _ImportTimestampDialogState extends State<ImportTimestampDialog> {
                   hintText: '00:03\n00:04\n00:10 - 00:15 (blank gap before)\n00:19...',
                   hintStyle: const TextStyle(color: AppColors.textMuted),
                   filled: true,
-                  fillColor: AppColors.surfaceLight,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide.none),
                 ),
                 onChanged: _onChanged,

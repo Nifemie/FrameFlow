@@ -60,7 +60,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
           const SizedBox(height: 14),
 
           // Timing & Timestamp Section
@@ -102,7 +102,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    side: const BorderSide(color: AppColors.surfaceBorder),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   onPressed: () {
                     ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, 0);
@@ -115,7 +115,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    side: const BorderSide(color: AppColors.surfaceBorder),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   onPressed: () {
                     ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, playheadMs);
@@ -165,7 +165,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: AppColors.accentOrange.withValues(alpha: 0.6), width: 0.8),
                   ),
@@ -194,7 +194,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    side: const BorderSide(color: AppColors.surfaceBorder),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   onPressed: () {
                     final target = max(0, clip.startTimelineMs - 1000);
@@ -208,7 +208,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    side: const BorderSide(color: AppColors.surfaceBorder),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   onPressed: () {
                     final target = clip.startTimelineMs + 1000;
@@ -220,7 +220,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
           const SizedBox(height: 14),
 
           // Volume & Mute Controls
@@ -259,7 +259,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: isClipMuted
                     ? AppColors.errorRed.withValues(alpha: 0.2)
-                    : AppColors.surfaceLight,
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
                 foregroundColor: isClipMuted ? AppColors.errorRed : Colors.white,
                 side: BorderSide(
                   color: isClipMuted ? AppColors.errorRed : AppColors.accentOrange,
@@ -307,7 +307,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
           SliderTheme(
             data: SliderThemeData(
               activeTrackColor: isClipMuted ? AppColors.textMuted : AppColors.waveform,
-              inactiveTrackColor: AppColors.surfaceBorder,
+              inactiveTrackColor: Theme.of(context).dividerColor,
               thumbColor: isClipMuted ? AppColors.textMuted : AppColors.waveform,
               overlayColor: AppColors.waveform.withValues(alpha: 0.2),
               trackHeight: 3,
@@ -339,16 +339,16 @@ class AudioPropertiesEditor extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
           const SizedBox(height: 14),
 
           // Audio Source Range (In - Out)
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: Theme.of(context).scaffoldBackgroundColor,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: AppColors.surfaceBorder),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,7 +387,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
           const SizedBox(height: 14),
 
           // Split & Cut Operations
@@ -400,7 +400,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     backgroundColor: canSplit ? AppColors.clipBlue.withValues(alpha: 0.15) : null,
-                    side: BorderSide(color: canSplit ? AppColors.clipBlue : AppColors.surfaceBorder),
+                    side: BorderSide(color: canSplit ? AppColors.clipBlue : Theme.of(context).dividerColor),
                   ),
                   icon: const Icon(Icons.content_cut, size: 13, color: AppColors.clipBlueLight),
                   label: Text(
@@ -426,7 +426,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    side: const BorderSide(color: AppColors.surfaceBorder),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   icon: const Icon(Icons.call_split, size: 13, color: AppColors.textSecondary),
                   label: const Text('Split in Half (50/50)', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
@@ -438,7 +438,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
           const SizedBox(height: 14),
 
           // Delete Action
@@ -468,23 +468,25 @@ class AudioPropertiesEditor extends ConsumerWidget {
       child: InkWell(
         onTap: () => ref.read(projectProvider.notifier).setAudioClipVolume(clip.id, vol),
         borderRadius: BorderRadius.circular(3),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isCurrent ? AppColors.waveform.withValues(alpha: 0.3) : AppColors.surfaceLight,
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(
-              color: isCurrent ? AppColors.waveform : AppColors.surfaceBorder,
-              width: isCurrent ? 1.0 : 0.5,
+        child: Builder(
+          builder: (context) => Container(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isCurrent ? AppColors.waveform.withValues(alpha: 0.3) : Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(
+                color: isCurrent ? AppColors.waveform : Theme.of(context).dividerColor,
+                width: isCurrent ? 1.0 : 0.5,
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-              color: isCurrent ? AppColors.waveform : Colors.white70,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+                color: isCurrent ? AppColors.waveform : Colors.white70,
+              ),
             ),
           ),
         ),
@@ -543,9 +545,9 @@ class _AudioTimestampEditorState extends ConsumerState<_AudioTimestampEditor> {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,12 +574,12 @@ class _AudioTimestampEditorState extends ConsumerState<_AudioTimestampEditor> {
                     style: const TextStyle(fontFamily: 'monospace', fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: AppColors.background,
+                      fillColor: Theme.of(context).scaffoldBackgroundColor,
                       hintText: '00:00.000',
                       hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: AppColors.surfaceBorder)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: AppColors.surfaceBorder)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
                       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: AppColors.accentOrange, width: 1.2)),
                     ),
                     onSubmitted: _submitStart,

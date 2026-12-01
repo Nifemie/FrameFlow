@@ -391,7 +391,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                     key: _canvasKey,
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      color: Colors.black, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder, width: 1),
+                      color: Colors.black, borderRadius: BorderRadius.circular(4), border: Border.all(color: Theme.of(context).dividerColor, width: 1),
                       boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 4))],
                     ),
                     child: Stack(

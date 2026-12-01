@@ -29,16 +29,18 @@ class AlignmentToolbar extends ConsumerWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(4),
-        child: Container(
-          width: 28,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLight,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: AppColors.surfaceBorder, width: 0.8),
+        child: Builder(
+          builder: (context) => Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
+            ),
+            child: Icon(icon, size: 15, color: AppColors.textPrimary),
           ),
-          child: Icon(icon, size: 15, color: AppColors.textPrimary),
         ),
       ),
     );

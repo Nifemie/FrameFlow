@@ -731,9 +731,9 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.surfaceLight,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-            border: Border.all(color: AppColors.surfaceBorder),
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
           child: Row(
             children: [
@@ -751,11 +751,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           constraints: const BoxConstraints(maxHeight: 460),
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.background,
-              border: const Border(
-                left: BorderSide(color: AppColors.surfaceBorder),
-                right: BorderSide(color: AppColors.surfaceBorder),
-                bottom: BorderSide(color: AppColors.surfaceBorder),
+              color: Theme.of(context).scaffoldBackgroundColor,
+              border: Border(
+                left: BorderSide(color: Theme.of(context).dividerColor),
+                right: BorderSide(color: Theme.of(context).dividerColor),
+                bottom: BorderSide(color: Theme.of(context).dividerColor),
               ),
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
             ),
@@ -783,7 +783,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                           decoration: InputDecoration(
                             isDense: true,
                             filled: true,
-                            fillColor: AppColors.surfaceLight,
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide.none),
                           ),
@@ -835,7 +835,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                           decoration: InputDecoration(
                             isDense: true,
                             filled: true,
-                            fillColor: AppColors.surfaceLight,
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide.none),
                           ),
@@ -848,7 +848,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                         child: ElevatedButton.icon(
                           onPressed: () => _playAudioSlice(r),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isPlayingThis ? AppColors.accentOrange : AppColors.surfaceLight,
+                            backgroundColor: isPlayingThis ? AppColors.accentOrange : Theme.of(context).colorScheme.surfaceContainerHighest,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),

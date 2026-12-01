@@ -146,7 +146,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
             ),
           ),
         ),
-        const Divider(height: 1, color: AppColors.surfaceBorder),
+        Divider(height: 1, color: Theme.of(context).dividerColor),
         Expanded(
           child: displayedImages.isEmpty
               ? Center(
@@ -276,7 +276,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
         decoration: BoxDecoration(
           color: isSelected ? accentColor.withValues(alpha: 0.2) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isSelected ? accentColor : AppColors.surfaceBorder, width: isSelected ? 1.0 : 0.6),
+          border: Border.all(color: isSelected ? accentColor : Theme.of(context).dividerColor, width: isSelected ? 1.0 : 0.6),
         ),
         child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? Colors.white : AppColors.textMuted)),
       ),

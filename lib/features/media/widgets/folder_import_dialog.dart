@@ -124,7 +124,7 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
                   ),
               ],
             ),
-            const Divider(height: 1, color: AppColors.surfaceBorder),
+            Divider(height: 1, color: Theme.of(context).dividerColor),
             const SizedBox(height: 6),
             Expanded(
               child: _isScanning

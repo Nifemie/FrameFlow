@@ -49,7 +49,7 @@ class AssetAnimationEditor extends ConsumerWidget {
           Text('${(t.opacity * 100).round()}%', style: const TextStyle(fontSize: 10, color: Colors.white)),
         ]),
         const SizedBox(height: 8),
-        const Divider(height: 1, color: AppColors.surfaceBorder),
+        Divider(height: 1, color: Theme.of(context).dividerColor),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -74,9 +74,10 @@ class AssetAnimationEditor extends ConsumerWidget {
   Widget _buildAnimationRow(WidgetRef ref, AssetAnimation a) {
     final preset = AnimationLibrary.findById(a.presetId);
     final name = preset?.name ?? a.presetId;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(4), border: Border.all(color: AppColors.surfaceBorder)),
+    return Builder(
+      builder: (context) => Container(
+        margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(4), border: Border.all(color: Theme.of(context).dividerColor)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -130,6 +131,7 @@ class AssetAnimationEditor extends ConsumerWidget {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -142,10 +144,12 @@ class AssetAnimationEditor extends ConsumerWidget {
             : a.copyWith(isEntrance: !a.isEntrance);
         ref.read(projectProvider.notifier).updateImageAnimation(item.id, next);
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(color: active ? AppColors.accentBlue : AppColors.surfaceBorder, borderRadius: BorderRadius.circular(3)),
-        child: Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: active ? Colors.white : AppColors.textMuted)),
+      child: Builder(
+        builder: (context) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(color: active ? AppColors.accentBlue : Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(3)),
+          child: Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: active ? Colors.white : AppColors.textMuted)),
+        ),
       ),
     );
   }
@@ -242,9 +246,9 @@ class _EditableNumFieldState extends State<_EditableNumField> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: _focus.hasFocus ? AppColors.accentBlue : AppColors.surfaceBorder),
+        border: Border.all(color: _focus.hasFocus ? AppColors.accentBlue : Theme.of(context).dividerColor),
       ),
       child: Row(
         children: [

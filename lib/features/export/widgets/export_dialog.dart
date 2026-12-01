@@ -323,7 +323,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: Theme.of(context).scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: AppColors.exportGreen.withValues(alpha: 0.45)),
                         ),
@@ -376,7 +376,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: Theme.of(context).scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: AppColors.exportGreen.withValues(alpha: 0.45)),
                         ),
@@ -421,7 +421,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                                 decoration: BoxDecoration(
-                                                  color: AppColors.surfaceLight,
+                                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
                                                 child: Text('#${i + 1}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.exportGreen)),
@@ -538,7 +538,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         label: Text(res.label, style: const TextStyle(fontSize: 10)),
                         selected: _resolution == res,
                         selectedColor: AppColors.clipBlue,
-                        backgroundColor: AppColors.background,
+                        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                         onSelected: (_) => setState(() => _resolution = res),
                       )).toList(),
                     ),
@@ -588,9 +588,9 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
           padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? AppColors.exportGreen.withValues(alpha: 0.2) : AppColors.background,
+            color: active ? AppColors.exportGreen.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: active ? AppColors.exportGreen : AppColors.surfaceBorder),
+            border: Border.all(color: active ? AppColors.exportGreen : Theme.of(context).dividerColor),
           ),
           child: Text(
             label,

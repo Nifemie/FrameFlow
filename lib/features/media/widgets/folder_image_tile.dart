@@ -44,11 +44,12 @@ class FolderImageTile extends StatelessWidget {
   }
 
   Widget _buildContent({bool isGhost = false}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(4),
-      ),
+    return Builder(
+      builder: (context) => Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(4),
+        ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(4),
         child: Opacity(
@@ -97,6 +98,7 @@ class FolderImageTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

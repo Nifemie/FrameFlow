@@ -712,7 +712,7 @@ class AssetContextMenus {
         ref.read(exportRangeProvider.notifier).clearSavedRanges();
         break;
       case 'timeline_color':
-        final initialColor = track.customColor ?? AppColors.surfaceLight;
+        final initialColor = track.customColor ?? Theme.of(context).colorScheme.surfaceContainerHighest;
         showDialog<void>(
           context: context,
           builder: (_) => AdvancedColorPickerDialog(
@@ -876,9 +876,9 @@ class AssetContextMenus {
                       child: Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: Theme.of(context).scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.surfaceBorder),
+                          border: Border.all(color: Theme.of(context).dividerColor),
                         ),
                         child: Row(
                           children: [

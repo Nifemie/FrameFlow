@@ -62,7 +62,7 @@ class ExportProgressCard extends StatelessWidget {
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 8,
-            backgroundColor: AppColors.background,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             valueColor: AlwaysStoppedAnimation(
               isCompleted ? AppColors.exportGreen : AppColors.clipBlue,
             ),
@@ -84,7 +84,7 @@ class ExportProgressCard extends StatelessWidget {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.textPrimary,
-                  side: const BorderSide(color: AppColors.surfaceBorder),
+                  side: BorderSide(color: Theme.of(context).dividerColor),
                 ),
                 onPressed: _openFolder,
                 icon: const Icon(Icons.folder_open, size: 16),

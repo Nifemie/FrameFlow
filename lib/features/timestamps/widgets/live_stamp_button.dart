@@ -20,7 +20,7 @@ class LiveStampButton extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           duration: const Duration(milliseconds: 1500),
-          backgroundColor: AppColors.surfaceLight,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           content: Text(
             '✂️ Cut "$fileName" stamped at $timeFormatted',
             style: const TextStyle(fontSize: 12, color: AppColors.accentOrange, fontWeight: FontWeight.bold),

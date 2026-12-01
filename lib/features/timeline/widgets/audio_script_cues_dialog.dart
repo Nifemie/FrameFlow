@@ -165,7 +165,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
                 hintText: 'Paste spoken script here...',
                 hintStyle: const TextStyle(color: AppColors.textMuted),
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: Theme.of(context).scaffoldBackgroundColor,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                 contentPadding: const EdgeInsets.all(10),
               ),

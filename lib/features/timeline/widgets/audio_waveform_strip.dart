@@ -108,10 +108,10 @@ class AudioWaveformStrip extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: isHover
                     ? AppColors.accentOrange.withValues(alpha: 0.2)
-                    : AppColors.surfaceLight.withValues(alpha: 0.15),
+                    : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(
-                  color: isHover ? AppColors.accentOrange : AppColors.surfaceBorder,
+                  color: isHover ? AppColors.accentOrange : Theme.of(context).dividerColor,
                   width: isHover ? 1.5 : 0.8,
                 ),
               ),
@@ -185,7 +185,7 @@ class AudioWaveformStrip extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.surfaceLight, foregroundColor: AppColors.waveform, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), minimumSize: const Size(0, 24), side: const BorderSide(color: AppColors.waveform)),
+                  style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, foregroundColor: AppColors.waveform, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), minimumSize: const Size(0, 24), side: const BorderSide(color: AppColors.waveform)),
                   icon: const Icon(Icons.add, size: 12),
                   label: const Text('Add Audio', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                   onPressed: () => _pickAudio(context, ref),
@@ -210,7 +210,7 @@ class AudioWaveformStrip extends ConsumerWidget {
                 top: topOffset + 7,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: AppColors.surfaceLight.withValues(alpha: 0.8),
+                    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
                     foregroundColor: AppColors.playheadNeedle,
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     minimumSize: const Size(0, 24),
@@ -426,12 +426,12 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                   child: Container(
                     margin: const EdgeInsets.only(right: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(
                         color: isSelected
                             ? AppColors.accentOrange
-                            : (_isHovered ? Colors.white38 : AppColors.surfaceBorder),
+                            : (_isHovered ? Colors.white38 : Theme.of(context).dividerColor),
                         width: isSelected ? 2.2 : 1.0,
                       ),
                       boxShadow: isSelected

@@ -77,9 +77,9 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
       margin: const EdgeInsets.only(top: 6, bottom: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +110,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                       fillColor: Theme.of(context).cardColor,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(4),
-                        borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                        borderSide: BorderSide(color: Theme.of(context).dividerColor),
                       ),
                     ),
                     onChanged: (val) {
@@ -249,7 +249,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                         color: c,
                         borderRadius: BorderRadius.circular(5),
                         border: Border.all(
-                          color: selected ? Colors.white : AppColors.surfaceBorder,
+                          color: selected ? Colors.white : Theme.of(context).dividerColor,
                           width: selected ? 2.0 : 1,
                         ),
                       ),
@@ -266,7 +266,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                         decoration: BoxDecoration(
                           color: Theme.of(context).cardColor,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.surfaceBorder, width: 0.7),
+                          border: Border.all(color: Theme.of(context).dividerColor, width: 0.7),
                         ),
                         child: const Icon(Icons.close, size: 8, color: Colors.white70),
                       ),
@@ -291,9 +291,9 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
           padding: const EdgeInsets.symmetric(vertical: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? AppColors.accentOrange.withValues(alpha: 0.2) : AppColors.surfaceLight,
+            color: active ? AppColors.accentOrange.withValues(alpha: 0.2) : Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: active ? AppColors.accentOrange : AppColors.surfaceBorder),
+            border: Border.all(color: active ? AppColors.accentOrange : Theme.of(context).dividerColor),
           ),
           child: Text(
             label,
@@ -347,7 +347,7 @@ class _InlineSlider extends StatelessWidget {
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
               activeTrackColor: activeColor,
               thumbColor: Colors.white,
-              inactiveTrackColor: AppColors.surfaceBorder,
+              inactiveTrackColor: Theme.of(context).dividerColor,
             ),
             child: Slider(
               value: value.clamp(0.0, max),

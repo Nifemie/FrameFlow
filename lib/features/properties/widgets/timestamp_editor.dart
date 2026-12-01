@@ -75,11 +75,11 @@ class _TimestampEditorState extends State<TimestampEditor> {
             style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.background,
+              fillColor: Theme.of(context).scaffoldBackgroundColor,
               hintText: '00:00',
               hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11),
               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: AppColors.surfaceBorder)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.check, size: 14, color: AppColors.clipBlue),
                 onPressed: () => onSubmit(ctrl.text.trim()),

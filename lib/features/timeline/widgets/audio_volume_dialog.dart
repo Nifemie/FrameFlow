@@ -76,14 +76,14 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
               max: 1.5,
               divisions: 30,
               activeColor: AppColors.waveform,
-              inactiveColor: AppColors.surfaceBorder,
+              inactiveColor: Theme.of(context).dividerColor,
               onChanged: (val) {
                 setState(() => _volume = val);
                 ref.read(projectProvider.notifier).setAudioClipVolume(widget.clip.id, val);
                 ref.read(playbackControllerProvider).setLiveVolume(val);
               },
             ),
-            const Divider(color: AppColors.surfaceBorder, height: 16),
+            Divider(color: Theme.of(context).dividerColor, height: 16),
             const Text('Trim Duration', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 6),
             Row(
@@ -103,7 +103,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
               ],
             ),
             if (canSplit) ...[
-              const Divider(color: AppColors.surfaceBorder, height: 16),
+              Divider(color: Theme.of(context).dividerColor, height: 16),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -120,7 +120,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
                 ),
               ),
             ],
-            const Divider(color: AppColors.surfaceBorder, height: 16),
+            Divider(color: Theme.of(context).dividerColor, height: 16),
             SizedBox(
               width: double.infinity,
               child: TextButton.icon(
@@ -153,9 +153,9 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: AppColors.surfaceBorder),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Text(label, style: const TextStyle(fontSize: 10, color: Colors.white70)),
       ),

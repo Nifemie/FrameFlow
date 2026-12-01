@@ -215,9 +215,9 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                             alignment: Alignment.center,
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: AppColors.background,
+                              color: Theme.of(context).scaffoldBackgroundColor,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: AppColors.surfaceBorder),
+                              border: Border.all(color: Theme.of(context).dividerColor),
                             ),
                             child: const Text(
                               'No saved manual timelines yet.\nCreate one on the right or capture from an existing track.',
@@ -233,10 +233,10 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                               return Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: AppColors.background,
+                                  color: Theme.of(context).scaffoldBackgroundColor,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: _editingId == p.id ? theme.buttonColor : AppColors.surfaceBorder,
+                                    color: _editingId == p.id ? theme.buttonColor : Theme.of(context).dividerColor,
                                   ),
                                 ),
                                 child: Row(
@@ -292,7 +292,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
               ),
             ),
             const SizedBox(width: 14),
-            const VerticalDivider(width: 1, color: AppColors.surfaceBorder),
+            VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
             const SizedBox(width: 14),
 
             // Right: Create / Edit Form
@@ -327,7 +327,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                       labelText: 'Timeline Name',
                       hintText: 'e.g. YouTube Intro Pace',
                       filled: true,
-                      fillColor: AppColors.background,
+                      fillColor: Theme.of(context).scaffoldBackgroundColor,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                       isDense: true,
                     ),
@@ -339,7 +339,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                         label: const Text('Range (Start - End)', style: TextStyle(fontSize: 10.5)),
                         selected: _isRangeMode,
                         selectedColor: theme.rangeColor.withValues(alpha: 0.25),
-                        side: BorderSide(color: _isRangeMode ? theme.rangeColor : AppColors.surfaceBorder),
+                        side: BorderSide(color: _isRangeMode ? theme.rangeColor : Theme.of(context).dividerColor),
                         labelStyle: TextStyle(color: _isRangeMode ? theme.rangeColor : AppColors.textSecondary, fontWeight: FontWeight.bold),
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) => setState(() => _isRangeMode = true),
@@ -349,7 +349,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                         label: const Text('End Only', style: TextStyle(fontSize: 10.5)),
                         selected: !_isRangeMode,
                         selectedColor: AppColors.warningYellow.withValues(alpha: 0.22),
-                        side: BorderSide(color: !_isRangeMode ? AppColors.warningYellow : AppColors.surfaceBorder),
+                        side: BorderSide(color: !_isRangeMode ? AppColors.warningYellow : Theme.of(context).dividerColor),
                         labelStyle: TextStyle(color: !_isRangeMode ? AppColors.warningYellow : AppColors.textSecondary, fontWeight: FontWeight.bold),
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) => setState(() => _isRangeMode = false),
@@ -367,12 +367,12 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                             child: TextField(
                               controller: _quickStartCtrl,
                               style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 labelText: 'Start',
                                 hintText: '00:00:00',
                                 isDense: true,
                                 filled: true,
-                                fillColor: AppColors.background,
+                                fillColor: Theme.of(context).scaffoldBackgroundColor,
                               ),
                             ),
                           ),
@@ -394,7 +394,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                               hintText: _isRangeMode ? '00:05:00' : '00:15:00',
                               isDense: true,
                               filled: true,
-                              fillColor: AppColors.background,
+                              fillColor: Theme.of(context).scaffoldBackgroundColor,
                             ),
                             onSubmitted: (_) => _appendQuickSlot(),
                           ),
@@ -432,7 +432,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                             : '00:05:00\n00:10:00\n00:15:00',
                         hintStyle: const TextStyle(color: AppColors.textMuted),
                         filled: true,
-                        fillColor: AppColors.background,
+                        fillColor: Theme.of(context).scaffoldBackgroundColor,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                       ),
                     ),

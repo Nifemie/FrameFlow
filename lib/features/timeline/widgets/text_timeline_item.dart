@@ -2,7 +2,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -96,7 +95,7 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
       child: Container(
         margin: const EdgeInsets.only(right: 2),
         decoration: BoxDecoration(
-          color: isSelected ? theme.buttonColor.withValues(alpha: 0.35) : AppColors.surfaceLight,
+          color: isSelected ? theme.buttonColor.withValues(alpha: 0.35) : Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: isSelected ? theme.buttonColor : textCol.withValues(alpha: 0.6), width: isSelected ? 1.5 : 1.0),
         ),

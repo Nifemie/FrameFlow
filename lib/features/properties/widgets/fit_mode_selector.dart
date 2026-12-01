@@ -22,32 +22,34 @@ class FitModeSelector extends StatelessWidget {
     return InkWell(
       onTap: () => onModeChanged(mode),
       borderRadius: BorderRadius.circular(4),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.clipBlue.withValues(alpha: 0.2) : AppColors.background,
-          border: Border.all(
-            color: isSelected ? AppColors.clipBlue : AppColors.surfaceBorder,
+      child: Builder(
+        builder: (context) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.clipBlue.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
+            border: Border.all(
+              color: isSelected ? AppColors.clipBlue : Theme.of(context).dividerColor,
+            ),
+            borderRadius: BorderRadius.circular(4),
           ),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isSelected ? AppColors.clipBlueLight : AppColors.textSecondary,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isSelected ? AppColors.clipBlueLight : AppColors.textSecondary,
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

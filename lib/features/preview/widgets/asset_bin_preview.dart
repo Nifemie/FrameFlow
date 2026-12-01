@@ -285,7 +285,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     activeTrackColor: rangeColor,
-                    inactiveTrackColor: AppColors.surfaceBorder,
+                    inactiveTrackColor: Theme.of(context).dividerColor,
                     thumbColor: rangeColor,
                     overlayColor: rangeColor.withValues(alpha: 0.2),
                     rangeThumbShape: const RoundRangeSliderThumbShape(enabledThumbRadius: 7),
@@ -317,7 +317,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
     return GestureDetector(
       onTap: _togglePlay,
       child: Container(
-        color: AppColors.background,
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

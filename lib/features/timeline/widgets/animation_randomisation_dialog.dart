@@ -56,7 +56,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
     return Dialog(
       backgroundColor: AppColors.cardSurface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: AppColors.surfaceBorder)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: Theme.of(context).dividerColor)),
       child: Container(
         width: 880, height: 600,
         padding: const EdgeInsets.all(20),
@@ -72,7 +72,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                 IconButton(icon: const Icon(Icons.close, size: 18, color: AppColors.textMuted), onPressed: () => Navigator.of(context).pop()),
               ],
             ),
-            const Divider(height: 20, color: AppColors.surfaceBorder),
+            Divider(height: 20, color: Theme.of(context).dividerColor),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,7 +93,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                     ),
                   ),
                   const SizedBox(width: 16),
-                  const VerticalDivider(width: 1, color: AppColors.surfaceBorder),
+                  VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
                   const SizedBox(width: 16),
                   Expanded(
                     flex: 5,
@@ -116,7 +116,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                 ],
               ),
             ),
-            const Divider(height: 20, color: AppColors.surfaceBorder),
+            Divider(height: 20, color: Theme.of(context).dividerColor),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [

@@ -64,6 +64,7 @@ class AppTheme {
         primary: colors.buttonColor,
         secondary: colors.rangeColor,
         surface: colors.cardSurfaceColor,
+        surfaceContainerHighest: Color.lerp(colors.cardSurfaceColor, Colors.white, 0.05) ?? colors.cardSurfaceColor,
         error: AppColors.errorRed,
       ),
       fontFamily: 'Segoe UI',

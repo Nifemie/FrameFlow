@@ -59,7 +59,7 @@ class TopNavBar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: theme.topPanelColor,
-        border: const Border(bottom: BorderSide(color: AppColors.surfaceBorder, width: 1)),
+        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 1)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -91,7 +91,7 @@ class TopNavBar extends ConsumerWidget {
                 Text(AppConstants.appName, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: theme.textColor)),
                 const SizedBox(width: 8),
               ],
-              const VerticalDivider(width: 1, indent: 12, endIndent: 12, color: AppColors.surfaceBorder),
+              VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
               const SizedBox(width: 2),
 
               // File actions
@@ -116,7 +116,7 @@ class TopNavBar extends ConsumerWidget {
               ),
 
               const SizedBox(width: 2),
-              const VerticalDivider(width: 1, indent: 12, endIndent: 12, color: AppColors.surfaceBorder),
+              VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
               const SizedBox(width: 6),
 
               // Project Title
@@ -188,7 +188,7 @@ class TopNavBar extends ConsumerWidget {
 
               if (!isCompact) ...[
                 const SizedBox(width: 10),
-                const VerticalDivider(width: 1, indent: 12, endIndent: 12, color: AppColors.surfaceBorder),
+                VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
                 const SizedBox(width: 6),
 
                 // Workspace Focus Modes
@@ -339,7 +339,7 @@ class TopNavBar extends ConsumerWidget {
               ),
 
               const SizedBox(width: 6),
-              const VerticalDivider(width: 1, indent: 12, endIndent: 12, color: AppColors.surfaceBorder),
+              VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
               const SizedBox(width: 6),
 
               // User Account Profile Pill
@@ -366,7 +366,7 @@ class TopNavBar extends ConsumerWidget {
       offset: const Offset(0, 38),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: AppColors.surfaceBorder),
+        side: BorderSide(color: Theme.of(context).dividerColor),
       ),
       onSelected: (val) {
         if (val == 'sign_out') {
@@ -431,9 +431,9 @@ class TopNavBar extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: AppColors.surfaceBorder, width: 0.8),
+          border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

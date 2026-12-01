@@ -226,7 +226,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           height: 300,
           child: ListView.separated(
             itemCount: mediaAssets.length,
-            separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
+            separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
             itemBuilder: (_, idx) {
               final asset = mediaAssets[idx];
               return ListTile(
@@ -403,9 +403,9 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           return Container(
             height: 64, width: contentWidth,
             decoration: BoxDecoration(
-              color: isDropHover ? AppColors.accentOrange.withValues(alpha: 0.14) : AppColors.surfaceLight.withValues(alpha: 0.15),
+              color: isDropHover ? AppColors.accentOrange.withValues(alpha: 0.14) : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: isDropHover ? AppColors.accentOrange : AppColors.surfaceBorder, width: isDropHover ? 1.8 : 0.8),
+              border: Border.all(color: isDropHover ? AppColors.accentOrange : Theme.of(context).dividerColor, width: isDropHover ? 1.8 : 0.8),
             ),
             child: Stack(
               children: [

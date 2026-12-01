@@ -65,9 +65,9 @@ class IconColorsDialog extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceLight,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.surfaceBorder, width: 0.7),
+                          border: Border.all(color: Theme.of(context).dividerColor, width: 0.7),
                         ),
                         child: Row(
                           children: [
@@ -91,7 +91,7 @@ class IconColorsDialog extends ConsumerWidget {
                               decoration: BoxDecoration(
                                 color: theme.iconColor(def.id, def.defaultColor),
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: AppColors.surfaceBorder),
+                                border: Border.all(color: Theme.of(context).dividerColor),
                               ),
                             ),
                           ],

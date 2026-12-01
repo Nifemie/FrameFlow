@@ -73,7 +73,7 @@ class ShortcutsDialog extends ConsumerWidget {
         width: 480, height: 380,
         child: ListView.separated(
           itemCount: shortcuts.length,
-          separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorder),
+          separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
           itemBuilder: (context, i) {
             final (action, keyCombo, cat, onEdit) = shortcuts[i];
             return Padding(
@@ -83,7 +83,7 @@ class ShortcutsDialog extends ConsumerWidget {
                   Expanded(child: Text(action, style: const TextStyle(fontSize: 12, color: AppColors.textPrimary))),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), margin: const EdgeInsets.only(right: 8),
-                    decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(2)),
+                    decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(2)),
                     child: Text(cat, style: TextStyle(fontSize: 8.5, color: onEdit != null ? AppColors.accentOrange : AppColors.textMuted)),
                   ),
                   InkWell(
@@ -92,9 +92,9 @@ class ShortcutsDialog extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: onEdit != null ? AppColors.clipBlue.withValues(alpha: 0.25) : AppColors.surfaceBorder.withValues(alpha: 0.6),
+                        color: onEdit != null ? AppColors.clipBlue.withValues(alpha: 0.25) : Theme.of(context).dividerColor.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: onEdit != null ? AppColors.clipBlueLight : AppColors.surfaceBorder),
+                        border: Border.all(color: onEdit != null ? AppColors.clipBlueLight : Theme.of(context).dividerColor),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

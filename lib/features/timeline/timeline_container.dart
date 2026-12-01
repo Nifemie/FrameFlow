@@ -502,7 +502,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: timelineHeaderColor,
-              border: const Border(bottom: BorderSide(color: AppColors.surfaceBorder, width: 0.8)),
+              border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 0.8)),
             ),
             child: Row(
               children: [
@@ -613,7 +613,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                             decoration: BoxDecoration(
-                              color: rangeState.inMs != null ? theme.rangeColor.withValues(alpha: 0.2) : AppColors.surfaceLight,
+                              color: rangeState.inMs != null ? theme.rangeColor.withValues(alpha: 0.2) : Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(color: rangeState.inMs != null ? theme.rangeColor : theme.borderColor),
                             ),
@@ -633,7 +633,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                             decoration: BoxDecoration(
-                              color: rangeState.outMs != null ? theme.rangeColor.withValues(alpha: 0.2) : AppColors.surfaceLight,
+                              color: rangeState.outMs != null ? theme.rangeColor.withValues(alpha: 0.2) : Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(color: rangeState.outMs != null ? theme.rangeColor : theme.borderColor),
                             ),
@@ -698,9 +698,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2.5),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceLight,
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: AppColors.surfaceBorder),
+                                border: Border.all(color: Theme.of(context).dividerColor),
                               ),
                               child: const Icon(Icons.close, size: 11, color: Colors.white70),
                             ),
@@ -806,7 +806,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                       controller: _scrollController,
                       thumbVisibility: true,
                       trackVisibility: true,
-                      thumbColor: AppColors.surfaceBorder.withValues(alpha: 0.8),
+                      thumbColor: Theme.of(context).dividerColor.withValues(alpha: 0.8),
                       thickness: 8,
                       radius: const Radius.circular(4),
                       child: GestureDetector(

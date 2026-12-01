@@ -56,6 +56,7 @@ class TimelineRuler extends StatelessWidget {
           painter: _RulerPainter(
             totalSeconds: totalSeconds,
             pixelsPerSecond: pixelsPerSecond,
+            borderColor: Theme.of(context).dividerColor,
           ),
         ),
       ),
@@ -66,16 +67,18 @@ class TimelineRuler extends StatelessWidget {
 class _RulerPainter extends CustomPainter {
   final int totalSeconds;
   final double pixelsPerSecond;
+  final Color borderColor;
 
   _RulerPainter({
     required this.totalSeconds,
     required this.pixelsPerSecond,
+    required this.borderColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final linePaint = Paint()
-      ..color = AppColors.surfaceBorder
+      ..color = borderColor
       ..strokeWidth = 1.0;
 
     final majorLinePaint = Paint()
