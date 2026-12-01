@@ -284,33 +284,48 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     _syncEditedToSavedProvider();
 
     final List<String> stamps;
-    final List<TimestampRow> tableRows = [];
+    final List<GeneratedTimestampRow> tableRows = [];
 
     if (_sendByWord) {
+      for (int i = 0; i < res.wordCues.length; i++) {
+        final w = res.wordCues[i];
+        tableRows.add(GeneratedTimestampRow(
+          index: i + 1,
+          startMs: w.startMs,
+          endMs: w.endMs,
+          text: w.text,
+        ));
+      }
       stamps = res.wordCues.map((w) {
         final s = w.startMs;
         final e = w.endMs;
-        tableRows.add(TimestampRow(sentence: w.text, startMs: s, endMs: e));
         return _sendUseRange
             ? '${TimeParser.formatStandard(s)} - ${TimeParser.formatStandard(e)}'
             : TimeParser.formatStandard(e);
       }).toList();
     } else {
       final segs = _currentEditedSegments();
-      stamps = segs.map((seg) {
-        tableRows.add(TimestampRow(sentence: seg.text, startMs: seg.startMs, endMs: seg.endMs));
-        return _sendUseRange ? seg.rangeTimestamp : seg.endTimestamp;
-      }).toList();
+      for (int i = 0; i < segs.length; i++) {
+        final seg = segs[i];
+        tableRows.add(GeneratedTimestampRow(
+          index: i + 1,
+          startMs: seg.startMs,
+          endMs: seg.endMs,
+          text: seg.text,
+        ));
+      }
+      stamps = segs.map((seg) => _sendUseRange ? seg.rangeTimestamp : seg.endTimestamp).toList();
     }
 
     if (stamps.isEmpty) return;
 
     // Also save into lastGeneratedTimestampsProvider so the Timestamp Table has them
-    ref.read(lastGeneratedTimestampsProvider.notifier).state = GeneratedTimestampResult(
-      rows: tableRows,
-      formatMode: _sendUseRange ? TimestampFormatMode.startAndEnd : TimestampFormatMode.endOnly,
+    ref.read(lastGeneratedTimestampsProvider.notifier).state = LastGeneratedTimestamps(
       audioPath: res.sourcePath,
-      highAccuracy: true,
+      scriptText: res.transcript,
+      granularity: _sendByWord ? TimestampGranularity.word : TimestampGranularity.sentence,
+      formatMode: _sendUseRange ? TimestampFormatMode.both : TimestampFormatMode.endingOnly,
+      rows: tableRows,
     );
 
     ref.read(projectProvider.notifier).applyBulkTimestamps(
