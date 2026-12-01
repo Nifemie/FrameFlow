@@ -164,7 +164,7 @@ class StudioThemeColors {
     rangeColor: Color(0xFFA78BFA),
     waveformColor: Color(0xFFFF6600),
     clipColor: Color(0xFF3B82F6),
-    textTrackColor: Color(0xFFFBBF24),
+    textTrackColor: Color(0xFFF59E0B),
     cardSurfaceColor: Color(0xFF0B0B0B),
     borderColor: Color(0xFF1F1F1F),
     secondaryTextColor: Color(0xFF9CA3AF),
@@ -186,7 +186,7 @@ class StudioThemeColors {
     rangeColor: Color(0xFFA855F7),
     waveformColor: Color(0xFF38BDF8),
     clipColor: Color(0xFF4F46E5),
-    textTrackColor: Color(0xFFFBBF24),
+    textTrackColor: Color(0xFF818CF8),
     cardSurfaceColor: Color(0xFF162038),
     borderColor: Color(0xFF243252),
     secondaryTextColor: Color(0xFF94A3B8),
@@ -208,7 +208,7 @@ class StudioThemeColors {
     rangeColor: Color(0xFF14B8A6),
     waveformColor: Color(0xFF34D399),
     clipColor: Color(0xFF0D9488),
-    textTrackColor: Color(0xFFFACC15),
+    textTrackColor: Color(0xFF2DD4BF),
     cardSurfaceColor: Color(0xFF132620),
     borderColor: Color(0xFF1F3D34),
     secondaryTextColor: Color(0xFF86EFAC),
@@ -225,12 +225,12 @@ class StudioThemeColors {
     timelineColor: Color(0xFF0E080A),
     textColor: Color(0xFFFDF2F8),
     buttonColor: Color(0xFFEF4444),
-    playheadColor: Color(0xFFF59E0B),
+    playheadColor: Color(0xFFFB7185),
     exportColor: Color(0xFF10B981),
     rangeColor: Color(0xFFEC4899),
     waveformColor: Color(0xFFF87171),
     clipColor: Color(0xFFDC2626),
-    textTrackColor: Color(0xFFFBBF24),
+    textTrackColor: Color(0xFFFB7185),
     cardSurfaceColor: Color(0xFF24161C),
     borderColor: Color(0xFF3D222D),
     secondaryTextColor: Color(0xFFD1A3B3),
@@ -252,12 +252,31 @@ class StudioThemeColors {
     rangeColor: Color(0xFFC084FC),
     waveformColor: Color(0xFFFBBF24),
     clipColor: Color(0xFFD97706),
-    textTrackColor: Color(0xFFFDE047),
+    textTrackColor: Color(0xFFFBBF24),
     cardSurfaceColor: Color(0xFF261E19),
     borderColor: Color(0xFF3F3128),
     secondaryTextColor: Color(0xFFC4B09B),
     iconColors: {},
   );
+
+  static StudioThemeColors? presetByName(String name) {
+    switch (name) {
+      case 'default':
+        return defaultTheme;
+      case 'black':
+        return blackTheme;
+      case 'indigo':
+        return indigoTheme;
+      case 'emerald':
+        return emeraldTheme;
+      case 'crimson':
+        return crimsonTheme;
+      case 'mocha':
+        return mochaTheme;
+      default:
+        return null;
+    }
+  }
 
   StudioThemeColors copyWith({
     String? presetName,
@@ -402,7 +421,8 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
       final raw = prefs.getString(_prefsKey);
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
-        state = StudioThemeColors.fromMap(decoded);
+        final loaded = StudioThemeColors.fromMap(decoded);
+        state = StudioThemeColors.presetByName(loaded.presetName) ?? loaded;
       }
     } catch (_) {}
   }
