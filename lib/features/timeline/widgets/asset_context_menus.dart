@@ -549,7 +549,7 @@ class AssetContextMenus {
             value: 'fill_empty_color',
             child: Row(children: [const Icon(Icons.palette, size: 15, color: Colors.purpleAccent), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Background', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
           ),
-        if (hasEmptyRange) const PopupMenuDivider(),
+        if (isMedia && hasEmptyRange && (onFillEmptyFromAssets != null || onFillEmptyWithMedia != null || onFillEmptyWithColor != null)) const PopupMenuDivider(),
         if (isMedia && onAddMedia != null)
           const PopupMenuItem(
             value: 'add_media',
@@ -586,7 +586,7 @@ class AssetContextMenus {
             value: 'pack_left',
             child: Row(children: [Icon(Icons.format_align_left, size: 15, color: Colors.cyanAccent), SizedBox(width: 8), Text('Auto-Rearrange from Left (Pack)', style: TextStyle(fontSize: 12, color: Colors.white))]),
           ),
-        const PopupMenuDivider(),
+        if (isMedia || track.type == TrackType.audio) const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'set_export_in',
           child: Row(children: [Icon(Icons.first_page, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Set Export In Point (I)', style: TextStyle(fontSize: 12, color: Colors.white))]),
