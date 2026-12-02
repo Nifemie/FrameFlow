@@ -5,6 +5,8 @@ enum ThemeSurfaceMode { darkStudio, oledBlack, softLight }
 
 enum ThemeHarmonyMode { mono, analogous, complementary }
 
+enum ColorInputFormat { hex, rgb, hsl }
+
 class ThemeGeneratorService {
   static double _wrapHue(double hue) {
     final m = hue % 360.0;
@@ -189,5 +191,57 @@ class ThemeGeneratorService {
       selectionBorderColor: selectionBorderColor,
       iconColors: iconColors,
     );
+  }
+
+  static String formatColorInput(Color color, ColorInputFormat format) {
+    switch (format) {
+      case ColorInputFormat.hex:
+        return '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+      case ColorInputFormat.rgb:
+        final r = (color.r * 255).round().clamp(0, 255);
+        final g = (color.g * 255).round().clamp(0, 255);
+        final b = (color.b * 255).round().clamp(0, 255);
+        return '$r, $g, $b';
+      case ColorInputFormat.hsl:
+        final hsl = HSLColor.fromColor(color);
+        return '${hsl.hue.round()}, ${(hsl.saturation * 100).round()}%, ${(hsl.lightness * 100).round()}%';
+    }
+  }
+
+  static Color? parseColorInput(String raw, {ColorInputFormat? hint}) {
+    final s = raw.trim();
+    if (s.isEmpty) return null;
+
+    // 1. Hex (#RRGGBB or RRGGBB)
+    final hexClean = s.startsWith('#') ? s.substring(1) : s;
+    if (RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(hexClean)) {
+      final val = int.tryParse(hexClean, radix: 16);
+      if (val != null) return Color(0xFF000000 | val);
+    }
+
+    // 2. Explicit hsl(...) or % or HSL hint
+    final lower = s.toLowerCase();
+    final isHsl = lower.startsWith('hsl') || s.contains('%') || hint == ColorInputFormat.hsl;
+    final nums = RegExp(r'-?\d+(?:\.\d+)?')
+        .allMatches(s)
+        .map((m) => double.tryParse(m.group(0)!))
+        .whereType<double>()
+        .toList();
+
+    if (nums.length == 3) {
+      if (isHsl && !lower.startsWith('rgb')) {
+        final h = _wrapHue(nums[0]);
+        final sat = (nums[1] / 100.0).clamp(0.0, 1.0);
+        final light = (nums[2] / 100.0).clamp(0.0, 1.0);
+        return HSLColor.fromAHSL(1.0, h, sat, light).toColor();
+      } else {
+        final r = nums[0].round().clamp(0, 255);
+        final g = nums[1].round().clamp(0, 255);
+        final b = nums[2].round().clamp(0, 255);
+        return Color.fromARGB(255, r, g, b);
+      }
+    }
+
+    return null;
   }
 }

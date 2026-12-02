@@ -46,5 +46,14 @@ void main() {
       expect(generated.textColor.computeLuminance(), lessThan(0.15));
       expect(generated.iconColors['trackDelete'], equals(const Color(0xFFDC2626)));
     });
+
+    test('Parses and formats Hex, RGB, and HSL color inputs', () {
+      const sample = Color(0xFF8B5CF6);
+      expect(ThemeGeneratorService.formatColorInput(sample, ColorInputFormat.hex), equals('#8B5CF6'));
+      expect(ThemeGeneratorService.parseColorInput('#8B5CF6'), equals(sample));
+      expect(ThemeGeneratorService.parseColorInput('139, 92, 246', hint: ColorInputFormat.rgb), equals(sample));
+      final hslParsed = ThemeGeneratorService.parseColorInput('258, 90%, 66%', hint: ColorInputFormat.hsl);
+      expect(hslParsed, isNotNull);
+    });
   });
 }

@@ -21,11 +21,25 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
   double _surfaceTint = 0.5;
   bool _hasEdited = false;
 
+  ColorInputFormat _inputFormat = ColorInputFormat.hex;
+  late TextEditingController _colorInputCtrl;
+  final FocusNode _colorInputFocus = FocusNode();
+
   @override
   void initState() {
     super.initState();
     _initialTheme = ref.read(themeProvider);
     _syncControlsFromTheme(_initialTheme);
+    _colorInputCtrl = TextEditingController(
+      text: ThemeGeneratorService.formatColorInput(_hsv.toColor(), _inputFormat),
+    );
+  }
+
+  @override
+  void dispose() {
+    _colorInputCtrl.dispose();
+    _colorInputFocus.dispose();
+    super.dispose();
   }
 
   void _syncControlsFromTheme(StudioThemeColors t) {
@@ -38,6 +52,14 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
     } else {
       _surfaceMode = ThemeSurfaceMode.darkStudio;
     }
+  }
+
+  void _syncInputText([Color? color]) {
+    if (_colorInputFocus.hasFocus) return;
+    _colorInputCtrl.text = ThemeGeneratorService.formatColorInput(
+      color ?? _hsv.toColor(),
+      _inputFormat,
+    );
   }
 
   void _applyLive() {
@@ -57,8 +79,33 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
       _syncControlsFromTheme(_initialTheme);
       _surfaceTint = 0.5;
       _hasEdited = false;
+      _colorInputCtrl.text = ThemeGeneratorService.formatColorInput(_hsv.toColor(), _inputFormat);
     });
     ref.read(themeProvider.notifier).applyGeneratedTheme(_initialTheme, persist: true);
+  }
+
+  void _onColorTextChanged(String text) {
+    final parsed = ThemeGeneratorService.parseColorInput(text, hint: _inputFormat);
+    if (parsed == null) return;
+    setState(() {
+      _hsv = HSVColor.fromColor(parsed).withValue(1.0);
+    });
+    _applyLive();
+  }
+
+  void _editSwatch(String label, Color current, StudioThemeColors Function(Color c) applyFn) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black26,
+      builder: (_) => AdvancedColorPickerDialog(
+        title: 'Edit $label Colour',
+        initialColor: current,
+        onColorChanged: (c) {
+          setState(() => _hasEdited = true);
+          ref.read(themeProvider.notifier).applyGeneratedTheme(applyFn(c), persist: false);
+        },
+      ),
+    );
   }
 
   @override
@@ -80,38 +127,167 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
         ],
       ),
       content: SizedBox(
-        width: 400,
+        width: 410,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Drag the wheel to auto-generate a cohesive theme, text contrast, and matching icons in real time.',
+                'Drag the wheel or enter Hex / RGB / HSL to auto-generate a theme. Click any swatch below to fine-tune.',
                 style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
               ),
               const SizedBox(height: 14),
               Center(
                 child: ColorWheelPicker(
                   hsvColor: _hsv,
-                  size: 196,
+                  size: 190,
                   onChanged: (nextHsv) {
-                    setState(() => _hsv = nextHsv.withValue(1.0));
+                    setState(() {
+                      _hsv = nextHsv.withValue(1.0);
+                      _colorInputCtrl.text = ThemeGeneratorService.formatColorInput(
+                        _hsv.toColor(),
+                        _inputFormat,
+                      );
+                    });
                     _applyLive();
                   },
                 ),
               ),
-              const SizedBox(height: 14),
-              // Live generated palette preview swatches
+              const SizedBox(height: 12),
+              // Color Input Row (Hex / RGB / HSL)
               Row(
                 children: [
-                  _swatch('Panel', theme.topPanelColor, theme.borderColor),
-                  _swatch('Card', theme.cardSurfaceColor, theme.borderColor),
-                  _swatch('Text', theme.textColor, theme.borderColor),
-                  _swatch('Accent', theme.buttonColor, theme.borderColor),
-                  _swatch('Clip', theme.clipColor, theme.borderColor),
-                  _swatch('Caption', theme.textTrackColor, theme.borderColor),
-                  _swatch('Audio', theme.waveformColor, theme.borderColor),
+                  _formatPill('HEX', ColorInputFormat.hex, theme),
+                  const SizedBox(width: 4),
+                  _formatPill('RGB', ColorInputFormat.rgb, theme),
+                  const SizedBox(width: 4),
+                  _formatPill('HSL', ColorInputFormat.hsl, theme),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 30,
+                      child: TextField(
+                        controller: _colorInputCtrl,
+                        focusNode: _colorInputFocus,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontFamily: 'Consolas',
+                          color: theme.textColor,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                          filled: true,
+                          fillColor: theme.topPanelColor,
+                          hintText: _inputFormat == ColorInputFormat.hex
+                              ? '#8B5CF6'
+                              : (_inputFormat == ColorInputFormat.rgb ? '139, 92, 246' : '258, 90%, 66%'),
+                          hintStyle: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(5),
+                            borderSide: BorderSide(color: theme.borderColor),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(5),
+                            borderSide: BorderSide(color: theme.buttonColor, width: 1.2),
+                          ),
+                        ),
+                        onChanged: _onColorTextChanged,
+                        onSubmitted: (v) {
+                          _onColorTextChanged(v);
+                          _colorInputFocus.unfocus();
+                          _syncInputText();
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Live generated palette preview swatches (clickable & editable)
+              Row(
+                children: [
+                  _swatch(
+                    'Panel',
+                    theme.topPanelColor,
+                    theme.borderColor,
+                    () => _editSwatch(
+                      'Panel',
+                      theme.topPanelColor,
+                      (c) => theme.copyWith(
+                        presetName: 'custom',
+                        topPanelColor: c,
+                        leftPanelColor: c,
+                        rightPanelColor: c,
+                        viewportControlsColor: c,
+                      ),
+                    ),
+                  ),
+                  _swatch(
+                    'Card',
+                    theme.cardSurfaceColor,
+                    theme.borderColor,
+                    () => _editSwatch(
+                      'Card',
+                      theme.cardSurfaceColor,
+                      (c) => theme.copyWith(presetName: 'custom', cardSurfaceColor: c),
+                    ),
+                  ),
+                  _swatch(
+                    'Text',
+                    theme.textColor,
+                    theme.borderColor,
+                    () => _editSwatch(
+                      'Text',
+                      theme.textColor,
+                      (c) => theme.copyWith(presetName: 'custom', textColor: c),
+                    ),
+                  ),
+                  _swatch(
+                    'Accent',
+                    theme.buttonColor,
+                    theme.borderColor,
+                    () => _editSwatch(
+                      'Accent',
+                      theme.buttonColor,
+                      (c) {
+                        _hsv = HSVColor.fromColor(c).withValue(1.0);
+                        _syncInputText(c);
+                        return theme.copyWith(presetName: 'custom', buttonColor: c);
+                      },
+                    ),
+                  ),
+                  _swatch(
+                    'Clip',
+                    theme.clipColor,
+                    theme.borderColor,
+                    () => _editSwatch(
+                      'Clip',
+                      theme.clipColor,
+                      (c) => theme.copyWith(presetName: 'custom', clipColor: c),
+                    ),
+                  ),
+                  _swatch(
+                    'Caption',
+                    theme.textTrackColor,
+                    theme.borderColor,
+                    () => _editSwatch(
+                      'Caption',
+                      theme.textTrackColor,
+                      (c) => theme.copyWith(presetName: 'custom', textTrackColor: c),
+                    ),
+                  ),
+                  _swatch(
+                    'Audio',
+                    theme.waveformColor,
+                    theme.borderColor,
+                    () => _editSwatch(
+                      'Audio',
+                      theme.waveformColor,
+                      (c) => theme.copyWith(presetName: 'custom', waveformColor: c),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 14),
@@ -252,26 +428,69 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
     );
   }
 
-  Widget _swatch(String label, Color color, Color borderColor) {
+  Widget _formatPill(String label, ColorInputFormat fmt, StudioThemeColors theme) {
+    final active = _inputFormat == fmt;
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _inputFormat = fmt;
+          _colorInputFocus.unfocus();
+          _colorInputCtrl.text = ThemeGeneratorService.formatColorInput(_hsv.toColor(), fmt);
+        });
+      },
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+        decoration: BoxDecoration(
+          color: active ? theme.buttonColor.withValues(alpha: 0.22) : theme.topPanelColor,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(
+            color: active ? theme.buttonColor : theme.borderColor,
+            width: active ? 1.2 : 0.8,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: active ? theme.buttonColor : theme.secondaryTextColor,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _swatch(String label, Color color, Color borderColor, VoidCallback onTap) {
     return Expanded(
-      child: Column(
-        children: [
-          Container(
-            height: 18,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: borderColor, width: 0.8),
+      child: Tooltip(
+        message: 'Click to change $label colour',
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Column(
+              children: [
+                Container(
+                  height: 20,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+        ),
       ),
     );
   }
