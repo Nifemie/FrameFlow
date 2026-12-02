@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../models/asset_bin_item.dart';
 import '../../../models/image_item.dart';
+import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../services/video_metadata_service.dart';
 
@@ -13,71 +15,182 @@ class ClipInsertButton extends ConsumerWidget {
 
   const ClipInsertButton({super.key, required this.afterClip});
 
-  Future<void> _pickVideos(BuildContext context, WidgetRef ref) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: AppConstants.supportedVideoExtensions,
-      allowMultiple: true,
+  Future<void> _insertAsset(BuildContext context, WidgetRef ref) async {
+    final notifier = ref.read(projectProvider.notifier);
+    final mediaAssets = ref.read(assetBinProvider).where((a) => !a.isAudio).toList();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final cardColor = Theme.of(context).cardColor;
+    final primary = Theme.of(context).colorScheme.primary;
+    final dividerColor = Theme.of(context).dividerColor;
+
+    final source = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: const Text(
+          'Insert Asset',
+          style: TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              dense: true,
+              leading: Icon(Icons.folder_open, color: primary, size: 18),
+              title: const Text('Pick from PC', style: TextStyle(fontSize: 12, color: Colors.white)),
+              subtitle: const Text('Select image(s) or video(s) from your computer', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+              onTap: () => Navigator.pop(ctx, 'pc'),
+            ),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.inventory_2_outlined, color: AppColors.clipBlueLight, size: 18),
+              title: const Text('Pick from Assets Window', style: TextStyle(fontSize: 12, color: Colors.white)),
+              subtitle: Text(
+                mediaAssets.isEmpty
+                    ? 'No media items in Assets Window yet'
+                    : '${mediaAssets.length} media asset(s) available',
+                style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+              ),
+              onTap: () => Navigator.pop(ctx, 'assets'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
     );
-    if (result != null && result.paths.isNotEmpty) {
-      for (final p in result.paths.whereType<String>()) {
-        await VideoMetadataService.resolveDuration(p);
-        ref.read(projectProvider.notifier).insertAssetAfterClip(
+    if (source == null) return;
+
+    if (source == 'pc') {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: [
+          ...AppConstants.supportedImageExtensions,
+          ...AppConstants.supportedVideoExtensions,
+        ],
+        allowMultiple: true,
+        dialogTitle: 'Select Image(s) or Video(s)',
+      );
+      if (result != null && result.paths.isNotEmpty) {
+        for (final p in result.paths.whereType<String>()) {
+          if (AppConstants.isVideoFile(p)) {
+            await VideoMetadataService.resolveDuration(p);
+          }
+          notifier.insertAssetAfterClip(
+            afterClip: afterClip,
+            isColorBg: false,
+            imagePath: p,
+          );
+        }
+      }
+      return;
+    }
+
+    if (source == 'assets') {
+      if (mediaAssets.isEmpty) {
+        messenger?.showSnackBar(
+          const SnackBar(content: Text('No media assets in Assets Window yet.')),
+        );
+        return;
+      }
+      if (!context.mounted) return;
+      final picked = await showDialog<AssetBinItem>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: cardColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          title: const Text(
+            'Pick Asset from Assets Window',
+            style: TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          content: SizedBox(
+            width: 360,
+            height: 280,
+            child: ListView.separated(
+              itemCount: mediaAssets.length,
+              separatorBuilder: (_, _) => Divider(height: 1, color: dividerColor),
+              itemBuilder: (_, idx) {
+                final asset = mediaAssets[idx];
+                return ListTile(
+                  dense: true,
+                  leading: Icon(
+                    asset.isVideo ? Icons.videocam_rounded : Icons.image_outlined,
+                    size: 16,
+                    color: primary,
+                  ),
+                  title: Text(
+                    asset.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                  ),
+                  subtitle: Text(
+                    asset.isVideo ? 'Video' : 'Image',
+                    style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                  ),
+                  trailing: Icon(Icons.add_circle_outline, size: 16, color: primary),
+                  onTap: () => Navigator.of(ctx).pop(asset),
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+          ],
+        ),
+      );
+      if (picked != null) {
+        if (picked.isVideo) {
+          await VideoMetadataService.resolveDuration(picked.filePath);
+        }
+        notifier.insertAssetAfterClip(
           afterClip: afterClip,
           isColorBg: false,
-          imagePath: p,
+          imagePath: picked.filePath,
         );
       }
     }
   }
 
-  Future<void> _pickImages(BuildContext context, WidgetRef ref) async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: AppConstants.supportedImageExtensions, allowMultiple: true);
-    if (result != null && result.paths.isNotEmpty) {
-      for (final p in result.paths.whereType<String>()) {
-        ref.read(projectProvider.notifier).insertAssetAfterClip(afterClip: afterClip, isColorBg: false, imagePath: p);
-      }
-    }
-  }
-
   void _addColorBg(WidgetRef ref) {
-    ref.read(projectProvider.notifier).insertAssetAfterClip(afterClip: afterClip, isColorBg: true, color: const Color(0xFF4F46E5));
+    ref.read(projectProvider.notifier).insertAssetAfterClip(
+          afterClip: afterClip,
+          isColorBg: true,
+          color: const Color(0xFF4F46E5),
+        );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return PopupMenuButton<String>(
-      tooltip: 'Insert Asset / Fill Next Gap',
+      tooltip: 'Insert Asset / Background',
       padding: EdgeInsets.zero,
       color: Theme.of(context).cardColor,
       offset: const Offset(0, 24),
       onSelected: (val) {
-        if (val == 'video') _pickVideos(context, ref);
-        if (val == 'image') _pickImages(context, ref);
+        if (val == 'asset') _insertAsset(context, ref);
         if (val == 'color') _addColorBg(ref);
       },
       itemBuilder: (_) => [
         PopupMenuItem(
-          value: 'video',
+          value: 'asset',
           child: Row(
             children: [
-              Icon(Icons.videocam_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
-              SizedBox(width: 8),
-              Text('+ Insert Video(s)', style: TextStyle(fontSize: 11, color: Colors.white)),
+              Icon(Icons.perm_media_outlined, size: 14, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+              const Text('+ Insert Asset', style: TextStyle(fontSize: 11, color: Colors.white)),
             ],
           ),
         ),
-        PopupMenuItem(
-          value: 'image',
-          child: Row(
-            children: [
-              Icon(Icons.add_photo_alternate, size: 14, color: AppColors.clipBlue),
-              SizedBox(width: 8),
-              Text('+ Insert Image(s)', style: TextStyle(fontSize: 11, color: Colors.white)),
-            ],
-          ),
-        ),
-        PopupMenuItem(
+        const PopupMenuItem(
           value: 'color',
           child: Row(
             children: [
@@ -89,8 +202,14 @@ class ClipInsertButton extends ConsumerWidget {
         ),
       ],
       child: Container(
-        width: 18, height: 18,
-        decoration: BoxDecoration(color: Theme.of(context).cardColor, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))]),
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 1.5),
+          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))],
+        ),
         child: const Center(child: Icon(Icons.add, size: 13, color: Colors.white)),
       ),
     );

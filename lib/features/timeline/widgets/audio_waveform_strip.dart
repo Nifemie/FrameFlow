@@ -8,6 +8,7 @@ import '../../../core/utils/time_parser.dart';
 import '../../../models/asset_bin_item.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../models/timeline_track_item.dart';
+import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
@@ -29,23 +30,30 @@ class AudioWaveformStrip extends ConsumerWidget {
   });
 
   Future<void> _pickAudio(BuildContext context, WidgetRef ref, {int? explicitStartMs}) async {
+    final notifier = ref.read(projectProvider.notifier);
+    final audioAssets = ref.read(assetBinProvider).where((a) => a.isAudio).toList();
     final playheadMs = ref.read(playheadPositionProvider);
     final proj = ref.read(projectProvider);
     final clips = track != null ? proj.audioClipsForTrack(track!.id) : proj.effectiveAudioClips;
     final lastEnd = clips.isNotEmpty ? clips.last.endTimelineMs : 0;
+    final cardColor = Theme.of(context).cardColor;
+    final primary = Theme.of(context).colorScheme.primary;
+    final dividerColor = Theme.of(context).dividerColor;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     int? customStart = explicitStartMs;
 
     if (customStart == null && clips.isNotEmpty) {
       final choice = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: Theme.of(context).cardColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          backgroundColor: cardColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           title: const Text('Add Audio Track Placement', style: TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.bold)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(dense: true, leading: Icon(Icons.vertical_align_center, color: Theme.of(context).colorScheme.primary, size: 18), title: Text('Start at Playhead (${TimeParser.formatStandard(playheadMs)})', style: const TextStyle(fontSize: 12, color: Colors.white)), subtitle: const Text('Leaves silent gap before track', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)), onTap: () => Navigator.pop(ctx, 'playhead')),
-              ListTile(dense: true, leading: Icon(Icons.fast_forward, color: Theme.of(context).colorScheme.primary, size: 18), title: Text('Snap after previous (${TimeParser.formatStandard(lastEnd)})', style: const TextStyle(fontSize: 12, color: Colors.white)), subtitle: const Text('Continuous audio without gap', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)), onTap: () => Navigator.pop(ctx, 'append')),
+              ListTile(dense: true, leading: Icon(Icons.vertical_align_center, color: primary, size: 18), title: Text('Start at Playhead (${TimeParser.formatStandard(playheadMs)})', style: const TextStyle(fontSize: 12, color: Colors.white)), subtitle: const Text('Leaves silent gap before track', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)), onTap: () => Navigator.pop(ctx, 'playhead')),
+              ListTile(dense: true, leading: Icon(Icons.fast_forward, color: primary, size: 18), title: Text('Snap after previous (${TimeParser.formatStandard(lastEnd)})', style: const TextStyle(fontSize: 12, color: Colors.white)), subtitle: const Text('Continuous audio without gap', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)), onTap: () => Navigator.pop(ctx, 'append')),
             ],
           ),
         ),
@@ -54,13 +62,99 @@ class AudioWaveformStrip extends ConsumerWidget {
       if (choice == 'playhead') customStart = playheadMs;
     }
 
-    final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg'], dialogTitle: 'Select Audio Track');
-    if (result != null && result.files.single.path != null) {
-      final path = result.files.single.path!, name = result.files.single.name;
-      final dur = await AudioProbeService.getAudioDurationMs(path);
-      if (dur > 0) {
-        ref.read(projectProvider.notifier).addAudioClip(path, name, dur, customStartMs: customStart);
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('🎵 Added "$name"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!')));
+    if (!context.mounted) return;
+    final source = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: const Text('Add Audio', style: TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              dense: true,
+              leading: Icon(Icons.folder_open, color: primary, size: 18),
+              title: const Text('Pick from PC', style: TextStyle(fontSize: 12, color: Colors.white)),
+              subtitle: const Text('Browse audio files on your computer', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+              onTap: () => Navigator.pop(ctx, 'pc'),
+            ),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.inventory_2_outlined, color: AppColors.clipBlueLight, size: 18),
+              title: const Text('Pick from Assets Window', style: TextStyle(fontSize: 12, color: Colors.white)),
+              subtitle: Text(
+                audioAssets.isEmpty ? 'No audio items in Assets Window yet' : '${audioAssets.length} audio asset(s) available',
+                style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+              ),
+              onTap: () => Navigator.pop(ctx, 'assets'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        ],
+      ),
+    );
+    if (source == null) return;
+
+    if (source == 'pc') {
+      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg'], dialogTitle: 'Select Audio Track');
+      if (result != null && result.files.single.path != null) {
+        final path = result.files.single.path!, name = result.files.single.name;
+        final dur = await AudioProbeService.getAudioDurationMs(path);
+        if (dur > 0) {
+          notifier.addAudioClip(path, name, dur, customStartMs: customStart);
+          messenger?.showSnackBar(SnackBar(content: Text('🎵 Added "$name"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!')));
+        }
+      }
+      return;
+    }
+
+    if (source == 'assets') {
+      if (audioAssets.isEmpty) {
+        messenger?.showSnackBar(const SnackBar(content: Text('No audio assets in Assets Window yet.')));
+        return;
+      }
+      if (!context.mounted) return;
+      final picked = await showDialog<AssetBinItem>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: cardColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          title: const Text('Pick Audio from Assets Window', style: TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.bold)),
+          content: SizedBox(
+            width: 360,
+            height: 260,
+            child: ListView.separated(
+              itemCount: audioAssets.length,
+              separatorBuilder: (_, _) => Divider(height: 1, color: dividerColor),
+              itemBuilder: (_, idx) {
+                final asset = audioAssets[idx];
+                return ListTile(
+                  dense: true,
+                  leading: Icon(Icons.music_note, size: 16, color: primary),
+                  title: Text(asset.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)),
+                  subtitle: const Text('Audio', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                  trailing: Icon(Icons.add_circle_outline, size: 16, color: primary),
+                  onTap: () => Navigator.of(ctx).pop(asset),
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          ],
+        ),
+      );
+      if (picked != null) {
+        int dur = picked.trimmedDurationMs ?? picked.sourceDurationMs ?? 0;
+        if (dur <= 0) {
+          dur = await AudioProbeService.getAudioDurationMs(picked.filePath);
+        }
+        if (dur <= 0) dur = 5000;
+        notifier.addAudioClip(picked.filePath, picked.displayName, dur, customStartMs: customStart);
+        messenger?.showSnackBar(SnackBar(content: Text('🎵 Added "${picked.displayName}"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!')));
       }
     }
   }
