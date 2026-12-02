@@ -159,7 +159,7 @@ class FFmpegService {
 
           if (img.isColorBackground) {
             final hex = (img.backgroundColorValue ?? 0xFF000000).toRadixString(16).padLeft(8, '0').substring(2);
-            await Process.run(ffmpegPath, [
+            final colorCmd = [
               '-y',
               '-f', 'lavfi', '-i', 'color=c=0x$hex:s=${width}x$height:d=$durSec:r=${config.fps}',
               '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
@@ -168,7 +168,25 @@ class FFmpegService {
               '-c:a', 'aac', '-ar', '44100', '-ac', '2',
               '-t', durSec.toStringAsFixed(3),
               target.path,
-            ]);
+            ];
+            final res = await Process.run(ffmpegPath, colorCmd);
+            if (res.exitCode != 0 || !target.existsSync()) {
+              final safeVf = FFmpegAnimationFilterBuilder.buildSafeBaseFilter(
+                item: img,
+                width: width,
+                height: height,
+              );
+              await Process.run(ffmpegPath, [
+                '-y',
+                '-f', 'lavfi', '-i', 'color=c=0x$hex:s=${width}x$height:d=$durSec:r=${config.fps}',
+                '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+                '-vf', safeVf,
+                '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+                '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+                '-t', durSec.toStringAsFixed(3),
+                target.path,
+              ]);
+            }
             if (target.existsSync()) normPaths[i] = target.path.replaceAll(r'\', '/');
           } else if (File(img.filePath).existsSync()) {
             final hasAudio = img.isVideo ? await AudioProbeService.hasAudioStream(img.filePath) : false;
@@ -286,7 +304,7 @@ class FFmpegService {
         (activeProject.voiceOver != null && File(activeProject.voiceOver!.filePath).existsSync())
       );
 
-      final textFilter = _buildTextFilters(activeProject.textOverlays, height);
+      final textFilter = _buildTextFilters(activeProject.textOverlays, height, tempDir);
 
       if (hasSeparateAudio) {
         final aConcat = File('${tempDir.path}\\audio_concat.txt'), aBuf = StringBuffer()..writeln('ffconcat version 1.0');
@@ -386,28 +404,104 @@ class FFmpegService {
     }
   }
 
-  String _buildTextFilters(List<TextOverlayItem> overlays, int outputHeight) {
+  String _buildTextFilters(List<TextOverlayItem> overlays, int outputHeight, Directory tempDir) {
     if (overlays.isEmpty) return '';
     final scale = outputHeight / 360.0, buf = StringBuffer();
-    for (final t in overlays) {
+    for (int idx = 0; idx < overlays.length; idx++) {
+      final t = overlays[idx];
+      final effectiveAlpha = (t.opacity * t.textOpacity).clamp(0.0, 1.0);
+      if (effectiveAlpha <= 0.001) continue;
+
+      final raw = t.isUppercase ? t.text.toUpperCase() : (t.isLowercase ? t.text.toLowerCase() : t.text);
+      if (raw.trim().isEmpty) continue;
+
+      final txtFile = File('${tempDir.path}\\caption_$idx.txt');
+      txtFile.writeAsStringSync(raw, encoding: utf8);
+      final safeTxt = txtFile.path.replaceAll(r'\', '/').replaceAll(':', r'\:').replaceAll("'", r"\'");
+
       final fontPath = _resolveFontPath(t.fontFamily, t.fontFilePath);
-      if (fontPath == null) continue;
-      final safeFont = fontPath.replaceAll(r'\', '/').replaceAll(':', r'\:');
-      final rawText = t.isUppercase ? t.text.toUpperCase() : t.text;
-      final text = rawText.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(":", r"\:").replaceAll('%', r'\%');
-      final s = (t.startMs / 1000.0).toStringAsFixed(2), e = (t.endMs / 1000.0).toStringAsFixed(2);
+      final fontArg = fontPath != null
+          ? "fontfile='${fontPath.replaceAll(r'\', '/').replaceAll(':', r'\:')}':"
+          : '';
+
+      final s = (t.startMs / 1000.0).toStringAsFixed(3);
+      final e = (t.endMs / 1000.0).toStringAsFixed(3);
+      final durS = max(0.05, t.durationMs / 1000.0);
+      final inS = (t.animationDurationMs / 1000.0).clamp(0.05, durS).toStringAsFixed(3);
+      final outS = (t.animationOutDurationMs / 1000.0).clamp(0.05, durS).toStringAsFixed(3);
+
       final size = (t.fontSize * scale * t.scale).round().clamp(10, 400);
       final cHex = (t.textColor.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
-      final textAlpha = t.opacity.clamp(0.0, 1.0).toStringAsFixed(2);
+      final textAlphaStr = effectiveAlpha.toStringAsFixed(2);
       final shHex = (t.shadowColor.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
-      final shadow = t.hasShadow ? ':shadowcolor=0x$shHex@0.8:shadowx=${(t.shadowOffsetX * scale).round()}:shadowy=${(t.shadowOffsetY * scale).round()}' : '';
+      final shAlpha = (0.8 * effectiveAlpha).toStringAsFixed(2);
+      final shadow = t.hasShadow ? ':shadowcolor=0x$shHex@$shAlpha:shadowx=${(t.shadowOffsetX * scale).round()}:shadowy=${(t.shadowOffsetY * scale).round()}' : '';
       final bHex = (t.outlineColor.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
-      final border = t.hasOutline ? ':bordercolor=0x$bHex:borderw=${(t.outlineWidth * scale).round()}' : '';
+      final border = t.hasOutline ? ':bordercolor=0x$bHex@$textAlphaStr:borderw=${max(1, (t.outlineWidth * scale).round())}' : '';
       final bgHex = (t.backgroundColor.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
-      final bgAlpha = t.backgroundOpacity.clamp(0.0, 1.0).toStringAsFixed(2);
+      final bgAlpha = (t.backgroundOpacity * t.opacity).clamp(0.0, 1.0).toStringAsFixed(2);
       final bgPad = (((t.backgroundPaddingX + t.backgroundPaddingY) / 2.0) * scale).round().clamp(0, 120);
       final box = t.hasBackground ? ':box=1:boxcolor=0x$bgHex@$bgAlpha:boxborderw=$bgPad' : '';
-      buf.write(",drawtext=fontfile='$safeFont':text='$text':expansion=none:fontsize=$size:fontcolor=0x$cHex@$textAlpha$box$shadow$border:x=(w-text_w)/2+(${t.positionX}*w/2):y=(h-text_h)/2+(${t.positionY}*h/2):enable='between(t,$s,$e)'");
+
+      String alphaExpr = textAlphaStr;
+      String xExpr = '(w-text_w)/2+(${t.positionX}*w/2)';
+      String yExpr = '(h-text_h)/2+(${t.positionY}*h/2)';
+
+      switch (t.animationType) {
+        case TextAnimationType.fadeIn:
+        case TextAnimationType.zoomIn:
+        case TextAnimationType.popScale:
+        case TextAnimationType.blurIn:
+        case TextAnimationType.rotateIn:
+        case TextAnimationType.expandWidth:
+          alphaExpr = "'if(lt(t,$s+$inS),(t-$s)/$inS,1)*$textAlphaStr'";
+          break;
+        case TextAnimationType.fadeOut:
+          alphaExpr = "'if(gt(t,$e-$outS),($e-t)/$outS,1)*$textAlphaStr'";
+          break;
+        case TextAnimationType.fadeBoth:
+        case TextAnimationType.zoomOut:
+        case TextAnimationType.flipX:
+        case TextAnimationType.flipY:
+        case TextAnimationType.swingIn:
+          alphaExpr = "'if(lt(t,$s+$inS),(t-$s)/$inS,if(gt(t,$e-$outS),($e-t)/$outS,1))*$textAlphaStr'";
+          break;
+        case TextAnimationType.slideUp:
+          alphaExpr = "'if(lt(t,$s+$inS),(t-$s)/$inS,if(gt(t,$e-$outS),($e-t)/$outS,1))*$textAlphaStr'";
+          yExpr = "'(h-text_h)/2+(${t.positionY}*h/2)+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*40,0)'";
+          break;
+        case TextAnimationType.slideDown:
+          alphaExpr = "'if(lt(t,$s+$inS),(t-$s)/$inS,if(gt(t,$e-$outS),($e-t)/$outS,1))*$textAlphaStr'";
+          yExpr = "'(h-text_h)/2+(${t.positionY}*h/2)-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*40,0)'";
+          break;
+        case TextAnimationType.slideLeft:
+          alphaExpr = "'if(lt(t,$s+$inS),(t-$s)/$inS,if(gt(t,$e-$outS),($e-t)/$outS,1))*$textAlphaStr'";
+          xExpr = "'(w-text_w)/2+(${t.positionX}*w/2)+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*60,0)'";
+          break;
+        case TextAnimationType.slideRight:
+        case TextAnimationType.skewSlide:
+          alphaExpr = "'if(lt(t,$s+$inS),(t-$s)/$inS,if(gt(t,$e-$outS),($e-t)/$outS,1))*$textAlphaStr'";
+          xExpr = "'(w-text_w)/2+(${t.positionX}*w/2)-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*60,0)'";
+          break;
+        case TextAnimationType.bounce:
+        case TextAnimationType.dropBounce:
+          alphaExpr = "'if(lt(t,$s+$inS),(t-$s)/$inS,1)*$textAlphaStr'";
+          yExpr = "'(h-text_h)/2+(${t.positionY}*h/2)-if(lt(t,$s+$inS),abs(sin((t-$s)/$inS*PI*2))*(1-(t-$s)/$inS)*35,0)'";
+          break;
+        case TextAnimationType.float:
+          yExpr = "'(h-text_h)/2+(${t.positionY}*h/2)+sin((t-$s)*4)*6'";
+          break;
+        case TextAnimationType.shake:
+          xExpr = "'(w-text_w)/2+(${t.positionX}*w/2)+if(lt(t,$s+$inS),sin((t-$s)*35)*10*(1-(t-$s)/$inS),0)'";
+          break;
+        case TextAnimationType.pulse:
+        case TextAnimationType.typewriter:
+        case TextAnimationType.wipeReveal:
+        case TextAnimationType.none:
+          break;
+      }
+
+      buf.write(",drawtext=${fontArg}textfile='$safeTxt':expansion=none:fontsize=$size:fontcolor=0x$cHex:alpha=$alphaExpr$box$shadow$border:x=$xExpr:y=$yExpr:enable='between(t,$s,$e)'");
     }
     return buf.toString();
   }

@@ -18,6 +18,7 @@ class FFmpegAnimationFilterBuilder {
     final yExpr = offY != 0 ? '(oh-ih)/2+$offY' : '(oh-ih)/2';
     final filters = <String>[
       'scale=$sW:$sH:force_original_aspect_ratio=decrease',
+      "crop='min(iw,$evenW)':'min(ih,$evenH)':'(iw-min(iw,$evenW))/2':'(ih-min(ih,$evenH))/2'",
       'pad=$evenW:$evenH:$xExpr:$yExpr:color=black',
       'setsar=1',
       'format=yuv420p',
@@ -51,9 +52,9 @@ class FFmpegAnimationFilterBuilder {
     }) {
       if (hasMotionFilter) return;
       hasMotionFilter = true;
-      if (item.isVideo) {
-        // Video streams use fast hardware-friendly scale+crop with `t` instead
-        // of zoompan (zoompan with d=1 on video streams is slow and error-prone).
+      if (item.isVideo || item.isColorBackground) {
+        // Video and color streams use fast scale+crop with `t` instead
+        // of zoompan (zoompan with d=1 on live streams is slow and error-prone).
         filters.add(videoScaleCrop);
       } else {
         filters.add(imageZoompan);
