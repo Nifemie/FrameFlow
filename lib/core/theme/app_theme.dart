@@ -80,6 +80,16 @@ class AppTheme {
         thickness: WidgetStateProperty.all(6),
         radius: const Radius.circular(3),
       ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: colors.cardSurfaceColor,
+        contentTextStyle: TextStyle(color: colors.textColor, fontSize: 12.5, fontWeight: FontWeight.w500),
+        actionTextColor: colors.buttonColor,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: colors.buttonColor.withValues(alpha: 0.65), width: 1.2),
+        ),
+      ),
     );
   }
 }
