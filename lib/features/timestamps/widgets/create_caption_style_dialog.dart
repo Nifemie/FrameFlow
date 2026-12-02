@@ -99,7 +99,9 @@ class _CreateCaptionStyleDialogState
     super.initState();
     final p = widget.initialPreset;
     _nameCtrl = TextEditingController(
-      text: p != null ? '${p.name} Custom' : 'My Custom Style',
+      text: p != null
+          ? (p.category == CaptionPresetsLibrary.customCategory ? p.name : '${p.name} Custom')
+          : 'My Custom Style',
     );
     _fontFamily = p?.fontFamily ?? 'Montserrat';
     _fontSize = p?.fontSize ?? 40.0;

@@ -16,6 +16,7 @@ import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
+import 'create_caption_style_dialog.dart';
 
 /// Offline Speech-to-Text & Auto-Captions dialog (with parallel silence-chunked
 /// Whisper, 100 caption presets, editable line-by-line output, End/Range copy,
@@ -938,6 +939,25 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                           ),
                                         ),
                                       ),
+                                      if (p.category == CaptionPresetsLibrary.customCategory)
+                                        InkWell(
+                                          onTap: () async {
+                                            final updated = await showDialog<CaptionPreset>(
+                                              context: context,
+                                              builder: (_) => CreateCaptionStyleDialog(initialPreset: p),
+                                            );
+                                            if (updated != null && mounted) {
+                                              setState(() => _selectedPreset = updated);
+                                            }
+                                          },
+                                          child: Tooltip(
+                                            message: 'Edit Custom Style',
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(left: 4),
+                                              child: Icon(Icons.edit_outlined, size: 13, color: theme.buttonColor),
+                                            ),
+                                          ),
+                                        ),
                                     ],
                                   ),
                                   Text(

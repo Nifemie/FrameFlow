@@ -1215,6 +1215,22 @@ class AssetContextMenus {
                                     ],
                                   ),
                                 ),
+                                if (preset.category == CaptionPresetsLibrary.customCategory)
+                                  IconButton(
+                                    tooltip: 'Edit Custom Style',
+                                    icon: Icon(Icons.edit_outlined, size: 15, color: primary),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                                    onPressed: () async {
+                                      final updated = await showDialog<CaptionPreset>(
+                                        context: ctx,
+                                        builder: (_) => CreateCaptionStyleDialog(initialPreset: preset),
+                                      );
+                                      if (updated != null) {
+                                        setDialogState(() => selectedPreset = updated);
+                                      }
+                                    },
+                                  ),
                               ],
                             ),
                           ),
