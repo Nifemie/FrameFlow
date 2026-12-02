@@ -9,6 +9,7 @@ import '../models/image_item.dart';
 import '../models/project.dart';
 import '../models/text_overlay_item.dart';
 import 'audio_probe_service.dart';
+import 'caption_png_renderer.dart';
 import 'ffmpeg_animation_filter_builder.dart';
 import 'project_slice_service.dart';
 
@@ -304,7 +305,22 @@ class FFmpegService {
         (activeProject.voiceOver != null && File(activeProject.voiceOver!.filePath).existsSync())
       );
 
-      final textFilter = _buildTextFilters(activeProject.textOverlays, height, tempDir);
+      List<RenderedCaptionSlice> captionSlices = const [];
+      try {
+        if (activeProject.textOverlays.isNotEmpty) {
+          captionSlices = await CaptionPngRenderer.renderAll(
+            overlays: activeProject.textOverlays,
+            videoWidth: width,
+            videoHeight: height,
+            tempDir: tempDir,
+          );
+        }
+      } catch (_) {
+        captionSlices = const [];
+      }
+      final textFilter = captionSlices.isEmpty
+          ? _buildTextFilters(activeProject.textOverlays, height, tempDir)
+          : '';
 
       if (hasSeparateAudio) {
         final aConcat = File('${tempDir.path}\\audio_concat.txt'), aBuf = StringBuffer()..writeln('ffconcat version 1.0');
@@ -346,7 +362,74 @@ class FFmpegService {
         }
         await aConcat.writeAsString(aBuf.toString());
         args.addAll(['-f', 'concat', '-safe', '0', '-i', aConcat.path]);
+      }
 
+      if (captionSlices.isNotEmpty) {
+        final capStartIdx = hasSeparateAudio ? 2 : 1;
+        for (final slice in captionSlices) {
+          args.addAll(['-i', slice.pngPath]);
+        }
+        final fc = StringBuffer();
+        fc.write('[0:v]setsar=1,format=yuv420p[v0];');
+        String prev = 'v0';
+        for (int i = 0; i < captionSlices.length; i++) {
+          final sl = captionSlices[i];
+          final inIdx = capStartIdx + i;
+          final next = (i == captionSlices.length - 1) ? 'vout' : 'v${i + 1}';
+          final s = (sl.startMs / 1000.0).toStringAsFixed(3);
+          final e = (sl.endMs / 1000.0).toStringAsFixed(3);
+          final inS = (sl.animInMs / 1000.0).clamp(0.04, 1.5).toStringAsFixed(3);
+          String xExpr = '${sl.x}';
+          String yExpr = '${sl.y}';
+          switch (sl.animationType) {
+            case TextAnimationType.slideUp:
+              yExpr = "'${sl.y}+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*36,0)'";
+              break;
+            case TextAnimationType.slideDown:
+              yExpr = "'${sl.y}-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*36,0)'";
+              break;
+            case TextAnimationType.slideLeft:
+              xExpr = "'${sl.x}+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*50,0)'";
+              break;
+            case TextAnimationType.slideRight:
+            case TextAnimationType.skewSlide:
+              xExpr = "'${sl.x}-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*50,0)'";
+              break;
+            case TextAnimationType.bounce:
+            case TextAnimationType.dropBounce:
+              yExpr = "'${sl.y}-if(lt(t,$s+$inS),abs(sin((t-$s)/$inS*PI*2))*(1-(t-$s)/$inS)*28,0)'";
+              break;
+            case TextAnimationType.float:
+              yExpr = "'${sl.y}+sin((t-$s)*4)*6'";
+              break;
+            case TextAnimationType.shake:
+              xExpr = "'${sl.x}+if(lt(t,$s+$inS),sin((t-$s)*35)*10*(1-(t-$s)/$inS),0)'";
+              break;
+            default:
+              break;
+          }
+          fc.write("[$prev][$inIdx:v]overlay=x=$xExpr:y=$yExpr:eof_action=repeat:enable='between(t,$s,$e)'[$next];");
+          prev = next;
+        }
+        if (hasSeparateAudio) {
+          fc.write('[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000[aout]');
+        }
+        var fcStr = fc.toString();
+        if (fcStr.endsWith(';')) {
+          fcStr = fcStr.substring(0, fcStr.length - 1);
+        }
+        args.addAll([
+          '-filter_complex', fcStr,
+          '-map', '[vout]',
+          if (hasSeparateAudio) ...['-map', '[aout]'] else ...['-map', '0:a', '-af', 'apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000'],
+          '-r', '${config.fps}', '-fps_mode', 'cfr',
+          '-c:v', config.codec.ffmpegCodec,
+          '-crf', '${config.quality.crf}', '-preset', 'fast',
+          '-c:a', 'aac', '-b:a', '192k', '-ar', '44100',
+          '-t', totalSec.toStringAsFixed(3),
+          config.outputPath,
+        ]);
+      } else if (hasSeparateAudio) {
         final filterComplex = '[0:v]setsar=1,format=yuv420p$textFilter[vout];[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000[aout]';
         args.addAll([
           '-filter_complex', filterComplex,
