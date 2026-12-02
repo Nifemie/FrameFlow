@@ -457,6 +457,29 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         ),
         _buildSliderRow('Opacity', item.opacity, 0.0, 1.0, '${(item.opacity * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(opacity: v), recordUndo: false)),
         _buildSliderRow('Text Opacity', item.textOpacity, 0.0, 1.0, '${(item.textOpacity * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(textOpacity: v), recordUndo: false)),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            const Text('Layout:', style: TextStyle(fontSize: 10, color: Colors.white70)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Wrap(
+                spacing: 4,
+                children: CaptionLayoutMode.values.map((m) {
+                  return ChoiceChip(
+                    label: Text(m.label, style: const TextStyle(fontSize: 9.5)),
+                    selected: item.layoutMode == m,
+                    selectedColor: accent,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => notifier.updateTextOverlay(item.copyWith(layoutMode: m)),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+        if (item.layoutMode == CaptionLayoutMode.doubleLine)
+          _buildSliderRow('Line Distance', item.lineGap, 0.0, 32.0, '${item.lineGap.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(lineGap: v), recordUndo: false)),
         _buildSliderRow('Word Spacing', item.wordSpacing, 0.0, 32.0, '${item.wordSpacing.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(wordSpacing: v), recordUndo: false)),
         _buildSliderRow('Spacing', item.letterSpacing, -2.0, 16.0, '${item.letterSpacing.toStringAsFixed(1)}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(letterSpacing: v), recordUndo: false)),
         _buildSliderRow('Line Ht', item.lineHeight, 0.8, 2.5, '${item.lineHeight.toStringAsFixed(2)}x', accent, (v) => notifier.updateTextOverlay(item.copyWith(lineHeight: v), recordUndo: false)),

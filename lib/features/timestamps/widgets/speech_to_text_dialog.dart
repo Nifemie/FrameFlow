@@ -1243,9 +1243,13 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
   @override
   Widget build(BuildContext context) {
     final p = widget.preset;
-    final sampleWords = p.wordsPerCaption <= 1
-        ? 'Caption'
-        : (p.wordsPerCaption == 2 ? 'Bold Caption' : 'Your Video Caption');
+    final sampleWords = p.layoutMode == CaptionLayoutMode.doubleLine
+        ? 'Your Video Caption Here'
+        : (p.layoutMode == CaptionLayoutMode.singleWord
+            ? 'Your Video Caption'
+            : (p.wordsPerCaption <= 1
+                ? 'Caption'
+                : (p.wordsPerCaption == 2 ? 'Bold Caption' : 'Your Video Caption')));
     final rawText = p.uppercase
         ? sampleWords.toUpperCase()
         : (p.lowercase ? sampleWords.toLowerCase() : sampleWords);
@@ -1399,8 +1403,27 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
   Widget _buildPlainOrOutlinedPreview(
     CaptionPreset p,
     String text,
-    TextStyle style,
-  ) {
+    TextStyle style, {
+    double opacityFactor = 1.0,
+  }) {
+    final op = opacityFactor.clamp(0.0, 1.0);
+    if (op <= 0.001) {
+      return Opacity(
+        opacity: 0.0,
+        child: Text(text, textAlign: TextAlign.center, style: style),
+      );
+    }
+    final scaledStyle = op < 0.999 && style.shadows != null
+        ? style.copyWith(
+            shadows: style.shadows!
+                .map((s) => Shadow(
+                      color: s.color.withValues(alpha: (s.color.a * op).clamp(0.0, 1.0)),
+                      blurRadius: s.blurRadius,
+                      offset: s.offset,
+                    ))
+                .toList(),
+          )
+        : style;
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -1408,16 +1431,16 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
           Text(
             text,
             textAlign: TextAlign.center,
-            style: style.copyWith(
+            style: scaledStyle.copyWith(
               color: null,
               shadows: null,
               foreground: Paint()
                 ..style = PaintingStyle.stroke
                 ..strokeWidth = (p.outlineWidth * 1.1).clamp(1.0, 6.0)
-                ..color = p.outlineColor,
+                ..color = p.outlineColor.withValues(alpha: (p.outlineColor.a * op).clamp(0.0, 1.0)),
             ),
           ),
-        Text(text, textAlign: TextAlign.center, style: style),
+        Text(text, textAlign: TextAlign.center, style: scaledStyle),
       ],
     );
   }
@@ -1441,77 +1464,157 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
       shadows: shadows.isEmpty ? null : shadows,
     );
 
+    final words = display.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (p.layoutMode == CaptionLayoutMode.singleWord && words.isNotEmpty) {
+      final activeIdx = (progress * words.length).floor().clamp(0, words.length - 1);
+      final wordProgress = ((progress * words.length) - activeIdx).clamp(0.0, 1.0);
+      final isAccentMode = p.effectMode == CaptionEffectMode.activeWordColor ||
+          p.effectMode == CaptionEffectMode.activeWordBox ||
+          p.effectMode == CaptionEffectMode.wordChips;
+      final wordOp = (isAccentMode ? p.accentOpacity : p.textOpacity).clamp(0.0, 1.0);
+      return _wrapPreviewActionWordAnim(
+        isActive: true,
+        animType: p.accentAnimationType,
+        wordProgress: wordProgress,
+        child: Container(
+          padding: (p.accentHasBackground ||
+                  p.effectMode == CaptionEffectMode.activeWordBox ||
+                  p.effectMode == CaptionEffectMode.wordChips)
+              ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
+              : EdgeInsets.zero,
+          decoration: p.accentHasBackground
+              ? BoxDecoration(
+                  color: p.accentBackgroundColor.withValues(alpha: p.accentBackgroundOpacity.clamp(0.0, 1.0)),
+                  borderRadius: BorderRadius.circular(p.accentBackgroundRadius),
+                )
+              : ((p.effectMode == CaptionEffectMode.activeWordBox || p.effectMode == CaptionEffectMode.wordChips)
+                  ? BoxDecoration(
+                      color: p.accentColor,
+                      borderRadius: BorderRadius.circular(5),
+                    )
+                  : null),
+          child: _buildPlainOrOutlinedPreview(
+            p,
+            words[activeIdx],
+            baseStyle.copyWith(
+              fontSize: fontSize * p.accentScale.clamp(0.6, 2.0),
+              fontFamily: p.accentFontFamily ?? baseStyle.fontFamily,
+              fontWeight: p.accentFontWeightValue != null
+                  ? (p.accentFontWeightValue! >= 800
+                      ? FontWeight.w900
+                      : (p.accentFontWeightValue! >= 600 ? FontWeight.bold : FontWeight.w500))
+                  : baseStyle.fontWeight,
+              fontStyle: p.accentIsItalic != null
+                  ? (p.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
+                  : baseStyle.fontStyle,
+              color: (p.effectMode == CaptionEffectMode.activeWordColor
+                      ? p.accentColor
+                      : ((p.effectMode == CaptionEffectMode.activeWordBox || p.effectMode == CaptionEffectMode.wordChips)
+                          ? (p.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                          : p.textColor))
+                  .withValues(alpha: wordOp),
+            ),
+            opacityFactor: wordOp,
+          ),
+        ),
+      );
+    }
+
     switch (p.effectMode) {
       case CaptionEffectMode.activeWordColor:
       case CaptionEffectMode.activeWordBox:
       case CaptionEffectMode.wordChips:
-        final words = display.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-        if (words.isEmpty) return _buildPlainOrOutlinedPreview(p, display, baseStyle);
+        if (words.isEmpty) return _buildPlainOrOutlinedPreview(p, display, baseStyle, opacityFactor: p.textOpacity);
         final activeIdx = (progress * words.length).floor().clamp(0, words.length - 1);
+        final wordProgress = ((progress * words.length) - activeIdx).clamp(0.0, 1.0);
+        Widget buildWord(int i) {
+          final isAct = i == activeIdx;
+          final wordOp = (isAct ? p.accentOpacity : p.textOpacity).clamp(0.0, 1.0);
+          return _wrapPreviewActionWordAnim(
+            isActive: isAct,
+            animType: p.accentAnimationType,
+            wordProgress: wordProgress,
+            child: Container(
+              padding: p.effectMode == CaptionEffectMode.wordChips ||
+                      (p.effectMode == CaptionEffectMode.activeWordBox && isAct) ||
+                      (p.accentHasBackground && isAct)
+                  ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
+                  : EdgeInsets.zero,
+              decoration: p.effectMode == CaptionEffectMode.wordChips
+                  ? BoxDecoration(
+                      color: (isAct ? p.accentColor : p.backgroundColor).withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(5),
+                    )
+                  : (isAct && p.accentHasBackground
+                      ? BoxDecoration(
+                          color: p.accentBackgroundColor.withValues(alpha: p.accentBackgroundOpacity.clamp(0.0, 1.0)),
+                          borderRadius: BorderRadius.circular(p.accentBackgroundRadius),
+                        )
+                      : (p.effectMode == CaptionEffectMode.activeWordBox && isAct
+                          ? BoxDecoration(
+                              color: p.accentColor,
+                              borderRadius: BorderRadius.circular(5),
+                            )
+                          : null)),
+              child: _buildPlainOrOutlinedPreview(
+                p,
+                words[i],
+                baseStyle.copyWith(
+                  fontSize: fontSize * (isAct ? p.accentScale.clamp(0.6, 2.0) : 1.0),
+                  fontFamily: (isAct && p.accentFontFamily != null)
+                      ? p.accentFontFamily
+                      : baseStyle.fontFamily,
+                  fontWeight: (isAct && p.accentFontWeightValue != null)
+                      ? (p.accentFontWeightValue! >= 800
+                          ? FontWeight.w900
+                          : (p.accentFontWeightValue! >= 600 ? FontWeight.bold : FontWeight.w500))
+                      : baseStyle.fontWeight,
+                  fontStyle: (isAct && p.accentIsItalic != null)
+                      ? (p.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
+                      : baseStyle.fontStyle,
+                  color: (p.effectMode == CaptionEffectMode.activeWordColor && isAct
+                          ? p.accentColor
+                          : ((p.effectMode == CaptionEffectMode.activeWordBox && isAct)
+                              ? (p.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                              : p.textColor))
+                      .withValues(alpha: wordOp),
+                ),
+                opacityFactor: wordOp,
+              ),
+            ),
+          );
+        }
+
+        final spacing = (p.wordSpacing * 0.65).clamp(0.0, 24.0);
+        if (p.layoutMode == CaptionLayoutMode.doubleLine && words.length >= 2) {
+          final mid = (words.length / 2).ceil();
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: spacing,
+                runSpacing: 4,
+                children: [for (int i = 0; i < mid; i++) buildWord(i)],
+              ),
+              SizedBox(height: (p.lineGap * 0.65).clamp(0.0, 28.0)),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: spacing,
+                runSpacing: 4,
+                children: [for (int i = mid; i < words.length; i++) buildWord(i)],
+              ),
+            ],
+          );
+        }
         return Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: (p.wordSpacing * 0.65).clamp(2.0, 24.0),
+          spacing: spacing,
           runSpacing: 4,
-          children: [
-            for (int i = 0; i < words.length; i++)
-              _wrapPreviewActionWordAnim(
-                isActive: i == activeIdx,
-                animType: p.accentAnimationType,
-                wordProgress: ((progress * words.length) - activeIdx).clamp(0.0, 1.0),
-                child: Container(
-                  padding: p.effectMode == CaptionEffectMode.wordChips ||
-                          (p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx) ||
-                          (p.accentHasBackground && i == activeIdx)
-                      ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
-                      : EdgeInsets.zero,
-                  decoration: p.effectMode == CaptionEffectMode.wordChips
-                      ? BoxDecoration(
-                          color: (i == activeIdx ? p.accentColor : p.backgroundColor).withValues(alpha: 0.88),
-                          borderRadius: BorderRadius.circular(5),
-                        )
-                      : (i == activeIdx && p.accentHasBackground
-                          ? BoxDecoration(
-                              color: p.accentBackgroundColor.withValues(alpha: p.accentBackgroundOpacity.clamp(0.0, 1.0)),
-                              borderRadius: BorderRadius.circular(p.accentBackgroundRadius),
-                            )
-                          : (p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx
-                              ? BoxDecoration(
-                                  color: p.accentColor,
-                                  borderRadius: BorderRadius.circular(5),
-                                )
-                              : null)),
-                  child: _buildPlainOrOutlinedPreview(
-                    p,
-                    words[i],
-                    baseStyle.copyWith(
-                      fontSize: fontSize * (i == activeIdx ? p.accentScale.clamp(0.6, 2.0) : 1.0),
-                      fontFamily: (i == activeIdx && p.accentFontFamily != null)
-                          ? p.accentFontFamily
-                          : baseStyle.fontFamily,
-                      fontWeight: (i == activeIdx && p.accentFontWeightValue != null)
-                          ? (p.accentFontWeightValue! >= 800
-                              ? FontWeight.w900
-                              : (p.accentFontWeightValue! >= 600 ? FontWeight.bold : FontWeight.w500))
-                          : baseStyle.fontWeight,
-                      fontStyle: (i == activeIdx && p.accentIsItalic != null)
-                          ? (p.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
-                          : baseStyle.fontStyle,
-                      color: (p.effectMode == CaptionEffectMode.activeWordColor && i == activeIdx
-                              ? p.accentColor
-                              : ((p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
-                                  ? (p.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
-                                  : p.textColor))
-                          .withValues(
-                            alpha: i == activeIdx
-                                ? p.accentOpacity.clamp(0.0, 1.0)
-                                : (p.textColor.a * p.textOpacity).clamp(0.0, 1.0),
-                          ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+          children: [for (int i = 0; i < words.length; i++) buildWord(i)],
         );
 
       case CaptionEffectMode.underlineSweep:
@@ -1617,10 +1720,23 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
         );
 
       case CaptionEffectMode.none:
+        if (p.layoutMode == CaptionLayoutMode.doubleLine && words.length >= 2) {
+          final mid = (words.length / 2).ceil();
+          final styled = baseStyle.copyWith(color: p.textColor.withValues(alpha: (p.textColor.a * p.textOpacity).clamp(0.0, 1.0)));
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildPlainOrOutlinedPreview(p, words.sublist(0, mid).join(' '), styled, opacityFactor: p.textOpacity),
+              SizedBox(height: (p.lineGap * 0.65).clamp(0.0, 28.0)),
+              _buildPlainOrOutlinedPreview(p, words.sublist(mid).join(' '), styled, opacityFactor: p.textOpacity),
+            ],
+          );
+        }
         return _buildPlainOrOutlinedPreview(
           p,
           display,
           baseStyle.copyWith(color: p.textColor.withValues(alpha: (p.textColor.a * p.textOpacity).clamp(0.0, 1.0))),
+          opacityFactor: p.textOpacity,
         );
     }
   }

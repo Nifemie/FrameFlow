@@ -54,6 +54,8 @@ class CaptionPreset {
   final Color backgroundBorderColor;
   final double backgroundBorderWidth;
   final CaptionEffectMode effectMode;
+  final CaptionLayoutMode layoutMode;
+  final double lineGap;
   final double positionX;
   final double positionY;
   final double scale;
@@ -111,6 +113,8 @@ class CaptionPreset {
     this.backgroundBorderColor = const Color(0x66FFFFFF),
     this.backgroundBorderWidth = 1.2,
     this.effectMode = CaptionEffectMode.none,
+    this.layoutMode = CaptionLayoutMode.singleLine,
+    this.lineGap = 6.0,
     this.positionX = 0.0,
     this.positionY = 0.68,
     this.scale = 1.0,
@@ -181,6 +185,8 @@ class CaptionPreset {
       backgroundBorderColor: backgroundBorderColor,
       backgroundBorderWidth: backgroundBorderWidth,
       effectMode: effectMode,
+      layoutMode: layoutMode,
+      lineGap: lineGap,
       wordTimings: wordTimings,
       positionX: positionX,
       positionY: positionY,
@@ -238,6 +244,8 @@ class CaptionPreset {
       backgroundBorderColor: backgroundBorderColor,
       backgroundBorderWidth: backgroundBorderWidth,
       effectMode: effectMode,
+      layoutMode: layoutMode,
+      lineGap: lineGap,
       positionX: positionX,
       positionY: positionY,
       scale: scale,
@@ -296,6 +304,8 @@ class CaptionPreset {
         'backgroundBorderColor': backgroundBorderColor.toARGB32(),
         'backgroundBorderWidth': backgroundBorderWidth,
         'effectMode': effectMode.name,
+        'layoutMode': layoutMode.name,
+        'lineGap': lineGap,
         'positionX': positionX,
         'positionY': positionY,
         'scale': scale,
@@ -363,6 +373,11 @@ class CaptionPreset {
           (e) => e.name == j['effectMode'],
           orElse: () => CaptionEffectMode.none,
         ),
+        layoutMode: CaptionLayoutMode.values.firstWhere(
+          (e) => e.name == j['layoutMode'],
+          orElse: () => CaptionLayoutMode.singleLine,
+        ),
+        lineGap: (j['lineGap'] as num?)?.toDouble() ?? 6.0,
         positionX: (j['positionX'] as num?)?.toDouble() ?? 0.0,
         positionY: (j['positionY'] as num?)?.toDouble() ?? 0.68,
         scale: (j['scale'] as num?)?.toDouble() ?? 1.0,

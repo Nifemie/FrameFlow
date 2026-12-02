@@ -451,20 +451,39 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     String text,
     TextStyle style, {
     int charOffset = 0,
+    double opacityFactor = 1.0,
   }) {
+    final op = opacityFactor.clamp(0.0, 1.0);
+    if (op <= 0.001) {
+      return Opacity(
+        opacity: 0.0,
+        child: Text(text, textAlign: item.textAlign, style: style),
+      );
+    }
+    final scaledStyle = op < 0.999 && style.shadows != null
+        ? style.copyWith(
+            shadows: style.shadows!
+                .map((s) => Shadow(
+                      color: s.color.withValues(alpha: (s.color.a * op).clamp(0.0, 1.0)),
+                      blurRadius: s.blurRadius,
+                      offset: s.offset,
+                    ))
+                .toList(),
+          )
+        : style;
     final hasSpans = item.spanStyles.isNotEmpty;
     if (!item.hasOutline) {
       return hasSpans
-          ? Text.rich(_buildRichSpan(item, text, style, charOffset: charOffset), textAlign: item.textAlign)
-          : Text(text, textAlign: item.textAlign, style: style);
+          ? Text.rich(_buildRichSpan(item, text, scaledStyle, charOffset: charOffset), textAlign: item.textAlign)
+          : Text(text, textAlign: item.textAlign, style: scaledStyle);
     }
-    final strokeStyle = style.copyWith(
+    final strokeStyle = scaledStyle.copyWith(
       color: null,
       shadows: null,
       foreground: Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = item.outlineWidth
-        ..color = item.outlineColor,
+        ..color = item.outlineColor.withValues(alpha: (item.outlineColor.a * op).clamp(0.0, 1.0)),
     );
     return Stack(
       children: [
@@ -472,8 +491,8 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
             ? Text.rich(_buildRichSpan(item, text, strokeStyle, charOffset: charOffset, isStroke: true), textAlign: item.textAlign)
             : Text(text, textAlign: item.textAlign, style: strokeStyle),
         hasSpans
-            ? Text.rich(_buildRichSpan(item, text, style, charOffset: charOffset), textAlign: item.textAlign)
-            : Text(text, textAlign: item.textAlign, style: style),
+            ? Text.rich(_buildRichSpan(item, text, scaledStyle, charOffset: charOffset), textAlign: item.textAlign)
+            : Text(text, textAlign: item.textAlign, style: scaledStyle),
       ],
     );
   }
@@ -485,81 +504,163 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     double progress,
     int elapsedMs,
   ) {
+    final matches = RegExp(r'\S+').allMatches(displayText).toList();
+    if (item.layoutMode == CaptionLayoutMode.singleWord && matches.isNotEmpty) {
+      final words = matches.map((m) => m.group(0)!).toList();
+      final activeIdx = _activeWordIndex(item, words, elapsedMs, progress);
+      final wordProgress = ((progress * words.length) - activeIdx).clamp(0.0, 1.0);
+      final isAccentMode = item.effectMode == CaptionEffectMode.activeWordColor ||
+          item.effectMode == CaptionEffectMode.activeWordBox ||
+          item.effectMode == CaptionEffectMode.wordChips;
+      final wordOp = (isAccentMode ? item.accentOpacity : item.textOpacity).clamp(0.0, 1.0);
+      return _wrapActionWordAnim(
+        isActive: true,
+        animType: item.accentAnimationType,
+        wordProgress: wordProgress,
+        child: Container(
+          padding: (item.accentHasBackground ||
+                  item.effectMode == CaptionEffectMode.activeWordBox ||
+                  item.effectMode == CaptionEffectMode.wordChips)
+              ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+              : EdgeInsets.zero,
+          decoration: item.accentHasBackground
+              ? BoxDecoration(
+                  color: item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)),
+                  borderRadius: BorderRadius.circular(item.accentBackgroundRadius),
+                )
+              : ((item.effectMode == CaptionEffectMode.activeWordBox || item.effectMode == CaptionEffectMode.wordChips)
+                  ? BoxDecoration(
+                      color: item.accentColor,
+                      borderRadius: BorderRadius.circular(5),
+                    )
+                  : null),
+          child: _buildPlainOrOutlined(
+            item,
+            words[activeIdx],
+            style.copyWith(
+              fontSize: (style.fontSize ?? item.fontSize) * item.accentScale.clamp(0.6, 2.0),
+              fontFamily: item.accentFontFamily ?? style.fontFamily,
+              fontWeight: item.accentFontWeightValue != null
+                  ? _weightFromInt(item.accentFontWeightValue!)
+                  : style.fontWeight,
+              fontStyle: item.accentIsItalic != null
+                  ? (item.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
+                  : style.fontStyle,
+              color: (item.effectMode == CaptionEffectMode.activeWordColor
+                      ? item.accentColor
+                      : ((item.effectMode == CaptionEffectMode.activeWordBox || item.effectMode == CaptionEffectMode.wordChips)
+                          ? (item.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                          : item.textColor))
+                  .withValues(alpha: wordOp),
+            ),
+            charOffset: matches[activeIdx].start,
+            opacityFactor: wordOp,
+          ),
+        ),
+      );
+    }
+
     switch (item.effectMode) {
       case CaptionEffectMode.activeWordColor:
       case CaptionEffectMode.activeWordBox:
       case CaptionEffectMode.wordChips:
-        final matches = RegExp(r'\S+').allMatches(displayText).toList();
-        if (matches.isEmpty) return _buildPlainOrOutlined(item, displayText, style);
+        if (matches.isEmpty) return _buildPlainOrOutlined(item, displayText, style, opacityFactor: item.textOpacity);
         final words = matches.map((m) => m.group(0)!).toList();
         final activeIdx = _activeWordIndex(item, words, elapsedMs, progress);
         final wordProgress = ((progress * words.length) - activeIdx).clamp(0.0, 1.0);
+        Widget buildWord(int i) {
+          final isAct = i == activeIdx;
+          final wordOp = (isAct ? item.accentOpacity : item.textOpacity).clamp(0.0, 1.0);
+          return _wrapActionWordAnim(
+            isActive: isAct,
+            animType: item.accentAnimationType,
+            wordProgress: wordProgress,
+            child: Container(
+              padding: item.effectMode == CaptionEffectMode.wordChips ||
+                      (item.effectMode == CaptionEffectMode.activeWordBox && isAct) ||
+                      (item.accentHasBackground && isAct)
+                  ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+                  : EdgeInsets.zero,
+              decoration: item.effectMode == CaptionEffectMode.wordChips
+                  ? BoxDecoration(
+                      color: (isAct ? item.accentColor : item.backgroundColor).withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(6),
+                    )
+                  : (isAct && item.accentHasBackground
+                      ? BoxDecoration(
+                          color: item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)),
+                          borderRadius: BorderRadius.circular(item.accentBackgroundRadius),
+                        )
+                      : (item.effectMode == CaptionEffectMode.activeWordBox && isAct
+                          ? BoxDecoration(
+                              color: item.accentColor,
+                              borderRadius: BorderRadius.circular(5),
+                            )
+                          : null)),
+              child: _buildPlainOrOutlined(
+                item,
+                words[i],
+                style.copyWith(
+                  fontSize: (style.fontSize ?? item.fontSize) *
+                      (isAct ? item.accentScale.clamp(0.6, 2.0) : 1.0),
+                  fontFamily: (isAct && item.accentFontFamily != null)
+                      ? item.accentFontFamily
+                      : style.fontFamily,
+                  fontWeight: (isAct && item.accentFontWeightValue != null)
+                      ? _weightFromInt(item.accentFontWeightValue!)
+                      : style.fontWeight,
+                  fontStyle: (isAct && item.accentIsItalic != null)
+                      ? (item.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
+                      : style.fontStyle,
+                  color: (item.effectMode == CaptionEffectMode.activeWordColor && isAct
+                          ? item.accentColor
+                          : ((item.effectMode == CaptionEffectMode.activeWordBox && isAct)
+                              ? (item.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                              : item.textColor))
+                      .withValues(alpha: wordOp),
+                ),
+                charOffset: matches[i].start,
+                opacityFactor: wordOp,
+              ),
+            ),
+          );
+        }
+
+        final wrapAlign = item.textAlign == TextAlign.left
+            ? WrapAlignment.start
+            : (item.textAlign == TextAlign.right ? WrapAlignment.end : WrapAlignment.center);
+        if (item.layoutMode == CaptionLayoutMode.doubleLine && matches.length >= 2) {
+          final mid = (matches.length / 2).ceil();
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: item.textAlign == TextAlign.left
+                ? CrossAxisAlignment.start
+                : (item.textAlign == TextAlign.right ? CrossAxisAlignment.end : CrossAxisAlignment.center),
+            children: [
+              Wrap(
+                alignment: wrapAlign,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: item.wordSpacing,
+                runSpacing: 4,
+                children: [for (int i = 0; i < mid; i++) buildWord(i)],
+              ),
+              SizedBox(height: item.lineGap),
+              Wrap(
+                alignment: wrapAlign,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: item.wordSpacing,
+                runSpacing: 4,
+                children: [for (int i = mid; i < matches.length; i++) buildWord(i)],
+              ),
+            ],
+          );
+        }
         return Wrap(
-          alignment: item.textAlign == TextAlign.left
-              ? WrapAlignment.start
-              : (item.textAlign == TextAlign.right ? WrapAlignment.end : WrapAlignment.center),
+          alignment: wrapAlign,
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: item.wordSpacing,
           runSpacing: 4,
-          children: [
-            for (int i = 0; i < matches.length; i++)
-              _wrapActionWordAnim(
-                isActive: i == activeIdx,
-                animType: item.accentAnimationType,
-                wordProgress: wordProgress,
-                child: Container(
-                  padding: item.effectMode == CaptionEffectMode.wordChips ||
-                          (item.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx) ||
-                          (item.accentHasBackground && i == activeIdx)
-                      ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-                      : EdgeInsets.zero,
-                  decoration: item.effectMode == CaptionEffectMode.wordChips
-                      ? BoxDecoration(
-                          color: (i == activeIdx ? item.accentColor : item.backgroundColor).withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(6),
-                        )
-                      : (i == activeIdx && item.accentHasBackground
-                          ? BoxDecoration(
-                              color: item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)),
-                              borderRadius: BorderRadius.circular(item.accentBackgroundRadius),
-                            )
-                          : (item.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx
-                              ? BoxDecoration(
-                                  color: item.accentColor,
-                                  borderRadius: BorderRadius.circular(5),
-                                )
-                              : null)),
-                  child: _buildPlainOrOutlined(
-                    item,
-                    words[i],
-                    style.copyWith(
-                      fontSize: (style.fontSize ?? item.fontSize) *
-                          (i == activeIdx ? item.accentScale.clamp(0.6, 2.0) : 1.0),
-                      fontFamily: (i == activeIdx && item.accentFontFamily != null)
-                          ? item.accentFontFamily
-                          : style.fontFamily,
-                      fontWeight: (i == activeIdx && item.accentFontWeightValue != null)
-                          ? _weightFromInt(item.accentFontWeightValue!)
-                          : style.fontWeight,
-                      fontStyle: (i == activeIdx && item.accentIsItalic != null)
-                          ? (item.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
-                          : style.fontStyle,
-                      color: (item.effectMode == CaptionEffectMode.activeWordColor && i == activeIdx
-                              ? item.accentColor
-                              : ((item.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
-                                  ? (item.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
-                                  : item.textColor))
-                          .withValues(
-                            alpha: i == activeIdx
-                                ? item.accentOpacity.clamp(0.0, 1.0)
-                                : (item.textColor.a * item.textOpacity).clamp(0.0, 1.0),
-                          ),
-                    ),
-                    charOffset: matches[i].start,
-                  ),
-                ),
-              ),
-          ],
+          children: [for (int i = 0; i < matches.length; i++) buildWord(i)],
         );
 
       case CaptionEffectMode.underlineSweep:
@@ -667,10 +768,26 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         );
 
       case CaptionEffectMode.none:
+        final words = matches.map((m) => m.group(0)!).toList();
+        if (item.layoutMode == CaptionLayoutMode.doubleLine && words.length >= 2) {
+          final mid = (words.length / 2).ceil();
+          final topText = words.sublist(0, mid).join(' ');
+          final bottomText = words.sublist(mid).join(' ');
+          final styled = style.copyWith(color: item.textColor.withValues(alpha: (item.textColor.a * item.textOpacity).clamp(0.0, 1.0)));
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildPlainOrOutlined(item, topText, styled, opacityFactor: item.textOpacity),
+              SizedBox(height: item.lineGap),
+              _buildPlainOrOutlined(item, bottomText, styled, opacityFactor: item.textOpacity),
+            ],
+          );
+        }
         return _buildPlainOrOutlined(
           item,
           displayText,
           style.copyWith(color: item.textColor.withValues(alpha: (item.textColor.a * item.textOpacity).clamp(0.0, 1.0))),
+          opacityFactor: item.textOpacity,
         );
     }
   }

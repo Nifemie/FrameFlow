@@ -22,6 +22,15 @@ enum CaptionEffectMode {
   const CaptionEffectMode(this.label);
 }
 
+enum CaptionLayoutMode {
+  singleWord('Single Word'),
+  singleLine('Single Line'),
+  doubleLine('Double Line');
+
+  final String label;
+  const CaptionLayoutMode(this.label);
+}
+
 @immutable
 class TextSpanStyleOverride {
   final int start;
@@ -121,6 +130,8 @@ class TextOverlayItem {
   final double accentBackgroundRadius;
   final TextAnimationType accentAnimationType;
   final CaptionEffectMode effectMode;
+  final CaptionLayoutMode layoutMode;
+  final double lineGap;
   final List<AudioWordCue> wordTimings;
   final List<TextSpanStyleOverride> spanStyles;
   final double positionX; // -1.0 to 1.0
@@ -185,6 +196,8 @@ class TextOverlayItem {
     this.accentBackgroundRadius = 6.0,
     this.accentAnimationType = TextAnimationType.none,
     this.effectMode = CaptionEffectMode.none,
+    this.layoutMode = CaptionLayoutMode.singleLine,
+    this.lineGap = 6.0,
     this.wordTimings = const [],
     this.spanStyles = const [],
     this.positionX = 0.0,
@@ -271,6 +284,8 @@ class TextOverlayItem {
     double? accentBackgroundRadius,
     TextAnimationType? accentAnimationType,
     CaptionEffectMode? effectMode,
+    CaptionLayoutMode? layoutMode,
+    double? lineGap,
     List<AudioWordCue>? wordTimings,
     List<TextSpanStyleOverride>? spanStyles,
     double? positionX,
@@ -335,6 +350,8 @@ class TextOverlayItem {
       accentBackgroundRadius: accentBackgroundRadius ?? this.accentBackgroundRadius,
       accentAnimationType: accentAnimationType ?? this.accentAnimationType,
       effectMode: effectMode ?? this.effectMode,
+      layoutMode: layoutMode ?? this.layoutMode,
+      lineGap: lineGap ?? this.lineGap,
       wordTimings: wordTimings ?? this.wordTimings,
       spanStyles: spanStyles ?? this.spanStyles,
       positionX: positionX ?? this.positionX,
@@ -401,6 +418,8 @@ class TextOverlayItem {
     'accentBackgroundRadius': accentBackgroundRadius,
     'accentAnimationType': accentAnimationType.name,
     'effectMode': effectMode.name,
+    'layoutMode': layoutMode.name,
+    'lineGap': lineGap,
     if (wordTimings.isNotEmpty) 'wordTimings': wordTimings.map((w) => w.toJson()).toList(),
     if (spanStyles.isNotEmpty) 'spanStyles': spanStyles.map((s) => s.toJson()).toList(),
     'positionX': positionX,
@@ -466,6 +485,8 @@ class TextOverlayItem {
     accentBackgroundRadius: (json['accentBackgroundRadius'] as num?)?.toDouble() ?? 6.0,
     accentAnimationType: TextAnimationType.values.firstWhere((e) => e.name == json['accentAnimationType'], orElse: () => TextAnimationType.none),
     effectMode: CaptionEffectMode.values.firstWhere((e) => e.name == json['effectMode'], orElse: () => CaptionEffectMode.none),
+    layoutMode: CaptionLayoutMode.values.firstWhere((e) => e.name == json['layoutMode'], orElse: () => CaptionLayoutMode.singleLine),
+    lineGap: (json['lineGap'] as num?)?.toDouble() ?? 6.0,
     wordTimings: (json['wordTimings'] as List?)?.map((e) => AudioWordCue.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
     spanStyles: (json['spanStyles'] as List?)?.map((e) => TextSpanStyleOverride.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
     positionX: (json['positionX'] as num?)?.toDouble() ?? 0.0,

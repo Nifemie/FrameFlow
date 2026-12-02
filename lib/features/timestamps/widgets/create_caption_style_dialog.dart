@@ -57,6 +57,8 @@ class _CreateCaptionStyleDialogState
   late int _animInMs;
   late int _animOutMs;
   late int _wordsPerCaption;
+  late CaptionLayoutMode _layoutMode;
+  late double _lineGap;
 
   // Action Word
   late CaptionEffectMode _effectMode;
@@ -117,6 +119,8 @@ class _CreateCaptionStyleDialogState
     _animInMs = p?.animInMs ?? 160;
     _animOutMs = p?.animOutMs ?? 140;
     _wordsPerCaption = p?.wordsPerCaption ?? 3;
+    _layoutMode = p?.layoutMode ?? CaptionLayoutMode.singleLine;
+    _lineGap = p?.lineGap ?? 6.0;
 
     _effectMode = p?.effectMode ?? CaptionEffectMode.activeWordColor;
     _accentColor = p?.accentColor ?? const Color(0xFFFACC15);
@@ -168,6 +172,8 @@ class _CreateCaptionStyleDialogState
         accentBackgroundRadius: _accentBackgroundRadius,
         accentAnimationType: _accentAnimationType,
         effectMode: _effectMode,
+        layoutMode: _layoutMode,
+        lineGap: _lineGap,
         hasOutline: _hasOutline,
         outlineColor: _outlineColor,
         outlineWidth: _outlineWidth,
@@ -348,6 +354,35 @@ class _CreateCaptionStyleDialogState
           ],
         ),
         _slider('Font Size', _fontSize, 20, 72, '${_fontSize.round()}px', primary, (v) => setState(() => _fontSize = v)),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            const SizedBox(width: 128, child: Text('Caption Layout', style: TextStyle(fontSize: 11, color: Colors.white70))),
+            Expanded(
+              child: Wrap(
+                spacing: 6,
+                children: CaptionLayoutMode.values.map((m) {
+                  return ChoiceChip(
+                    label: Text(m.label, style: const TextStyle(fontSize: 10.5)),
+                    selected: _layoutMode == m,
+                    selectedColor: primary,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() {
+                      _layoutMode = m;
+                      if (m == CaptionLayoutMode.singleWord) {
+                        _wordsPerCaption = 1;
+                      } else if (m == CaptionLayoutMode.doubleLine && _wordsPerCaption < 4) {
+                        _wordsPerCaption = 4;
+                      }
+                    }),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+        if (_layoutMode == CaptionLayoutMode.doubleLine)
+          _slider('Top / Bottom Gap', _lineGap, 0, 32, '${_lineGap.round()}px', primary, (v) => setState(() => _lineGap = v)),
         _slider('Word Spacing', _wordSpacing, 0, 32, '${_wordSpacing.round()}px', primary, (v) => setState(() => _wordSpacing = v)),
         _slider('Letter Spacing', _letterSpacing, -1, 8, '${_letterSpacing.toStringAsFixed(1)}px', primary, (v) => setState(() => _letterSpacing = v)),
         _slider('Words / Caption', _wordsPerCaption.toDouble(), 1, 8, '$_wordsPerCaption words', primary, (v) => setState(() => _wordsPerCaption = v.round())),
