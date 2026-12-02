@@ -6,6 +6,7 @@ import '../../../models/text_overlay_item.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
 import '../../../services/font_loader_service.dart';
+import '../../properties/widgets/inline_color_picker.dart';
 import 'speech_to_text_dialog.dart';
 
 class CreateCaptionStyleDialog extends ConsumerStatefulWidget {
@@ -27,14 +28,22 @@ class _CreateCaptionStyleDialogState
   late bool _uppercase;
   late bool _lowercase;
   late double _letterSpacing;
+  late double _wordSpacing;
   late double _lineHeight;
   late TextAlign _textAlign;
   late Color _textColor;
+  late double _textOpacity;
   late Color _accentColor;
+  late double _accentOpacity;
   String? _accentFontFamily;
   int? _accentFontWeightValue;
   late bool _accentIsItalic;
   late double _accentScale;
+  late bool _accentHasBackground;
+  late Color _accentBackgroundColor;
+  late double _accentBackgroundOpacity;
+  late double _accentBackgroundRadius;
+  late TextAnimationType _accentAnimationType;
   late CaptionEffectMode _effectMode;
   late bool _hasOutline;
   late Color _outlineColor;
@@ -49,6 +58,8 @@ class _CreateCaptionStyleDialogState
   late Color _backgroundColor;
   late double _backgroundOpacity;
   late double _backgroundRadius;
+  late double _backgroundPaddingX;
+  late double _backgroundPaddingY;
   late bool _hasBackgroundBorder;
   late Color _backgroundBorderColor;
   late double _positionY;
@@ -58,19 +69,7 @@ class _CreateCaptionStyleDialogState
   late int _animOutMs;
   late int _wordsPerCaption;
   int _tabIndex = 0;
-
-  static const List<Color> _palette = [
-    Colors.white,
-    Color(0xFFFACC15),
-    Color(0xFF22D3EE),
-    Color(0xFF22C55E),
-    Color(0xFFFF4D6D),
-    Color(0xFFA855F7),
-    Color(0xFF3B82F6),
-    Color(0xFFF97316),
-    Color(0xFF111827),
-    Colors.black,
-  ];
+  String? _activeColorTarget;
 
   @override
   void initState() {
@@ -86,14 +85,22 @@ class _CreateCaptionStyleDialogState
     _uppercase = p?.uppercase ?? false;
     _lowercase = p?.lowercase ?? false;
     _letterSpacing = p?.letterSpacing ?? 0.0;
+    _wordSpacing = p?.wordSpacing ?? 8.0;
     _lineHeight = p?.lineHeight ?? 1.15;
     _textAlign = p?.textAlign ?? TextAlign.center;
     _textColor = p?.textColor ?? Colors.white;
+    _textOpacity = p?.textOpacity ?? 1.0;
     _accentColor = p?.accentColor ?? const Color(0xFFFACC15);
+    _accentOpacity = p?.accentOpacity ?? 1.0;
     _accentFontFamily = p?.accentFontFamily;
     _accentFontWeightValue = p?.accentFontWeightValue;
     _accentIsItalic = p?.accentIsItalic ?? false;
-    _accentScale = p?.accentScale ?? 1.12;
+    _accentScale = p?.accentScale ?? 1.15;
+    _accentHasBackground = p?.accentHasBackground ?? false;
+    _accentBackgroundColor = p?.accentBackgroundColor ?? const Color(0xFF6366F1);
+    _accentBackgroundOpacity = p?.accentBackgroundOpacity ?? 0.90;
+    _accentBackgroundRadius = p?.accentBackgroundRadius ?? 6.0;
+    _accentAnimationType = p?.accentAnimationType ?? TextAnimationType.none;
     _effectMode = p?.effectMode ?? CaptionEffectMode.activeWordColor;
     _hasOutline = p?.hasOutline ?? true;
     _outlineColor = p?.outlineColor ?? Colors.black;
@@ -108,6 +115,8 @@ class _CreateCaptionStyleDialogState
     _backgroundColor = p?.backgroundColor ?? const Color(0xFF111318);
     _backgroundOpacity = p?.backgroundOpacity ?? 0.85;
     _backgroundRadius = p?.backgroundRadius ?? 12.0;
+    _backgroundPaddingX = p?.backgroundPaddingX ?? 14.0;
+    _backgroundPaddingY = p?.backgroundPaddingY ?? 8.0;
     _hasBackgroundBorder = p?.hasBackgroundBorder ?? false;
     _backgroundBorderColor = p?.backgroundBorderColor ?? Colors.white24;
     _positionY = p?.positionY ?? 0.68;
@@ -137,14 +146,22 @@ class _CreateCaptionStyleDialogState
         uppercase: _uppercase,
         lowercase: _lowercase,
         letterSpacing: _letterSpacing,
+        wordSpacing: _wordSpacing,
         lineHeight: _lineHeight,
         textAlign: _textAlign,
         textColor: _textColor,
+        textOpacity: _textOpacity,
         accentColor: _accentColor,
+        accentOpacity: _accentOpacity,
         accentFontFamily: _accentFontFamily,
         accentFontWeightValue: _accentFontWeightValue,
         accentIsItalic: _accentIsItalic,
         accentScale: _accentScale,
+        accentHasBackground: _accentHasBackground,
+        accentBackgroundColor: _accentBackgroundColor,
+        accentBackgroundOpacity: _accentBackgroundOpacity,
+        accentBackgroundRadius: _accentBackgroundRadius,
+        accentAnimationType: _accentAnimationType,
         effectMode: _effectMode,
         hasOutline: _hasOutline,
         outlineColor: _outlineColor,
@@ -159,6 +176,8 @@ class _CreateCaptionStyleDialogState
         backgroundColor: _backgroundColor,
         backgroundOpacity: _backgroundOpacity,
         backgroundRadius: _backgroundRadius,
+        backgroundPaddingX: _backgroundPaddingX,
+        backgroundPaddingY: _backgroundPaddingY,
         hasBackgroundBorder: _hasBackgroundBorder,
         backgroundBorderColor: _backgroundBorderColor,
         positionY: _positionY,
@@ -191,8 +210,8 @@ class _CreateCaptionStyleDialogState
         ],
       ),
       content: SizedBox(
-        width: 720,
-        height: 540,
+        width: 740,
+        height: 560,
         child: Column(
           children: [
             TextField(
@@ -214,7 +233,7 @@ class _CreateCaptionStyleDialogState
               children: [
                 for (final entry in const [
                   (0, 'Typography & Action Words'),
-                  (1, 'Colors, Effects & Box'),
+                  (1, 'Colors, Opacity & Backgrounds'),
                   (2, 'Animation & Easing'),
                 ])
                   Padding(
@@ -323,6 +342,7 @@ class _CreateCaptionStyleDialogState
           ],
         ),
         _slider('Font Size', _fontSize, 20, 72, '${_fontSize.round()}px', primary, (v) => setState(() => _fontSize = v)),
+        _slider('Word Spacing', _wordSpacing, 0, 32, '${_wordSpacing.round()}px', primary, (v) => setState(() => _wordSpacing = v)),
         _slider('Letter Spacing', _letterSpacing, -1, 8, '${_letterSpacing.toStringAsFixed(1)}px', primary, (v) => setState(() => _letterSpacing = v)),
         _slider('Words / Caption', _wordsPerCaption.toDouble(), 1, 8, '$_wordsPerCaption words', primary, (v) => setState(() => _wordsPerCaption = v.round())),
         _slider('Vertical Position', _positionY, 0.1, 0.9, _positionY.toStringAsFixed(2), primary, (v) => setState(() => _positionY = v)),
@@ -353,7 +373,7 @@ class _CreateCaptionStyleDialogState
             ),
           ],
         ),
-        _slider('Action Word Pop', _accentScale, 0.8, 1.6, '${(_accentScale * 100).round()}%', primary, (v) => setState(() => _accentScale = v)),
+        _slider('Action Word Scale', _accentScale, 0.8, 1.8, '${(_accentScale * 100).round()}%', primary, (v) => setState(() => _accentScale = v)),
       ],
     );
   }
@@ -372,8 +392,38 @@ class _CreateCaptionStyleDialogState
           onChanged: (v) { if (v != null) setState(() => _effectMode = v); },
         ),
         const SizedBox(height: 8),
-        _colorRow('Text Color', _textColor, primary, (c) => setState(() => _textColor = c)),
-        _colorRow('Action Word / Accent Color', _accentColor, primary, (c) => setState(() => _accentColor = c)),
+        _colorPickerRow('text', 'Text Color (Custom)', _textColor, primary, (c) => setState(() => _textColor = c)),
+        _slider('Text Opacity', _textOpacity, 0.0, 1.0, '${(_textOpacity * 100).round()}%', primary, (v) => setState(() => _textOpacity = v)),
+        _colorPickerRow('accent', 'Action Word Color (Custom)', _accentColor, primary, (c) => setState(() => _accentColor = c)),
+        _slider('Action Word Opacity', _accentOpacity, 0.0, 1.0, '${(_accentOpacity * 100).round()}%', primary, (v) => setState(() => _accentOpacity = v)),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Action Word Background Only', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          value: _accentHasBackground,
+          activeTrackColor: primary,
+          onChanged: (v) => setState(() => _accentHasBackground = v),
+        ),
+        if (_accentHasBackground) ...[
+          _colorPickerRow('accentBg', 'Action Word Bg Color', _accentBackgroundColor, primary, (c) => setState(() => _accentBackgroundColor = c)),
+          _slider('Action Bg Opacity', _accentBackgroundOpacity, 0.0, 1.0, '${(_accentBackgroundOpacity * 100).round()}%', primary, (v) => setState(() => _accentBackgroundOpacity = v)),
+          _slider('Action Bg Radius', _accentBackgroundRadius, 0, 24, '${_accentBackgroundRadius.round()}px', primary, (v) => setState(() => _accentBackgroundRadius = v)),
+        ],
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Sentence Background Box (Auto-Expands)', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          value: _hasBackground,
+          activeTrackColor: primary,
+          onChanged: (v) => setState(() => _hasBackground = v),
+        ),
+        if (_hasBackground) ...[
+          _colorPickerRow('bg', 'Sentence Bg Color', _backgroundColor, primary, (c) => setState(() => _backgroundColor = c)),
+          _slider('Sentence Bg Opacity', _backgroundOpacity, 0.0, 1.0, '${(_backgroundOpacity * 100).round()}%', primary, (v) => setState(() => _backgroundOpacity = v)),
+          _slider('Corner Radius', _backgroundRadius, 0, 40, '${_backgroundRadius.round()}px', primary, (v) => setState(() => _backgroundRadius = v)),
+          _slider('Bg Padding X', _backgroundPaddingX, 4, 36, '${_backgroundPaddingX.round()}px', primary, (v) => setState(() => _backgroundPaddingX = v)),
+          _slider('Bg Padding Y', _backgroundPaddingY, 2, 24, '${_backgroundPaddingY.round()}px', primary, (v) => setState(() => _backgroundPaddingY = v)),
+        ],
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
@@ -383,7 +433,7 @@ class _CreateCaptionStyleDialogState
           onChanged: (v) => setState(() => _hasOutline = v),
         ),
         if (_hasOutline) ...[
-          _colorRow('Outline Color', _outlineColor, primary, (c) => setState(() => _outlineColor = c)),
+          _colorPickerRow('outline', 'Outline Color', _outlineColor, primary, (c) => setState(() => _outlineColor = c)),
           _slider('Outline Width', _outlineWidth, 1, 8, '${_outlineWidth.toStringAsFixed(1)}px', primary, (v) => setState(() => _outlineWidth = v)),
         ],
         SwitchListTile(
@@ -395,21 +445,8 @@ class _CreateCaptionStyleDialogState
           onChanged: (v) => setState(() => _hasGlow = v),
         ),
         if (_hasGlow) ...[
-          _colorRow('Glow Color', _glowColor, primary, (c) => setState(() => _glowColor = c)),
+          _colorPickerRow('glow', 'Glow Color', _glowColor, primary, (c) => setState(() => _glowColor = c)),
           _slider('Glow Blur', _glowBlur, 4, 28, '${_glowBlur.round()}px', primary, (v) => setState(() => _glowBlur = v)),
-        ],
-        SwitchListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Background Pill / Box', style: TextStyle(fontSize: 11.5, color: Colors.white)),
-          value: _hasBackground,
-          activeTrackColor: primary,
-          onChanged: (v) => setState(() => _hasBackground = v),
-        ),
-        if (_hasBackground) ...[
-          _colorRow('Box Color', _backgroundColor, primary, (c) => setState(() => _backgroundColor = c)),
-          _slider('Box Opacity', _backgroundOpacity, 0.2, 1.0, '${(_backgroundOpacity * 100).round()}%', primary, (v) => setState(() => _backgroundOpacity = v)),
-          _slider('Corner Radius', _backgroundRadius, 0, 40, '${_backgroundRadius.round()}px', primary, (v) => setState(() => _backgroundRadius = v)),
         ],
       ],
     );
@@ -422,11 +459,21 @@ class _CreateCaptionStyleDialogState
         DropdownButtonFormField<TextAnimationType>(
           initialValue: _animationType,
           dropdownColor: Theme.of(context).cardColor,
-          decoration: const InputDecoration(labelText: 'Animation Style (All Supported)', isDense: true, border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Sentence Animation Style (All Supported)', isDense: true, border: OutlineInputBorder()),
           items: TextAnimationType.values
               .map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11.5))))
               .toList(),
           onChanged: (v) { if (v != null) setState(() => _animationType = v); },
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<TextAnimationType>(
+          initialValue: _accentAnimationType,
+          dropdownColor: Theme.of(context).cardColor,
+          decoration: const InputDecoration(labelText: 'Action Word Animation (Independent)', isDense: true, border: OutlineInputBorder()),
+          items: TextAnimationType.values
+              .map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11.5))))
+              .toList(),
+          onChanged: (v) { if (v != null) setState(() => _accentAnimationType = v); },
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<KeyframeEasing>(
@@ -448,41 +495,56 @@ class _CreateCaptionStyleDialogState
   Widget _slider(String label, double val, double min, double max, String display, Color primary, ValueChanged<double> onChanged) {
     return Row(
       children: [
-        SizedBox(width: 110, child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70))),
+        SizedBox(width: 120, child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70))),
         Expanded(child: Slider(value: val.clamp(min, max), min: min, max: max, activeColor: primary, onChanged: onChanged)),
-        SizedBox(width: 64, child: Text(display, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10.5, color: Colors.white70))),
+        SizedBox(width: 60, child: Text(display, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10.5, color: Colors.white70))),
       ],
     );
   }
 
-  Widget _colorRow(String label, Color current, Color primary, ValueChanged<Color> onPick) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          SizedBox(width: 150, child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70))),
-          Expanded(
-            child: Wrap(
-              spacing: 6,
-              children: _palette.map((c) {
-                final sel = current.toARGB32() == c.toARGB32();
-                return InkWell(
-                  onTap: () => onPick(c),
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: c,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: sel ? primary : Colors.white24, width: sel ? 2.2 : 1),
+  Widget _colorPickerRow(String id, String label, Color current, Color primary, ValueChanged<Color> onPick) {
+    final open = _activeColorTarget == id;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.white70))),
+              InkWell(
+                onTap: () => setState(() => _activeColorTarget = open ? null : id),
+                borderRadius: BorderRadius.circular(5),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: current,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: open ? primary : Colors.white38, width: open ? 2 : 1),
+                  ),
+                  child: Text(
+                    open ? 'Close Picker' : 'Pick Color',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: current.computeLuminance() > 0.5 ? Colors.black : Colors.white,
                     ),
                   ),
-                );
-              }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (open)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InlineColorPicker(
+              title: label,
+              currentColor: current,
+              onColorChanged: onPick,
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

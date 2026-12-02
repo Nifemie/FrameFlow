@@ -94,6 +94,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               if (target == 'bgBorder') n.updateTextOverlay(widget.item.copyWith(backgroundBorderColor: c), recordUndo: false);
               if (target == 'glow') n.updateTextOverlay(widget.item.copyWith(glowColor: c), recordUndo: false);
               if (target == 'accent') n.updateTextOverlay(widget.item.copyWith(accentColor: c), recordUndo: false);
+              if (target == 'accentBg') n.updateTextOverlay(widget.item.copyWith(accentBackgroundColor: c), recordUndo: false);
+              if (target == 'span') setState(() => _spanColor = c);
             },
           ),
       ],
@@ -322,11 +324,46 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             'Action Pop',
             item.accentScale,
             0.8,
-            1.6,
+            1.8,
             '${(item.accentScale * 100).round()}%',
             accent,
             (v) => notifier.updateTextOverlay(item.copyWith(accentScale: v), recordUndo: false),
           ),
+          _buildSliderRow(
+            'Action Opacity',
+            item.accentOpacity,
+            0.0,
+            1.0,
+            '${(item.accentOpacity * 100).round()}%',
+            accent,
+            (v) => notifier.updateTextOverlay(item.copyWith(accentOpacity: v), recordUndo: false),
+          ),
+          DropdownButtonFormField<TextAnimationType>(
+            initialValue: item.accentAnimationType,
+            dropdownColor: Theme.of(context).cardColor,
+            decoration: const InputDecoration(
+              labelText: 'Action Word Animation',
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            ),
+            items: TextAnimationType.values
+                .map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11))))
+                .toList(),
+            onChanged: (a) {
+              if (a != null) notifier.updateTextOverlay(item.copyWith(accentAnimationType: a));
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Action Word Background Only', style: TextStyle(fontSize: 11, color: Colors.white)),
+            value: item.accentHasBackground,
+            activeTrackColor: accent,
+            onChanged: (v) => notifier.updateTextOverlay(item.copyWith(accentHasBackground: v)),
+          ),
+          if (item.accentHasBackground) ...[
+            _buildColorButton('accentBg', 'Action Bg Color', item.accentBackgroundColor, accent),
+            _buildSliderRow('Action Bg Opacity', item.accentBackgroundOpacity, 0.0, 1.0, '${(item.accentBackgroundOpacity * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundOpacity: v), recordUndo: false)),
+            _buildSliderRow('Action Bg Radius', item.accentBackgroundRadius, 0.0, 24.0, '${item.accentBackgroundRadius.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundRadius: v), recordUndo: false)),
+          ],
         ],
         const SizedBox(height: 4),
         if (totalCaptions > 1) ...[
@@ -419,6 +456,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           (deg) => notifier.updateTextOverlay(item.copyWith(rotation: deg * math.pi / 180.0), recordUndo: false),
         ),
         _buildSliderRow('Opacity', item.opacity, 0.0, 1.0, '${(item.opacity * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(opacity: v), recordUndo: false)),
+        _buildSliderRow('Text Opacity', item.textOpacity, 0.0, 1.0, '${(item.textOpacity * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(textOpacity: v), recordUndo: false)),
+        _buildSliderRow('Word Spacing', item.wordSpacing, 0.0, 32.0, '${item.wordSpacing.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(wordSpacing: v), recordUndo: false)),
         _buildSliderRow('Spacing', item.letterSpacing, -2.0, 16.0, '${item.letterSpacing.toStringAsFixed(1)}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(letterSpacing: v), recordUndo: false)),
         _buildSliderRow('Line Ht', item.lineHeight, 0.8, 2.5, '${item.lineHeight.toStringAsFixed(2)}x', accent, (v) => notifier.updateTextOverlay(item.copyWith(lineHeight: v), recordUndo: false)),
         if (item.text.isNotEmpty) _buildSpanStyleSection(item, notifier, accent),
@@ -637,6 +676,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               _buildStyleToggle('I', _spanItalic, accent, () => setState(() => _spanItalic = !_spanItalic), italic: true),
             ],
           ),
+          const SizedBox(height: 6),
+          _buildColorButton('span', 'Custom Span Color', _spanColor ?? item.textColor, accent),
           const SizedBox(height: 6),
           _buildSliderRow(
             'Span Size',

@@ -100,7 +100,9 @@ class TextOverlayItem {
   final int fontWeightValue;
   final TextAlign textAlign;
   final double letterSpacing;
+  final double wordSpacing;
   final double lineHeight;
+  final double textOpacity;
   final bool hasGlow;
   final Color glowColor;
   final double glowBlur;
@@ -108,10 +110,16 @@ class TextOverlayItem {
   final Color backgroundBorderColor;
   final double backgroundBorderWidth;
   final Color accentColor;
+  final double accentOpacity;
   final String? accentFontFamily;
   final int? accentFontWeightValue;
   final bool? accentIsItalic;
   final double accentScale;
+  final bool accentHasBackground;
+  final Color accentBackgroundColor;
+  final double accentBackgroundOpacity;
+  final double accentBackgroundRadius;
+  final TextAnimationType accentAnimationType;
   final CaptionEffectMode effectMode;
   final List<AudioWordCue> wordTimings;
   final List<TextSpanStyleOverride> spanStyles;
@@ -156,7 +164,9 @@ class TextOverlayItem {
     this.fontWeightValue = 700,
     this.textAlign = TextAlign.center,
     this.letterSpacing = 0.0,
+    this.wordSpacing = 8.0,
     this.lineHeight = 1.2,
+    this.textOpacity = 1.0,
     this.hasGlow = false,
     this.glowColor = const Color(0xFF22D3EE),
     this.glowBlur = 14.0,
@@ -164,10 +174,16 @@ class TextOverlayItem {
     this.backgroundBorderColor = const Color(0x66FFFFFF),
     this.backgroundBorderWidth = 1.2,
     this.accentColor = const Color(0xFFFACC15),
+    this.accentOpacity = 1.0,
     this.accentFontFamily,
     this.accentFontWeightValue,
     this.accentIsItalic,
     this.accentScale = 1.0,
+    this.accentHasBackground = false,
+    this.accentBackgroundColor = const Color(0xFF6366F1),
+    this.accentBackgroundOpacity = 0.9,
+    this.accentBackgroundRadius = 6.0,
+    this.accentAnimationType = TextAnimationType.none,
     this.effectMode = CaptionEffectMode.none,
     this.wordTimings = const [],
     this.spanStyles = const [],
@@ -233,7 +249,9 @@ class TextOverlayItem {
     int? fontWeightValue,
     TextAlign? textAlign,
     double? letterSpacing,
+    double? wordSpacing,
     double? lineHeight,
+    double? textOpacity,
     bool? hasGlow,
     Color? glowColor,
     double? glowBlur,
@@ -241,11 +259,17 @@ class TextOverlayItem {
     Color? backgroundBorderColor,
     double? backgroundBorderWidth,
     Color? accentColor,
+    double? accentOpacity,
     String? accentFontFamily,
     bool clearAccentFont = false,
     int? accentFontWeightValue,
     bool? accentIsItalic,
     double? accentScale,
+    bool? accentHasBackground,
+    Color? accentBackgroundColor,
+    double? accentBackgroundOpacity,
+    double? accentBackgroundRadius,
+    TextAnimationType? accentAnimationType,
     CaptionEffectMode? effectMode,
     List<AudioWordCue>? wordTimings,
     List<TextSpanStyleOverride>? spanStyles,
@@ -290,7 +314,9 @@ class TextOverlayItem {
       fontWeightValue: fontWeightValue ?? this.fontWeightValue,
       textAlign: textAlign ?? this.textAlign,
       letterSpacing: letterSpacing ?? this.letterSpacing,
+      wordSpacing: wordSpacing ?? this.wordSpacing,
       lineHeight: lineHeight ?? this.lineHeight,
+      textOpacity: textOpacity ?? this.textOpacity,
       hasGlow: hasGlow ?? this.hasGlow,
       glowColor: glowColor ?? this.glowColor,
       glowBlur: glowBlur ?? this.glowBlur,
@@ -298,10 +324,16 @@ class TextOverlayItem {
       backgroundBorderColor: backgroundBorderColor ?? this.backgroundBorderColor,
       backgroundBorderWidth: backgroundBorderWidth ?? this.backgroundBorderWidth,
       accentColor: accentColor ?? this.accentColor,
+      accentOpacity: accentOpacity ?? this.accentOpacity,
       accentFontFamily: clearAccentFont ? null : (accentFontFamily ?? this.accentFontFamily),
       accentFontWeightValue: accentFontWeightValue ?? this.accentFontWeightValue,
       accentIsItalic: accentIsItalic ?? this.accentIsItalic,
       accentScale: accentScale ?? this.accentScale,
+      accentHasBackground: accentHasBackground ?? this.accentHasBackground,
+      accentBackgroundColor: accentBackgroundColor ?? this.accentBackgroundColor,
+      accentBackgroundOpacity: accentBackgroundOpacity ?? this.accentBackgroundOpacity,
+      accentBackgroundRadius: accentBackgroundRadius ?? this.accentBackgroundRadius,
+      accentAnimationType: accentAnimationType ?? this.accentAnimationType,
       effectMode: effectMode ?? this.effectMode,
       wordTimings: wordTimings ?? this.wordTimings,
       spanStyles: spanStyles ?? this.spanStyles,
@@ -348,7 +380,9 @@ class TextOverlayItem {
     'fontWeightValue': fontWeightValue,
     'textAlign': textAlign.name,
     'letterSpacing': letterSpacing,
+    'wordSpacing': wordSpacing,
     'lineHeight': lineHeight,
+    'textOpacity': textOpacity,
     'hasGlow': hasGlow,
     'glowColor': glowColor.toARGB32(),
     'glowBlur': glowBlur,
@@ -356,10 +390,16 @@ class TextOverlayItem {
     'backgroundBorderColor': backgroundBorderColor.toARGB32(),
     'backgroundBorderWidth': backgroundBorderWidth,
     'accentColor': accentColor.toARGB32(),
+    'accentOpacity': accentOpacity,
     if (accentFontFamily != null) 'accentFontFamily': accentFontFamily,
     if (accentFontWeightValue != null) 'accentFontWeightValue': accentFontWeightValue,
     if (accentIsItalic != null) 'accentIsItalic': accentIsItalic,
     'accentScale': accentScale,
+    'accentHasBackground': accentHasBackground,
+    'accentBackgroundColor': accentBackgroundColor.toARGB32(),
+    'accentBackgroundOpacity': accentBackgroundOpacity,
+    'accentBackgroundRadius': accentBackgroundRadius,
+    'accentAnimationType': accentAnimationType.name,
     'effectMode': effectMode.name,
     if (wordTimings.isNotEmpty) 'wordTimings': wordTimings.map((w) => w.toJson()).toList(),
     if (spanStyles.isNotEmpty) 'spanStyles': spanStyles.map((s) => s.toJson()).toList(),
@@ -405,7 +445,9 @@ class TextOverlayItem {
     fontWeightValue: json['fontWeightValue'] as int? ?? ((json['isBold'] as bool? ?? true) ? 700 : 400),
     textAlign: TextAlign.values.firstWhere((e) => e.name == json['textAlign'], orElse: () => TextAlign.center),
     letterSpacing: (json['letterSpacing'] as num?)?.toDouble() ?? 0.0,
+    wordSpacing: (json['wordSpacing'] as num?)?.toDouble() ?? 8.0,
     lineHeight: (json['lineHeight'] as num?)?.toDouble() ?? 1.2,
+    textOpacity: (json['textOpacity'] as num?)?.toDouble() ?? 1.0,
     hasGlow: json['hasGlow'] as bool? ?? false,
     glowColor: json['glowColor'] != null ? Color(json['glowColor'] as int) : const Color(0xFF22D3EE),
     glowBlur: (json['glowBlur'] as num?)?.toDouble() ?? 14.0,
@@ -413,10 +455,16 @@ class TextOverlayItem {
     backgroundBorderColor: json['backgroundBorderColor'] != null ? Color(json['backgroundBorderColor'] as int) : const Color(0x66FFFFFF),
     backgroundBorderWidth: (json['backgroundBorderWidth'] as num?)?.toDouble() ?? 1.2,
     accentColor: json['accentColor'] != null ? Color(json['accentColor'] as int) : const Color(0xFFFACC15),
+    accentOpacity: (json['accentOpacity'] as num?)?.toDouble() ?? 1.0,
     accentFontFamily: json['accentFontFamily'] as String?,
     accentFontWeightValue: json['accentFontWeightValue'] as int?,
     accentIsItalic: json['accentIsItalic'] as bool?,
     accentScale: (json['accentScale'] as num?)?.toDouble() ?? 1.0,
+    accentHasBackground: json['accentHasBackground'] as bool? ?? false,
+    accentBackgroundColor: json['accentBackgroundColor'] != null ? Color(json['accentBackgroundColor'] as int) : const Color(0xFF6366F1),
+    accentBackgroundOpacity: (json['accentBackgroundOpacity'] as num?)?.toDouble() ?? 0.9,
+    accentBackgroundRadius: (json['accentBackgroundRadius'] as num?)?.toDouble() ?? 6.0,
+    accentAnimationType: TextAnimationType.values.firstWhere((e) => e.name == json['accentAnimationType'], orElse: () => TextAnimationType.none),
     effectMode: CaptionEffectMode.values.firstWhere((e) => e.name == json['effectMode'], orElse: () => CaptionEffectMode.none),
     wordTimings: (json['wordTimings'] as List?)?.map((e) => AudioWordCue.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
     spanStyles: (json['spanStyles'] as List?)?.map((e) => TextSpanStyleOverride.fromJson(e as Map<String, dynamic>)).toList() ?? const [],

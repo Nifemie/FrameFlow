@@ -17,14 +17,22 @@ class CaptionPreset {
   final bool uppercase;
   final bool lowercase;
   final double letterSpacing;
+  final double wordSpacing;
   final double lineHeight;
   final TextAlign textAlign;
   final Color textColor;
+  final double textOpacity;
   final Color accentColor;
+  final double accentOpacity;
   final String? accentFontFamily;
   final int? accentFontWeightValue;
   final bool? accentIsItalic;
   final double accentScale;
+  final bool accentHasBackground;
+  final Color accentBackgroundColor;
+  final double accentBackgroundOpacity;
+  final double accentBackgroundRadius;
+  final TextAnimationType accentAnimationType;
   final bool hasOutline;
   final Color outlineColor;
   final double outlineWidth;
@@ -66,14 +74,22 @@ class CaptionPreset {
     this.uppercase = false,
     this.lowercase = false,
     this.letterSpacing = 0.0,
+    this.wordSpacing = 8.0,
     this.lineHeight = 1.2,
     this.textAlign = TextAlign.center,
     this.textColor = Colors.white,
+    this.textOpacity = 1.0,
     this.accentColor = const Color(0xFFFACC15),
+    this.accentOpacity = 1.0,
     this.accentFontFamily,
     this.accentFontWeightValue,
     this.accentIsItalic,
     this.accentScale = 1.0,
+    this.accentHasBackground = false,
+    this.accentBackgroundColor = const Color(0xFF6366F1),
+    this.accentBackgroundOpacity = 0.9,
+    this.accentBackgroundRadius = 6.0,
+    this.accentAnimationType = TextAnimationType.none,
     this.hasOutline = false,
     this.outlineColor = Colors.black,
     this.outlineWidth = 2.5,
@@ -128,14 +144,22 @@ class CaptionPreset {
       isUppercase: uppercase,
       isLowercase: lowercase,
       letterSpacing: letterSpacing,
+      wordSpacing: wordSpacing,
       lineHeight: lineHeight,
       textAlign: textAlign,
       textColor: textColor,
+      textOpacity: textOpacity,
       accentColor: accentColor,
+      accentOpacity: accentOpacity,
       accentFontFamily: accentFontFamily,
       accentFontWeightValue: accentFontWeightValue,
       accentIsItalic: accentIsItalic,
       accentScale: accentScale,
+      accentHasBackground: accentHasBackground,
+      accentBackgroundColor: accentBackgroundColor,
+      accentBackgroundOpacity: accentBackgroundOpacity,
+      accentBackgroundRadius: accentBackgroundRadius,
+      accentAnimationType: accentAnimationType,
       hasOutline: hasOutline,
       outlineColor: outlineColor,
       outlineWidth: outlineWidth,
@@ -235,14 +259,22 @@ class CaptionPreset {
         'uppercase': uppercase,
         'lowercase': lowercase,
         'letterSpacing': letterSpacing,
+        'wordSpacing': wordSpacing,
         'lineHeight': lineHeight,
         'textAlign': textAlign.name,
         'textColor': textColor.toARGB32(),
+        'textOpacity': textOpacity,
         'accentColor': accentColor.toARGB32(),
+        'accentOpacity': accentOpacity,
         if (accentFontFamily != null) 'accentFontFamily': accentFontFamily,
         if (accentFontWeightValue != null) 'accentFontWeightValue': accentFontWeightValue,
         if (accentIsItalic != null) 'accentIsItalic': accentIsItalic,
         'accentScale': accentScale,
+        'accentHasBackground': accentHasBackground,
+        'accentBackgroundColor': accentBackgroundColor.toARGB32(),
+        'accentBackgroundOpacity': accentBackgroundOpacity,
+        'accentBackgroundRadius': accentBackgroundRadius,
+        'accentAnimationType': accentAnimationType.name,
         'hasOutline': hasOutline,
         'outlineColor': outlineColor.toARGB32(),
         'outlineWidth': outlineWidth,
@@ -285,17 +317,28 @@ class CaptionPreset {
         uppercase: j['uppercase'] as bool? ?? false,
         lowercase: j['lowercase'] as bool? ?? false,
         letterSpacing: (j['letterSpacing'] as num?)?.toDouble() ?? 0.0,
+        wordSpacing: (j['wordSpacing'] as num?)?.toDouble() ?? 8.0,
         lineHeight: (j['lineHeight'] as num?)?.toDouble() ?? 1.2,
         textAlign: TextAlign.values.firstWhere(
           (e) => e.name == j['textAlign'],
           orElse: () => TextAlign.center,
         ),
         textColor: j['textColor'] != null ? Color(j['textColor'] as int) : Colors.white,
+        textOpacity: (j['textOpacity'] as num?)?.toDouble() ?? 1.0,
         accentColor: j['accentColor'] != null ? Color(j['accentColor'] as int) : const Color(0xFFFACC15),
+        accentOpacity: (j['accentOpacity'] as num?)?.toDouble() ?? 1.0,
         accentFontFamily: j['accentFontFamily'] as String?,
         accentFontWeightValue: j['accentFontWeightValue'] as int?,
         accentIsItalic: j['accentIsItalic'] as bool?,
         accentScale: (j['accentScale'] as num?)?.toDouble() ?? 1.0,
+        accentHasBackground: j['accentHasBackground'] as bool? ?? false,
+        accentBackgroundColor: j['accentBackgroundColor'] != null ? Color(j['accentBackgroundColor'] as int) : const Color(0xFF6366F1),
+        accentBackgroundOpacity: (j['accentBackgroundOpacity'] as num?)?.toDouble() ?? 0.9,
+        accentBackgroundRadius: (j['accentBackgroundRadius'] as num?)?.toDouble() ?? 6.0,
+        accentAnimationType: TextAnimationType.values.firstWhere(
+          (e) => e.name == j['accentAnimationType'],
+          orElse: () => TextAnimationType.none,
+        ),
         hasOutline: j['hasOutline'] as bool? ?? false,
         outlineColor: j['outlineColor'] != null ? Color(j['outlineColor'] as int) : Colors.black,
         outlineWidth: (j['outlineWidth'] as num?)?.toDouble() ?? 2.5,

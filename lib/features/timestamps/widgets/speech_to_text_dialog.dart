@@ -1447,36 +1447,42 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
         final activeIdx = (progress * words.length).floor().clamp(0, words.length - 1);
         return Wrap(
           alignment: WrapAlignment.center,
-          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: (p.wordSpacing * 0.65).clamp(2.0, 24.0),
           runSpacing: 4,
           children: [
             for (int i = 0; i < words.length; i++)
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: (i == activeIdx && p.accentScale > 1.02) ? 3.0 : 0.0,
-                ),
+              _wrapPreviewActionWordAnim(
+                isActive: i == activeIdx,
+                animType: p.accentAnimationType,
+                wordProgress: ((progress * words.length) - activeIdx).clamp(0.0, 1.0),
                 child: Container(
-                padding: p.effectMode == CaptionEffectMode.wordChips ||
-                        (p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
-                    ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
-                    : EdgeInsets.zero,
-                decoration: p.effectMode == CaptionEffectMode.wordChips
-                    ? BoxDecoration(
-                        color: (i == activeIdx ? p.accentColor : p.backgroundColor).withValues(alpha: 0.88),
-                        borderRadius: BorderRadius.circular(5),
-                      )
-                    : (p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx
-                        ? BoxDecoration(
-                            color: p.accentColor,
-                            borderRadius: BorderRadius.circular(5),
-                          )
-                        : null),
-                child: Transform.scale(
-                  scale: i == activeIdx ? p.accentScale.clamp(0.6, 2.0) : 1.0,
+                  padding: p.effectMode == CaptionEffectMode.wordChips ||
+                          (p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx) ||
+                          (p.accentHasBackground && i == activeIdx)
+                      ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
+                      : EdgeInsets.zero,
+                  decoration: p.effectMode == CaptionEffectMode.wordChips
+                      ? BoxDecoration(
+                          color: (i == activeIdx ? p.accentColor : p.backgroundColor).withValues(alpha: 0.88),
+                          borderRadius: BorderRadius.circular(5),
+                        )
+                      : (i == activeIdx && p.accentHasBackground
+                          ? BoxDecoration(
+                              color: p.accentBackgroundColor.withValues(alpha: p.accentBackgroundOpacity.clamp(0.0, 1.0)),
+                              borderRadius: BorderRadius.circular(p.accentBackgroundRadius),
+                            )
+                          : (p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx
+                              ? BoxDecoration(
+                                  color: p.accentColor,
+                                  borderRadius: BorderRadius.circular(5),
+                                )
+                              : null)),
                   child: _buildPlainOrOutlinedPreview(
                     p,
                     words[i],
                     baseStyle.copyWith(
+                      fontSize: fontSize * (i == activeIdx ? p.accentScale.clamp(0.6, 2.0) : 1.0),
                       fontFamily: (i == activeIdx && p.accentFontFamily != null)
                           ? p.accentFontFamily
                           : baseStyle.fontFamily,
@@ -1488,15 +1494,19 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                       fontStyle: (i == activeIdx && p.accentIsItalic != null)
                           ? (p.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
                           : baseStyle.fontStyle,
-                      color: p.effectMode == CaptionEffectMode.activeWordColor && i == activeIdx
-                          ? p.accentColor
-                          : ((p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
-                              ? (p.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
-                              : p.textColor),
+                      color: (p.effectMode == CaptionEffectMode.activeWordColor && i == activeIdx
+                              ? p.accentColor
+                              : ((p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
+                                  ? (p.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                                  : p.textColor))
+                          .withValues(
+                            alpha: i == activeIdx
+                                ? p.accentOpacity.clamp(0.0, 1.0)
+                                : (p.textColor.a * p.textOpacity).clamp(0.0, 1.0),
+                          ),
                     ),
                   ),
                 ),
-              ),
               ),
           ],
         );
@@ -1604,7 +1614,46 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
         );
 
       case CaptionEffectMode.none:
-        return _buildPlainOrOutlinedPreview(p, display, baseStyle);
+        return _buildPlainOrOutlinedPreview(
+          p,
+          display,
+          baseStyle.copyWith(color: p.textColor.withValues(alpha: (p.textColor.a * p.textOpacity).clamp(0.0, 1.0))),
+        );
+    }
+  }
+
+  Widget _wrapPreviewActionWordAnim({
+    required bool isActive,
+    required TextAnimationType animType,
+    required double wordProgress,
+    required Widget child,
+  }) {
+    if (!isActive || animType == TextAnimationType.none) return child;
+    final t = (wordProgress * 3.0).clamp(0.0, 1.0);
+    final ease = Curves.easeOutBack.transform(t);
+    switch (animType) {
+      case TextAnimationType.fadeIn:
+      case TextAnimationType.fadeBoth:
+        return Opacity(opacity: t, child: child);
+      case TextAnimationType.slideUp:
+        return Transform.translate(offset: Offset(0, (1.0 - ease) * 10), child: child);
+      case TextAnimationType.slideDown:
+        return Transform.translate(offset: Offset(0, -(1.0 - ease) * 10), child: child);
+      case TextAnimationType.slideLeft:
+        return Transform.translate(offset: Offset((1.0 - ease) * 12, 0), child: child);
+      case TextAnimationType.slideRight:
+        return Transform.translate(offset: Offset(-(1.0 - ease) * 12, 0), child: child);
+      case TextAnimationType.bounce:
+        return Transform.translate(offset: Offset(0, -(1.0 - (t * 2 - 1).abs()) * 6), child: child);
+      case TextAnimationType.rotateIn:
+        return Transform.rotate(angle: (1.0 - ease) * -0.22, child: child);
+      case TextAnimationType.zoomIn:
+      case TextAnimationType.popScale:
+        return Transform.translate(offset: Offset(0, -(1.0 - (t * 2 - 1).abs()) * 3), child: child);
+      case TextAnimationType.fadeOut:
+      case TextAnimationType.typewriter:
+      case TextAnimationType.none:
+        return child;
     }
   }
 }
