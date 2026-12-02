@@ -872,11 +872,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                       radius: const Radius.circular(4),
                       child: GestureDetector(
                         behavior: HitTestBehavior.translucent,
-                        onTap: () {
-                          ref.read(selectedClipIdsProvider.notifier).state = {};
-                          ref.read(selectedImageIdProvider.notifier).state = null;
-                          ref.read(selectedAudioClipIdProvider.notifier).state = null;
-                        },
+                        onTap: () => SelectionHelper.clearAll(ref),
                         child: LayoutBuilder(
                           builder: (context, constraints) {
                             return ScrollConfiguration(

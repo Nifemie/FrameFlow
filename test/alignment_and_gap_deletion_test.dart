@@ -2,9 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frameflow/core/constants/app_constants.dart';
 import 'package:frameflow/models/asset_transform.dart';
 import 'package:frameflow/models/image_item.dart';
+import 'package:frameflow/models/text_overlay_item.dart';
 import 'package:frameflow/providers/selection_provider.dart';
 import 'package:frameflow/services/alignment_service.dart';
 import 'package:frameflow/services/clip_editing_service.dart';
+import 'package:frameflow/services/timeline_arrangement_service.dart';
 
 void main() {
   group('Video & Media Import Constants Tests', () {
@@ -176,6 +178,24 @@ void main() {
       expect(WorkspaceFocusMode.values.contains(WorkspaceFocusMode.timeline), isTrue);
       expect(WorkspaceFocusMode.values.contains(WorkspaceFocusMode.preview), isTrue);
       expect(WorkspaceFocusMode.values.contains(WorkspaceFocusMode.media), isTrue);
+    });
+  });
+
+  group('Caption Pack Left Tests', () {
+    test('autoArrangeCaptionsFromLeft packs captions sequentially from 0ms', () {
+      const c1 = TextOverlayItem(id: 'c1', text: 'Second', startMs: 5000, durationMs: 1200);
+      const c2 = TextOverlayItem(id: 'c2', text: 'First', startMs: 1000, durationMs: 1500);
+      const c3 = TextOverlayItem(id: 'c3', text: 'Third', startMs: 9000, durationMs: 800);
+
+      final packed = TimelineArrangementService.autoArrangeCaptionsFromLeft([c1, c2, c3]);
+
+      expect(packed.map((c) => c.id).toList(), equals(['c2', 'c1', 'c3']));
+      expect(packed[0].startMs, equals(0));
+      expect(packed[0].endMs, equals(1500));
+      expect(packed[1].startMs, equals(1500));
+      expect(packed[1].endMs, equals(2700));
+      expect(packed[2].startMs, equals(2700));
+      expect(packed[2].endMs, equals(3500));
     });
   });
 }

@@ -92,7 +92,10 @@ class TrackHeaderColumn extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Expanded(
-            child: ListView.separated(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => SelectionHelper.clearAll(ref),
+              child: ListView.separated(
               controller: scrollController,
               padding: const EdgeInsets.only(top: 14.0), itemCount: tracks.length,
               separatorBuilder: (_, _) => const SizedBox(height: 4),
@@ -135,7 +138,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                       : null,
                   onAddMedia: isVideo ? () => _pickMedia(ref, tr.id) : null,
                   onAddBg: isVideo ? () => notifier.addColorBackground(trackId: tr.id, insertAtMs: ref.read(playheadPositionProvider)) : null,
-                  onAutoArrange: isVideo ? () => notifier.autoArrangeFromLeft(trackId: tr.id) : null,
+                  onAutoArrange: (isVideo || tr.type == TrackType.text) ? () => notifier.autoArrangeFromLeft(trackId: tr.id) : null,
                   onSecondaryTapUp: (details) => AssetContextMenus.showTimelineMenu(
                     context: context,
                     ref: ref,
@@ -157,6 +160,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                   onDelete: () => notifier.removeTrack(tr.id),
                 );
               },
+              ),
             ),
           ),
         ],
@@ -225,6 +229,16 @@ class TrackHeaderColumn extends ConsumerWidget {
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onTimestamp,
+                ),
+              ],
+              if (height <= 40 && onAutoArrange != null) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Auto-Rearrange from Left (Pack)',
+                  icon: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', Colors.cyanAccent)),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: onAutoArrange,
                 ),
               ],
               if (onToggleMute != null) ...[

@@ -801,12 +801,24 @@ class ProjectNotifier extends StateNotifier<Project> {
 
   void autoArrangeFromLeft({String? trackId}) {
     _undoRedo.recordSnapshot(state);
+    if (trackId != null) {
+      final target = state.effectiveTracks.where((t) => t.id == trackId).firstOrNull;
+      if (target?.type == TrackType.text) {
+        state = state.copyWith(
+          textOverlays: TimelineArrangementService.autoArrangeCaptionsFromLeft(state.textOverlays),
+        );
+        return;
+      }
+    }
     state = state.copyWith(
       images: TimelineArrangementService.autoArrangeFromLeft(
         images: state.images,
         trackId: trackId,
         voiceOverDurationMs: state.voiceOver?.durationMs,
       ),
+      textOverlays: trackId == null
+          ? TimelineArrangementService.autoArrangeCaptionsFromLeft(state.textOverlays)
+          : state.textOverlays,
       explicitGaps: trackId == null
           ? const []
           : state.explicitGaps.where((g) => g.trackId != trackId).toList(),

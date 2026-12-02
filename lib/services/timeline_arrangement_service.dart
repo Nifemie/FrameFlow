@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/constants/app_constants.dart';
 import '../models/image_item.dart';
+import '../models/text_overlay_item.dart';
 import 'timing_engine.dart';
 import 'video_metadata_service.dart';
 
@@ -74,6 +75,21 @@ class TimelineArrangementService {
       final trackClips = images.where((i) => i.trackId == tid).toList()
         ..sort((a, b) => a.startMs.compareTo(b.startMs));
       result.addAll(_recalcTrackDurations(trackClips, tid, voiceOverDurationMs));
+    }
+    return result;
+  }
+
+  /// Packs captions sequentially from 00:00 (left) removing all blank spaces.
+  static List<TextOverlayItem> autoArrangeCaptionsFromLeft(List<TextOverlayItem> overlays) {
+    if (overlays.isEmpty) return const [];
+    final sorted = List<TextOverlayItem>.from(overlays)
+      ..sort((a, b) => a.startMs.compareTo(b.startMs));
+    int currentMs = 0;
+    final result = <TextOverlayItem>[];
+    for (final item in sorted) {
+      final dur = item.durationMs > 0 ? item.durationMs : 3000;
+      result.add(item.copyWith(startMs: currentMs, durationMs: dur));
+      currentMs += dur;
     }
     return result;
   }

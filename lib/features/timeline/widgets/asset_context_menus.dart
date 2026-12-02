@@ -672,7 +672,7 @@ class AssetContextMenus {
             value: 'bulk_timestamps',
             child: Row(children: [Icon(Icons.access_time, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Bulk Set / Import Timestamps...', style: TextStyle(fontSize: 12, color: Colors.white))]),
           ),
-        if (isMedia)
+        if (isMedia || track.type == TrackType.text)
           const PopupMenuItem(
             value: 'pack_left',
             child: Row(children: [Icon(Icons.format_align_left, size: 15, color: Colors.cyanAccent), SizedBox(width: 8), Text('Auto-Rearrange from Left (Pack)', style: TextStyle(fontSize: 12, color: Colors.white))]),
