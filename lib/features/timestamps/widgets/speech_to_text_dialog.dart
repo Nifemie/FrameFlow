@@ -102,6 +102,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
         preset: _selectedPreset,
         timelineOffsetMs: _timelineStartMs,
         sourceStartOffsetMs: _sourceStartMs,
+        maxDurationMs: _sourceDurMs,
         customWordsPerCaption: _wordsPerCaptionOverride,
       );
       return caps
@@ -441,6 +442,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
             preset: _selectedPreset,
             timelineOffsetMs: _timelineStartMs,
             sourceStartOffsetMs: _sourceStartMs,
+            maxDurationMs: _sourceDurMs,
             customWordsPerCaption: _wordsPerCaptionOverride,
           )
         : OfflineSttService.buildCaptionsFromSegments(
@@ -448,6 +450,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
             preset: _selectedPreset,
             timelineOffsetMs: _timelineStartMs,
             sourceStartOffsetMs: _sourceStartMs,
+            maxDurationMs: _sourceDurMs,
           );
 
     final notifier = ref.read(projectProvider.notifier);

@@ -732,15 +732,19 @@ class OfflineSttService {
   }
 
   /// Groups word cues into timed [TextOverlayItem] captions using [preset].
+  /// All timestamps and [wordTimings] are mapped into timeline coordinates and
+  /// strictly clamped within `[timelineOffsetMs, timelineOffsetMs + maxDurationMs]`.
   static List<TextOverlayItem> buildCaptionsFromWords({
     required List<AudioWordCue> words,
     required CaptionPreset preset,
     required int timelineOffsetMs,
     required int sourceStartOffsetMs,
+    int? maxDurationMs,
     int? customWordsPerCaption,
   }) {
     if (words.isEmpty) return const [];
     final perCaption = (customWordsPerCaption ?? preset.wordsPerCaption).clamp(1, 14);
+    final hasMax = maxDurationMs != null && maxDurationMs > 0;
     final captions = <TextOverlayItem>[];
 
     final chunk = <AudioWordCue>[];
@@ -748,20 +752,38 @@ class OfflineSttService {
       if (chunk.isEmpty) return;
       final text = chunk.map((w) => w.text).join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
       if (text.isNotEmpty) {
-        final relStart = max(0, chunk.first.startMs - sourceStartOffsetMs);
-        final relEnd = max(relStart + 180, chunk.last.endMs - sourceStartOffsetMs);
+        int relStart = max(0, chunk.first.startMs - sourceStartOffsetMs);
+        int relEnd = max(relStart + 120, chunk.last.endMs - sourceStartOffsetMs);
+        if (hasMax) {
+          if (relStart >= maxDurationMs) {
+            chunk.clear();
+            return;
+          }
+          relEnd = min(maxDurationMs, relEnd);
+          if (relEnd <= relStart) relEnd = min(maxDurationMs, relStart + 60);
+        }
+        final capStart = timelineOffsetMs + relStart;
+        final capEnd = timelineOffsetMs + relEnd;
+        final alignedWords = chunk.map((w) {
+          final ws = (timelineOffsetMs + (w.startMs - sourceStartOffsetMs)).clamp(capStart, capEnd);
+          final we = (timelineOffsetMs + (w.endMs - sourceStartOffsetMs)).clamp(ws, capEnd);
+          return AudioWordCue(text: w.text, startMs: ws, endMs: we);
+        }).toList();
         captions.add(preset.toTextOverlay(
           id: _uuid.v4(),
           text: text,
-          startMs: timelineOffsetMs + relStart,
-          durationMs: relEnd - relStart,
-          wordTimings: List<AudioWordCue>.from(chunk),
+          startMs: capStart,
+          durationMs: max(60, capEnd - capStart),
+          wordTimings: alignedWords,
         ));
       }
       chunk.clear();
     }
 
     for (final w in words) {
+      if (hasMax && (w.startMs - sourceStartOffsetMs) >= maxDurationMs) {
+        continue;
+      }
       if (chunk.isNotEmpty) {
         final pauseMs = w.startMs - chunk.last.endMs;
         final endsSentence = RegExp(r'[.!?]$').hasMatch(chunk.last.text);
@@ -781,18 +803,33 @@ class OfflineSttService {
     required CaptionPreset preset,
     required int timelineOffsetMs,
     required int sourceStartOffsetMs,
+    int? maxDurationMs,
   }) {
+    final hasMax = maxDurationMs != null && maxDurationMs > 0;
     final captions = <TextOverlayItem>[];
     for (final seg in segments) {
       final text = seg.text.trim();
       if (text.isEmpty) continue;
-      final relStart = max(0, seg.startMs - sourceStartOffsetMs);
-      final relEnd = max(relStart + 180, seg.endMs - sourceStartOffsetMs);
+      int relStart = max(0, seg.startMs - sourceStartOffsetMs);
+      int relEnd = max(relStart + 120, seg.endMs - sourceStartOffsetMs);
+      if (hasMax) {
+        if (relStart >= maxDurationMs) continue;
+        relEnd = min(maxDurationMs, relEnd);
+        if (relEnd <= relStart) relEnd = min(maxDurationMs, relStart + 60);
+      }
+      final capStart = timelineOffsetMs + relStart;
+      final capEnd = timelineOffsetMs + relEnd;
+      final alignedWords = seg.words.map((w) {
+        final ws = (timelineOffsetMs + (w.startMs - sourceStartOffsetMs)).clamp(capStart, capEnd);
+        final we = (timelineOffsetMs + (w.endMs - sourceStartOffsetMs)).clamp(ws, capEnd);
+        return AudioWordCue(text: w.text, startMs: ws, endMs: we);
+      }).toList();
       captions.add(preset.toTextOverlay(
         id: _uuid.v4(),
         text: text,
-        startMs: timelineOffsetMs + relStart,
-        durationMs: relEnd - relStart,
+        startMs: capStart,
+        durationMs: max(60, capEnd - capStart),
+        wordTimings: alignedWords,
       ));
     }
     return captions;
