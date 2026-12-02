@@ -78,6 +78,8 @@ class _CreateCaptionStyleDialogState
   late double _accentBackgroundPaddingY;
   late TextAnimationType _accentAnimationType;
   late KeyframeEasing _accentEasing;
+  late int _accentAnimInMs;
+  late int _accentAnimOutMs;
 
   int _tabIndex = 0; // 0 = Sentence, 1 = Action Word
   String? _activeColorTarget;
@@ -144,6 +146,8 @@ class _CreateCaptionStyleDialogState
     _accentBackgroundPaddingY = p?.accentBackgroundPaddingY ?? 2.0;
     _accentAnimationType = p?.accentAnimationType ?? TextAnimationType.none;
     _accentEasing = p?.accentEasing ?? KeyframeEasing.easeOutBack;
+    _accentAnimInMs = p?.accentAnimInMs ?? 140;
+    _accentAnimOutMs = p?.accentAnimOutMs ?? 120;
   }
 
   @override
@@ -184,6 +188,8 @@ class _CreateCaptionStyleDialogState
         accentBackgroundPaddingY: _accentBackgroundPaddingY,
         accentAnimationType: _accentAnimationType,
         accentEasing: _accentEasing,
+        accentAnimInMs: _accentAnimInMs,
+        accentAnimOutMs: _accentAnimOutMs,
         effectMode: _effectMode,
         layoutMode: _layoutMode,
         lineGap: _lineGap,
@@ -575,6 +581,8 @@ class _CreateCaptionStyleDialogState
               .toList(),
           onChanged: (v) { if (v != null) setState(() => _accentEasing = v); },
         ),
+        _slider('Action Animate In', _accentAnimInMs.toDouble(), 40, 800, '${_accentAnimInMs}ms', primary, (v) => setState(() => _accentAnimInMs = v.round())),
+        _slider('Action Animate Out', _accentAnimOutMs.toDouble(), 40, 800, '${_accentAnimOutMs}ms', primary, (v) => setState(() => _accentAnimOutMs = v.round())),
       ],
     );
   }

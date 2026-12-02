@@ -367,6 +367,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               if (e != null) notifier.updateTextOverlay(item.copyWith(accentEasing: e));
             },
           ),
+          _buildSliderRow('Action In', item.accentAnimInMs.toDouble(), 40, 800, '${item.accentAnimInMs}ms', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentAnimInMs: v.round()), recordUndo: false)),
+          _buildSliderRow('Action Out', item.accentAnimOutMs.toDouble(), 40, 800, '${item.accentAnimOutMs}ms', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentAnimOutMs: v.round()), recordUndo: false)),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Action Word Background Only', style: TextStyle(fontSize: 11, color: Colors.white)),

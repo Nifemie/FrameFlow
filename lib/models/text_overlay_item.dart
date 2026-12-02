@@ -3,7 +3,7 @@ import 'audio_clip_item.dart';
 import 'keyframe_item.dart';
 
 enum TextAnimationType {
-  none, fadeIn, fadeOut, fadeBoth, slideUp, slideDown, slideLeft, slideRight, zoomIn, bounce, typewriter, rotateIn, popScale
+  none, fadeIn, fadeOut, fadeBoth, slideUp, slideDown, slideLeft, slideRight, zoomIn, zoomOut, bounce, typewriter, rotateIn, popScale, blurIn, flipX, flipY, skewSlide, dropBounce, swingIn, pulse, shake, float, wipeReveal, expandWidth
 }
 
 enum CaptionEffectMode {
@@ -132,6 +132,8 @@ class TextOverlayItem {
   final double accentBackgroundPaddingY;
   final TextAnimationType accentAnimationType;
   final KeyframeEasing accentEasing;
+  final int accentAnimInMs;
+  final int accentAnimOutMs;
   final CaptionEffectMode effectMode;
   final CaptionLayoutMode layoutMode;
   final double lineGap;
@@ -201,6 +203,8 @@ class TextOverlayItem {
     this.accentBackgroundPaddingY = 2.0,
     this.accentAnimationType = TextAnimationType.none,
     this.accentEasing = KeyframeEasing.easeOutBack,
+    this.accentAnimInMs = 140,
+    this.accentAnimOutMs = 120,
     this.effectMode = CaptionEffectMode.none,
     this.layoutMode = CaptionLayoutMode.singleLine,
     this.lineGap = 6.0,
@@ -292,6 +296,8 @@ class TextOverlayItem {
     double? accentBackgroundPaddingY,
     TextAnimationType? accentAnimationType,
     KeyframeEasing? accentEasing,
+    int? accentAnimInMs,
+    int? accentAnimOutMs,
     CaptionEffectMode? effectMode,
     CaptionLayoutMode? layoutMode,
     double? lineGap,
@@ -361,6 +367,8 @@ class TextOverlayItem {
       accentBackgroundPaddingY: accentBackgroundPaddingY ?? this.accentBackgroundPaddingY,
       accentAnimationType: accentAnimationType ?? this.accentAnimationType,
       accentEasing: accentEasing ?? this.accentEasing,
+      accentAnimInMs: accentAnimInMs ?? this.accentAnimInMs,
+      accentAnimOutMs: accentAnimOutMs ?? this.accentAnimOutMs,
       effectMode: effectMode ?? this.effectMode,
       layoutMode: layoutMode ?? this.layoutMode,
       lineGap: lineGap ?? this.lineGap,
@@ -432,6 +440,8 @@ class TextOverlayItem {
     'accentBackgroundPaddingY': accentBackgroundPaddingY,
     'accentAnimationType': accentAnimationType.name,
     'accentEasing': accentEasing.name,
+    'accentAnimInMs': accentAnimInMs,
+    'accentAnimOutMs': accentAnimOutMs,
     'effectMode': effectMode.name,
     'layoutMode': layoutMode.name,
     'lineGap': lineGap,
@@ -502,6 +512,8 @@ class TextOverlayItem {
     accentBackgroundPaddingY: (json['accentBackgroundPaddingY'] as num?)?.toDouble() ?? 2.0,
     accentAnimationType: TextAnimationType.values.firstWhere((e) => e.name == json['accentAnimationType'], orElse: () => TextAnimationType.none),
     accentEasing: KeyframeEasing.values.firstWhere((e) => e.name == json['accentEasing'], orElse: () => KeyframeEasing.easeOutBack),
+    accentAnimInMs: json['accentAnimInMs'] as int? ?? 140,
+    accentAnimOutMs: json['accentAnimOutMs'] as int? ?? 120,
     effectMode: CaptionEffectMode.values.firstWhere((e) => e.name == json['effectMode'], orElse: () => CaptionEffectMode.none),
     layoutMode: CaptionLayoutMode.values.firstWhere((e) => e.name == json['layoutMode'], orElse: () => CaptionLayoutMode.singleLine),
     lineGap: (json['lineGap'] as num?)?.toDouble() ?? 6.0,

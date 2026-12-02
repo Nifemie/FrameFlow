@@ -205,6 +205,53 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         if (elapsed < inMs) { scale *= (0.2 + 0.8 * pIn); opacity *= pIn; }
         else if (remaining < outMs) { scale *= pOut; opacity *= pOut; }
         break;
+      case TextAnimationType.zoomOut:
+        if (elapsed < inMs) { scale *= (1.6 - 0.6 * pIn); opacity *= pIn; }
+        else if (remaining < outMs) { scale *= (1.0 + 0.4 * (1.0 - pOut)); opacity *= pOut; }
+        break;
+      case TextAnimationType.blurIn:
+        if (elapsed < inMs) { scale *= (1.15 - 0.15 * pIn); opacity *= pIn; }
+        else if (remaining < outMs) { opacity *= pOut; }
+        break;
+      case TextAnimationType.flipX:
+        if (elapsed < inMs) { scale *= (0.3 + 0.7 * pIn); offsetY = (1.0 - pIn) * 18.0; opacity *= pIn; }
+        else if (remaining < outMs) { offsetY = -(1.0 - pOut) * 18.0; opacity *= pOut; }
+        break;
+      case TextAnimationType.flipY:
+        if (elapsed < inMs) { scale *= (0.3 + 0.7 * pIn); offsetX = (1.0 - pIn) * 18.0; opacity *= pIn; }
+        else if (remaining < outMs) { offsetX = -(1.0 - pOut) * 18.0; opacity *= pOut; }
+        break;
+      case TextAnimationType.skewSlide:
+        if (elapsed < inMs) { offsetX = -(1.0 - pIn) * 50.0; rotation = (1.0 - pIn) * -0.15; opacity *= pIn; }
+        else if (remaining < outMs) { offsetX = (1.0 - pOut) * 50.0; opacity *= pOut; }
+        break;
+      case TextAnimationType.dropBounce:
+        if (elapsed < inMs) { offsetY = -(1.0 - Curves.bounceOut.transform(rawIn)) * 55.0; opacity *= rawIn.clamp(0.0, 1.0); }
+        else if (remaining < outMs) { offsetY = (1.0 - pOut) * 30.0; opacity *= pOut; }
+        break;
+      case TextAnimationType.swingIn:
+        if (elapsed < inMs) { rotation = sin((1.0 - rawIn) * pi * 2.0) * (1.0 - rawIn) * 0.35; opacity *= pIn; }
+        else if (remaining < outMs) { opacity *= pOut; }
+        break;
+      case TextAnimationType.pulse:
+        scale *= (1.0 + sin((elapsed / 220.0) * pi) * 0.08);
+        break;
+      case TextAnimationType.shake:
+        if (elapsed < inMs) { offsetX = sin(rawIn * pi * 6.0) * (1.0 - rawIn) * 14.0; }
+        break;
+      case TextAnimationType.float:
+        offsetY += sin((elapsed / 420.0) * pi) * 6.0;
+        break;
+      case TextAnimationType.wipeReveal:
+        if (elapsed < inMs && item.text.isNotEmpty) {
+          final count = (item.text.length * pIn).round().clamp(1, item.text.length);
+          displayText = item.text.substring(0, count);
+        } else if (remaining < outMs) { opacity *= pOut; }
+        break;
+      case TextAnimationType.expandWidth:
+        if (elapsed < inMs) { scale *= (0.4 + 0.6 * pIn); opacity *= pIn; }
+        else if (remaining < outMs) { scale *= pOut; opacity *= pOut; }
+        break;
       case TextAnimationType.none: break;
     }
 
@@ -514,11 +561,16 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           item.effectMode == CaptionEffectMode.activeWordBox ||
           item.effectMode == CaptionEffectMode.wordChips;
       final wordOp = (isAccentMode ? item.accentOpacity : item.textOpacity).clamp(0.0, 1.0);
+      final wordDurationMs = max(120, item.durationMs ~/ max(1, words.length));
+      final wordElapsedMs = (wordProgress * wordDurationMs).round();
       return _wrapActionWordAnim(
         isActive: true,
         animType: item.accentAnimationType,
         easing: item.accentEasing,
-        wordProgress: wordProgress,
+        wordElapsedMs: wordElapsedMs,
+        wordDurationMs: wordDurationMs,
+        animInMs: item.accentAnimInMs,
+        animOutMs: item.accentAnimOutMs,
         child: Container(
           padding: item.accentHasBackground
               ? EdgeInsets.symmetric(horizontal: item.accentBackgroundPaddingX, vertical: item.accentBackgroundPaddingY)
@@ -571,6 +623,8 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         final words = matches.map((m) => m.group(0)!).toList();
         final activeIdx = _activeWordIndex(item, words, elapsedMs, progress);
         final wordProgress = ((progress * words.length) - activeIdx).clamp(0.0, 1.0);
+        final wordDurationMs = max(120, item.durationMs ~/ max(1, words.length));
+        final wordElapsedMs = (wordProgress * wordDurationMs).round();
         Widget buildWord(int i) {
           final isAct = i == activeIdx;
           final wordOp = (isAct ? item.accentOpacity : item.textOpacity).clamp(0.0, 1.0);
@@ -578,7 +632,10 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
             isActive: isAct,
             animType: item.accentAnimationType,
             easing: item.accentEasing,
-            wordProgress: wordProgress,
+            wordElapsedMs: wordElapsedMs,
+            wordDurationMs: wordDurationMs,
+            animInMs: item.accentAnimInMs,
+            animOutMs: item.accentAnimOutMs,
             child: Container(
               padding: (item.accentHasBackground && isAct)
                   ? EdgeInsets.symmetric(horizontal: item.accentBackgroundPaddingX, vertical: item.accentBackgroundPaddingY)
@@ -801,33 +858,68 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     required bool isActive,
     required TextAnimationType animType,
     required KeyframeEasing easing,
-    required double wordProgress,
+    required int wordElapsedMs,
+    required int wordDurationMs,
+    required int animInMs,
+    required int animOutMs,
     required Widget child,
   }) {
     if (!isActive || animType == TextAnimationType.none) return child;
-    final t = (wordProgress * 3.0).clamp(0.0, 1.0);
-    final ease = easing.curve.transform(t);
+    final inMs = max(30, animInMs);
+    final outMs = max(30, animOutMs);
+    final remainingMs = max(0, wordDurationMs - wordElapsedMs);
+    final rawIn = (wordElapsedMs / inMs).clamp(0.0, 1.0);
+    final rawOut = (remainingMs / outMs).clamp(0.0, 1.0);
+    final pIn = easing.curve.transform(rawIn);
+    final pOut = easing.curve.transform(rawOut);
+
     switch (animType) {
       case TextAnimationType.fadeIn:
-      case TextAnimationType.fadeBoth:
-        return Opacity(opacity: t, child: child);
-      case TextAnimationType.slideUp:
-        return Transform.translate(offset: Offset(0, (1.0 - ease) * 14), child: child);
-      case TextAnimationType.slideDown:
-        return Transform.translate(offset: Offset(0, -(1.0 - ease) * 14), child: child);
-      case TextAnimationType.slideLeft:
-        return Transform.translate(offset: Offset((1.0 - ease) * 18, 0), child: child);
-      case TextAnimationType.slideRight:
-        return Transform.translate(offset: Offset(-(1.0 - ease) * 18, 0), child: child);
-      case TextAnimationType.bounce:
-        return Transform.translate(offset: Offset(0, -sin(t * pi) * 8), child: child);
-      case TextAnimationType.rotateIn:
-        return Transform.rotate(angle: (1.0 - ease) * -0.25, child: child);
-      case TextAnimationType.zoomIn:
-      case TextAnimationType.popScale:
-        return Transform.translate(offset: Offset(0, -sin(t * pi) * 4), child: child);
+        return Opacity(opacity: pIn.clamp(0.0, 1.0), child: child);
       case TextAnimationType.fadeOut:
+        return Opacity(opacity: pOut.clamp(0.0, 1.0), child: child);
+      case TextAnimationType.fadeBoth:
+        return Opacity(opacity: (wordElapsedMs < inMs ? pIn : pOut).clamp(0.0, 1.0), child: child);
+      case TextAnimationType.slideUp:
+        final dy = wordElapsedMs < inMs ? (1.0 - pIn) * 14 : (remainingMs < outMs ? -(1.0 - pOut) * 14 : 0.0);
+        return Transform.translate(offset: Offset(0, dy), child: child);
+      case TextAnimationType.slideDown:
+        final dy = wordElapsedMs < inMs ? -(1.0 - pIn) * 14 : (remainingMs < outMs ? (1.0 - pOut) * 14 : 0.0);
+        return Transform.translate(offset: Offset(0, dy), child: child);
+      case TextAnimationType.slideLeft:
+        final dx = wordElapsedMs < inMs ? (1.0 - pIn) * 18 : (remainingMs < outMs ? -(1.0 - pOut) * 18 : 0.0);
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      case TextAnimationType.slideRight:
+        final dx = wordElapsedMs < inMs ? -(1.0 - pIn) * 18 : (remainingMs < outMs ? (1.0 - pOut) * 18 : 0.0);
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      case TextAnimationType.bounce:
+        return Transform.translate(offset: Offset(0, -sin(rawIn * pi) * 8), child: child);
+      case TextAnimationType.dropBounce:
+        final dy = wordElapsedMs < inMs ? -(1.0 - Curves.bounceOut.transform(rawIn)) * 18 : 0.0;
+        return Transform.translate(offset: Offset(0, dy), child: child);
+      case TextAnimationType.rotateIn:
+        return Transform.rotate(angle: (1.0 - pIn) * -0.25, child: child);
+      case TextAnimationType.swingIn:
+        return Transform.rotate(angle: sin((1.0 - rawIn) * pi * 2.0) * (1.0 - rawIn) * 0.28, child: child);
+      case TextAnimationType.shake:
+        return Transform.translate(offset: Offset(sin(rawIn * pi * 5.0) * (1.0 - rawIn) * 8, 0), child: child);
+      case TextAnimationType.pulse:
+        return Transform.translate(offset: Offset(0, -sin(rawIn * pi) * 5), child: child);
+      case TextAnimationType.float:
+        return Transform.translate(offset: Offset(0, sin((wordElapsedMs / 180.0) * pi) * 4), child: child);
+      case TextAnimationType.skewSlide:
+        return Transform.translate(offset: Offset(-(1.0 - pIn) * 14, 0), child: Transform.rotate(angle: (1.0 - pIn) * -0.12, child: child));
+      case TextAnimationType.zoomIn:
+      case TextAnimationType.zoomOut:
+      case TextAnimationType.popScale:
+      case TextAnimationType.blurIn:
+      case TextAnimationType.flipX:
+      case TextAnimationType.flipY:
+      case TextAnimationType.expandWidth:
+        final op = wordElapsedMs < inMs ? pIn : (remainingMs < outMs ? pOut : 1.0);
+        return Opacity(opacity: op.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(0, -sin(rawIn * pi) * 4), child: child));
       case TextAnimationType.typewriter:
+      case TextAnimationType.wipeReveal:
       case TextAnimationType.none:
         return child;
     }

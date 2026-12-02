@@ -36,6 +36,8 @@ class CaptionPreset {
   final double accentBackgroundPaddingY;
   final TextAnimationType accentAnimationType;
   final KeyframeEasing accentEasing;
+  final int accentAnimInMs;
+  final int accentAnimOutMs;
   final bool hasOutline;
   final Color outlineColor;
   final double outlineWidth;
@@ -98,6 +100,8 @@ class CaptionPreset {
     this.accentBackgroundPaddingY = 2.0,
     this.accentAnimationType = TextAnimationType.none,
     this.accentEasing = KeyframeEasing.easeOutBack,
+    this.accentAnimInMs = 140,
+    this.accentAnimOutMs = 120,
     this.hasOutline = false,
     this.outlineColor = Colors.black,
     this.outlineWidth = 2.5,
@@ -173,6 +177,8 @@ class CaptionPreset {
       accentBackgroundPaddingY: accentBackgroundPaddingY,
       accentAnimationType: accentAnimationType,
       accentEasing: accentEasing,
+      accentAnimInMs: accentAnimInMs,
+      accentAnimOutMs: accentAnimOutMs,
       hasOutline: hasOutline,
       outlineColor: outlineColor,
       outlineWidth: outlineWidth,
@@ -295,6 +301,8 @@ class CaptionPreset {
         'accentBackgroundPaddingY': accentBackgroundPaddingY,
         'accentAnimationType': accentAnimationType.name,
         'accentEasing': accentEasing.name,
+        'accentAnimInMs': accentAnimInMs,
+        'accentAnimOutMs': accentAnimOutMs,
         'hasOutline': hasOutline,
         'outlineColor': outlineColor.toARGB32(),
         'outlineWidth': outlineWidth,
@@ -367,6 +375,8 @@ class CaptionPreset {
           (e) => e.name == j['accentEasing'],
           orElse: () => KeyframeEasing.easeOutBack,
         ),
+        accentAnimInMs: j['accentAnimInMs'] as int? ?? 140,
+        accentAnimOutMs: j['accentAnimOutMs'] as int? ?? 120,
         hasOutline: j['hasOutline'] as bool? ?? false,
         outlineColor: j['outlineColor'] != null ? Color(j['outlineColor'] as int) : Colors.black,
         outlineWidth: (j['outlineWidth'] as num?)?.toDouble() ?? 2.5,
