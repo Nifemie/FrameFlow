@@ -313,6 +313,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
   double _rightTrimStartGlobalX = 0;
   int _initialStartMs = 0;
   int _currentDragStartMs = 0;
+  Map<String, int> _multiAudioDragStarts = const {};
   int _initialDurationMs = 0;
   int _currentTrimEndDurMs = 0;
   int _currentTrimStartMs = 0;
@@ -366,7 +367,8 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
   Widget build(BuildContext context) {
     final clip = widget.clip;
     final selectedId = ref.watch(selectedAudioClipIdProvider);
-    final isSelected = selectedId == clip.id;
+    final selectedIds = ref.watch(selectedAudioClipIdsProvider);
+    final isSelected = selectedId == clip.id || selectedIds.contains(clip.id);
     final playheadMs = ref.watch(playheadPositionProvider);
     final canSplit = playheadMs > clip.startTimelineMs + 100 && playheadMs < clip.endTimelineMs - 100;
 
@@ -405,7 +407,17 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                   _dragStartGlobalX = details.globalPosition.dx;
                   _initialStartMs = clip.startTimelineMs;
                   _currentDragStartMs = clip.startTimelineMs;
-                  _selectThisClip();
+                  final selIds = ref.read(selectedAudioClipIdsProvider);
+                  if (selIds.length > 1 && selIds.contains(clip.id)) {
+                    final all = ref.read(projectProvider).effectiveAudioClips;
+                    _multiAudioDragStarts = {
+                      for (final a in all)
+                        if (selIds.contains(a.id)) a.id: a.startTimelineMs,
+                    };
+                  } else {
+                    _multiAudioDragStarts = const {};
+                    _selectThisClip();
+                  }
                 },
                 onHorizontalDragUpdate: (details) {
                   final deltaX = details.globalPosition.dx - _dragStartGlobalX;
@@ -414,7 +426,18 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                   targetMs = _snapToNearest(targetMs, thresholdMs: 150);
                   if (targetMs != _currentDragStartMs) {
                     _currentDragStartMs = targetMs;
-                    ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, targetMs, recordUndo: false);
+                    if (_multiAudioDragStarts.length > 1) {
+                      final appliedDelta = targetMs - _initialStartMs;
+                      for (final entry in _multiAudioDragStarts.entries) {
+                        ref.read(projectProvider.notifier).moveAudioClipStart(
+                              entry.key,
+                              max(0, entry.value + appliedDelta),
+                              recordUndo: false,
+                            );
+                      }
+                    } else {
+                      ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, targetMs, recordUndo: false);
+                    }
                   }
                 },
                 onHorizontalDragEnd: (_) {

@@ -81,6 +81,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
 
     final hitClips = <String>{};
     final hitTexts = <String>{};
+    final hitAudios = <String>{};
 
     double curY = 22.0; // top _AutoCreateTrackDropZone height
     for (final tr in tracks) {
@@ -105,12 +106,19 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
               hitTexts.add(ov.id);
             }
           }
+        } else if (tr.type == TrackType.audio) {
+          for (final ac in project.effectiveAudioClips) {
+            if (ac.endTimelineMs >= msStart && ac.startTimelineMs <= msEnd) {
+              hitAudios.add(ac.id);
+            }
+          }
         }
       }
       curY += h + 4.0;
     }
 
-    ref.read(selectedAudioClipIdProvider.notifier).state = null;
+    ref.read(selectedAudioClipIdsProvider.notifier).state = hitAudios;
+    ref.read(selectedAudioClipIdProvider.notifier).state = hitAudios.isNotEmpty ? hitAudios.first : null;
     ref.read(selectedClipIdsProvider.notifier).state = hitClips;
     ref.read(selectedImageIdProvider.notifier).state = hitClips.isNotEmpty ? hitClips.first : null;
     ref.read(selectedTextOverlayIdsProvider.notifier).state = hitTexts;

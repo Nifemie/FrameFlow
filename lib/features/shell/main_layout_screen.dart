@@ -128,18 +128,19 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       return true;
     }
     if (event.logicalKey == shortcuts.deleteKey || event.logicalKey == LogicalKeyboardKey.delete || event.logicalKey == LogicalKeyboardKey.backspace) {
+      bool deletedAny = false;
+      final audioSelIds = ref.read(selectedAudioClipIdsProvider);
       final audioSel = ref.read(selectedAudioClipIdProvider);
-      if (audioSel != null) {
-        notifier.deleteAudioClip(audioSel);
-        ref.read(selectedAudioClipIdProvider.notifier).state = null;
-        if (mounted) {
-          ScaffoldMessenger.of(context).clearSnackBars();
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            duration: Duration(milliseconds: 1000),
-            content: Text('🗑️ Removed audio clip'),
-          ));
+      final audioToDelete = audioSelIds.isNotEmpty
+          ? audioSelIds
+          : (audioSel != null ? {audioSel} : <String>{});
+      if (audioToDelete.isNotEmpty) {
+        for (final id in audioToDelete) {
+          notifier.deleteAudioClip(id);
         }
-        return true;
+        ref.read(selectedAudioClipIdsProvider.notifier).state = {};
+        ref.read(selectedAudioClipIdProvider.notifier).state = null;
+        deletedAny = true;
       }
 
       final textSelIds = ref.read(selectedTextOverlayIdsProvider);
@@ -151,14 +152,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         notifier.deleteTextOverlays(textToDelete);
         ref.read(selectedTextOverlayIdsProvider.notifier).state = {};
         ref.read(selectedTextOverlayIdProvider.notifier).state = null;
-        if (mounted) {
-          ScaffoldMessenger.of(context).clearSnackBars();
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            duration: const Duration(milliseconds: 1000),
-            content: Text('Removed ${textToDelete.length} caption(s)'),
-          ));
-        }
-        return true;
+        deletedAny = true;
       }
 
       final multiSel = ref.read(selectedClipIdsProvider);
@@ -168,15 +162,16 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         notifier.removeClipsPreservingGaps(toDelete);
         ref.read(selectedClipIdsProvider.notifier).state = {};
         ref.read(selectedImageIdProvider.notifier).state = null;
-        if (mounted) {
-          ScaffoldMessenger.of(context).clearSnackBars();
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            duration: const Duration(milliseconds: 1000),
-            content: Text('🗑️ Removed ${toDelete.length} clip(s) — blank space preserved'),
-          ));
-        }
+        deletedAny = true;
       }
-      return true;
+      if (deletedAny && mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          duration: Duration(milliseconds: 1000),
+          content: Text('Removed selected timeline item(s)'),
+        ));
+      }
+      return deletedAny;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft) { playback.stepPrevious(); return true; }
     if (event.logicalKey == LogicalKeyboardKey.arrowRight) { playback.stepNext(); return true; }
