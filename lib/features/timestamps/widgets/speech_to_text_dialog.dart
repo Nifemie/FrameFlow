@@ -1447,11 +1447,15 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
         final activeIdx = (progress * words.length).floor().clamp(0, words.length - 1);
         return Wrap(
           alignment: WrapAlignment.center,
-          spacing: 5,
-          runSpacing: 3,
+          spacing: 8,
+          runSpacing: 4,
           children: [
             for (int i = 0; i < words.length; i++)
-              Container(
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: (i == activeIdx && p.accentScale > 1.02) ? 3.0 : 0.0,
+                ),
+                child: Container(
                 padding: p.effectMode == CaptionEffectMode.wordChips ||
                         (p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
                     ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
@@ -1492,6 +1496,7 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                     ),
                   ),
                 ),
+              ),
               ),
           ],
         );

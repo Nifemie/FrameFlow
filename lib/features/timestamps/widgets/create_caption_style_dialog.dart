@@ -231,6 +231,7 @@ class _CreateCaptionStyleDialogState
             const SizedBox(height: 8),
             Expanded(
               child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 10, right: 4),
                 child: _tabIndex == 0
                     ? _buildTypographyTab(primary)
                     : (_tabIndex == 1

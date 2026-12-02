@@ -497,11 +497,15 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           alignment: item.textAlign == TextAlign.left
               ? WrapAlignment.start
               : (item.textAlign == TextAlign.right ? WrapAlignment.end : WrapAlignment.center),
-          spacing: 6,
+          spacing: 8,
           runSpacing: 4,
           children: [
             for (int i = 0; i < matches.length; i++)
-              Transform.scale(
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: (i == activeIdx && item.accentScale > 1.02) ? 3.0 : 0.0,
+                ),
+                child: Transform.scale(
                 scale: i == activeIdx ? item.accentScale.clamp(0.6, 2.0) : 1.0,
                 child: Container(
                   padding: item.effectMode == CaptionEffectMode.wordChips ||
@@ -541,6 +545,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                     charOffset: matches[i].start,
                   ),
                 ),
+              ),
               ),
           ],
         );
