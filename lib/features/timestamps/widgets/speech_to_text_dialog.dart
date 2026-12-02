@@ -1356,7 +1356,7 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                 final fontSize = (p.fontSize * 0.52).clamp(15.0, 30.0);
                 final shadows = <Shadow>[
                   if (p.hasGlow) Shadow(color: p.glowColor.withValues(alpha: 0.9), blurRadius: p.glowBlur * 0.7),
-                  if (p.hasShadow) Shadow(color: p.shadowColor, blurRadius: p.shadowBlur, offset: const Offset(1.5, 1.5)),
+                  if (p.hasShadow) Shadow(color: p.shadowColor, blurRadius: p.shadowBlur, offset: Offset(p.shadowOffsetX * 0.55, p.shadowOffsetY * 0.55)),
                 ];
 
                 return Align(

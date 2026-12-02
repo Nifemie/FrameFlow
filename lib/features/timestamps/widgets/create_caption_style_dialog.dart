@@ -48,6 +48,8 @@ class _CreateCaptionStyleDialogState
   late bool _hasShadow;
   late Color _shadowColor;
   late double _shadowBlur;
+  late double _shadowOffsetX;
+  late double _shadowOffsetY;
   late bool _hasGlow;
   late Color _glowColor;
   late double _glowBlur;
@@ -110,6 +112,8 @@ class _CreateCaptionStyleDialogState
     _hasShadow = p?.hasShadow ?? true;
     _shadowColor = p?.shadowColor ?? Colors.black87;
     _shadowBlur = p?.shadowBlur ?? 6.0;
+    _shadowOffsetX = p?.shadowOffsetX ?? 2.0;
+    _shadowOffsetY = p?.shadowOffsetY ?? 2.0;
     _hasGlow = p?.hasGlow ?? false;
     _glowColor = p?.glowColor ?? const Color(0xFF22D3EE);
     _glowBlur = p?.glowBlur ?? 14.0;
@@ -180,6 +184,8 @@ class _CreateCaptionStyleDialogState
         hasShadow: _hasShadow,
         shadowColor: _shadowColor,
         shadowBlur: _shadowBlur,
+        shadowOffsetX: _shadowOffsetX,
+        shadowOffsetY: _shadowOffsetY,
         hasGlow: _hasGlow,
         glowColor: _glowColor,
         glowBlur: _glowBlur,
@@ -428,6 +434,20 @@ class _CreateCaptionStyleDialogState
         if (_hasGlow) ...[
           _colorPickerRow('glow', 'Glow Color', _glowColor, primary, (c) => setState(() => _glowColor = c)),
           _slider('Glow Blur', _glowBlur, 4, 28, '${_glowBlur.round()}px', primary, (v) => setState(() => _glowBlur = v)),
+        ],
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Drop Shadow', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          value: _hasShadow,
+          activeTrackColor: primary,
+          onChanged: (v) => setState(() => _hasShadow = v),
+        ),
+        if (_hasShadow) ...[
+          _colorPickerRow('shadow', 'Shadow Color', _shadowColor, primary, (c) => setState(() => _shadowColor = c)),
+          _slider('Shadow Blur', _shadowBlur, 0, 24, '${_shadowBlur.round()}px', primary, (v) => setState(() => _shadowBlur = v)),
+          _slider('Shadow Offset X', _shadowOffsetX, -20, 20, '${_shadowOffsetX.round()}px', primary, (v) => setState(() => _shadowOffsetX = v)),
+          _slider('Shadow Offset Y', _shadowOffsetY, -20, 20, '${_shadowOffsetY.round()}px', primary, (v) => setState(() => _shadowOffsetY = v)),
         ],
         const Divider(color: Colors.white12),
         DropdownButtonFormField<TextAnimationType>(
