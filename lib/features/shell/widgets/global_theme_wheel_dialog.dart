@@ -205,51 +205,85 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                 ],
               ),
               const SizedBox(height: 14),
-              // Live generated palette preview swatches (clickable & editable)
+              // Live generated palette swatches (all 18 theme colors, clickable & editable)
+              Text(
+                'Theme Palette (Click any swatch to edit)',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor),
+              ),
+              const SizedBox(height: 6),
               Row(
                 children: [
                   _swatch(
-                    'Panel',
+                    'Top',
                     theme.topPanelColor,
                     theme.borderColor,
-                    () => _editSwatch(
-                      'Panel',
-                      theme.topPanelColor,
-                      (c) => theme.copyWith(
-                        presetName: 'custom',
-                        topPanelColor: c,
-                        leftPanelColor: c,
-                        rightPanelColor: c,
-                        viewportControlsColor: c,
-                      ),
-                    ),
+                    () => _editSwatch('Top Panel', theme.topPanelColor, (c) => theme.copyWith(presetName: 'custom', topPanelColor: c)),
                   ),
                   _swatch(
-                    'Card',
+                    'Left',
+                    theme.leftPanelColor,
+                    theme.borderColor,
+                    () => _editSwatch('Left Panel', theme.leftPanelColor, (c) => theme.copyWith(presetName: 'custom', leftPanelColor: c)),
+                  ),
+                  _swatch(
+                    'Right',
+                    theme.rightPanelColor,
+                    theme.borderColor,
+                    () => _editSwatch('Right Panel', theme.rightPanelColor, (c) => theme.copyWith(presetName: 'custom', rightPanelColor: c)),
+                  ),
+                  _swatch(
+                    'Viewport',
+                    theme.viewportColor,
+                    theme.borderColor,
+                    () => _editSwatch('Viewport', theme.viewportColor, (c) => theme.copyWith(presetName: 'custom', viewportColor: c)),
+                  ),
+                  _swatch(
+                    'Controls',
+                    theme.viewportControlsColor,
+                    theme.borderColor,
+                    () => _editSwatch('Viewport Controls', theme.viewportControlsColor, (c) => theme.copyWith(presetName: 'custom', viewportControlsColor: c)),
+                  ),
+                  _swatch(
+                    'Timeline',
+                    theme.timelineColor,
+                    theme.borderColor,
+                    () => _editSwatch('Timeline', theme.timelineColor, (c) => theme.copyWith(presetName: 'custom', timelineColor: c)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  _swatch(
+                    'Card Bg',
                     theme.cardSurfaceColor,
                     theme.borderColor,
-                    () => _editSwatch(
-                      'Card',
-                      theme.cardSurfaceColor,
-                      (c) => theme.copyWith(presetName: 'custom', cardSurfaceColor: c),
-                    ),
+                    () => _editSwatch('Card Background', theme.cardSurfaceColor, (c) => theme.copyWith(presetName: 'custom', cardSurfaceColor: c)),
+                  ),
+                  _swatch(
+                    'Border',
+                    theme.borderColor,
+                    theme.borderColor,
+                    () => _editSwatch('Border & Divider', theme.borderColor, (c) => theme.copyWith(presetName: 'custom', borderColor: c)),
                   ),
                   _swatch(
                     'Text',
                     theme.textColor,
                     theme.borderColor,
-                    () => _editSwatch(
-                      'Text',
-                      theme.textColor,
-                      (c) => theme.copyWith(presetName: 'custom', textColor: c),
-                    ),
+                    () => _editSwatch('Text', theme.textColor, (c) => theme.copyWith(presetName: 'custom', textColor: c)),
                   ),
                   _swatch(
-                    'Accent',
+                    '2nd Text',
+                    theme.secondaryTextColor,
+                    theme.borderColor,
+                    () => _editSwatch('Secondary Text', theme.secondaryTextColor, (c) => theme.copyWith(presetName: 'custom', secondaryTextColor: c)),
+                  ),
+                  _swatch(
+                    'Button',
                     theme.buttonColor,
                     theme.borderColor,
                     () => _editSwatch(
-                      'Accent',
+                      'Button / Accent',
                       theme.buttonColor,
                       (c) {
                         _hsv = HSVColor.fromColor(c).withValue(1.0);
@@ -259,34 +293,51 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                     ),
                   ),
                   _swatch(
+                    'Select',
+                    theme.selectionBorderColor,
+                    theme.borderColor,
+                    () => _editSwatch('Selection Box', theme.selectionBorderColor, (c) => theme.copyWith(presetName: 'custom', selectionBorderColor: c)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  _swatch(
+                    'Playhead',
+                    theme.playheadColor,
+                    theme.borderColor,
+                    () => _editSwatch('Playhead', theme.playheadColor, (c) => theme.copyWith(presetName: 'custom', playheadColor: c)),
+                  ),
+                  _swatch(
+                    'Export',
+                    theme.exportColor,
+                    theme.borderColor,
+                    () => _editSwatch('Export', theme.exportColor, (c) => theme.copyWith(presetName: 'custom', exportColor: c)),
+                  ),
+                  _swatch(
+                    'Range',
+                    theme.rangeColor,
+                    theme.borderColor,
+                    () => _editSwatch('Range', theme.rangeColor, (c) => theme.copyWith(presetName: 'custom', rangeColor: c)),
+                  ),
+                  _swatch(
                     'Clip',
                     theme.clipColor,
                     theme.borderColor,
-                    () => _editSwatch(
-                      'Clip',
-                      theme.clipColor,
-                      (c) => theme.copyWith(presetName: 'custom', clipColor: c),
-                    ),
+                    () => _editSwatch('Clip', theme.clipColor, (c) => theme.copyWith(presetName: 'custom', clipColor: c)),
                   ),
                   _swatch(
                     'Caption',
                     theme.textTrackColor,
                     theme.borderColor,
-                    () => _editSwatch(
-                      'Caption',
-                      theme.textTrackColor,
-                      (c) => theme.copyWith(presetName: 'custom', textTrackColor: c),
-                    ),
+                    () => _editSwatch('Caption Track', theme.textTrackColor, (c) => theme.copyWith(presetName: 'custom', textTrackColor: c)),
                   ),
                   _swatch(
                     'Audio',
                     theme.waveformColor,
                     theme.borderColor,
-                    () => _editSwatch(
-                      'Audio',
-                      theme.waveformColor,
-                      (c) => theme.copyWith(presetName: 'custom', waveformColor: c),
-                    ),
+                    () => _editSwatch('Audio Waveform', theme.waveformColor, (c) => theme.copyWith(presetName: 'custom', waveformColor: c)),
                   ),
                 ],
               ),
