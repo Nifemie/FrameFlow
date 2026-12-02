@@ -13,6 +13,7 @@ import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import '../../../services/project_storage_service.dart';
 import '../../export/widgets/export_dialog.dart';
+import '../../timestamps/widgets/create_caption_style_dialog.dart';
 import '../../timestamps/widgets/generate_timestamps_dialog.dart';
 import '../../timestamps/widgets/manual_timelines_dialog.dart';
 import '../../timestamps/widgets/speech_to_text_dialog.dart';
@@ -242,16 +243,27 @@ class TopNavBar extends ConsumerWidget {
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const ManualTimelinesDialog()),
               ),
-              // Offline Speech-to-Text & Auto-Captions (100 Presets)
+              // Offline Speech-to-Text & Auto-Captions
               IconButton(
                 icon: Icon(
                   Icons.subtitles_outlined,
                   size: 18,
                   color: theme.iconColor('autoCaptions', theme.textTrackColor),
                 ),
-                tooltip: 'Offline Speech-to-Text & Auto-Captions (100 Presets)',
+                tooltip: 'Offline Speech-to-Text & Auto-Captions',
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const SpeechToTextDialog()),
+              ),
+              // Create & Save Custom Caption Style
+              IconButton(
+                icon: Icon(
+                  Icons.auto_fix_high,
+                  size: 17,
+                  color: theme.iconColor('createCaptionStyle', theme.buttonColor),
+                ),
+                tooltip: 'Create & Save Custom Caption Style',
+                splashRadius: 16,
+                onPressed: () => showDialog(context: context, builder: (_) => const CreateCaptionStyleDialog()),
               ),
               // View Last Generated Captions / STT Output
               Consumer(

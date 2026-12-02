@@ -28,6 +28,7 @@ import '../../properties/widgets/video_range_dialog.dart';
 import '../../shell/widgets/advanced_color_picker_dialog.dart';
 import '../../timestamps/widgets/bulk_timestamp_dialog.dart';
 import '../../timestamps/widgets/generate_timestamps_dialog.dart';
+import '../../timestamps/widgets/create_caption_style_dialog.dart';
 import '../../timestamps/widgets/speech_to_text_dialog.dart';
 import 'animation_randomisation_dialog.dart';
 import 'audio_script_cues_dialog.dart';
@@ -1055,6 +1056,28 @@ class AssetContextMenus {
                         selected: allCaptions,
                         selectedColor: primary,
                         onSelected: (_) => setDialogState(() => allCaptions = true),
+                      ),
+                      const Spacer(),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: primary,
+                          side: BorderSide(color: primary.withValues(alpha: 0.6)),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        ),
+                        icon: const Icon(Icons.add, size: 14),
+                        label: const Text('Create Style', style: TextStyle(fontSize: 11)),
+                        onPressed: () async {
+                          final created = await showDialog<CaptionPreset>(
+                            context: ctx,
+                            builder: (_) => const CreateCaptionStyleDialog(),
+                          );
+                          if (created != null) {
+                            setDialogState(() {
+                              selectedCategory = CaptionPresetsLibrary.customCategory;
+                              selectedPreset = created;
+                            });
+                          }
+                        },
                       ),
                     ],
                   ),

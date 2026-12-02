@@ -1467,15 +1467,29 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                             borderRadius: BorderRadius.circular(5),
                           )
                         : null),
-                child: _buildPlainOrOutlinedPreview(
-                  p,
-                  words[i],
-                  baseStyle.copyWith(
-                    color: p.effectMode == CaptionEffectMode.activeWordColor && i == activeIdx
-                        ? p.accentColor
-                        : ((p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
-                            ? (p.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
-                            : p.textColor),
+                child: Transform.scale(
+                  scale: i == activeIdx ? p.accentScale.clamp(0.6, 2.0) : 1.0,
+                  child: _buildPlainOrOutlinedPreview(
+                    p,
+                    words[i],
+                    baseStyle.copyWith(
+                      fontFamily: (i == activeIdx && p.accentFontFamily != null)
+                          ? p.accentFontFamily
+                          : baseStyle.fontFamily,
+                      fontWeight: (i == activeIdx && p.accentFontWeightValue != null)
+                          ? (p.accentFontWeightValue! >= 800
+                              ? FontWeight.w900
+                              : (p.accentFontWeightValue! >= 600 ? FontWeight.bold : FontWeight.w500))
+                          : baseStyle.fontWeight,
+                      fontStyle: (i == activeIdx && p.accentIsItalic != null)
+                          ? (p.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
+                          : baseStyle.fontStyle,
+                      color: p.effectMode == CaptionEffectMode.activeWordColor && i == activeIdx
+                          ? p.accentColor
+                          : ((p.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
+                              ? (p.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                              : p.textColor),
+                    ),
                   ),
                 ),
               ),

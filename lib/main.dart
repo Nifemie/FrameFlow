@@ -8,9 +8,11 @@ import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_gate.dart';
 import 'providers/theme_provider.dart';
+import 'services/caption_presets_library.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await CaptionPresetsLibrary.ensureCustomLoaded();
   try {
     await Supabase.initialize(
       url: SupabaseConfig.url,

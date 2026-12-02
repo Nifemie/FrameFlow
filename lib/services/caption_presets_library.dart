@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/audio_clip_item.dart';
 import '../models/keyframe_item.dart';
 import '../models/text_overlay_item.dart';
@@ -19,6 +21,10 @@ class CaptionPreset {
   final TextAlign textAlign;
   final Color textColor;
   final Color accentColor;
+  final String? accentFontFamily;
+  final int? accentFontWeightValue;
+  final bool? accentIsItalic;
+  final double accentScale;
   final bool hasOutline;
   final Color outlineColor;
   final double outlineWidth;
@@ -64,6 +70,10 @@ class CaptionPreset {
     this.textAlign = TextAlign.center,
     this.textColor = Colors.white,
     this.accentColor = const Color(0xFFFACC15),
+    this.accentFontFamily,
+    this.accentFontWeightValue,
+    this.accentIsItalic,
+    this.accentScale = 1.0,
     this.hasOutline = false,
     this.outlineColor = Colors.black,
     this.outlineWidth = 2.5,
@@ -122,6 +132,10 @@ class CaptionPreset {
       textAlign: textAlign,
       textColor: textColor,
       accentColor: accentColor,
+      accentFontFamily: accentFontFamily,
+      accentFontWeightValue: accentFontWeightValue,
+      accentIsItalic: accentIsItalic,
+      accentScale: accentScale,
       hasOutline: hasOutline,
       outlineColor: outlineColor,
       outlineWidth: outlineWidth,
@@ -174,6 +188,11 @@ class CaptionPreset {
       textAlign: textAlign,
       textColor: textColor,
       accentColor: accentColor,
+      accentFontFamily: accentFontFamily,
+      clearAccentFont: accentFontFamily == null,
+      accentFontWeightValue: accentFontWeightValue,
+      accentIsItalic: accentIsItalic,
+      accentScale: accentScale,
       hasOutline: hasOutline,
       outlineColor: outlineColor,
       outlineWidth: outlineWidth,
@@ -204,12 +223,128 @@ class CaptionPreset {
       animationOutDurationMs: animOutMs,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'category': category,
+        'fontFamily': fontFamily,
+        'fontSize': fontSize,
+        'fontWeightValue': fontWeightValue,
+        'isItalic': isItalic,
+        'uppercase': uppercase,
+        'lowercase': lowercase,
+        'letterSpacing': letterSpacing,
+        'lineHeight': lineHeight,
+        'textAlign': textAlign.name,
+        'textColor': textColor.toARGB32(),
+        'accentColor': accentColor.toARGB32(),
+        if (accentFontFamily != null) 'accentFontFamily': accentFontFamily,
+        if (accentFontWeightValue != null) 'accentFontWeightValue': accentFontWeightValue,
+        if (accentIsItalic != null) 'accentIsItalic': accentIsItalic,
+        'accentScale': accentScale,
+        'hasOutline': hasOutline,
+        'outlineColor': outlineColor.toARGB32(),
+        'outlineWidth': outlineWidth,
+        'hasShadow': hasShadow,
+        'shadowColor': shadowColor.toARGB32(),
+        'shadowBlur': shadowBlur,
+        'shadowOffsetX': shadowOffsetX,
+        'shadowOffsetY': shadowOffsetY,
+        'hasGlow': hasGlow,
+        'glowColor': glowColor.toARGB32(),
+        'glowBlur': glowBlur,
+        'hasBackground': hasBackground,
+        'backgroundColor': backgroundColor.toARGB32(),
+        'backgroundOpacity': backgroundOpacity,
+        'backgroundRadius': backgroundRadius,
+        'backgroundPaddingX': backgroundPaddingX,
+        'backgroundPaddingY': backgroundPaddingY,
+        'hasBackgroundBorder': hasBackgroundBorder,
+        'backgroundBorderColor': backgroundBorderColor.toARGB32(),
+        'backgroundBorderWidth': backgroundBorderWidth,
+        'effectMode': effectMode.name,
+        'positionX': positionX,
+        'positionY': positionY,
+        'scale': scale,
+        'animationType': animationType.name,
+        'easing': easing.name,
+        'animInMs': animInMs,
+        'animOutMs': animOutMs,
+        'wordsPerCaption': wordsPerCaption,
+      };
+
+  factory CaptionPreset.fromJson(Map<String, dynamic> j) => CaptionPreset(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        category: j['category'] as String? ?? 'Saved Custom',
+        fontFamily: j['fontFamily'] as String? ?? 'Roboto',
+        fontSize: (j['fontSize'] as num?)?.toDouble() ?? 38.0,
+        fontWeightValue: j['fontWeightValue'] as int? ?? 700,
+        isItalic: j['isItalic'] as bool? ?? false,
+        uppercase: j['uppercase'] as bool? ?? false,
+        lowercase: j['lowercase'] as bool? ?? false,
+        letterSpacing: (j['letterSpacing'] as num?)?.toDouble() ?? 0.0,
+        lineHeight: (j['lineHeight'] as num?)?.toDouble() ?? 1.2,
+        textAlign: TextAlign.values.firstWhere(
+          (e) => e.name == j['textAlign'],
+          orElse: () => TextAlign.center,
+        ),
+        textColor: j['textColor'] != null ? Color(j['textColor'] as int) : Colors.white,
+        accentColor: j['accentColor'] != null ? Color(j['accentColor'] as int) : const Color(0xFFFACC15),
+        accentFontFamily: j['accentFontFamily'] as String?,
+        accentFontWeightValue: j['accentFontWeightValue'] as int?,
+        accentIsItalic: j['accentIsItalic'] as bool?,
+        accentScale: (j['accentScale'] as num?)?.toDouble() ?? 1.0,
+        hasOutline: j['hasOutline'] as bool? ?? false,
+        outlineColor: j['outlineColor'] != null ? Color(j['outlineColor'] as int) : Colors.black,
+        outlineWidth: (j['outlineWidth'] as num?)?.toDouble() ?? 2.5,
+        hasShadow: j['hasShadow'] as bool? ?? true,
+        shadowColor: j['shadowColor'] != null ? Color(j['shadowColor'] as int) : Colors.black87,
+        shadowBlur: (j['shadowBlur'] as num?)?.toDouble() ?? 6.0,
+        shadowOffsetX: (j['shadowOffsetX'] as num?)?.toDouble() ?? 2.0,
+        shadowOffsetY: (j['shadowOffsetY'] as num?)?.toDouble() ?? 2.0,
+        hasGlow: j['hasGlow'] as bool? ?? false,
+        glowColor: j['glowColor'] != null ? Color(j['glowColor'] as int) : const Color(0xFF22D3EE),
+        glowBlur: (j['glowBlur'] as num?)?.toDouble() ?? 14.0,
+        hasBackground: j['hasBackground'] as bool? ?? false,
+        backgroundColor: j['backgroundColor'] != null ? Color(j['backgroundColor'] as int) : Colors.black,
+        backgroundOpacity: (j['backgroundOpacity'] as num?)?.toDouble() ?? 0.78,
+        backgroundRadius: (j['backgroundRadius'] as num?)?.toDouble() ?? 8.0,
+        backgroundPaddingX: (j['backgroundPaddingX'] as num?)?.toDouble() ?? 14.0,
+        backgroundPaddingY: (j['backgroundPaddingY'] as num?)?.toDouble() ?? 8.0,
+        hasBackgroundBorder: j['hasBackgroundBorder'] as bool? ?? false,
+        backgroundBorderColor: j['backgroundBorderColor'] != null ? Color(j['backgroundBorderColor'] as int) : const Color(0x66FFFFFF),
+        backgroundBorderWidth: (j['backgroundBorderWidth'] as num?)?.toDouble() ?? 1.2,
+        effectMode: CaptionEffectMode.values.firstWhere(
+          (e) => e.name == j['effectMode'],
+          orElse: () => CaptionEffectMode.none,
+        ),
+        positionX: (j['positionX'] as num?)?.toDouble() ?? 0.0,
+        positionY: (j['positionY'] as num?)?.toDouble() ?? 0.68,
+        scale: (j['scale'] as num?)?.toDouble() ?? 1.0,
+        animationType: TextAnimationType.values.firstWhere(
+          (e) => e.name == j['animationType'],
+          orElse: () => TextAnimationType.fadeIn,
+        ),
+        easing: KeyframeEasing.values.firstWhere(
+          (e) => e.name == j['easing'],
+          orElse: () => KeyframeEasing.easeOut,
+        ),
+        animInMs: j['animInMs'] as int? ?? 200,
+        animOutMs: j['animOutMs'] as int? ?? 160,
+        wordsPerCaption: j['wordsPerCaption'] as int? ?? 4,
+      );
 }
 
 /// Curated, non-repetitive Captions.ai & CapCut signature presets (100% editable).
 class CaptionPresetsLibrary {
+  static const String customCategory = 'Saved Custom';
+  static const String _prefsKey = 'frameflow_custom_caption_presets_v1';
+
   static const List<String> categories = [
     'All',
+    customCategory,
     'Captions.ai · Viral & Creator',
     'Captions.ai · Clean & Editorial',
     'CapCut · Trending & Pop',
@@ -217,7 +352,51 @@ class CaptionPresetsLibrary {
     'CapCut · 3D, Glitch & Pro',
   ];
 
-  static final List<CaptionPreset> presets = _buildPresets();
+  static final List<CaptionPreset> _builtInPresets = _buildPresets();
+  static final List<CaptionPreset> _customPresets = [];
+  static bool _loadedCustom = false;
+
+  static List<CaptionPreset> get customPresets => List.unmodifiable(_customPresets);
+  static List<CaptionPreset> get presets => [..._customPresets, ..._builtInPresets];
+
+  static Future<void> ensureCustomLoaded() async {
+    if (_loadedCustom) return;
+    _loadedCustom = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefsKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        _customPresets
+          ..clear()
+          ..addAll(decoded.map((e) => CaptionPreset.fromJson(e as Map<String, dynamic>)));
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> saveCustomPreset(CaptionPreset preset) async {
+    await ensureCustomLoaded();
+    final idx = _customPresets.indexWhere((p) => p.id == preset.id);
+    final normalized = CaptionPreset.fromJson({...preset.toJson(), 'category': customCategory});
+    if (idx >= 0) {
+      _customPresets[idx] = normalized;
+    } else {
+      _customPresets.insert(0, normalized);
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, jsonEncode(_customPresets.map((p) => p.toJson()).toList()));
+    } catch (_) {}
+  }
+
+  static Future<void> deleteCustomPreset(String id) async {
+    await ensureCustomLoaded();
+    _customPresets.removeWhere((p) => p.id == id);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, jsonEncode(_customPresets.map((p) => p.toJson()).toList()));
+    } catch (_) {}
+  }
 
   static List<CaptionPreset> byCategory(String category) {
     if (category == 'All') return presets;

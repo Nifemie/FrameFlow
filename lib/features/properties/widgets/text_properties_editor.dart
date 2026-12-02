@@ -24,6 +24,23 @@ class TextPropertiesEditor extends ConsumerStatefulWidget {
 class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
   String? _activeColorTarget;
   bool _applySizeToAll = false;
+  int _spanStart = 0;
+  int _spanEnd = 1;
+  String? _spanFont;
+  Color? _spanColor;
+  double? _spanSize;
+  bool _spanBold = false;
+  bool _spanItalic = false;
+
+  @override
+  void didUpdateWidget(covariant TextPropertiesEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.id != widget.item.id) {
+      final len = widget.item.text.length;
+      _spanStart = 0;
+      _spanEnd = len > 0 ? 1 : 0;
+    }
+  }
 
   Future<void> _importCustomFont(BuildContext context) async {
     final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['ttf', 'otf'], dialogTitle: 'Select Custom Font');
@@ -273,6 +290,43 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         if (item.effectMode != CaptionEffectMode.none) ...[
           const SizedBox(height: 4),
           _buildColorButton('accent', 'Highlight / Accent Color', item.accentColor, accent),
+          const SizedBox(height: 4),
+          DropdownButtonFormField<String?>(
+            initialValue: FontLoaderService.presetFontFamilies.contains(item.accentFontFamily)
+                ? item.accentFontFamily
+                : null,
+            dropdownColor: Theme.of(context).cardColor,
+            decoration: const InputDecoration(
+              labelText: 'Action Word Font',
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            ),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('Same as Caption Font', style: TextStyle(fontSize: 11)),
+              ),
+              ...FontLoaderService.presetFontFamilies.map(
+                (f) => DropdownMenuItem<String?>(
+                  value: f,
+                  child: Text(f, style: TextStyle(fontFamily: f, fontSize: 11)),
+                ),
+              ),
+            ],
+            onChanged: (f) => notifier.updateTextOverlay(
+              f == null
+                  ? item.copyWith(clearAccentFont: true)
+                  : item.copyWith(accentFontFamily: f),
+            ),
+          ),
+          _buildSliderRow(
+            'Action Pop',
+            item.accentScale,
+            0.8,
+            1.6,
+            '${(item.accentScale * 100).round()}%',
+            accent,
+            (v) => notifier.updateTextOverlay(item.copyWith(accentScale: v), recordUndo: false),
+          ),
         ],
         const SizedBox(height: 4),
         if (totalCaptions > 1) ...[
@@ -367,6 +421,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         _buildSliderRow('Opacity', item.opacity, 0.0, 1.0, '${(item.opacity * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(opacity: v), recordUndo: false)),
         _buildSliderRow('Spacing', item.letterSpacing, -2.0, 16.0, '${item.letterSpacing.toStringAsFixed(1)}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(letterSpacing: v), recordUndo: false)),
         _buildSliderRow('Line Ht', item.lineHeight, 0.8, 2.5, '${item.lineHeight.toStringAsFixed(2)}x', accent, (v) => notifier.updateTextOverlay(item.copyWith(lineHeight: v), recordUndo: false)),
+        if (item.text.isNotEmpty) _buildSpanStyleSection(item, notifier, accent),
         SwitchListTile(
           contentPadding: EdgeInsets.zero, title: const Text('Text Background', style: TextStyle(fontSize: 11, color: Colors.white)),
           value: item.hasBackground, activeTrackColor: accent, onChanged: (v) => notifier.updateTextOverlay(item.copyWith(hasBackground: v)),
@@ -438,6 +493,189 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         _buildSliderRow('Duration In', item.animationDurationMs.toDouble(), 100, 2000, '${(item.animationDurationMs / 1000).toStringAsFixed(2)}s', accent, (v) => notifier.updateTextOverlay(item.copyWith(animationDurationMs: v.round()), recordUndo: false)),
         _buildSliderRow('Duration Out', item.animationOutDurationMs.toDouble(), 100, 2000, '${(item.animationOutDurationMs / 1000).toStringAsFixed(2)}s', accent, (v) => notifier.updateTextOverlay(item.copyWith(animationOutDurationMs: v.round()), recordUndo: false)),
       ],
+    );
+  }
+
+  Widget _buildSpanStyleSection(TextOverlayItem item, ProjectNotifier notifier, Color accent) {
+    final len = item.text.length;
+    final safeStart = _spanStart.clamp(0, len - 1);
+    final safeEnd = _spanEnd.clamp(safeStart + 1, len);
+    final selectedSnippet = item.text.substring(safeStart, safeEnd);
+    final wordMatches = RegExp(r'\S+').allMatches(item.text).toList();
+    final quickColors = <Color>[
+      const Color(0xFFFACC15),
+      const Color(0xFF22D3EE),
+      const Color(0xFFFF4D6D),
+      const Color(0xFF22C55E),
+      const Color(0xFFA855F7),
+      Colors.white,
+    ];
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.format_color_text, size: 14, color: accent),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Style Single Letter / Word',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
+              ),
+              if (item.spanStyles.isNotEmpty)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 22),
+                  ),
+                  onPressed: () => notifier.updateTextOverlay(item.copyWith(spanStyles: const [])),
+                  child: const Text('Clear', style: TextStyle(fontSize: 10, color: AppColors.errorRed)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: wordMatches.map((m) {
+              final isMatch = safeStart == m.start && safeEnd == m.end;
+              return InkWell(
+                onTap: () => setState(() {
+                  _spanStart = m.start;
+                  _spanEnd = m.end;
+                }),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: isMatch ? accent.withValues(alpha: 0.25) : Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: isMatch ? accent : Colors.white12),
+                  ),
+                  child: Text(m.group(0)!, style: const TextStyle(fontSize: 10.5, color: Colors.white)),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text('Chars $safeStart..$safeEnd: ', style: const TextStyle(fontSize: 10, color: Colors.white70)),
+              Expanded(
+                child: Text(
+                  '"$selectedSnippet"',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: accent),
+                ),
+              ),
+            ],
+          ),
+          if (len > 1)
+            RangeSlider(
+              values: RangeValues(safeStart.toDouble(), safeEnd.toDouble()),
+              min: 0,
+              max: len.toDouble(),
+              divisions: len,
+              activeColor: accent,
+              onChanged: (rv) => setState(() {
+                final s = rv.start.round().clamp(0, len - 1);
+                final e = rv.end.round().clamp(s + 1, len);
+                _spanStart = s;
+                _spanEnd = e;
+              }),
+            ),
+          DropdownButtonFormField<String?>(
+            initialValue: _spanFont,
+            dropdownColor: Theme.of(context).cardColor,
+            decoration: const InputDecoration(
+              labelText: 'Selection Font',
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            ),
+            items: [
+              const DropdownMenuItem<String?>(value: null, child: Text('Inherit Font', style: TextStyle(fontSize: 11))),
+              ...FontLoaderService.presetFontFamilies.map(
+                (f) => DropdownMenuItem<String?>(value: f, child: Text(f, style: TextStyle(fontFamily: f, fontSize: 11))),
+              ),
+            ],
+            onChanged: (f) => setState(() => _spanFont = f),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              ...quickColors.map((c) {
+                final sel = _spanColor?.toARGB32() == c.toARGB32();
+                return Padding(
+                  padding: const EdgeInsets.only(right: 5),
+                  child: InkWell(
+                    onTap: () => setState(() => _spanColor = sel ? null : c),
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: sel ? accent : Colors.white24, width: sel ? 2 : 1),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              const Spacer(),
+              _buildStyleToggle('B', _spanBold, accent, () => setState(() => _spanBold = !_spanBold), bold: true),
+              const SizedBox(width: 4),
+              _buildStyleToggle('I', _spanItalic, accent, () => setState(() => _spanItalic = !_spanItalic), italic: true),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _buildSliderRow(
+            'Span Size',
+            _spanSize ?? item.fontSize,
+            14.0,
+            100.0,
+            _spanSize == null ? 'Auto' : '${_spanSize!.round()}px',
+            accent,
+            (v) => setState(() => _spanSize = v),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: accent.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+              ),
+              icon: const Icon(Icons.check, size: 14),
+              label: Text('Apply to "$selectedSnippet"', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              onPressed: () {
+                final updatedSpans = [
+                  ...item.spanStyles.where((s) => !(s.start == safeStart && s.end == safeEnd)),
+                  TextSpanStyleOverride(
+                    start: safeStart,
+                    end: safeEnd,
+                    fontFamily: _spanFont,
+                    fontSize: _spanSize,
+                    fontWeightValue: _spanBold ? 800 : null,
+                    isItalic: _spanItalic ? true : null,
+                    textColor: _spanColor,
+                  ),
+                ];
+                notifier.updateTextOverlay(item.copyWith(spanStyles: updatedSpans));
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

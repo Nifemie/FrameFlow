@@ -23,6 +23,53 @@ enum CaptionEffectMode {
 }
 
 @immutable
+class TextSpanStyleOverride {
+  final int start;
+  final int end;
+  final String? fontFamily;
+  final double? fontSize;
+  final int? fontWeightValue;
+  final bool? isItalic;
+  final Color? textColor;
+  final Color? backgroundColor;
+
+  const TextSpanStyleOverride({
+    required this.start,
+    required this.end,
+    this.fontFamily,
+    this.fontSize,
+    this.fontWeightValue,
+    this.isItalic,
+    this.textColor,
+    this.backgroundColor,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'start': start,
+        'end': end,
+        if (fontFamily != null) 'fontFamily': fontFamily,
+        if (fontSize != null) 'fontSize': fontSize,
+        if (fontWeightValue != null) 'fontWeightValue': fontWeightValue,
+        if (isItalic != null) 'isItalic': isItalic,
+        if (textColor != null) 'textColor': textColor!.toARGB32(),
+        if (backgroundColor != null) 'backgroundColor': backgroundColor!.toARGB32(),
+      };
+
+  factory TextSpanStyleOverride.fromJson(Map<String, dynamic> json) =>
+      TextSpanStyleOverride(
+        start: json['start'] as int? ?? 0,
+        end: json['end'] as int? ?? 0,
+        fontFamily: json['fontFamily'] as String?,
+        fontSize: (json['fontSize'] as num?)?.toDouble(),
+        fontWeightValue: json['fontWeightValue'] as int?,
+        isItalic: json['isItalic'] as bool?,
+        textColor: json['textColor'] != null ? Color(json['textColor'] as int) : null,
+        backgroundColor:
+            json['backgroundColor'] != null ? Color(json['backgroundColor'] as int) : null,
+      );
+}
+
+@immutable
 class TextOverlayItem {
   final String id;
   final String text;
@@ -61,8 +108,13 @@ class TextOverlayItem {
   final Color backgroundBorderColor;
   final double backgroundBorderWidth;
   final Color accentColor;
+  final String? accentFontFamily;
+  final int? accentFontWeightValue;
+  final bool? accentIsItalic;
+  final double accentScale;
   final CaptionEffectMode effectMode;
   final List<AudioWordCue> wordTimings;
+  final List<TextSpanStyleOverride> spanStyles;
   final double positionX; // -1.0 to 1.0
   final double positionY; // -1.0 to 1.0
   final double scale;
@@ -112,8 +164,13 @@ class TextOverlayItem {
     this.backgroundBorderColor = const Color(0x66FFFFFF),
     this.backgroundBorderWidth = 1.2,
     this.accentColor = const Color(0xFFFACC15),
+    this.accentFontFamily,
+    this.accentFontWeightValue,
+    this.accentIsItalic,
+    this.accentScale = 1.0,
     this.effectMode = CaptionEffectMode.none,
     this.wordTimings = const [],
+    this.spanStyles = const [],
     this.positionX = 0.0,
     this.positionY = 0.7,
     this.scale = 1.0,
@@ -184,8 +241,14 @@ class TextOverlayItem {
     Color? backgroundBorderColor,
     double? backgroundBorderWidth,
     Color? accentColor,
+    String? accentFontFamily,
+    bool clearAccentFont = false,
+    int? accentFontWeightValue,
+    bool? accentIsItalic,
+    double? accentScale,
     CaptionEffectMode? effectMode,
     List<AudioWordCue>? wordTimings,
+    List<TextSpanStyleOverride>? spanStyles,
     double? positionX,
     double? positionY,
     double? scale,
@@ -235,8 +298,13 @@ class TextOverlayItem {
       backgroundBorderColor: backgroundBorderColor ?? this.backgroundBorderColor,
       backgroundBorderWidth: backgroundBorderWidth ?? this.backgroundBorderWidth,
       accentColor: accentColor ?? this.accentColor,
+      accentFontFamily: clearAccentFont ? null : (accentFontFamily ?? this.accentFontFamily),
+      accentFontWeightValue: accentFontWeightValue ?? this.accentFontWeightValue,
+      accentIsItalic: accentIsItalic ?? this.accentIsItalic,
+      accentScale: accentScale ?? this.accentScale,
       effectMode: effectMode ?? this.effectMode,
       wordTimings: wordTimings ?? this.wordTimings,
+      spanStyles: spanStyles ?? this.spanStyles,
       positionX: positionX ?? this.positionX,
       positionY: positionY ?? this.positionY,
       scale: scale ?? this.scale,
@@ -288,8 +356,13 @@ class TextOverlayItem {
     'backgroundBorderColor': backgroundBorderColor.toARGB32(),
     'backgroundBorderWidth': backgroundBorderWidth,
     'accentColor': accentColor.toARGB32(),
+    if (accentFontFamily != null) 'accentFontFamily': accentFontFamily,
+    if (accentFontWeightValue != null) 'accentFontWeightValue': accentFontWeightValue,
+    if (accentIsItalic != null) 'accentIsItalic': accentIsItalic,
+    'accentScale': accentScale,
     'effectMode': effectMode.name,
     if (wordTimings.isNotEmpty) 'wordTimings': wordTimings.map((w) => w.toJson()).toList(),
+    if (spanStyles.isNotEmpty) 'spanStyles': spanStyles.map((s) => s.toJson()).toList(),
     'positionX': positionX,
     'positionY': positionY,
     'scale': scale,
@@ -340,8 +413,13 @@ class TextOverlayItem {
     backgroundBorderColor: json['backgroundBorderColor'] != null ? Color(json['backgroundBorderColor'] as int) : const Color(0x66FFFFFF),
     backgroundBorderWidth: (json['backgroundBorderWidth'] as num?)?.toDouble() ?? 1.2,
     accentColor: json['accentColor'] != null ? Color(json['accentColor'] as int) : const Color(0xFFFACC15),
+    accentFontFamily: json['accentFontFamily'] as String?,
+    accentFontWeightValue: json['accentFontWeightValue'] as int?,
+    accentIsItalic: json['accentIsItalic'] as bool?,
+    accentScale: (json['accentScale'] as num?)?.toDouble() ?? 1.0,
     effectMode: CaptionEffectMode.values.firstWhere((e) => e.name == json['effectMode'], orElse: () => CaptionEffectMode.none),
     wordTimings: (json['wordTimings'] as List?)?.map((e) => AudioWordCue.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
+    spanStyles: (json['spanStyles'] as List?)?.map((e) => TextSpanStyleOverride.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
     positionX: (json['positionX'] as num?)?.toDouble() ?? 0.0,
     positionY: (json['positionY'] as num?)?.toDouble() ?? 0.7,
     scale: (json['scale'] as num?)?.toDouble() ?? 1.0,
