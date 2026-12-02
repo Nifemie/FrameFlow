@@ -38,6 +38,16 @@ class CaptionPreset {
   final KeyframeEasing accentEasing;
   final int accentAnimInMs;
   final int accentAnimOutMs;
+  final bool accentOverrideOutline;
+  final bool accentHasOutline;
+  final Color accentOutlineColor;
+  final double accentOutlineWidth;
+  final bool accentOverrideShadow;
+  final bool accentHasShadow;
+  final Color accentShadowColor;
+  final double accentShadowBlur;
+  final double accentShadowOffsetX;
+  final double accentShadowOffsetY;
   final bool hasOutline;
   final Color outlineColor;
   final double outlineWidth;
@@ -102,6 +112,16 @@ class CaptionPreset {
     this.accentEasing = KeyframeEasing.easeOutBack,
     this.accentAnimInMs = 140,
     this.accentAnimOutMs = 120,
+    this.accentOverrideOutline = false,
+    this.accentHasOutline = true,
+    this.accentOutlineColor = Colors.black,
+    this.accentOutlineWidth = 3.0,
+    this.accentOverrideShadow = false,
+    this.accentHasShadow = true,
+    this.accentShadowColor = Colors.black87,
+    this.accentShadowBlur = 6.0,
+    this.accentShadowOffsetX = 2.0,
+    this.accentShadowOffsetY = 2.0,
     this.hasOutline = false,
     this.outlineColor = Colors.black,
     this.outlineWidth = 2.5,
@@ -179,6 +199,16 @@ class CaptionPreset {
       accentEasing: accentEasing,
       accentAnimInMs: accentAnimInMs,
       accentAnimOutMs: accentAnimOutMs,
+      accentOverrideOutline: accentOverrideOutline,
+      accentHasOutline: accentHasOutline,
+      accentOutlineColor: accentOutlineColor,
+      accentOutlineWidth: accentOutlineWidth,
+      accentOverrideShadow: accentOverrideShadow,
+      accentHasShadow: accentHasShadow,
+      accentShadowColor: accentShadowColor,
+      accentShadowBlur: accentShadowBlur,
+      accentShadowOffsetX: accentShadowOffsetX,
+      accentShadowOffsetY: accentShadowOffsetY,
       hasOutline: hasOutline,
       outlineColor: outlineColor,
       outlineWidth: outlineWidth,
@@ -303,6 +333,16 @@ class CaptionPreset {
         'accentEasing': accentEasing.name,
         'accentAnimInMs': accentAnimInMs,
         'accentAnimOutMs': accentAnimOutMs,
+        'accentOverrideOutline': accentOverrideOutline,
+        'accentHasOutline': accentHasOutline,
+        'accentOutlineColor': accentOutlineColor.toARGB32(),
+        'accentOutlineWidth': accentOutlineWidth,
+        'accentOverrideShadow': accentOverrideShadow,
+        'accentHasShadow': accentHasShadow,
+        'accentShadowColor': accentShadowColor.toARGB32(),
+        'accentShadowBlur': accentShadowBlur,
+        'accentShadowOffsetX': accentShadowOffsetX,
+        'accentShadowOffsetY': accentShadowOffsetY,
         'hasOutline': hasOutline,
         'outlineColor': outlineColor.toARGB32(),
         'outlineWidth': outlineWidth,
@@ -377,6 +417,16 @@ class CaptionPreset {
         ),
         accentAnimInMs: j['accentAnimInMs'] as int? ?? 140,
         accentAnimOutMs: j['accentAnimOutMs'] as int? ?? 120,
+        accentOverrideOutline: j['accentOverrideOutline'] as bool? ?? false,
+        accentHasOutline: j['accentHasOutline'] as bool? ?? true,
+        accentOutlineColor: j['accentOutlineColor'] != null ? Color(j['accentOutlineColor'] as int) : Colors.black,
+        accentOutlineWidth: (j['accentOutlineWidth'] as num?)?.toDouble() ?? 3.0,
+        accentOverrideShadow: j['accentOverrideShadow'] as bool? ?? false,
+        accentHasShadow: j['accentHasShadow'] as bool? ?? true,
+        accentShadowColor: j['accentShadowColor'] != null ? Color(j['accentShadowColor'] as int) : Colors.black87,
+        accentShadowBlur: (j['accentShadowBlur'] as num?)?.toDouble() ?? 6.0,
+        accentShadowOffsetX: (j['accentShadowOffsetX'] as num?)?.toDouble() ?? 2.0,
+        accentShadowOffsetY: (j['accentShadowOffsetY'] as num?)?.toDouble() ?? 2.0,
         hasOutline: j['hasOutline'] as bool? ?? false,
         outlineColor: j['outlineColor'] != null ? Color(j['outlineColor'] as int) : Colors.black,
         outlineWidth: (j['outlineWidth'] as num?)?.toDouble() ?? 2.5,

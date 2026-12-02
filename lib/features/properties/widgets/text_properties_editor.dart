@@ -95,6 +95,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               if (target == 'glow') n.updateTextOverlay(widget.item.copyWith(glowColor: c), recordUndo: false);
               if (target == 'accent') n.updateTextOverlay(widget.item.copyWith(accentColor: c), recordUndo: false);
               if (target == 'accentBg') n.updateTextOverlay(widget.item.copyWith(accentBackgroundColor: c), recordUndo: false);
+              if (target == 'accentOutline') n.updateTextOverlay(widget.item.copyWith(accentOutlineColor: c), recordUndo: false);
+              if (target == 'accentShadow') n.updateTextOverlay(widget.item.copyWith(accentShadowColor: c), recordUndo: false);
               if (target == 'span') setState(() => _spanColor = c);
             },
           ),
@@ -382,6 +384,48 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             _buildSliderRow('Action Bg Radius', item.accentBackgroundRadius, 0.0, 24.0, '${item.accentBackgroundRadius.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundRadius: v), recordUndo: false)),
             _buildSliderRow('Action Bg Pad X', item.accentBackgroundPaddingX, 0.0, 32.0, '${item.accentBackgroundPaddingX.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundPaddingX: v), recordUndo: false)),
             _buildSliderRow('Action Bg Pad Y', item.accentBackgroundPaddingY, 0.0, 20.0, '${item.accentBackgroundPaddingY.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundPaddingY: v), recordUndo: false)),
+          ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Custom Action Stroke', style: TextStyle(fontSize: 11, color: Colors.white)),
+            value: item.accentOverrideOutline,
+            activeTrackColor: accent,
+            onChanged: (v) => notifier.updateTextOverlay(item.copyWith(accentOverrideOutline: v)),
+          ),
+          if (item.accentOverrideOutline) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Enable Action Stroke', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
+              value: item.accentHasOutline,
+              activeTrackColor: accent,
+              onChanged: (v) => notifier.updateTextOverlay(item.copyWith(accentHasOutline: v)),
+            ),
+            if (item.accentHasOutline) ...[
+              _buildColorButton('accentOutline', 'Action Stroke Color', item.accentOutlineColor, accent),
+              _buildSliderRow('Action Stroke Width', item.accentOutlineWidth, 1.0, 12.0, '${item.accentOutlineWidth.toStringAsFixed(1)}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentOutlineWidth: v), recordUndo: false)),
+            ],
+          ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Custom Action Shadow', style: TextStyle(fontSize: 11, color: Colors.white)),
+            value: item.accentOverrideShadow,
+            activeTrackColor: accent,
+            onChanged: (v) => notifier.updateTextOverlay(item.copyWith(accentOverrideShadow: v)),
+          ),
+          if (item.accentOverrideShadow) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Enable Action Shadow', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
+              value: item.accentHasShadow,
+              activeTrackColor: accent,
+              onChanged: (v) => notifier.updateTextOverlay(item.copyWith(accentHasShadow: v)),
+            ),
+            if (item.accentHasShadow) ...[
+              _buildColorButton('accentShadow', 'Action Shadow Color', item.accentShadowColor, accent),
+              _buildSliderRow('Action Shadow Blur', item.accentShadowBlur, 0.0, 24.0, '${item.accentShadowBlur.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentShadowBlur: v), recordUndo: false)),
+              _buildSliderRow('Action Shadow X', item.accentShadowOffsetX, -20.0, 20.0, '${item.accentShadowOffsetX.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentShadowOffsetX: v), recordUndo: false)),
+              _buildSliderRow('Action Shadow Y', item.accentShadowOffsetY, -20.0, 20.0, '${item.accentShadowOffsetY.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentShadowOffsetY: v), recordUndo: false)),
+            ],
           ],
         ],
         const SizedBox(height: 4),

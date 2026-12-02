@@ -80,6 +80,16 @@ class _CreateCaptionStyleDialogState
   late KeyframeEasing _accentEasing;
   late int _accentAnimInMs;
   late int _accentAnimOutMs;
+  late bool _accentOverrideOutline;
+  late bool _accentHasOutline;
+  late Color _accentOutlineColor;
+  late double _accentOutlineWidth;
+  late bool _accentOverrideShadow;
+  late bool _accentHasShadow;
+  late Color _accentShadowColor;
+  late double _accentShadowBlur;
+  late double _accentShadowOffsetX;
+  late double _accentShadowOffsetY;
 
   int _tabIndex = 0; // 0 = Sentence, 1 = Action Word
   String? _activeColorTarget;
@@ -148,6 +158,16 @@ class _CreateCaptionStyleDialogState
     _accentEasing = p?.accentEasing ?? KeyframeEasing.easeOutBack;
     _accentAnimInMs = p?.accentAnimInMs ?? 140;
     _accentAnimOutMs = p?.accentAnimOutMs ?? 120;
+    _accentOverrideOutline = p?.accentOverrideOutline ?? false;
+    _accentHasOutline = p?.accentHasOutline ?? true;
+    _accentOutlineColor = p?.accentOutlineColor ?? Colors.black;
+    _accentOutlineWidth = p?.accentOutlineWidth ?? 3.0;
+    _accentOverrideShadow = p?.accentOverrideShadow ?? false;
+    _accentHasShadow = p?.accentHasShadow ?? true;
+    _accentShadowColor = p?.accentShadowColor ?? Colors.black87;
+    _accentShadowBlur = p?.accentShadowBlur ?? 6.0;
+    _accentShadowOffsetX = p?.accentShadowOffsetX ?? 2.0;
+    _accentShadowOffsetY = p?.accentShadowOffsetY ?? 2.0;
   }
 
   @override
@@ -190,6 +210,16 @@ class _CreateCaptionStyleDialogState
         accentEasing: _accentEasing,
         accentAnimInMs: _accentAnimInMs,
         accentAnimOutMs: _accentAnimOutMs,
+        accentOverrideOutline: _accentOverrideOutline,
+        accentHasOutline: _accentHasOutline,
+        accentOutlineColor: _accentOutlineColor,
+        accentOutlineWidth: _accentOutlineWidth,
+        accentOverrideShadow: _accentOverrideShadow,
+        accentHasShadow: _accentHasShadow,
+        accentShadowColor: _accentShadowColor,
+        accentShadowBlur: _accentShadowBlur,
+        accentShadowOffsetX: _accentShadowOffsetX,
+        accentShadowOffsetY: _accentShadowOffsetY,
         effectMode: _effectMode,
         layoutMode: _layoutMode,
         lineGap: _lineGap,
@@ -583,6 +613,53 @@ class _CreateCaptionStyleDialogState
         ),
         _slider('Action Animate In', _accentAnimInMs.toDouble(), 40, 800, '${_accentAnimInMs}ms', primary, (v) => setState(() => _accentAnimInMs = v.round())),
         _slider('Action Animate Out', _accentAnimOutMs.toDouble(), 40, 800, '${_accentAnimOutMs}ms', primary, (v) => setState(() => _accentAnimOutMs = v.round())),
+        const Divider(color: Colors.white12),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Custom Action Word Stroke', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          value: _accentOverrideOutline,
+          activeTrackColor: primary,
+          onChanged: (v) => setState(() => _accentOverrideOutline = v),
+        ),
+        if (_accentOverrideOutline) ...[
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Enable Stroke on Action Word', style: TextStyle(fontSize: 11, color: Colors.white70)),
+            value: _accentHasOutline,
+            activeTrackColor: primary,
+            onChanged: (v) => setState(() => _accentHasOutline = v),
+          ),
+          if (_accentHasOutline) ...[
+            _colorPickerRow('accentOutline', 'Action Stroke Color', _accentOutlineColor, primary, (c) => setState(() => _accentOutlineColor = c)),
+            _slider('Action Stroke Width', _accentOutlineWidth, 1, 12, '${_accentOutlineWidth.toStringAsFixed(1)}px', primary, (v) => setState(() => _accentOutlineWidth = v)),
+          ],
+        ],
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Custom Action Word Shadow', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          value: _accentOverrideShadow,
+          activeTrackColor: primary,
+          onChanged: (v) => setState(() => _accentOverrideShadow = v),
+        ),
+        if (_accentOverrideShadow) ...[
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Enable Shadow on Action Word', style: TextStyle(fontSize: 11, color: Colors.white70)),
+            value: _accentHasShadow,
+            activeTrackColor: primary,
+            onChanged: (v) => setState(() => _accentHasShadow = v),
+          ),
+          if (_accentHasShadow) ...[
+            _colorPickerRow('accentShadow', 'Action Shadow Color', _accentShadowColor, primary, (c) => setState(() => _accentShadowColor = c)),
+            _slider('Action Shadow Blur', _accentShadowBlur, 0, 24, '${_accentShadowBlur.round()}px', primary, (v) => setState(() => _accentShadowBlur = v)),
+            _slider('Action Shadow X', _accentShadowOffsetX, -20, 20, '${_accentShadowOffsetX.round()}px', primary, (v) => setState(() => _accentShadowOffsetX = v)),
+            _slider('Action Shadow Y', _accentShadowOffsetY, -20, 20, '${_accentShadowOffsetY.round()}px', primary, (v) => setState(() => _accentShadowOffsetY = v)),
+          ],
+        ],
       ],
     );
   }

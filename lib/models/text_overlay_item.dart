@@ -134,6 +134,16 @@ class TextOverlayItem {
   final KeyframeEasing accentEasing;
   final int accentAnimInMs;
   final int accentAnimOutMs;
+  final bool accentOverrideOutline;
+  final bool accentHasOutline;
+  final Color accentOutlineColor;
+  final double accentOutlineWidth;
+  final bool accentOverrideShadow;
+  final bool accentHasShadow;
+  final Color accentShadowColor;
+  final double accentShadowBlur;
+  final double accentShadowOffsetX;
+  final double accentShadowOffsetY;
   final CaptionEffectMode effectMode;
   final CaptionLayoutMode layoutMode;
   final double lineGap;
@@ -205,6 +215,16 @@ class TextOverlayItem {
     this.accentEasing = KeyframeEasing.easeOutBack,
     this.accentAnimInMs = 140,
     this.accentAnimOutMs = 120,
+    this.accentOverrideOutline = false,
+    this.accentHasOutline = true,
+    this.accentOutlineColor = Colors.black,
+    this.accentOutlineWidth = 3.0,
+    this.accentOverrideShadow = false,
+    this.accentHasShadow = true,
+    this.accentShadowColor = Colors.black87,
+    this.accentShadowBlur = 6.0,
+    this.accentShadowOffsetX = 2.0,
+    this.accentShadowOffsetY = 2.0,
     this.effectMode = CaptionEffectMode.none,
     this.layoutMode = CaptionLayoutMode.singleLine,
     this.lineGap = 6.0,
@@ -298,6 +318,16 @@ class TextOverlayItem {
     KeyframeEasing? accentEasing,
     int? accentAnimInMs,
     int? accentAnimOutMs,
+    bool? accentOverrideOutline,
+    bool? accentHasOutline,
+    Color? accentOutlineColor,
+    double? accentOutlineWidth,
+    bool? accentOverrideShadow,
+    bool? accentHasShadow,
+    Color? accentShadowColor,
+    double? accentShadowBlur,
+    double? accentShadowOffsetX,
+    double? accentShadowOffsetY,
     CaptionEffectMode? effectMode,
     CaptionLayoutMode? layoutMode,
     double? lineGap,
@@ -369,6 +399,16 @@ class TextOverlayItem {
       accentEasing: accentEasing ?? this.accentEasing,
       accentAnimInMs: accentAnimInMs ?? this.accentAnimInMs,
       accentAnimOutMs: accentAnimOutMs ?? this.accentAnimOutMs,
+      accentOverrideOutline: accentOverrideOutline ?? this.accentOverrideOutline,
+      accentHasOutline: accentHasOutline ?? this.accentHasOutline,
+      accentOutlineColor: accentOutlineColor ?? this.accentOutlineColor,
+      accentOutlineWidth: accentOutlineWidth ?? this.accentOutlineWidth,
+      accentOverrideShadow: accentOverrideShadow ?? this.accentOverrideShadow,
+      accentHasShadow: accentHasShadow ?? this.accentHasShadow,
+      accentShadowColor: accentShadowColor ?? this.accentShadowColor,
+      accentShadowBlur: accentShadowBlur ?? this.accentShadowBlur,
+      accentShadowOffsetX: accentShadowOffsetX ?? this.accentShadowOffsetX,
+      accentShadowOffsetY: accentShadowOffsetY ?? this.accentShadowOffsetY,
       effectMode: effectMode ?? this.effectMode,
       layoutMode: layoutMode ?? this.layoutMode,
       lineGap: lineGap ?? this.lineGap,
@@ -442,6 +482,16 @@ class TextOverlayItem {
     'accentEasing': accentEasing.name,
     'accentAnimInMs': accentAnimInMs,
     'accentAnimOutMs': accentAnimOutMs,
+    'accentOverrideOutline': accentOverrideOutline,
+    'accentHasOutline': accentHasOutline,
+    'accentOutlineColor': accentOutlineColor.toARGB32(),
+    'accentOutlineWidth': accentOutlineWidth,
+    'accentOverrideShadow': accentOverrideShadow,
+    'accentHasShadow': accentHasShadow,
+    'accentShadowColor': accentShadowColor.toARGB32(),
+    'accentShadowBlur': accentShadowBlur,
+    'accentShadowOffsetX': accentShadowOffsetX,
+    'accentShadowOffsetY': accentShadowOffsetY,
     'effectMode': effectMode.name,
     'layoutMode': layoutMode.name,
     'lineGap': lineGap,
@@ -514,6 +564,16 @@ class TextOverlayItem {
     accentEasing: KeyframeEasing.values.firstWhere((e) => e.name == json['accentEasing'], orElse: () => KeyframeEasing.easeOutBack),
     accentAnimInMs: json['accentAnimInMs'] as int? ?? 140,
     accentAnimOutMs: json['accentAnimOutMs'] as int? ?? 120,
+    accentOverrideOutline: json['accentOverrideOutline'] as bool? ?? false,
+    accentHasOutline: json['accentHasOutline'] as bool? ?? true,
+    accentOutlineColor: json['accentOutlineColor'] != null ? Color(json['accentOutlineColor'] as int) : Colors.black,
+    accentOutlineWidth: (json['accentOutlineWidth'] as num?)?.toDouble() ?? 3.0,
+    accentOverrideShadow: json['accentOverrideShadow'] as bool? ?? false,
+    accentHasShadow: json['accentHasShadow'] as bool? ?? true,
+    accentShadowColor: json['accentShadowColor'] != null ? Color(json['accentShadowColor'] as int) : Colors.black87,
+    accentShadowBlur: (json['accentShadowBlur'] as num?)?.toDouble() ?? 6.0,
+    accentShadowOffsetX: (json['accentShadowOffsetX'] as num?)?.toDouble() ?? 2.0,
+    accentShadowOffsetY: (json['accentShadowOffsetY'] as num?)?.toDouble() ?? 2.0,
     effectMode: CaptionEffectMode.values.firstWhere((e) => e.name == json['effectMode'], orElse: () => CaptionEffectMode.none),
     layoutMode: CaptionLayoutMode.values.firstWhere((e) => e.name == json['layoutMode'], orElse: () => CaptionLayoutMode.singleLine),
     lineGap: (json['lineGap'] as num?)?.toDouble() ?? 6.0,

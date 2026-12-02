@@ -1454,6 +1454,7 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
     String text,
     TextStyle style, {
     double opacityFactor = 1.0,
+    bool isActiveWord = false,
   }) {
     final op = opacityFactor.clamp(0.0, 1.0);
     if (op <= 0.001) {
@@ -1462,9 +1463,22 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
         child: Text(text, textAlign: TextAlign.center, style: style),
       );
     }
-    final scaledStyle = op < 0.999 && style.shadows != null
-        ? style.copyWith(
-            shadows: style.shadows!
+    var baseStyle = style;
+    if (isActiveWord && p.accentOverrideShadow) {
+      final actShadows = <Shadow>[
+        if (p.hasGlow) Shadow(color: p.glowColor.withValues(alpha: 0.9), blurRadius: p.glowBlur * 0.7),
+        if (p.accentHasShadow)
+          Shadow(
+            color: p.accentShadowColor,
+            blurRadius: p.accentShadowBlur,
+            offset: Offset(p.accentShadowOffsetX * 0.55, p.accentShadowOffsetY * 0.55),
+          ),
+      ];
+      baseStyle = baseStyle.copyWith(shadows: actShadows.isEmpty ? const [] : actShadows);
+    }
+    final scaledStyle = op < 0.999 && baseStyle.shadows != null
+        ? baseStyle.copyWith(
+            shadows: baseStyle.shadows!
                 .map((s) => Shadow(
                       color: s.color.withValues(alpha: (s.color.a * op).clamp(0.0, 1.0)),
                       blurRadius: s.blurRadius,
@@ -1472,11 +1486,20 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                     ))
                 .toList(),
           )
-        : style;
+        : baseStyle;
+    final useOutline = isActiveWord && p.accentOverrideOutline
+        ? p.accentHasOutline
+        : p.hasOutline;
+    final outColor = isActiveWord && p.accentOverrideOutline
+        ? p.accentOutlineColor
+        : p.outlineColor;
+    final outWidth = isActiveWord && p.accentOverrideOutline
+        ? p.accentOutlineWidth
+        : p.outlineWidth;
     return Stack(
       alignment: Alignment.center,
       children: [
-        if (p.hasOutline)
+        if (useOutline)
           Text(
             text,
             textAlign: TextAlign.center,
@@ -1485,8 +1508,8 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
               shadows: null,
               foreground: Paint()
                 ..style = PaintingStyle.stroke
-                ..strokeWidth = (p.outlineWidth * 1.1).clamp(1.0, 6.0)
-                ..color = p.outlineColor.withValues(alpha: (p.outlineColor.a * op).clamp(0.0, 1.0)),
+                ..strokeWidth = (outWidth * 1.1).clamp(1.0, 6.0)
+                ..color = outColor.withValues(alpha: (outColor.a * op).clamp(0.0, 1.0)),
             ),
           ),
         Text(text, textAlign: TextAlign.center, style: scaledStyle),
@@ -1574,6 +1597,7 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                   .withValues(alpha: wordOp),
             ),
             opacityFactor: wordOp,
+            isActiveWord: true,
           ),
         ),
       );
@@ -1649,6 +1673,7 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                       .withValues(alpha: wordOp),
                 ),
                 opacityFactor: wordOp,
+                isActiveWord: isAct,
               ),
             ),
           );

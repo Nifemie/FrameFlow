@@ -500,6 +500,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     TextStyle style, {
     int charOffset = 0,
     double opacityFactor = 1.0,
+    bool isActiveWord = false,
   }) {
     final op = opacityFactor.clamp(0.0, 1.0);
     if (op <= 0.001) {
@@ -508,9 +509,25 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         child: Text(text, textAlign: item.textAlign, style: style),
       );
     }
-    final scaledStyle = op < 0.999 && style.shadows != null
-        ? style.copyWith(
-            shadows: style.shadows!
+    var baseStyle = style;
+    if (isActiveWord && item.accentOverrideShadow) {
+      final actShadows = <Shadow>[
+        if (item.hasGlow) ...[
+          Shadow(color: item.glowColor.withValues(alpha: 0.9), blurRadius: item.glowBlur),
+          Shadow(color: item.glowColor.withValues(alpha: 0.55), blurRadius: item.glowBlur * 1.8),
+        ],
+        if (item.accentHasShadow)
+          Shadow(
+            color: item.accentShadowColor,
+            blurRadius: item.accentShadowBlur,
+            offset: Offset(item.accentShadowOffsetX, item.accentShadowOffsetY),
+          ),
+      ];
+      baseStyle = baseStyle.copyWith(shadows: actShadows.isEmpty ? const [] : actShadows);
+    }
+    final scaledStyle = op < 0.999 && baseStyle.shadows != null
+        ? baseStyle.copyWith(
+            shadows: baseStyle.shadows!
                 .map((s) => Shadow(
                       color: s.color.withValues(alpha: (s.color.a * op).clamp(0.0, 1.0)),
                       blurRadius: s.blurRadius,
@@ -518,9 +535,18 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                     ))
                 .toList(),
           )
-        : style;
+        : baseStyle;
+    final useOutline = isActiveWord && item.accentOverrideOutline
+        ? item.accentHasOutline
+        : item.hasOutline;
+    final outColor = isActiveWord && item.accentOverrideOutline
+        ? item.accentOutlineColor
+        : item.outlineColor;
+    final outWidth = isActiveWord && item.accentOverrideOutline
+        ? item.accentOutlineWidth
+        : item.outlineWidth;
     final hasSpans = item.spanStyles.isNotEmpty;
-    if (!item.hasOutline) {
+    if (!useOutline) {
       return hasSpans
           ? Text.rich(_buildRichSpan(item, text, scaledStyle, charOffset: charOffset), textAlign: item.textAlign)
           : Text(text, textAlign: item.textAlign, style: scaledStyle);
@@ -530,8 +556,8 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       shadows: null,
       foreground: Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = item.outlineWidth
-        ..color = item.outlineColor.withValues(alpha: (item.outlineColor.a * op).clamp(0.0, 1.0)),
+        ..strokeWidth = outWidth
+        ..color = outColor.withValues(alpha: (outColor.a * op).clamp(0.0, 1.0)),
     );
     return Stack(
       children: [
@@ -610,6 +636,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
             ),
             charOffset: matches[activeIdx].start,
             opacityFactor: wordOp,
+            isActiveWord: true,
           ),
         ),
       );
@@ -683,6 +710,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                 ),
                 charOffset: matches[i].start,
                 opacityFactor: wordOp,
+                isActiveWord: isAct,
               ),
             ),
           );
