@@ -138,6 +138,7 @@ class MediaPanel extends ConsumerWidget {
   }
 
   Widget _buildTabButton(WidgetRef ref, int index, String label, IconData icon, bool selected, Color accent) {
+    final theme = ref.read(themeProvider);
     return Tooltip(
       message: index == 0 ? 'Timeline Clips' : 'Project Assets Window (Stage, Trim, Number & Drag)',
       child: InkWell(
@@ -156,14 +157,14 @@ class MediaPanel extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 13, color: selected ? accent : AppColors.textSecondary),
+              Icon(icon, size: 13, color: selected ? accent : theme.secondaryTextColor),
               const SizedBox(width: 4),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                  color: selected ? Colors.white : AppColors.textSecondary,
+                  color: selected ? theme.textColor : theme.secondaryTextColor,
                 ),
               ),
             ],

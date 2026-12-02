@@ -128,7 +128,6 @@ class ThemeGeneratorService {
       'undo',
       'redo',
       'assetViewToggle',
-      'addMedia',
       'prevCut',
       'playPause',
       'nextCut',
@@ -147,11 +146,16 @@ class ThemeGeneratorService {
     const clipIcons = {'trackAddMedia', 'clipTrackBadge'};
     const audioIcons = {'audioWordCues', 'importVoiceOver'};
 
+    final exportFg = exportColor.computeLuminance() > 0.45 ? Colors.black : Colors.white;
+    final buttonFg = buttonColor.computeLuminance() > 0.45 ? Colors.black : Colors.white;
+
     for (final def in StudioIconCatalog.all) {
       if (def.id == 'trackDelete') {
         iconColors[def.id] = isLight ? const Color(0xFFDC2626) : const Color(0xFFEF4444);
       } else if (def.id == 'exportVideo') {
-        iconColors[def.id] = exportColor;
+        iconColors[def.id] = exportFg;
+      } else if (def.id == 'addMedia') {
+        iconColors[def.id] = buttonFg;
       } else if (neutralPrimaryIcons.contains(def.id)) {
         iconColors[def.id] = textColor;
       } else if (neutralSecondaryIcons.contains(def.id)) {

@@ -629,7 +629,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                       children: [
                         Icon(Icons.bookmark_add_outlined, size: 11, color: theme.iconColor('markK', Colors.amber)),
                         const SizedBox(width: 4),
-                        const Text('Mark (K)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                        Text('Mark (K)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor)),
                       ],
                     ),
                   ),
@@ -651,7 +651,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                       children: [
                         Icon(Icons.format_align_left, size: 11, color: theme.iconColor('packLeft', Colors.cyanAccent)),
                         const SizedBox(width: 4),
-                        const Text('Pack Left', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                        Text('Pack Left', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor)),
                       ],
                     ),
                   ),
@@ -680,7 +680,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                             ),
                             child: Text(
                               'In (I)',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.inMs != null ? theme.rangeColor : Colors.white70),
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.inMs != null ? theme.rangeColor : theme.secondaryTextColor),
                             ),
                           ),
                         ),
@@ -700,7 +700,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                             ),
                             child: Text(
                               'Out (O)',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.outMs != null ? theme.rangeColor : Colors.white70),
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.outMs != null ? theme.rangeColor : theme.secondaryTextColor),
                             ),
                           ),
                         ),
@@ -834,7 +834,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                       children: [
                         Icon(Icons.fit_screen_rounded, size: 11, color: theme.iconColor('zoomFit', theme.buttonColor)),
                         const SizedBox(width: 4),
-                        const Text('Fit', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                        Text('Fit', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor)),
                       ],
                     ),
                   ),

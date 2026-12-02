@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -95,7 +94,7 @@ class BottomStatusBar extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Text(
                 '$zoomPercent%',
-                style: const TextStyle(fontSize: 10, fontFamily: 'Consolas', color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 10, fontFamily: 'Consolas', color: theme.secondaryTextColor),
               ),
             ),
           ),
@@ -117,14 +116,14 @@ class BottomStatusBar extends ConsumerWidget {
 
           Text(
             'Total Length: ${TimeParser.formatStandard(project.totalDurationMs)}',
-            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
           ),
 
           const Spacer(),
 
           Text(
             '${project.resolution.label} • ${project.fps} FPS',
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
           ),
         ],
       ),

@@ -19,7 +19,10 @@ void main() {
       expect(generated.textColor.computeLuminance(), greaterThan(0.7));
       expect(generated.iconColors.length, equals(StudioIconCatalog.all.length));
       expect(generated.iconColors['trackDelete'], equals(const Color(0xFFEF4444)));
-      expect(generated.iconColors['exportVideo'], equals(generated.exportColor));
+      expect(
+        generated.iconColors['exportVideo'],
+        equals(generated.exportColor.computeLuminance() > 0.45 ? Colors.black : Colors.white),
+      );
     });
 
     test('Generates OLED black theme with pure black viewport', () {

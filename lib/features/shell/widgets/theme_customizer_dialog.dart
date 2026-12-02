@@ -364,26 +364,28 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                     children: [
                       Icon(Icons.apps, size: 17, color: theme.buttonColor),
                       const SizedBox(width: 8),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Icons', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
-                            Text('Customize individual colors for all software icons', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                            Text('Icons', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor)),
+                            Text('Customize individual colors for all software icons', style: TextStyle(fontSize: 10, color: theme.secondaryTextColor)),
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+                      Icon(Icons.chevron_right, size: 18, color: theme.secondaryTextColor),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              const Text('Custom Colors (Wheel, HSL, RGB & Recommended)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text('Custom Colors (Wheel, HSL, RGB & Recommended)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor)),
               const SizedBox(height: 8),
               ...items.map((item) => _ColorSettingRow(
                     label: item.label,
                     color: item.color,
+                    textColor: theme.textColor,
+                    secondaryTextColor: theme.secondaryTextColor,
                     onColorPicked: (c) => notifier.updateColor(item.key, c),
                   )),
             ],
@@ -393,10 +395,13 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       actions: [
         TextButton(
           onPressed: notifier.applyDefaultTheme,
-          child: const Text('Reset to Default', style: TextStyle(color: AppColors.textSecondary)),
+          child: Text('Reset to Default', style: TextStyle(color: theme.secondaryTextColor)),
         ),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: theme.buttonColor,
+            foregroundColor: theme.buttonColor.computeLuminance() > 0.45 ? Colors.black : Colors.white,
+          ),
           onPressed: () => Navigator.pop(context),
           child: const Text('Done'),
         ),
@@ -483,11 +488,15 @@ class _PresetCard extends StatelessWidget {
 class _ColorSettingRow extends StatelessWidget {
   final String label;
   final Color color;
+  final Color textColor;
+  final Color secondaryTextColor;
   final ValueChanged<Color> onColorPicked;
 
   const _ColorSettingRow({
     required this.label,
     required this.color,
+    required this.textColor,
+    required this.secondaryTextColor,
     required this.onColorPicked,
   });
 
@@ -516,8 +525,8 @@ class _ColorSettingRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Expanded(child: Text(label, style: const TextStyle(fontSize: 12, color: Colors.white))),
-              Text(_hex(color), style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: AppColors.textMuted)),
+              Expanded(child: Text(label, style: TextStyle(fontSize: 12, color: textColor))),
+              Text(_hex(color), style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: secondaryTextColor)),
               const SizedBox(width: 10),
               Container(
                 width: 24,
