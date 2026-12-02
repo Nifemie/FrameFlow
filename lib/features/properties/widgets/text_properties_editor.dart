@@ -73,6 +73,9 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               if (target == 'shadow') n.updateTextOverlay(widget.item.copyWith(shadowColor: c), recordUndo: false);
               if (target == 'outline') n.updateTextOverlay(widget.item.copyWith(outlineColor: c), recordUndo: false);
               if (target == 'bg') n.updateTextOverlay(widget.item.copyWith(backgroundColor: c), recordUndo: false);
+              if (target == 'bgBorder') n.updateTextOverlay(widget.item.copyWith(backgroundBorderColor: c), recordUndo: false);
+              if (target == 'glow') n.updateTextOverlay(widget.item.copyWith(glowColor: c), recordUndo: false);
+              if (target == 'accent') n.updateTextOverlay(widget.item.copyWith(accentColor: c), recordUndo: false);
             },
           ),
       ],
@@ -200,14 +203,15 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           ],
         ),
         const SizedBox(height: 6),
-        // Pro Typography Toolbar: Bold, Italic, Uppercase, Alignment
+        // Pro Typography Toolbar: Bold, Italic, Uppercase, Lowercase, Alignment
         Wrap(
           spacing: 4,
           runSpacing: 4,
           children: [
-            _buildStyleToggle('B', item.isBold, accent, () => notifier.updateTextOverlay(item.copyWith(isBold: !item.isBold)), bold: true),
+            _buildStyleToggle('B', item.isBold, accent, () => notifier.updateTextOverlay(item.copyWith(isBold: !item.isBold, fontWeightValue: !item.isBold ? 700 : 400)), bold: true),
             _buildStyleToggle('I', item.isItalic, accent, () => notifier.updateTextOverlay(item.copyWith(isItalic: !item.isItalic)), italic: true),
-            _buildStyleToggle('AA', item.isUppercase, accent, () => notifier.updateTextOverlay(item.copyWith(isUppercase: !item.isUppercase))),
+            _buildStyleToggle('AA', item.isUppercase, accent, () => notifier.updateTextOverlay(item.copyWith(isUppercase: !item.isUppercase, isLowercase: false))),
+            _buildStyleToggle('aa', item.isLowercase, accent, () => notifier.updateTextOverlay(item.copyWith(isLowercase: !item.isLowercase, isUppercase: false))),
             const SizedBox(width: 4),
             _buildAlignBtn(Icons.format_align_left, TextAlign.left, item, notifier, accent),
             _buildAlignBtn(Icons.format_align_center, TextAlign.center, item, notifier, accent),
@@ -215,7 +219,39 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           ],
         ),
         const SizedBox(height: 6),
+        DropdownButtonFormField<int>(
+          initialValue: const [300, 400, 500, 600, 700, 800, 900].contains(item.fontWeightValue) ? item.fontWeightValue : 700,
+          dropdownColor: Theme.of(context).cardColor,
+          decoration: const InputDecoration(labelText: 'Font Weight', contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
+          items: const [
+            DropdownMenuItem(value: 300, child: Text('Light (300)', style: TextStyle(fontSize: 11))),
+            DropdownMenuItem(value: 400, child: Text('Regular (400)', style: TextStyle(fontSize: 11))),
+            DropdownMenuItem(value: 500, child: Text('Medium (500)', style: TextStyle(fontSize: 11))),
+            DropdownMenuItem(value: 600, child: Text('SemiBold (600)', style: TextStyle(fontSize: 11))),
+            DropdownMenuItem(value: 700, child: Text('Bold (700)', style: TextStyle(fontSize: 11))),
+            DropdownMenuItem(value: 800, child: Text('ExtraBold (800)', style: TextStyle(fontSize: 11))),
+            DropdownMenuItem(value: 900, child: Text('Black (900)', style: TextStyle(fontSize: 11))),
+          ],
+          onChanged: (w) {
+            if (w != null) notifier.updateTextOverlay(item.copyWith(fontWeightValue: w, isBold: w >= 600));
+          },
+        ),
+        const SizedBox(height: 6),
         _buildColorButton('text', 'Text Color', item.textColor, accent),
+        const SizedBox(height: 4),
+        DropdownButtonFormField<CaptionEffectMode>(
+          initialValue: item.effectMode,
+          dropdownColor: Theme.of(context).cardColor,
+          decoration: const InputDecoration(labelText: 'Caption Style Effect', contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
+          items: CaptionEffectMode.values.map((m) => DropdownMenuItem(value: m, child: Text(m.label, style: const TextStyle(fontSize: 11)))).toList(),
+          onChanged: (m) {
+            if (m != null) notifier.updateTextOverlay(item.copyWith(effectMode: m));
+          },
+        ),
+        if (item.effectMode != CaptionEffectMode.none) ...[
+          const SizedBox(height: 4),
+          _buildColorButton('accent', 'Highlight / Accent Color', item.accentColor, accent),
+        ],
         const SizedBox(height: 4),
         _buildSliderRow('Size', item.fontSize, 14.0, 100.0, '${item.fontSize.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(fontSize: v), recordUndo: false)),
         _buildSliderRow('Scale', item.scale, 0.4, 2.5, '${(item.scale * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(scale: v), recordUndo: false)),
@@ -241,6 +277,22 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           _buildSliderRow('Radius', item.backgroundRadius, 0.0, 48.0, '${item.backgroundRadius.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(backgroundRadius: v), recordUndo: false)),
           _buildSliderRow('Pad X', item.backgroundPaddingX, 0.0, 60.0, '${item.backgroundPaddingX.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(backgroundPaddingX: v), recordUndo: false)),
           _buildSliderRow('Pad Y', item.backgroundPaddingY, 0.0, 60.0, '${item.backgroundPaddingY.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(backgroundPaddingY: v), recordUndo: false)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero, title: const Text('Background Border', style: TextStyle(fontSize: 11, color: Colors.white)),
+            value: item.hasBackgroundBorder, activeTrackColor: accent, onChanged: (v) => notifier.updateTextOverlay(item.copyWith(hasBackgroundBorder: v)),
+          ),
+          if (item.hasBackgroundBorder) ...[
+            _buildColorButton('bgBorder', 'Border Color', item.backgroundBorderColor, accent),
+            _buildSliderRow('Border W', item.backgroundBorderWidth, 0.5, 6.0, '${item.backgroundBorderWidth.toStringAsFixed(1)}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(backgroundBorderWidth: v), recordUndo: false)),
+          ],
+        ],
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero, title: const Text('Neon / Text Glow', style: TextStyle(fontSize: 11, color: Colors.white)),
+          value: item.hasGlow, activeTrackColor: accent, onChanged: (v) => notifier.updateTextOverlay(item.copyWith(hasGlow: v)),
+        ),
+        if (item.hasGlow) ...[
+          _buildColorButton('glow', 'Glow Color', item.glowColor, accent),
+          _buildSliderRow('Glow Blur', item.glowBlur, 2.0, 32.0, '${item.glowBlur.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(glowBlur: v), recordUndo: false)),
         ],
         SwitchListTile(
           contentPadding: EdgeInsets.zero, title: const Text('Drop Shadow', style: TextStyle(fontSize: 11, color: Colors.white)),

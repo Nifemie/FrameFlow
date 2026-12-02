@@ -1,8 +1,25 @@
 import 'package:flutter/material.dart';
+import 'audio_clip_item.dart';
 import 'keyframe_item.dart';
 
 enum TextAnimationType {
   none, fadeIn, fadeOut, fadeBoth, slideUp, slideDown, slideLeft, slideRight, zoomIn, bounce, typewriter, rotateIn, popScale
+}
+
+enum CaptionEffectMode {
+  none('None'),
+  activeWordColor('Active Word Color'),
+  activeWordBox('Active Word Box'),
+  wordChips('Word Chips'),
+  underlineSweep('Underline Sweep'),
+  progressBar('Progress Bar'),
+  sideRail('Side Rail'),
+  gradientText('Gradient Text'),
+  extrude3d('3D Extrude'),
+  rgbGlitch('RGB Glitch');
+
+  final String label;
+  const CaptionEffectMode(this.label);
 }
 
 @immutable
@@ -32,9 +49,20 @@ class TextOverlayItem {
   final bool isBold;
   final bool isItalic;
   final bool isUppercase;
+  final bool isLowercase;
+  final int fontWeightValue;
   final TextAlign textAlign;
   final double letterSpacing;
   final double lineHeight;
+  final bool hasGlow;
+  final Color glowColor;
+  final double glowBlur;
+  final bool hasBackgroundBorder;
+  final Color backgroundBorderColor;
+  final double backgroundBorderWidth;
+  final Color accentColor;
+  final CaptionEffectMode effectMode;
+  final List<AudioWordCue> wordTimings;
   final double positionX; // -1.0 to 1.0
   final double positionY; // -1.0 to 1.0
   final double scale;
@@ -72,9 +100,20 @@ class TextOverlayItem {
     this.isBold = true,
     this.isItalic = false,
     this.isUppercase = false,
+    this.isLowercase = false,
+    this.fontWeightValue = 700,
     this.textAlign = TextAlign.center,
     this.letterSpacing = 0.0,
     this.lineHeight = 1.2,
+    this.hasGlow = false,
+    this.glowColor = const Color(0xFF22D3EE),
+    this.glowBlur = 14.0,
+    this.hasBackgroundBorder = false,
+    this.backgroundBorderColor = const Color(0x66FFFFFF),
+    this.backgroundBorderWidth = 1.2,
+    this.accentColor = const Color(0xFFFACC15),
+    this.effectMode = CaptionEffectMode.none,
+    this.wordTimings = const [],
     this.positionX = 0.0,
     this.positionY = 0.7,
     this.scale = 1.0,
@@ -88,6 +127,23 @@ class TextOverlayItem {
   });
 
   int get endMs => startMs + durationMs;
+
+  FontWeight get effectiveFontWeight {
+    if (!isBold && fontWeightValue >= 700) return FontWeight.normal;
+    if (isBold && fontWeightValue < 600) return FontWeight.bold;
+    switch (fontWeightValue) {
+      case 100: return FontWeight.w100;
+      case 200: return FontWeight.w200;
+      case 300: return FontWeight.w300;
+      case 400: return FontWeight.w400;
+      case 500: return FontWeight.w500;
+      case 600: return FontWeight.w600;
+      case 700: return FontWeight.w700;
+      case 800: return FontWeight.w800;
+      case 900: return FontWeight.w900;
+      default: return isBold ? FontWeight.bold : FontWeight.normal;
+    }
+  }
 
   TextOverlayItem copyWith({
     String? id,
@@ -116,9 +172,20 @@ class TextOverlayItem {
     bool? isBold,
     bool? isItalic,
     bool? isUppercase,
+    bool? isLowercase,
+    int? fontWeightValue,
     TextAlign? textAlign,
     double? letterSpacing,
     double? lineHeight,
+    bool? hasGlow,
+    Color? glowColor,
+    double? glowBlur,
+    bool? hasBackgroundBorder,
+    Color? backgroundBorderColor,
+    double? backgroundBorderWidth,
+    Color? accentColor,
+    CaptionEffectMode? effectMode,
+    List<AudioWordCue>? wordTimings,
     double? positionX,
     double? positionY,
     double? scale,
@@ -156,9 +223,20 @@ class TextOverlayItem {
       isBold: isBold ?? this.isBold,
       isItalic: isItalic ?? this.isItalic,
       isUppercase: isUppercase ?? this.isUppercase,
+      isLowercase: isLowercase ?? this.isLowercase,
+      fontWeightValue: fontWeightValue ?? this.fontWeightValue,
       textAlign: textAlign ?? this.textAlign,
       letterSpacing: letterSpacing ?? this.letterSpacing,
       lineHeight: lineHeight ?? this.lineHeight,
+      hasGlow: hasGlow ?? this.hasGlow,
+      glowColor: glowColor ?? this.glowColor,
+      glowBlur: glowBlur ?? this.glowBlur,
+      hasBackgroundBorder: hasBackgroundBorder ?? this.hasBackgroundBorder,
+      backgroundBorderColor: backgroundBorderColor ?? this.backgroundBorderColor,
+      backgroundBorderWidth: backgroundBorderWidth ?? this.backgroundBorderWidth,
+      accentColor: accentColor ?? this.accentColor,
+      effectMode: effectMode ?? this.effectMode,
+      wordTimings: wordTimings ?? this.wordTimings,
       positionX: positionX ?? this.positionX,
       positionY: positionY ?? this.positionY,
       scale: scale ?? this.scale,
@@ -198,9 +276,20 @@ class TextOverlayItem {
     'isBold': isBold,
     'isItalic': isItalic,
     'isUppercase': isUppercase,
+    'isLowercase': isLowercase,
+    'fontWeightValue': fontWeightValue,
     'textAlign': textAlign.name,
     'letterSpacing': letterSpacing,
     'lineHeight': lineHeight,
+    'hasGlow': hasGlow,
+    'glowColor': glowColor.toARGB32(),
+    'glowBlur': glowBlur,
+    'hasBackgroundBorder': hasBackgroundBorder,
+    'backgroundBorderColor': backgroundBorderColor.toARGB32(),
+    'backgroundBorderWidth': backgroundBorderWidth,
+    'accentColor': accentColor.toARGB32(),
+    'effectMode': effectMode.name,
+    if (wordTimings.isNotEmpty) 'wordTimings': wordTimings.map((w) => w.toJson()).toList(),
     'positionX': positionX,
     'positionY': positionY,
     'scale': scale,
@@ -239,9 +328,20 @@ class TextOverlayItem {
     isBold: json['isBold'] as bool? ?? true,
     isItalic: json['isItalic'] as bool? ?? false,
     isUppercase: json['isUppercase'] as bool? ?? false,
+    isLowercase: json['isLowercase'] as bool? ?? false,
+    fontWeightValue: json['fontWeightValue'] as int? ?? ((json['isBold'] as bool? ?? true) ? 700 : 400),
     textAlign: TextAlign.values.firstWhere((e) => e.name == json['textAlign'], orElse: () => TextAlign.center),
     letterSpacing: (json['letterSpacing'] as num?)?.toDouble() ?? 0.0,
     lineHeight: (json['lineHeight'] as num?)?.toDouble() ?? 1.2,
+    hasGlow: json['hasGlow'] as bool? ?? false,
+    glowColor: json['glowColor'] != null ? Color(json['glowColor'] as int) : const Color(0xFF22D3EE),
+    glowBlur: (json['glowBlur'] as num?)?.toDouble() ?? 14.0,
+    hasBackgroundBorder: json['hasBackgroundBorder'] as bool? ?? false,
+    backgroundBorderColor: json['backgroundBorderColor'] != null ? Color(json['backgroundBorderColor'] as int) : const Color(0x66FFFFFF),
+    backgroundBorderWidth: (json['backgroundBorderWidth'] as num?)?.toDouble() ?? 1.2,
+    accentColor: json['accentColor'] != null ? Color(json['accentColor'] as int) : const Color(0xFFFACC15),
+    effectMode: CaptionEffectMode.values.firstWhere((e) => e.name == json['effectMode'], orElse: () => CaptionEffectMode.none),
+    wordTimings: (json['wordTimings'] as List?)?.map((e) => AudioWordCue.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
     positionX: (json['positionX'] as num?)?.toDouble() ?? 0.0,
     positionY: (json['positionY'] as num?)?.toDouble() ?? 0.7,
     scale: (json['scale'] as num?)?.toDouble() ?? 1.0,

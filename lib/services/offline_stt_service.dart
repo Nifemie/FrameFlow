@@ -755,6 +755,7 @@ class OfflineSttService {
           text: text,
           startMs: timelineOffsetMs + relStart,
           durationMs: relEnd - relStart,
+          wordTimings: List<AudioWordCue>.from(chunk),
         ));
       }
       chunk.clear();

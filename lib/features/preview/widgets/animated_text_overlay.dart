@@ -2,10 +2,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
+import '../../../providers/theme_provider.dart';
 
 class AnimatedTextOverlay extends ConsumerStatefulWidget {
   final TextOverlayItem item;
@@ -191,18 +191,29 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
 
     if (item.isUppercase) {
       displayText = displayText.toUpperCase();
+    } else if (item.isLowercase) {
+      displayText = displayText.toLowerCase();
     }
-    final shadows = item.hasShadow ? [Shadow(color: item.shadowColor, blurRadius: item.shadowBlur, offset: Offset(item.shadowOffsetX, item.shadowOffsetY))] : null;
+    final selColor = ref.watch(themeProvider.select((t) => t.selectionBorderColor));
+    final shadows = <Shadow>[
+      if (item.hasGlow) ...[
+        Shadow(color: item.glowColor.withValues(alpha: 0.9), blurRadius: item.glowBlur),
+        Shadow(color: item.glowColor.withValues(alpha: 0.55), blurRadius: item.glowBlur * 1.8),
+      ],
+      if (item.hasShadow)
+        Shadow(color: item.shadowColor, blurRadius: item.shadowBlur, offset: Offset(item.shadowOffsetX, item.shadowOffsetY)),
+    ];
     final style = TextStyle(
       fontFamily: item.fontFamily,
       fontSize: item.fontSize,
       color: item.textColor,
-      fontWeight: item.isBold ? FontWeight.bold : FontWeight.normal,
+      fontWeight: item.effectiveFontWeight,
       fontStyle: item.isItalic ? FontStyle.italic : FontStyle.normal,
       letterSpacing: item.letterSpacing,
       height: item.lineHeight,
-      shadows: shadows,
+      shadows: shadows.isEmpty ? null : shadows,
     );
+    final progress = (elapsed / max(1, item.durationMs)).clamp(0.0, 1.0);
 
     return Align(
       alignment: Alignment(item.positionX, item.positionY),
@@ -258,8 +269,10 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                                       ? item.backgroundColor.withValues(alpha: item.backgroundOpacity.clamp(0.0, 1.0))
                                       : null,
                                   border: isSelected
-                                      ? Border.all(color: AppColors.accentBlue.withValues(alpha: 0.95), width: 1.6)
-                                      : null,
+                                      ? Border.all(color: selColor.withValues(alpha: 0.95), width: 1.6)
+                                      : (item.hasBackground && item.hasBackgroundBorder
+                                          ? Border.all(color: item.backgroundBorderColor, width: item.backgroundBorderWidth)
+                                          : null),
                                   borderRadius: BorderRadius.circular(item.hasBackground ? item.backgroundRadius : 4),
                                 )
                               : null,
@@ -272,7 +285,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                                     maxLines: null,
                                     textAlign: item.textAlign,
                                     style: style,
-                                    cursorColor: AppColors.accentBlue,
+                                    cursorColor: selColor,
                                     decoration: const InputDecoration(
                                       isDense: true,
                                       border: InputBorder.none,
@@ -285,14 +298,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                                     onSubmitted: (_) => setState(() => _isEditingInline = false),
                                   ),
                                 )
-                              : (item.hasOutline
-                                  ? Stack(
-                                      children: [
-                                        Text(displayText, textAlign: item.textAlign, style: style.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = item.outlineWidth..color = item.outlineColor)),
-                                        Text(displayText, textAlign: item.textAlign, style: style),
-                                      ],
-                                    )
-                                  : Text(displayText, textAlign: item.textAlign, style: style)),
+                              : _buildEffectCaption(item, displayText, style, progress, elapsed),
                         ),
                       ),
                     ),
@@ -314,7 +320,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                                 width: 22,
                                 height: 22,
                                 decoration: BoxDecoration(
-                                  color: AppColors.accentBlue,
+                                  color: selColor,
                                   shape: BoxShape.circle,
                                   border: Border.all(color: Colors.white, width: 1.5),
                                   boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
@@ -323,15 +329,15 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                               ),
                             ),
                           ),
-                          Container(width: 1.5, height: 10, color: AppColors.accentBlue),
+                          Container(width: 1.5, height: 10, color: selColor),
                         ],
                       ),
                     ),
                     // 4 White Corner Scale Dots
-                    _buildScaleDot(left: 24, top: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight),
-                    _buildScaleDot(right: 24, top: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft),
-                    _buildScaleDot(left: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft),
-                    _buildScaleDot(right: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight),
+                    _buildScaleDot(left: 24, top: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight, borderColor: selColor),
+                    _buildScaleDot(right: 24, top: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft, borderColor: selColor),
+                    _buildScaleDot(left: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpRightDownLeft, borderColor: selColor),
+                    _buildScaleDot(right: 24, bottom: 24, cursor: SystemMouseCursors.resizeUpLeftDownRight, borderColor: selColor),
                   ],
                 ],
               ),
@@ -342,12 +348,208 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     );
   }
 
+  int _activeWordIndex(TextOverlayItem item, List<String> words, int elapsedMs, double progress) {
+    if (words.isEmpty) return 0;
+    if (item.wordTimings.isNotEmpty) {
+      final absMs = item.startMs + elapsedMs;
+      for (int i = 0; i < item.wordTimings.length && i < words.length; i++) {
+        if (absMs <= item.wordTimings[i].endMs) return i;
+      }
+      return min(words.length - 1, item.wordTimings.length - 1);
+    }
+    return (progress * words.length).floor().clamp(0, words.length - 1);
+  }
+
+  Widget _buildPlainOrOutlined(TextOverlayItem item, String text, TextStyle style) {
+    if (!item.hasOutline) {
+      return Text(text, textAlign: item.textAlign, style: style);
+    }
+    return Stack(
+      children: [
+        Text(
+          text,
+          textAlign: item.textAlign,
+          style: style.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = item.outlineWidth
+              ..color = item.outlineColor,
+          ),
+        ),
+        Text(text, textAlign: item.textAlign, style: style),
+      ],
+    );
+  }
+
+  Widget _buildEffectCaption(
+    TextOverlayItem item,
+    String displayText,
+    TextStyle style,
+    double progress,
+    int elapsedMs,
+  ) {
+    switch (item.effectMode) {
+      case CaptionEffectMode.activeWordColor:
+      case CaptionEffectMode.activeWordBox:
+      case CaptionEffectMode.wordChips:
+        final words = displayText.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+        if (words.isEmpty) return _buildPlainOrOutlined(item, displayText, style);
+        final activeIdx = _activeWordIndex(item, words, elapsedMs, progress);
+        return Wrap(
+          alignment: item.textAlign == TextAlign.left
+              ? WrapAlignment.start
+              : (item.textAlign == TextAlign.right ? WrapAlignment.end : WrapAlignment.center),
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (int i = 0; i < words.length; i++)
+              Container(
+                padding: item.effectMode == CaptionEffectMode.wordChips ||
+                        (item.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
+                    ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+                    : EdgeInsets.zero,
+                decoration: item.effectMode == CaptionEffectMode.wordChips
+                    ? BoxDecoration(
+                        color: (i == activeIdx ? item.accentColor : item.backgroundColor).withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(6),
+                      )
+                    : (item.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx
+                        ? BoxDecoration(
+                            color: item.accentColor,
+                            borderRadius: BorderRadius.circular(5),
+                          )
+                        : null),
+                child: _buildPlainOrOutlined(
+                  item,
+                  words[i],
+                  style.copyWith(
+                    color: item.effectMode == CaptionEffectMode.activeWordColor && i == activeIdx
+                        ? item.accentColor
+                        : ((item.effectMode == CaptionEffectMode.activeWordBox && i == activeIdx)
+                            ? (item.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                            : item.textColor),
+                  ),
+                ),
+              ),
+          ],
+        );
+
+      case CaptionEffectMode.underlineSweep:
+        return IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildPlainOrOutlined(item, displayText, style),
+              const SizedBox(height: 3),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: progress.clamp(0.05, 1.0),
+                  child: Container(
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: item.accentColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+      case CaptionEffectMode.progressBar:
+        return IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildPlainOrOutlined(item, displayText, style),
+              const SizedBox(height: 5),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 3.5,
+                  backgroundColor: Colors.white24,
+                  valueColor: AlwaysStoppedAnimation<Color>(item.accentColor),
+                ),
+              ),
+            ],
+          ),
+        );
+
+      case CaptionEffectMode.sideRail:
+        return IntrinsicHeight(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 4,
+                margin: const EdgeInsets.only(right: 8),
+                decoration: BoxDecoration(
+                  color: item.accentColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Flexible(child: _buildPlainOrOutlined(item, displayText, style)),
+            ],
+          ),
+        );
+
+      case CaptionEffectMode.gradientText:
+        return ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (bounds) => LinearGradient(
+            colors: [item.textColor, item.accentColor],
+          ).createShader(bounds),
+          child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.white)),
+        );
+
+      case CaptionEffectMode.extrude3d:
+        return Stack(
+          children: [
+            Transform.translate(
+              offset: const Offset(3, 3),
+              child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: item.accentColor, shadows: null)),
+            ),
+            Transform.translate(
+              offset: const Offset(1.5, 1.5),
+              child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: item.accentColor.withValues(alpha: 0.7), shadows: null)),
+            ),
+            _buildPlainOrOutlined(item, displayText, style),
+          ],
+        );
+
+      case CaptionEffectMode.rgbGlitch:
+        return Stack(
+          children: [
+            Transform.translate(
+              offset: const Offset(-2, 0),
+              child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.redAccent.withValues(alpha: 0.75), shadows: null)),
+            ),
+            Transform.translate(
+              offset: const Offset(2, 0),
+              child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.cyanAccent.withValues(alpha: 0.75), shadows: null)),
+            ),
+            _buildPlainOrOutlined(item, displayText, style),
+          ],
+        );
+
+      case CaptionEffectMode.none:
+        return _buildPlainOrOutlined(item, displayText, style);
+    }
+  }
+
   Widget _buildScaleDot({
     double? left,
     double? right,
     double? top,
     double? bottom,
     required MouseCursor cursor,
+    required Color borderColor,
   }) {
     return Positioned(
       left: left,
@@ -370,7 +572,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.accentBlue, width: 2),
+                  border: Border.all(color: borderColor, width: 2),
                   boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
                 ),
               ),

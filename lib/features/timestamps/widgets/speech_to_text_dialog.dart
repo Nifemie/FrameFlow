@@ -1245,7 +1245,9 @@ class _AnimatedCaptionPreviewState extends State<_AnimatedCaptionPreview>
     final sampleWords = p.wordsPerCaption <= 1
         ? 'Caption'
         : (p.wordsPerCaption == 2 ? 'Bold Caption' : 'Your Video Caption');
-    final rawText = p.uppercase ? sampleWords.toUpperCase() : sampleWords;
+    final rawText = p.uppercase
+        ? sampleWords.toUpperCase()
+        : (p.lowercase ? sampleWords.toLowerCase() : sampleWords);
 
     return GestureDetector(
       onTap: () {
@@ -1347,9 +1349,10 @@ class _AnimatedCaptionPreviewState extends State<_AnimatedCaptionPreview>
                 }
 
                 final fontSize = (p.fontSize * 0.52).clamp(15.0, 30.0);
-                final shadows = p.hasShadow
-                    ? [Shadow(color: p.shadowColor, blurRadius: p.shadowBlur, offset: const Offset(1.5, 1.5))]
-                    : null;
+                final shadows = <Shadow>[
+                  if (p.hasGlow) Shadow(color: p.glowColor.withValues(alpha: 0.9), blurRadius: p.glowBlur * 0.7),
+                  if (p.hasShadow) Shadow(color: p.shadowColor, blurRadius: p.shadowBlur, offset: const Offset(1.5, 1.5)),
+                ];
 
                 return Align(
                   alignment: Alignment(0.0, (p.positionY * 0.75).clamp(-0.6, 0.7)),
@@ -1361,35 +1364,51 @@ class _AnimatedCaptionPreviewState extends State<_AnimatedCaptionPreview>
                         scale: scale.clamp(0.05, 3.0),
                         child: Opacity(
                           opacity: opacity.clamp(0.0, 1.0),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              if (p.hasOutline)
+                          child: Container(
+                            padding: p.hasBackground
+                                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+                                : EdgeInsets.zero,
+                            decoration: p.hasBackground
+                                ? BoxDecoration(
+                                    color: p.backgroundColor.withValues(alpha: p.backgroundOpacity),
+                                    borderRadius: BorderRadius.circular((p.backgroundRadius * 0.5).clamp(0.0, 20.0)),
+                                    border: p.hasBackgroundBorder
+                                        ? Border.all(color: p.backgroundBorderColor, width: 1.0)
+                                        : null,
+                                  )
+                                : null,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                if (p.hasOutline)
+                                  Text(
+                                    display,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: p.fontFamily,
+                                      fontSize: fontSize,
+                                      fontWeight: p.fontWeightValue >= 600 ? FontWeight.bold : FontWeight.w500,
+                                      fontStyle: p.isItalic ? FontStyle.italic : FontStyle.normal,
+                                      foreground: Paint()
+                                        ..style = PaintingStyle.stroke
+                                        ..strokeWidth = (p.outlineWidth * 1.1).clamp(1.0, 6.0)
+                                        ..color = p.outlineColor,
+                                    ),
+                                  ),
                                 Text(
                                   display,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: p.fontFamily,
                                     fontSize: fontSize,
-                                    fontWeight: FontWeight.bold,
-                                    foreground: Paint()
-                                      ..style = PaintingStyle.stroke
-                                      ..strokeWidth = (p.outlineWidth * 1.1).clamp(1.0, 6.0)
-                                      ..color = p.outlineColor,
+                                    fontWeight: p.fontWeightValue >= 600 ? FontWeight.bold : FontWeight.w500,
+                                    fontStyle: p.isItalic ? FontStyle.italic : FontStyle.normal,
+                                    color: p.textColor,
+                                    shadows: shadows.isEmpty ? null : shadows,
                                   ),
                                 ),
-                              Text(
-                                display,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: p.fontFamily,
-                                  fontSize: fontSize,
-                                  fontWeight: FontWeight.bold,
-                                  color: p.textColor,
-                                  shadows: shadows,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
