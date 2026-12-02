@@ -100,6 +100,24 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         );
   }
 
+  void _onScaleEnd(DragEndDetails _) {
+    final count = ref.read(projectProvider).textOverlays.length;
+    if (count > 1 && (widget.item.scale - _scaleStart).abs() > 0.01 && mounted) {
+      final newScale = widget.item.scale;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 4),
+          content: Text('Caption scale set to ${(newScale * 100).round()}% for this caption'),
+          action: SnackBarAction(
+            label: 'Apply to All ($count)',
+            onPressed: () => ref.read(projectProvider.notifier).applyTextSizeToAll(scale: newScale),
+          ),
+        ),
+      );
+    }
+  }
+
   void _onRotateStart(DragStartDetails d) {
     ref.read(projectProvider.notifier).recordSnapshot();
     final c = _globalCenter();
@@ -562,6 +580,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           behavior: HitTestBehavior.opaque,
           onPanStart: _onScaleStart,
           onPanUpdate: _onScaleUpdate,
+          onPanEnd: _onScaleEnd,
           child: SizedBox(
             width: 20,
             height: 20,

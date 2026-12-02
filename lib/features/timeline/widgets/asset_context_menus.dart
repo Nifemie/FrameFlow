@@ -1037,7 +1037,7 @@ class AssetContextMenus {
             ),
             content: SizedBox(
               width: 660,
-              height: 460,
+              height: 560,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1057,6 +1057,11 @@ class AssetContextMenus {
                         onSelected: (_) => setDialogState(() => allCaptions = true),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  AnimatedCaptionPreview(
+                    preset: selectedPreset,
+                    borderColor: primary,
                   ),
                   const SizedBox(height: 8),
                   SingleChildScrollView(

@@ -885,7 +885,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _AnimatedCaptionPreview(
+                    AnimatedCaptionPreview(
                       preset: _selectedPreset,
                       borderColor: theme.buttonColor,
                     ),
@@ -1197,20 +1197,21 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   }
 }
 
-class _AnimatedCaptionPreview extends StatefulWidget {
+class AnimatedCaptionPreview extends StatefulWidget {
   final CaptionPreset preset;
   final Color borderColor;
 
-  const _AnimatedCaptionPreview({
+  const AnimatedCaptionPreview({
+    super.key,
     required this.preset,
     required this.borderColor,
   });
 
   @override
-  State<_AnimatedCaptionPreview> createState() => _AnimatedCaptionPreviewState();
+  State<AnimatedCaptionPreview> createState() => _AnimatedCaptionPreviewState();
 }
 
-class _AnimatedCaptionPreviewState extends State<_AnimatedCaptionPreview>
+class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
     with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
   static const int _cycleMs = 1700;
@@ -1225,7 +1226,7 @@ class _AnimatedCaptionPreviewState extends State<_AnimatedCaptionPreview>
   }
 
   @override
-  void didUpdateWidget(covariant _AnimatedCaptionPreview oldWidget) {
+  void didUpdateWidget(covariant AnimatedCaptionPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.preset.id != widget.preset.id) {
       _ctrl.forward(from: 0.0);

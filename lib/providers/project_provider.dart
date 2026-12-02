@@ -1198,6 +1198,15 @@ class ProjectNotifier extends StateNotifier<Project> {
       textOverlays: state.textOverlays.map(preset.applyStyleTo).toList(),
     );
   }
+  void applyTextSizeToAll({double? fontSize, double? scale, bool recordUndo = true}) {
+    if (state.textOverlays.isEmpty) return;
+    if (recordUndo) _undoRedo.recordSnapshot(state);
+    state = state.copyWith(
+      textOverlays: state.textOverlays
+          .map((t) => t.copyWith(fontSize: fontSize ?? t.fontSize, scale: scale ?? t.scale))
+          .toList(),
+    );
+  }
 
   void updateImageTransform(String imageId, AssetTransform t, {bool recordUndo = true}) { if (recordUndo) _undoRedo.recordSnapshot(state); state = AssetAnimationService.updateTransform(state, imageId, t); }
   void addImageAnimation(String imageId, AssetAnimation a) { _undoRedo.recordSnapshot(state); state = AssetAnimationService.addAnimation(state, imageId, a); }

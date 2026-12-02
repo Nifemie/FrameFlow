@@ -23,6 +23,7 @@ class TextPropertiesEditor extends ConsumerStatefulWidget {
 
 class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
   String? _activeColorTarget;
+  bool _applySizeToAll = false;
 
   Future<void> _importCustomFont(BuildContext context) async {
     final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['ttf', 'otf'], dialogTitle: 'Select Custom Font');
@@ -82,11 +83,31 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
     );
   }
 
-  Widget _buildSliderRow(String label, double val, double min, double max, String display, Color accent, ValueChanged<double> onChanged) {
+  Widget _buildSliderRow(
+    String label,
+    double val,
+    double min,
+    double max,
+    String display,
+    Color accent,
+    ValueChanged<double> onChanged, {
+    ValueChanged<double>? onChangeStart,
+    ValueChanged<double>? onChangeEnd,
+  }) {
     return Row(
       children: [
         Text(label, style: const TextStyle(fontSize: 10, color: Colors.white70)),
-        Expanded(child: Slider(value: val.clamp(min, max), min: min, max: max, activeColor: accent, onChanged: onChanged)),
+        Expanded(
+          child: Slider(
+            value: val.clamp(min, max),
+            min: min,
+            max: max,
+            activeColor: accent,
+            onChangeStart: onChangeStart,
+            onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
+          ),
+        ),
         Text(display, style: const TextStyle(fontSize: 10, color: Colors.white70)),
       ],
     );
@@ -143,6 +164,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final notifier = ref.read(projectProvider.notifier);
+    final totalCaptions = ref.watch(projectProvider.select((p) => p.textOverlays.length));
     final accent = ref.watch(themeProvider.select((t) => t.textTrackColor));
 
     return ListView(
@@ -253,8 +275,86 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           _buildColorButton('accent', 'Highlight / Accent Color', item.accentColor, accent),
         ],
         const SizedBox(height: 4),
-        _buildSliderRow('Size', item.fontSize, 14.0, 100.0, '${item.fontSize.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(fontSize: v), recordUndo: false)),
-        _buildSliderRow('Scale', item.scale, 0.4, 2.5, '${(item.scale * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(scale: v), recordUndo: false)),
+        if (totalCaptions > 1) ...[
+          Row(
+            children: [
+              const Text('Size Scope:', style: TextStyle(fontSize: 10, color: Colors.white70)),
+              const SizedBox(width: 6),
+              ChoiceChip(
+                label: const Text('This One', style: TextStyle(fontSize: 10)),
+                selected: !_applySizeToAll,
+                selectedColor: accent,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) => setState(() => _applySizeToAll = false),
+              ),
+              const SizedBox(width: 4),
+              ChoiceChip(
+                label: Text('All ($totalCaptions)', style: const TextStyle(fontSize: 10)),
+                selected: _applySizeToAll,
+                selectedColor: accent,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) {
+                  setState(() => _applySizeToAll = true);
+                  notifier.applyTextSizeToAll(fontSize: item.fontSize, scale: item.scale);
+                },
+              ),
+            ],
+          ),
+        ],
+        _buildSliderRow(
+          'Size',
+          item.fontSize,
+          14.0,
+          100.0,
+          '${item.fontSize.round()}px',
+          accent,
+          (v) => _applySizeToAll
+              ? notifier.applyTextSizeToAll(fontSize: v, recordUndo: false)
+              : notifier.updateTextOverlay(item.copyWith(fontSize: v), recordUndo: false),
+          onChangeStart: (_) => notifier.recordSnapshot(),
+          onChangeEnd: (v) {
+            if (!_applySizeToAll && totalCaptions > 1 && mounted) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  duration: const Duration(seconds: 4),
+                  content: Text('Size set to ${v.round()}px for this caption'),
+                  action: SnackBarAction(
+                    label: 'Apply to All ($totalCaptions)',
+                    onPressed: () => notifier.applyTextSizeToAll(fontSize: v, scale: item.scale),
+                  ),
+                ),
+              );
+            }
+          },
+        ),
+        _buildSliderRow(
+          'Scale',
+          item.scale,
+          0.4,
+          2.5,
+          '${(item.scale * 100).round()}%',
+          accent,
+          (v) => _applySizeToAll
+              ? notifier.applyTextSizeToAll(scale: v, recordUndo: false)
+              : notifier.updateTextOverlay(item.copyWith(scale: v), recordUndo: false),
+          onChangeStart: (_) => notifier.recordSnapshot(),
+          onChangeEnd: (v) {
+            if (!_applySizeToAll && totalCaptions > 1 && mounted) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  duration: const Duration(seconds: 4),
+                  content: Text('Scale set to ${(v * 100).round()}% for this caption'),
+                  action: SnackBarAction(
+                    label: 'Apply to All ($totalCaptions)',
+                    onPressed: () => notifier.applyTextSizeToAll(fontSize: item.fontSize, scale: v),
+                  ),
+                ),
+              );
+            }
+          },
+        ),
         _buildSliderRow(
           'Rotation',
           (item.rotation * 180 / math.pi).clamp(-180.0, 180.0),
