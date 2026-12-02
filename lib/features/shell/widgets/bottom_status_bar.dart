@@ -27,7 +27,9 @@ class BottomStatusBar extends ConsumerWidget {
     final project = ref.watch(projectProvider);
     final zoom = ref.watch(timelineZoomProvider);
     final zoomPercent = (zoom * 100).round();
-    final timelineColor = ref.watch(themeProvider.select((t) => t.timelineColor));
+    final theme = ref.watch(themeProvider);
+    final timelineColor = theme.timelineColor;
+    final zoomSliderColor = theme.iconColor('zoomSlider', theme.buttonColor);
 
     return Container(
       height: 32,
@@ -40,7 +42,7 @@ class BottomStatusBar extends ConsumerWidget {
         children: [
           // Zoom out button
           IconButton(
-            icon: const Icon(Icons.remove, size: 14, color: AppColors.textMuted),
+            icon: Icon(Icons.remove, size: 14, color: theme.iconColor('zoomOutIn', theme.secondaryTextColor)),
             splashRadius: 14,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
@@ -58,8 +60,9 @@ class BottomStatusBar extends ConsumerWidget {
               data: SliderTheme.of(context).copyWith(
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
                 trackHeight: 2,
-                activeTrackColor: AppColors.clipBlue,
-                inactiveTrackColor: Theme.of(context).dividerColor,
+                activeTrackColor: zoomSliderColor,
+                thumbColor: zoomSliderColor,
+                inactiveTrackColor: theme.borderColor,
               ),
               child: Slider(
                 value: zoom,
@@ -72,7 +75,7 @@ class BottomStatusBar extends ConsumerWidget {
 
           // Zoom in button
           IconButton(
-            icon: const Icon(Icons.add, size: 14, color: AppColors.textMuted),
+            icon: Icon(Icons.add, size: 14, color: theme.iconColor('zoomOutIn', theme.secondaryTextColor)),
             splashRadius: 14,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
@@ -100,7 +103,7 @@ class BottomStatusBar extends ConsumerWidget {
           const SizedBox(width: 6),
           // Fit timeline button
           IconButton(
-            icon: const Icon(Icons.fit_screen_rounded, size: 14, color: AppColors.textMuted),
+            icon: Icon(Icons.fit_screen_rounded, size: 14, color: theme.iconColor('zoomFit', theme.secondaryTextColor)),
             splashRadius: 14,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 20, minHeight: 20),

@@ -792,8 +792,8 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                       trackHeight: 2,
                       thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
                       overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),
-                      activeTrackColor: theme.buttonColor,
-                      thumbColor: theme.buttonColor,
+                      activeTrackColor: theme.iconColor('zoomSlider', theme.buttonColor),
+                      thumbColor: theme.iconColor('zoomSlider', theme.buttonColor),
                       inactiveTrackColor: theme.borderColor,
                     ),
                     child: Slider(

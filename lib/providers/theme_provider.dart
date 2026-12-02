@@ -48,6 +48,7 @@ class StudioIconCatalog {
     StudioIconDef(id: 'addMedia', label: 'Add Media', group: 'Left Panel', icon: Icons.add_photo_alternate, defaultColor: Color(0xFFFFFFFF)),
     StudioIconDef(id: 'addFolder', label: 'Import Assets Folder', group: 'Left Panel', icon: Icons.create_new_folder_outlined, defaultColor: Color(0xFF8B5CF6)),
     StudioIconDef(id: 'assetPreview', label: 'Asset Preview', group: 'Left Panel', icon: Icons.preview_outlined, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'clipTrackBadge', label: 'Clip Track Badge (V1 / BG)', group: 'Left Panel', icon: Icons.label_outline, defaultColor: Color(0xFF2563EB)),
     StudioIconDef(id: 'rangeTimestamp', label: 'Range Timestamp', group: 'Timestamps', icon: Icons.linear_scale, defaultColor: Color(0xFF8B5CF6)),
     StudioIconDef(id: 'endTimestamp', label: 'End Timestamp', group: 'Timestamps', icon: Icons.last_page, defaultColor: Color(0xFFEAB308)),
 
@@ -70,6 +71,7 @@ class StudioIconCatalog {
     StudioIconDef(id: 'rangeAdd', label: 'Add Range', group: 'Timeline & Tracks', icon: Icons.add_box_outlined, defaultColor: Color(0xFF8B5CF6)),
     StudioIconDef(id: 'audioWordCues', label: 'Audio Word Cues', group: 'Timeline & Tracks', icon: Icons.subtitles_outlined, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'zoomOutIn', label: 'Zoom Out / In', group: 'Timeline & Tracks', icon: Icons.zoom_in, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'zoomSlider', label: 'Zoom Scale Slider', group: 'Timeline & Tracks', icon: Icons.linear_scale, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'zoomFit', label: 'Zoom Fit', group: 'Timeline & Tracks', icon: Icons.fit_screen_rounded, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'randomiseAnim', label: 'Randomise Animations', group: 'Timeline & Tracks', icon: Icons.auto_awesome, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'addTrack', label: 'Add Track', group: 'Timeline & Tracks', icon: Icons.add, defaultColor: Color(0xFFFF6600)),

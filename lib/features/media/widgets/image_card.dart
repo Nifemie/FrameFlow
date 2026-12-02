@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../models/image_item.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../services/video_metadata_service.dart';
 
-class ImageCard extends StatelessWidget {
+class ImageCard extends ConsumerWidget {
   final ImageItem item;
   final bool isSelected;
   final VoidCallback onTap;
@@ -36,7 +38,11 @@ class ImageCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(themeProvider);
+    final trackBadgeColor = item.trackId == 'track_bg'
+        ? theme.iconColor('clipTrackBadge', Colors.purpleAccent)
+        : theme.iconColor('clipTrackBadge', theme.clipColor);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: BoxDecoration(
@@ -94,11 +100,11 @@ class ImageCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                             margin: const EdgeInsets.only(right: 4),
                             decoration: BoxDecoration(
-                              color: item.trackId == 'track_bg' ? Colors.purpleAccent.withValues(alpha: 0.25) : AppColors.clipBlue.withValues(alpha: 0.25),
+                              color: trackBadgeColor.withValues(alpha: 0.25),
                               borderRadius: BorderRadius.circular(2),
-                              border: Border.all(color: item.trackId == 'track_bg' ? Colors.purpleAccent : AppColors.clipBlue, width: 0.5),
+                              border: Border.all(color: trackBadgeColor, width: 0.5),
                             ),
-                            child: Text(item.trackId == 'track_bg' ? 'BG' : 'V1', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: item.trackId == 'track_bg' ? Colors.purpleAccent : AppColors.clipBlueLight)),
+                            child: Text(item.trackId == 'track_bg' ? 'BG' : 'V1', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: trackBadgeColor)),
                           ),
                         Expanded(child: Text(item.isColorBackground ? 'Color Background' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                       ],
