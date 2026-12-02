@@ -104,7 +104,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 final isVideo = tr.isVideoOrBg;
                 final hasAudioCues = tr.type == TrackType.audio && project.effectiveAudioClips.any((c) => c.wordCues.isNotEmpty);
                 final showAudioCues = ref.watch(showAudioWordCuesProvider) && hasAudioCues;
-                final defaultBadgeColor = tr.type == TrackType.overlayVideo ? Theme.of(context).colorScheme.primary : (tr.type == TrackType.backgroundUnderlay ? Colors.purpleAccent : (tr.type == TrackType.text ? theme.textTrackColor : (tr.type == TrackType.audio ? Theme.of(context).colorScheme.primary : theme.clipColor)));
+                final defaultBadgeColor = tr.type == TrackType.overlayVideo ? Theme.of(context).colorScheme.primary : (tr.type == TrackType.backgroundUnderlay ? theme.underlayColor : (tr.type == TrackType.text ? theme.textTrackColor : (tr.type == TrackType.audio ? Theme.of(context).colorScheme.primary : theme.clipColor)));
                 final badgeColor = tr.customColor ?? defaultBadgeColor;
 
                 return _buildRow(
@@ -245,7 +245,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: isMuted ? 'Unmute Track' : 'Mute Track',
-                  icon: Icon(isMuted ? Icons.volume_off : Icons.volume_up, size: 13, color: isMuted ? AppColors.errorRed : theme.iconColor('trackMute', theme.textColor)),
+                  icon: Icon(isMuted ? Icons.volume_off : Icons.volume_up, size: 13, color: isMuted ? theme.errorColor : theme.iconColor('trackMute', theme.textColor)),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onToggleMute,
@@ -255,7 +255,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Delete / Clear Track',
-                  icon: Icon(Icons.delete_outline, size: 12, color: theme.iconColor('trackDelete', AppColors.errorRed)),
+                  icon: Icon(Icons.delete_outline, size: 12, color: theme.iconColor('trackDelete', theme.errorColor)),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onDelete,
@@ -270,7 +270,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 if (onTimestamp != null) IconButton(tooltip: 'Import Timestamps', icon: Icon(Icons.access_time, size: 13, color: theme.iconColor('trackTimestamp', theme.buttonColor)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onTimestamp),
                 if (onAddBg != null) ...[
                   const SizedBox(width: 6),
-                  IconButton(tooltip: 'Add Solid Color Background', icon: Icon(Icons.palette_outlined, size: 13, color: theme.iconColor('trackAddBg', Colors.purpleAccent)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAddBg),
+                  IconButton(tooltip: 'Add Solid Color Background', icon: Icon(Icons.palette_outlined, size: 13, color: theme.iconColor('trackAddBg', theme.underlayColor)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAddBg),
                 ],
                 if (onAddMedia != null) ...[
                   const SizedBox(width: 6),

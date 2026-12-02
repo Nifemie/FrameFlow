@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/theme_generator_service.dart';
 import 'advanced_color_picker_dialog.dart';
@@ -217,37 +216,50 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                     'Top',
                     theme.topPanelColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Top Panel', theme.topPanelColor, (c) => theme.copyWith(presetName: 'custom', topPanelColor: c)),
                   ),
                   _swatch(
                     'Left',
                     theme.leftPanelColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Left Panel', theme.leftPanelColor, (c) => theme.copyWith(presetName: 'custom', leftPanelColor: c)),
                   ),
                   _swatch(
                     'Right',
                     theme.rightPanelColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Right Panel', theme.rightPanelColor, (c) => theme.copyWith(presetName: 'custom', rightPanelColor: c)),
                   ),
                   _swatch(
                     'Viewport',
                     theme.viewportColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Viewport', theme.viewportColor, (c) => theme.copyWith(presetName: 'custom', viewportColor: c)),
                   ),
                   _swatch(
                     'Controls',
                     theme.viewportControlsColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Viewport Controls', theme.viewportControlsColor, (c) => theme.copyWith(presetName: 'custom', viewportControlsColor: c)),
                   ),
                   _swatch(
                     'Timeline',
                     theme.timelineColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Timeline', theme.timelineColor, (c) => theme.copyWith(presetName: 'custom', timelineColor: c)),
+                  ),
+                  _swatch(
+                    'Card Bg',
+                    theme.cardSurfaceColor,
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Card Background', theme.cardSurfaceColor, (c) => theme.copyWith(presetName: 'custom', cardSurfaceColor: c)),
                   ),
                 ],
               ),
@@ -255,33 +267,31 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
               Row(
                 children: [
                   _swatch(
-                    'Card Bg',
-                    theme.cardSurfaceColor,
-                    theme.borderColor,
-                    () => _editSwatch('Card Background', theme.cardSurfaceColor, (c) => theme.copyWith(presetName: 'custom', cardSurfaceColor: c)),
-                  ),
-                  _swatch(
                     'Border',
                     theme.borderColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Border & Divider', theme.borderColor, (c) => theme.copyWith(presetName: 'custom', borderColor: c)),
                   ),
                   _swatch(
                     'Text',
                     theme.textColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Text', theme.textColor, (c) => theme.copyWith(presetName: 'custom', textColor: c)),
                   ),
                   _swatch(
                     '2nd Text',
                     theme.secondaryTextColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Secondary Text', theme.secondaryTextColor, (c) => theme.copyWith(presetName: 'custom', secondaryTextColor: c)),
                   ),
                   _swatch(
                     'Button',
                     theme.buttonColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch(
                       'Button / Accent',
                       theme.buttonColor,
@@ -293,10 +303,25 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                     ),
                   ),
                   _swatch(
+                    'Btn Text',
+                    theme.buttonTextColor,
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Button & Export Text', theme.buttonTextColor, (c) => theme.copyWith(presetName: 'custom', buttonTextColor: c)),
+                  ),
+                  _swatch(
                     'Select',
                     theme.selectionBorderColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Selection Box', theme.selectionBorderColor, (c) => theme.copyWith(presetName: 'custom', selectionBorderColor: c)),
+                  ),
+                  _swatch(
+                    'Error',
+                    theme.errorColor,
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Error & Delete', theme.errorColor, (c) => theme.copyWith(presetName: 'custom', errorColor: c)),
                   ),
                 ],
               ),
@@ -307,37 +332,50 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                     'Playhead',
                     theme.playheadColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Playhead', theme.playheadColor, (c) => theme.copyWith(presetName: 'custom', playheadColor: c)),
                   ),
                   _swatch(
                     'Export',
                     theme.exportColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Export', theme.exportColor, (c) => theme.copyWith(presetName: 'custom', exportColor: c)),
                   ),
                   _swatch(
                     'Range',
                     theme.rangeColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Range', theme.rangeColor, (c) => theme.copyWith(presetName: 'custom', rangeColor: c)),
                   ),
                   _swatch(
                     'Clip',
                     theme.clipColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Clip', theme.clipColor, (c) => theme.copyWith(presetName: 'custom', clipColor: c)),
                   ),
                   _swatch(
                     'Caption',
                     theme.textTrackColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Caption Track', theme.textTrackColor, (c) => theme.copyWith(presetName: 'custom', textTrackColor: c)),
                   ),
                   _swatch(
                     'Audio',
                     theme.waveformColor,
                     theme.borderColor,
+                    theme.secondaryTextColor,
                     () => _editSwatch('Audio Waveform', theme.waveformColor, (c) => theme.copyWith(presetName: 'custom', waveformColor: c)),
+                  ),
+                  _swatch(
+                    'Matte',
+                    theme.underlayColor,
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Underlay / Matte', theme.underlayColor, (c) => theme.copyWith(presetName: 'custom', underlayColor: c)),
                   ),
                 ],
               ),
@@ -467,7 +505,7 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: theme.buttonColor,
-            foregroundColor: theme.buttonColor.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+            foregroundColor: theme.buttonTextColor,
           ),
           onPressed: () {
             ref.read(themeProvider.notifier).applyGeneratedTheme(theme, persist: true);
@@ -512,7 +550,7 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
     );
   }
 
-  Widget _swatch(String label, Color color, Color borderColor, VoidCallback onTap) {
+  Widget _swatch(String label, Color color, Color borderColor, Color labelColor, VoidCallback onTap) {
     return Expanded(
       child: Tooltip(
         message: 'Click to change $label colour',
@@ -535,7 +573,7 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                 const SizedBox(height: 3),
                 Text(
                   label,
-                  style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 8.5, color: labelColor),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],

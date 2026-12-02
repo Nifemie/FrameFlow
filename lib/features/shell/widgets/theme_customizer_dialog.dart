@@ -68,6 +68,9 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       (key: 'border', label: 'Border & Divider Colour', color: theme.borderColor),
       (key: 'secondaryText', label: 'Secondary Text Colour', color: theme.secondaryTextColor),
       (key: 'selectionBorder', label: 'Selection / Transform Box', color: theme.selectionBorderColor),
+      (key: 'buttonText', label: 'Button & Export Text', color: theme.buttonTextColor),
+      (key: 'error', label: 'Error & Delete Colour', color: theme.errorColor),
+      (key: 'underlay', label: 'Underlay / Matte Colour', color: theme.underlayColor),
     ];
 
     return AlertDialog(
@@ -86,7 +89,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Theme Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text('Theme Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -243,7 +246,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Saved Custom Themes', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                  Text('Saved Custom Themes', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor)),
                   TextButton.icon(
                     onPressed: () => _promptSaveTheme(context, ref, theme),
                     icon: Icon(Icons.bookmark_add_outlined, size: 13, color: theme.buttonColor),
@@ -257,9 +260,9 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                 ],
               ),
               if (savedThemes.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: Text('No saved custom themes yet. Customize colors below and click "Save Current Theme".', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text('No saved custom themes yet. Customize colors below and click "Save Current Theme".', style: TextStyle(fontSize: 11, color: theme.secondaryTextColor)),
                 )
               else ...[
                 const SizedBox(height: 6),
@@ -287,7 +290,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                             Container(
                               width: 10,
                               height: 10,
-                              decoration: BoxDecoration(color: saved.colors.viewportColor, shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
+                              decoration: BoxDecoration(color: saved.colors.viewportColor, shape: BoxShape.circle, border: Border.all(color: theme.borderColor)),
                             ),
                             const SizedBox(width: 3),
                             Container(
@@ -296,11 +299,11 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                               decoration: BoxDecoration(color: saved.colors.buttonColor, shape: BoxShape.circle),
                             ),
                             const SizedBox(width: 6),
-                            Text(saved.name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white)),
+                            Text(saved.name, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: theme.textColor)),
                             const SizedBox(width: 6),
                             GestureDetector(
                               onTap: () => savedNotifier.deleteTheme(saved.id),
-                              child: const Icon(Icons.close, size: 12, color: AppColors.textMuted),
+                              child: Icon(Icons.close, size: 12, color: theme.secondaryTextColor),
                             ),
                           ],
                         ),
@@ -400,7 +403,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: theme.buttonColor,
-            foregroundColor: theme.buttonColor.computeLuminance() > 0.45 ? Colors.black : Colors.white,
+            foregroundColor: theme.buttonTextColor,
           ),
           onPressed: () => Navigator.pop(context),
           child: const Text('Done'),
@@ -472,8 +475,8 @@ class _PresetCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
-                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                  Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.bodyMedium?.color)),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: Theme.of(context).textTheme.bodySmall?.color)),
                 ],
               ),
             ),

@@ -77,7 +77,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(widget.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+            child: Text(widget.title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.bodyMedium?.color)),
           ),
         ],
       ),
@@ -272,6 +272,10 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
       ),
       actions: [
         ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+          ),
           onPressed: () => Navigator.pop(context),
           child: const Text('Done'),
         ),

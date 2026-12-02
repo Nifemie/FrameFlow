@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../providers/theme_provider.dart';
 import 'advanced_color_picker_dialog.dart';
 
@@ -26,8 +25,8 @@ class IconColorsDialog extends ConsumerWidget {
         children: [
           Icon(Icons.apps, size: 18, color: theme.buttonColor),
           const SizedBox(width: 8),
-          const Expanded(
-            child: Text('Customize Icon Colors', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+          Expanded(
+            child: Text('Customize Icon Colors', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: theme.textColor)),
           ),
         ],
       ),
@@ -43,7 +42,7 @@ class IconColorsDialog extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 10, bottom: 6),
                   child: Text(
                     entry.key,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor),
                   ),
                 ),
                 for (final def in entry.value)
@@ -78,11 +77,11 @@ class IconColorsDialog extends ConsumerWidget {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(def.label, style: const TextStyle(fontSize: 12, color: Colors.white)),
+                              child: Text(def.label, style: TextStyle(fontSize: 12, color: theme.textColor)),
                             ),
                             Text(
                               _hex(theme.iconColor(def.id, def.defaultColor)),
-                              style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: AppColors.textMuted),
+                              style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: theme.secondaryTextColor),
                             ),
                             const SizedBox(width: 10),
                             Container(
@@ -107,10 +106,10 @@ class IconColorsDialog extends ConsumerWidget {
       actions: [
         TextButton(
           onPressed: notifier.resetIconColors,
-          child: const Text('Reset Icons', style: TextStyle(color: AppColors.textSecondary)),
+          child: Text('Reset Icons', style: TextStyle(color: theme.secondaryTextColor)),
         ),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: theme.buttonTextColor),
           onPressed: () => Navigator.pop(context),
           child: const Text('Done'),
         ),

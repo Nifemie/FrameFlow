@@ -104,14 +104,14 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: btnColor,
-                      foregroundColor: btnColor.computeLuminance() > 0.45 ? Colors.black : Colors.white,
+                      foregroundColor: theme.buttonTextColor,
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                       minimumSize: const Size(0, 28),
                       textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                     ),
                     onPressed: _pickImages,
-                    icon: Icon(Icons.add_photo_alternate, size: 13, color: theme.iconColor('addMedia', btnColor.computeLuminance() > 0.45 ? Colors.black : Colors.white)),
+                    icon: Icon(Icons.add_photo_alternate, size: 13, color: theme.iconColor('addMedia', theme.buttonTextColor)),
                     label: const Text('Add'),
                   ),
                 ],
@@ -154,7 +154,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: btnColor,
-                            foregroundColor: Colors.white,
+                            foregroundColor: theme.buttonTextColor,
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           ),
                           onPressed: _pickImages, icon: const Icon(Icons.add_photo_alternate, size: 12),

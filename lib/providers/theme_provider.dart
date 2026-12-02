@@ -104,6 +104,9 @@ class StudioThemeColors {
   final Color borderColor;
   final Color secondaryTextColor;
   final Color selectionBorderColor;
+  final Color buttonTextColor;
+  final Color errorColor;
+  final Color underlayColor;
   final Map<String, Color> iconColors;
 
   const StudioThemeColors({
@@ -126,6 +129,9 @@ class StudioThemeColors {
     this.borderColor = const Color(0xFF282D3C),
     this.secondaryTextColor = const Color(0xFF9CA3AF),
     this.selectionBorderColor = const Color(0xFF3B82F6),
+    this.buttonTextColor = const Color(0xFFFFFFFF),
+    this.errorColor = const Color(0xFFEF4444),
+    this.underlayColor = const Color(0xFFA855F7),
     this.iconColors = const {},
   });
 
@@ -458,6 +464,9 @@ class StudioThemeColors {
     Color? borderColor,
     Color? secondaryTextColor,
     Color? selectionBorderColor,
+    Color? buttonTextColor,
+    Color? errorColor,
+    Color? underlayColor,
     Map<String, Color>? iconColors,
   }) {
     return StudioThemeColors(
@@ -480,6 +489,9 @@ class StudioThemeColors {
       borderColor: borderColor ?? this.borderColor,
       secondaryTextColor: secondaryTextColor ?? this.secondaryTextColor,
       selectionBorderColor: selectionBorderColor ?? this.selectionBorderColor,
+      buttonTextColor: buttonTextColor ?? this.buttonTextColor,
+      errorColor: errorColor ?? this.errorColor,
+      underlayColor: underlayColor ?? this.underlayColor,
       iconColors: iconColors ?? this.iconColors,
     );
   }
@@ -504,6 +516,9 @@ class StudioThemeColors {
         'borderColor': borderColor.toARGB32(),
         'secondaryTextColor': secondaryTextColor.toARGB32(),
         'selectionBorderColor': selectionBorderColor.toARGB32(),
+        'buttonTextColor': buttonTextColor.toARGB32(),
+        'errorColor': errorColor.toARGB32(),
+        'underlayColor': underlayColor.toARGB32(),
         'iconColors': iconColors.map((k, v) => MapEntry(k, v.toARGB32())),
       };
 
@@ -541,6 +556,9 @@ class StudioThemeColors {
       borderColor: c('borderColor', defaultTheme.borderColor),
       secondaryTextColor: c('secondaryTextColor', defaultTheme.secondaryTextColor),
       selectionBorderColor: c('selectionBorderColor', defaultTheme.selectionBorderColor),
+      buttonTextColor: c('buttonTextColor', defaultTheme.buttonTextColor),
+      errorColor: c('errorColor', defaultTheme.errorColor),
+      underlayColor: c('underlayColor', defaultTheme.underlayColor),
       iconColors: parsedIcons,
     );
   }
@@ -692,6 +710,15 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
         break;
       case 'selectionBorder':
         state = state.copyWith(presetName: 'custom', selectionBorderColor: color);
+        break;
+      case 'buttonText':
+        state = state.copyWith(presetName: 'custom', buttonTextColor: color);
+        break;
+      case 'error':
+        state = state.copyWith(presetName: 'custom', errorColor: color);
+        break;
+      case 'underlay':
+        state = state.copyWith(presetName: 'custom', underlayColor: color);
         break;
     }
     _save();

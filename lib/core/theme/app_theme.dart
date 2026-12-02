@@ -62,10 +62,11 @@ class AppTheme {
       ),
       colorScheme: ColorScheme.dark(
         primary: colors.buttonColor,
+        onPrimary: colors.buttonTextColor,
         secondary: colors.rangeColor,
         surface: colors.cardSurfaceColor,
         surfaceContainerHighest: Color.lerp(colors.cardSurfaceColor, Colors.white, 0.05) ?? colors.cardSurfaceColor,
-        error: AppColors.errorRed,
+        error: colors.errorColor,
       ),
       fontFamily: 'Segoe UI',
       iconTheme: IconThemeData(color: colors.textColor),

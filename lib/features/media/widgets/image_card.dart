@@ -41,7 +41,7 @@ class ImageCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeProvider);
     final trackBadgeColor = item.trackId == 'track_bg'
-        ? theme.iconColor('clipTrackBadge', Colors.purpleAccent)
+        ? theme.iconColor('clipTrackBadge', theme.underlayColor)
         : theme.iconColor('clipTrackBadge', theme.clipColor);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
@@ -106,15 +106,15 @@ class ImageCard extends ConsumerWidget {
                             ),
                             child: Text(item.trackId == 'track_bg' ? 'BG' : 'V1', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: trackBadgeColor)),
                           ),
-                        Expanded(child: Text(item.isColorBackground ? 'Color Background' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
+                        Expanded(child: Text(item.isColorBackground ? 'Color Background' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.textColor))),
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text('${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)} (${(item.durationMs / 1000).toStringAsFixed(1)}s)', style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted, fontFamily: 'Consolas')),
+                    Text('${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)} (${(item.durationMs / 1000).toStringAsFixed(1)}s)', style: TextStyle(fontSize: 9.5, color: theme.secondaryTextColor, fontFamily: 'Consolas')),
                   ],
                 ),
               ),
-              IconButton(icon: const Icon(Icons.close, size: 14, color: AppColors.textMuted), splashRadius: 14, onPressed: onRemove),
+              IconButton(icon: Icon(Icons.close, size: 14, color: theme.secondaryTextColor), splashRadius: 14, onPressed: onRemove),
             ],
           ),
         ),

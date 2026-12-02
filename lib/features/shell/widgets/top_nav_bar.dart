@@ -114,14 +114,14 @@ class TopNavBar extends ConsumerWidget {
                 tooltip: 'Undo (Ctrl+Z)',
                 splashRadius: 16,
                 onPressed: notifier.canUndo ? notifier.undo : null,
-                color: notifier.canUndo ? theme.iconColor('undo', theme.textColor) : AppColors.textMuted.withValues(alpha: 0.4),
+                color: notifier.canUndo ? theme.iconColor('undo', theme.textColor) : theme.secondaryTextColor.withValues(alpha: 0.4),
               ),
               IconButton(
                 icon: const Icon(Icons.redo, size: 17),
                 tooltip: 'Redo (Ctrl+Y)',
                 splashRadius: 16,
                 onPressed: notifier.canRedo ? notifier.redo : null,
-                color: notifier.canRedo ? theme.iconColor('redo', theme.textColor) : AppColors.textMuted.withValues(alpha: 0.4),
+                color: notifier.canRedo ? theme.iconColor('redo', theme.textColor) : theme.secondaryTextColor.withValues(alpha: 0.4),
               ),
 
               const SizedBox(width: 2),
@@ -144,12 +144,12 @@ class TopNavBar extends ConsumerWidget {
                         constraints: BoxConstraints(maxWidth: isCompact ? 90 : 130),
                         child: Text(
                           project.name,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: theme.secondaryTextColor),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.edit, size: 11, color: AppColors.textMuted),
+                      Icon(Icons.edit, size: 11, color: theme.secondaryTextColor),
                     ],
                   ),
                 ),
@@ -299,24 +299,19 @@ class TopNavBar extends ConsumerWidget {
               // Generate Timestamps Button (unique indigo color, Export button style)
               Tooltip(
                 message: 'Generate Offline Timestamps from Audio + Script',
-                child: Builder(
-                  builder: (_) {
-                    final rangeFg = theme.rangeColor.computeLuminance() > 0.45 ? Colors.black : Colors.white;
-                    return ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.rangeColor,
-                        foregroundColor: rangeFg,
-                        padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                      ),
-                      onPressed: () => showDialog(context: context, builder: (_) => const GenerateTimestampsDialog()),
-                      icon: Icon(Icons.record_voice_over_outlined, size: 15, color: rangeFg),
-                      label: Text(
-                        isVeryCompact ? 'Timestamps' : 'Generate Timestamps',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                      ),
-                    );
-                  },
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: theme.rangeColor,
+                    foregroundColor: theme.buttonTextColor,
+                    padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  ),
+                  onPressed: () => showDialog(context: context, builder: (_) => const GenerateTimestampsDialog()),
+                  icon: Icon(Icons.record_voice_over_outlined, size: 15, color: theme.buttonTextColor),
+                  label: Text(
+                    isVeryCompact ? 'Timestamps' : 'Generate Timestamps',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
               const SizedBox(width: 4),
@@ -352,24 +347,19 @@ class TopNavBar extends ConsumerWidget {
               const SizedBox(width: 6),
 
               // Export Video Button
-              Builder(
-                builder: (_) {
-                  final exportFg = theme.exportColor.computeLuminance() > 0.45 ? Colors.black : Colors.white;
-                  return ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.exportColor,
-                      foregroundColor: exportFg,
-                      padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                    ),
-                    onPressed: () => showDialog(context: context, builder: (_) => const ExportDialog()),
-                    icon: Icon(Icons.file_upload_outlined, size: 15, color: theme.iconColor('exportVideo', exportFg)),
-                    label: Text(
-                      isVeryCompact ? 'Export' : 'Export Video',
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                    ),
-                  );
-                },
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.exportColor,
+                  foregroundColor: theme.buttonTextColor,
+                  padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                ),
+                onPressed: () => showDialog(context: context, builder: (_) => const ExportDialog()),
+                icon: Icon(Icons.file_upload_outlined, size: 15, color: theme.iconColor('exportVideo', theme.buttonTextColor)),
+                label: Text(
+                  isVeryCompact ? 'Export' : 'Export Video',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                ),
               ),
 
               const SizedBox(width: 6),
