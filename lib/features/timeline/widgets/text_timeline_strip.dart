@@ -67,6 +67,7 @@ class TextTimelineStrip extends ConsumerWidget {
     final project = ref.watch(projectProvider);
     final overlays = project.textOverlays;
     final selectedId = ref.watch(selectedTextOverlayIdProvider);
+    final selectedIds = ref.watch(selectedTextOverlayIdsProvider);
     final playheadMs = ref.watch(playheadPositionProvider);
     final textTrack = project.tracks.where((t) => t.type == TrackType.text).firstOrNull;
     final theme = ref.watch(themeProvider);
@@ -110,7 +111,7 @@ class TextTimelineStrip extends ConsumerWidget {
                 key: ValueKey(item.id),
                 item: item,
                 pxPerSec: pxPerSec,
-                isSelected: item.id == selectedId,
+                isSelected: item.id == selectedId || selectedIds.contains(item.id),
                 boundaries: [
                   ...sharedBoundaries,
                   for (final other in overlays)

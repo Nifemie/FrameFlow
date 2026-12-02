@@ -1184,6 +1184,24 @@ class ProjectNotifier extends StateNotifier<Project> {
   void addTextOverlay(TextOverlayItem item) { _undoRedo.recordSnapshot(state); state = state.copyWith(textOverlays: TextEditingService.addOverlay(state.textOverlays, item)); }
   void updateTextOverlay(TextOverlayItem item, {bool recordUndo = true}) { if (recordUndo) _undoRedo.recordSnapshot(state); state = state.copyWith(textOverlays: TextEditingService.updateOverlay(state.textOverlays, item)); }
   void deleteTextOverlay(String id) { _undoRedo.recordSnapshot(state); state = _pruneEmptySecondaryTracks(state.copyWith(textOverlays: TextEditingService.deleteOverlay(state.textOverlays, id))); }
+  void deleteTextOverlays(Set<String> ids) {
+    if (ids.isEmpty) return;
+    _undoRedo.recordSnapshot(state);
+    state = _pruneEmptySecondaryTracks(
+      state.copyWith(
+        textOverlays: state.textOverlays.where((t) => !ids.contains(t.id)).toList(),
+      ),
+    );
+  }
+  void applyCaptionPresetToSelected(Set<String> ids, CaptionPreset preset) {
+    if (ids.isEmpty) return;
+    _undoRedo.recordSnapshot(state);
+    state = state.copyWith(
+      textOverlays: state.textOverlays
+          .map((t) => ids.contains(t.id) ? preset.applyStyleTo(t) : t)
+          .toList(),
+    );
+  }
   void trimTextOverlay(String id, {int? startMs, int? durationMs, bool recordUndo = true}) { if (recordUndo) _undoRedo.recordSnapshot(state); state = state.copyWith(textOverlays: TextEditingService.trimOverlay(state.textOverlays, id, startMs: startMs, durationMs: durationMs)); }
   void applyCaptionPreset(String id, CaptionPreset preset) {
     _undoRedo.recordSnapshot(state);

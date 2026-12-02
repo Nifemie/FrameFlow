@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/text_overlay_item.dart';
@@ -31,6 +32,7 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
   double _accumulatedDelta = 0.0;
   int _dragStartMs = 0;
   int _dragDurationMs = 0;
+  Map<String, int> _multiDragStarts = const {};
 
   int _snap(int target) {
     final snapOn = ref.read(snappingEnabledProvider);
@@ -48,6 +50,17 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
     ref.read(projectProvider.notifier).recordSnapshot();
     _accumulatedDelta = 0.0;
     _dragStartMs = widget.item.startMs;
+    _dragDurationMs = widget.item.durationMs;
+    final selIds = ref.read(selectedTextOverlayIdsProvider);
+    if (selIds.length > 1 && selIds.contains(widget.item.id)) {
+      final all = ref.read(projectProvider).textOverlays;
+      _multiDragStarts = {
+        for (final t in all)
+          if (selIds.contains(t.id)) t.id: t.startMs,
+      };
+    } else {
+      _multiDragStarts = const {};
+    }
   }
 
   void _onResizeLeftStart() {
@@ -104,7 +117,37 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
             Positioned.fill(
               left: 14, right: 14,
               child: GestureDetector(
-                onTap: () => SelectionHelper.selectTextOverlay(ref, item.id),
+                onTap: () {
+                  final keys = HardwareKeyboard.instance.logicalKeysPressed;
+                  final ctrl = keys.contains(LogicalKeyboardKey.controlLeft) ||
+                      keys.contains(LogicalKeyboardKey.controlRight) ||
+                      keys.contains(LogicalKeyboardKey.metaLeft) ||
+                      keys.contains(LogicalKeyboardKey.metaRight);
+                  final shift = keys.contains(LogicalKeyboardKey.shiftLeft) ||
+                      keys.contains(LogicalKeyboardKey.shiftRight);
+                  if (ctrl) {
+                    SelectionHelper.selectTextOverlay(ref, item.id, additive: true);
+                  } else if (shift) {
+                    final anchorId = ref.read(selectedTextOverlayIdProvider);
+                    final overlays = List.of(ref.read(projectProvider).textOverlays)
+                      ..sort((a, b) => a.startMs.compareTo(b.startMs));
+                    final aIdx = overlays.indexWhere((t) => t.id == anchorId);
+                    final bIdx = overlays.indexWhere((t) => t.id == item.id);
+                    if (aIdx >= 0 && bIdx >= 0) {
+                      final lo = min(aIdx, bIdx), hi = max(aIdx, bIdx);
+                      final range = {for (int i = lo; i <= hi; i++) overlays[i].id};
+                      ref.read(selectedClipIdsProvider.notifier).state = {};
+                      ref.read(selectedImageIdProvider.notifier).state = null;
+                      ref.read(selectedAudioClipIdProvider.notifier).state = null;
+                      ref.read(selectedTextOverlayIdsProvider.notifier).state = range;
+                      ref.read(selectedTextOverlayIdProvider.notifier).state = item.id;
+                    } else {
+                      SelectionHelper.selectTextOverlay(ref, item.id);
+                    }
+                  } else {
+                    SelectionHelper.selectTextOverlay(ref, item.id);
+                  }
+                },
                 onSecondaryTapUp: (details) => AssetContextMenus.showTextOverlayMenu(
                   context: context,
                   ref: ref,
@@ -141,7 +184,18 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                     }
                   }
                   ref.read(activeSnapLineMsProvider.notifier).state = snapLine;
-                  ref.read(projectProvider.notifier).trimTextOverlay(widget.item.id, startMs: finalStart, recordUndo: false);
+                  if (_multiDragStarts.length > 1) {
+                    final appliedDelta = finalStart - _dragStartMs;
+                    for (final entry in _multiDragStarts.entries) {
+                      ref.read(projectProvider.notifier).trimTextOverlay(
+                            entry.key,
+                            startMs: max(0, entry.value + appliedDelta),
+                            recordUndo: false,
+                          );
+                    }
+                  } else {
+                    ref.read(projectProvider.notifier).trimTextOverlay(widget.item.id, startMs: finalStart, recordUndo: false);
+                  }
                 },
                 onHorizontalDragEnd: (_) => ref.read(activeSnapLineMsProvider.notifier).state = null,
                 onHorizontalDragCancel: () => ref.read(activeSnapLineMsProvider.notifier).state = null,

@@ -25,8 +25,11 @@ final selectedClipIdsProvider = StateProvider<Set<String>>((ref) => {});
 /// Holds the ID of the currently selected AudioClipItem in the UI.
 final selectedAudioClipIdProvider = StateProvider<String?>((ref) => null);
 
-/// Holds the ID of the currently selected TextOverlayItem in the UI.
+/// Holds the ID of the primary selected TextOverlayItem in the UI.
 final selectedTextOverlayIdProvider = StateProvider<String?>((ref) => null);
+
+/// Holds the set of all currently selected TextOverlayItem IDs for multi-selection.
+final selectedTextOverlayIdsProvider = StateProvider<Set<String>>((ref) => {});
 
 /// Holds the current playhead position in milliseconds (0 to project total duration).
 final playheadPositionProvider = StateProvider<int>((ref) => 0);
@@ -67,16 +70,30 @@ class SelectionHelper {
     ref.read(previewedAssetBinIdProvider.notifier).state = null;
     ref.read(selectedAudioClipIdProvider.notifier).state = null;
     ref.read(selectedTextOverlayIdProvider.notifier).state = null;
+    ref.read(selectedTextOverlayIdsProvider.notifier).state = {};
     ref.read(selectedClipIdsProvider.notifier).state = {id};
     ref.read(selectedImageIdProvider.notifier).state = id;
   }
 
-  static void selectTextOverlay(WidgetRef ref, String id) {
+  static void selectTextOverlay(WidgetRef ref, String id, {bool additive = false}) {
     ref.read(previewedAssetBinIdProvider.notifier).state = null;
     ref.read(selectedAudioClipIdProvider.notifier).state = null;
     ref.read(selectedImageIdProvider.notifier).state = null;
     ref.read(selectedClipIdsProvider.notifier).state = {};
-    ref.read(selectedTextOverlayIdProvider.notifier).state = id;
+    if (additive) {
+      final current = Set<String>.from(ref.read(selectedTextOverlayIdsProvider));
+      if (current.contains(id)) {
+        current.remove(id);
+      } else {
+        current.add(id);
+      }
+      ref.read(selectedTextOverlayIdsProvider.notifier).state = current;
+      ref.read(selectedTextOverlayIdProvider.notifier).state =
+          current.contains(id) ? id : current.lastOrNull;
+    } else {
+      ref.read(selectedTextOverlayIdsProvider.notifier).state = {id};
+      ref.read(selectedTextOverlayIdProvider.notifier).state = id;
+    }
   }
 
   static void selectAudioClip(WidgetRef ref, String id) {
@@ -84,6 +101,7 @@ class SelectionHelper {
     ref.read(selectedImageIdProvider.notifier).state = null;
     ref.read(selectedClipIdsProvider.notifier).state = {};
     ref.read(selectedTextOverlayIdProvider.notifier).state = null;
+    ref.read(selectedTextOverlayIdsProvider.notifier).state = {};
     ref.read(selectedAudioClipIdProvider.notifier).state = id;
   }
 
@@ -92,6 +110,7 @@ class SelectionHelper {
     ref.read(selectedImageIdProvider.notifier).state = null;
     ref.read(selectedClipIdsProvider.notifier).state = {};
     ref.read(selectedTextOverlayIdProvider.notifier).state = null;
+    ref.read(selectedTextOverlayIdsProvider.notifier).state = {};
     ref.read(selectedAudioClipIdProvider.notifier).state = null;
   }
 }

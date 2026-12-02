@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../models/asset_bin_item.dart';
 import '../../../models/image_item.dart';
+import '../../../models/project.dart';
 import '../../../models/timeline_track_item.dart';
 import '../../../providers/export_range_provider.dart';
 import '../../../providers/project_provider.dart';
@@ -42,6 +43,8 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
 
   double? _dragStartX, _dragStartScroll;
   double _dragCurrentPlayheadX = 0;
+  Offset? _marqueeStart;
+  Offset? _marqueeCurrent;
 
   @override
   void initState() {
@@ -62,6 +65,56 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
       }
       _isSyncingScroll = false;
     });
+  }
+
+  void _updateMarqueeSelection(
+    Rect rect,
+    Project project,
+    List<TimelineTrackItem> tracks,
+    double pxPerSec,
+  ) {
+    final scrollY = _tracksVerticalController.hasClients ? _tracksVerticalController.offset : 0.0;
+    final msStart = ((rect.left / pxPerSec) * 1000).round();
+    final msEnd = ((rect.right / pxPerSec) * 1000).round();
+    final yMin = rect.top + scrollY;
+    final yMax = rect.bottom + scrollY;
+
+    final hitClips = <String>{};
+    final hitTexts = <String>{};
+
+    double curY = 22.0; // top _AutoCreateTrackDropZone height
+    for (final tr in tracks) {
+      double h = 64.0;
+      if (tr.type == TrackType.text) {
+        h = 32.0;
+      } else if (tr.type == TrackType.audio) {
+        h = 58.0;
+      }
+      final rowTop = curY;
+      final rowBottom = curY + h;
+      if (rowBottom >= yMin && rowTop <= yMax) {
+        if (tr.isVideoOrBg) {
+          for (final img in project.imagesForTrack(tr.id)) {
+            if (img.endMs >= msStart && img.startMs <= msEnd) {
+              hitClips.add(img.id);
+            }
+          }
+        } else if (tr.type == TrackType.text) {
+          for (final ov in project.textOverlays) {
+            if (ov.endMs >= msStart && ov.startMs <= msEnd) {
+              hitTexts.add(ov.id);
+            }
+          }
+        }
+      }
+      curY += h + 4.0;
+    }
+
+    ref.read(selectedAudioClipIdProvider.notifier).state = null;
+    ref.read(selectedClipIdsProvider.notifier).state = hitClips;
+    ref.read(selectedImageIdProvider.notifier).state = hitClips.isNotEmpty ? hitClips.first : null;
+    ref.read(selectedTextOverlayIdsProvider.notifier).state = hitTexts;
+    ref.read(selectedTextOverlayIdProvider.notifier).state = hitTexts.isNotEmpty ? hitTexts.first : null;
   }
 
   (int, int?) _snapPlayheadMs(int rawMs, double pxPerSec) {
@@ -855,61 +908,104 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                             builder: (context, trackAreaConstraints) {
                                               final usedTracksHeight = tracks.length * 68.0 + 22.0;
                                               final remainingHeight = max(84.0, trackAreaConstraints.maxHeight - usedTracksHeight);
-                                              return SingleChildScrollView(
-                                            controller: _tracksVerticalController,
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                // Top drop zone: drag above existing tracks to create an Assets track above
-                                                _AutoCreateTrackDropZone(
-                                                  contentWidth: contentWidth,
-                                                  height: 22.0,
-                                                  pxPerSec: pxPerSec,
-                                                  isTopZone: true,
-                                                  onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: true),
-                                                  onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: true),
-                                                ),
-                                                for (final tr in tracks) ...[
-                                                  if (tr.isVideoOrBg) ...[
-                                                    Opacity(
-                                                      opacity: tr.isVisible ? 1.0 : 0.32,
-                                                      child: MediaTrackStrip(
-                                                        track: tr,
-                                                        images: project.imagesForTrack(tr.id),
-                                                        contentWidth: contentWidth,
-                                                        pxPerSec: pxPerSec,
-                                                        zoom: zoom,
-                                                        emptyLabel: '+ Add Videos / Images / BG to ${tr.name}',
-                                                        onAdd: () => _pickImagesForTrack(tr.id),
-                                                        onAddFolder: () => _pickFolderForTrack(tr.id),
+                                              return GestureDetector(
+                                                behavior: HitTestBehavior.translucent,
+                                                onPanStart: (d) {
+                                                  setState(() {
+                                                    _marqueeStart = d.localPosition;
+                                                    _marqueeCurrent = d.localPosition;
+                                                  });
+                                                },
+                                                onPanUpdate: (d) {
+                                                  if (_marqueeStart == null) return;
+                                                  setState(() => _marqueeCurrent = d.localPosition);
+                                                  final rect = Rect.fromPoints(_marqueeStart!, _marqueeCurrent!);
+                                                  _updateMarqueeSelection(rect, project, tracks, pxPerSec);
+                                                },
+                                                onPanEnd: (_) => setState(() {
+                                                  _marqueeStart = null;
+                                                  _marqueeCurrent = null;
+                                                }),
+                                                onPanCancel: () => setState(() {
+                                                  _marqueeStart = null;
+                                                  _marqueeCurrent = null;
+                                                }),
+                                                child: Stack(
+                                                  children: [
+                                                    SingleChildScrollView(
+                                                      controller: _tracksVerticalController,
+                                                      child: Column(
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: [
+                                                          // Top drop zone: drag above existing tracks to create an Assets track above
+                                                          _AutoCreateTrackDropZone(
+                                                            contentWidth: contentWidth,
+                                                            height: 22.0,
+                                                            pxPerSec: pxPerSec,
+                                                            isTopZone: true,
+                                                            onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: true),
+                                                            onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: true),
+                                                          ),
+                                                          for (final tr in tracks) ...[
+                                                            if (tr.isVideoOrBg) ...[
+                                                              Opacity(
+                                                                opacity: tr.isVisible ? 1.0 : 0.32,
+                                                                child: MediaTrackStrip(
+                                                                  track: tr,
+                                                                  images: project.imagesForTrack(tr.id),
+                                                                  contentWidth: contentWidth,
+                                                                  pxPerSec: pxPerSec,
+                                                                  zoom: zoom,
+                                                                  emptyLabel: '+ Add Videos / Images / BG to ${tr.name}',
+                                                                  onAdd: () => _pickImagesForTrack(tr.id),
+                                                                  onAddFolder: () => _pickFolderForTrack(tr.id),
+                                                                ),
+                                                              ),
+                                                              const SizedBox(height: 4),
+                                                            ] else if (tr.type == TrackType.text) ...[
+                                                              Opacity(
+                                                                opacity: tr.isVisible ? 1.0 : 0.32,
+                                                                child: TextTimelineStrip(pxPerSec: pxPerSec, contentWidth: contentWidth),
+                                                              ),
+                                                              const SizedBox(height: 4),
+                                                            ] else if (tr.type == TrackType.audio) ...[
+                                                              Opacity(
+                                                                opacity: tr.isVisible ? 1.0 : 0.32,
+                                                                child: AudioWaveformStrip(track: tr, pxPerSec: pxPerSec, contentWidth: contentWidth),
+                                                              ),
+                                                              const SizedBox(height: 4),
+                                                            ],
+                                                          ],
+                                                          // Auto-create track when dragging media or audio below existing tracks
+                                                          _AutoCreateTrackDropZone(
+                                                            contentWidth: contentWidth,
+                                                            height: remainingHeight,
+                                                            pxPerSec: pxPerSec,
+                                                            onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: false),
+                                                            onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: false),
+                                                          ),
+                                                        ],
                                                       ),
                                                     ),
-                                                    const SizedBox(height: 4),
-                                                  ] else if (tr.type == TrackType.text) ...[
-                                                    Opacity(
-                                                      opacity: tr.isVisible ? 1.0 : 0.32,
-                                                      child: TextTimelineStrip(pxPerSec: pxPerSec, contentWidth: contentWidth),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                  ] else if (tr.type == TrackType.audio) ...[
-                                                    Opacity(
-                                                      opacity: tr.isVisible ? 1.0 : 0.32,
-                                                      child: AudioWaveformStrip(track: tr, pxPerSec: pxPerSec, contentWidth: contentWidth),
-                                                    ),
-                                                    const SizedBox(height: 4),
+                                                    if (_marqueeStart != null && _marqueeCurrent != null)
+                                                      Positioned.fromRect(
+                                                        rect: Rect.fromPoints(_marqueeStart!, _marqueeCurrent!),
+                                                        child: IgnorePointer(
+                                                          child: Container(
+                                                            decoration: BoxDecoration(
+                                                              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.16),
+                                                              border: Border.all(
+                                                                color: Theme.of(context).colorScheme.primary,
+                                                                width: 1.4,
+                                                              ),
+                                                              borderRadius: BorderRadius.circular(2),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
                                                   ],
-                                                ],
-                                                // Auto-create track when dragging media or audio below existing tracks
-                                                _AutoCreateTrackDropZone(
-                                                  contentWidth: contentWidth,
-                                                  height: remainingHeight,
-                                                  pxPerSec: pxPerSec,
-                                                  onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: false),
-                                                  onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: false),
                                                 ),
-                                              ],
-                                            ),
-                                          );
+                                              );
                                             },
                                           ),
                                         ),

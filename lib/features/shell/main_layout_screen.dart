@@ -142,10 +142,22 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         return true;
       }
 
+      final textSelIds = ref.read(selectedTextOverlayIdsProvider);
       final textSel = ref.read(selectedTextOverlayIdProvider);
-      if (textSel != null) {
-        notifier.deleteTextOverlay(textSel);
+      final textToDelete = textSelIds.isNotEmpty
+          ? textSelIds
+          : (textSel != null ? {textSel} : <String>{});
+      if (textToDelete.isNotEmpty) {
+        notifier.deleteTextOverlays(textToDelete);
+        ref.read(selectedTextOverlayIdsProvider.notifier).state = {};
         ref.read(selectedTextOverlayIdProvider.notifier).state = null;
+        if (mounted) {
+          ScaffoldMessenger.of(context).clearSnackBars();
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            duration: const Duration(milliseconds: 1000),
+            content: Text('Removed ${textToDelete.length} caption(s)'),
+          ));
+        }
         return true;
       }
 

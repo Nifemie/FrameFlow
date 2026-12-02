@@ -257,7 +257,12 @@ class AssetContextMenus {
     required Offset globalPosition,
     required TextOverlayItem item,
   }) async {
-    SelectionHelper.selectTextOverlay(ref, item.id);
+    final curSel = ref.read(selectedTextOverlayIdsProvider);
+    if (!curSel.contains(item.id)) {
+      SelectionHelper.selectTextOverlay(ref, item.id);
+    }
+    final selectedIds = ref.read(selectedTextOverlayIdsProvider);
+    final multiCount = selectedIds.length;
     final notifier = ref.read(projectProvider.notifier);
 
     final selected = await showMenu<String>(
@@ -265,10 +270,16 @@ class AssetContextMenus {
       color: Theme.of(context).cardColor,
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
-        PopupMenuItem(
-          value: 'style_one',
-          child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Change Caption Style (This)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
-        ),
+        if (multiCount > 1)
+          PopupMenuItem(
+            value: 'style_selected',
+            child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Change Style for Selected ($multiCount)...', style: const TextStyle(fontSize: 12, color: Colors.white))]),
+          )
+        else
+          PopupMenuItem(
+            value: 'style_one',
+            child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Change Caption Style (This)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          ),
         PopupMenuItem(
           value: 'style_all',
           child: Row(children: [Icon(Icons.auto_awesome_mosaic_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Change Style for All Captions...', style: TextStyle(fontSize: 12, color: Colors.white))]),
@@ -299,9 +310,9 @@ class AssetContextMenus {
           ]),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'delete',
-          child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete Text', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+          child: Row(children: [const Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), const SizedBox(width: 8), Text(multiCount > 1 ? 'Delete Selected Captions ($multiCount)' : 'Delete Text', style: const TextStyle(fontSize: 12, color: AppColors.errorRed))]),
         ),
       ],
     );
@@ -310,6 +321,9 @@ class AssetContextMenus {
     switch (selected) {
       case 'style_one':
         _showCaptionStylePickerDialog(context: context, ref: ref, item: item, applyToAll: false);
+        break;
+      case 'style_selected':
+        _showCaptionStylePickerDialog(context: context, ref: ref, item: item, applyToAll: false, selectedIdsOverride: selectedIds);
         break;
       case 'style_all':
         _showCaptionStylePickerDialog(context: context, ref: ref, item: item, applyToAll: true);
@@ -335,7 +349,11 @@ class AssetContextMenus {
         notifier.toggleAssetMark(item.id);
         break;
       case 'delete':
-        notifier.deleteTextOverlay(item.id);
+        if (multiCount > 1) {
+          notifier.deleteTextOverlays(selectedIds);
+        } else {
+          notifier.deleteTextOverlay(item.id);
+        }
         SelectionHelper.clearAll(ref);
         break;
     }
@@ -1001,6 +1019,7 @@ class AssetContextMenus {
     required WidgetRef ref,
     required TextOverlayItem item,
     required bool applyToAll,
+    Set<String>? selectedIdsOverride,
   }) async {
     String selectedCategory = 'All';
     String searchQuery = '';
@@ -1252,6 +1271,8 @@ class AssetContextMenus {
                   final notifier = ref.read(projectProvider.notifier);
                   if (allCaptions) {
                     notifier.applyCaptionPresetToAll(selectedPreset);
+                  } else if (selectedIdsOverride != null && selectedIdsOverride.length > 1) {
+                    notifier.applyCaptionPresetToSelected(selectedIdsOverride, selectedPreset);
                   } else {
                     notifier.applyCaptionPreset(item.id, selectedPreset);
                   }

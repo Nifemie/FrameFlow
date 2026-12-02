@@ -369,15 +369,21 @@ class OfflineSttService {
         }
       }
 
+      final snappedWords = await _snapWordsToSpeechEnergy(
+        fullWavPath,
+        allWords,
+        sourceStartOffsetMs,
+      );
+
       // Group word cues into clean sentence/line segments if whisper-cli -ml 1
       // emitted 1-word segments
-      final lineSegments = _groupIntoSentenceLines(allWords, allSegments);
+      final lineSegments = _groupIntoSentenceLines(snappedWords, allSegments);
       final srtText = _buildSrt(lineSegments);
 
       onProgress?.call(1.0, 'Done!');
       return SttResult(
         transcript: fullBuf.toString().trim(),
-        wordCues: allWords,
+        wordCues: snappedWords,
         segments: lineSegments,
         srtText: srtText,
         sourcePath: mediaPath,
@@ -388,6 +394,122 @@ class OfflineSttService {
       try {
         await tempDir.delete(recursive: true);
       } catch (_) {}
+    }
+  }
+
+  /// Snaps Whisper word cues onto actual voiced PCM energy in [wavPath] (16kHz
+  /// 16-bit mono) so trailing or silent tokens never land on flat silence.
+  static Future<List<AudioWordCue>> _snapWordsToSpeechEnergy(
+    String wavPath,
+    List<AudioWordCue> words,
+    int sourceStartOffsetMs,
+  ) async {
+    if (words.isEmpty) return words;
+    try {
+      final bytes = await File(wavPath).readAsBytes();
+      if (bytes.length <= 44) return words;
+      final pcm = ByteData.sublistView(bytes, 44);
+      final totalSamples = pcm.lengthInBytes ~/ 2;
+      const samplesPerWin = 320; // 20ms at 16kHz
+      final winCount = totalSamples ~/ samplesPerWin;
+      if (winCount == 0) return words;
+
+      final peaks = List<int>.filled(winCount, 0);
+      int maxPeak = 0;
+      for (int w = 0; w < winCount; w++) {
+        int p = 0;
+        final base = w * samplesPerWin;
+        for (int s = 0; s < samplesPerWin; s++) {
+          final v = pcm.getInt16((base + s) * 2, Endian.little).abs();
+          if (v > p) p = v;
+        }
+        peaks[w] = p;
+        if (p > maxPeak) maxPeak = p;
+      }
+      if (maxPeak < 120) return words;
+
+      final thresh = max(180, (maxPeak * 0.06).round());
+      int firstActiveWin = 0;
+      while (firstActiveWin < winCount && peaks[firstActiveWin] < thresh) {
+        firstActiveWin++;
+      }
+      int lastActiveWin = winCount - 1;
+      while (lastActiveWin > firstActiveWin && peaks[lastActiveWin] < thresh) {
+        lastActiveWin--;
+      }
+      final speechStartMs = firstActiveWin * 20;
+      final speechEndMs = min(winCount * 20, (lastActiveWin + 2) * 20);
+
+      final out = List<AudioWordCue>.from(words);
+      // Pull any trailing words that drifted past actual speech end back into
+      // the voiced tail so the last word aligns with the waveform.
+      int lastOutsideIdx = out.length;
+      for (int i = out.length - 1; i >= 0; i--) {
+        final relStart = out[i].startMs - sourceStartOffsetMs;
+        final relEnd = out[i].endMs - sourceStartOffsetMs;
+        if (relEnd > speechEndMs + 40 || relStart >= speechEndMs - 40) {
+          lastOutsideIdx = i;
+        } else {
+          break;
+        }
+      }
+      if (lastOutsideIdx < out.length) {
+        final count = out.length - lastOutsideIdx;
+        final prevEndRel = lastOutsideIdx > 0
+            ? max(speechStartMs, out[lastOutsideIdx - 1].endMs - sourceStartOffsetMs)
+            : max(speechStartMs, speechEndMs - count * 300);
+        final spanStart = min(prevEndRel, max(speechStartMs, speechEndMs - count * 220));
+        final span = max(80 * count, speechEndMs - spanStart);
+        for (int k = 0; k < count; k++) {
+          final idx = lastOutsideIdx + k;
+          final relS = spanStart + (span * k ~/ count);
+          final relE = k == count - 1 ? speechEndMs : spanStart + (span * (k + 1) ~/ count);
+          out[idx] = AudioWordCue(
+            text: out[idx].text,
+            startMs: sourceStartOffsetMs + relS,
+            endMs: sourceStartOffsetMs + max(relS + 60, relE),
+          );
+        }
+      }
+
+      // Snap any word whose window is silent to the nearest voiced window within ±300ms
+      for (int i = 0; i < out.length; i++) {
+        final relS = (out[i].startMs - sourceStartOffsetMs).clamp(0, winCount * 20 - 20);
+        final relE = (out[i].endMs - sourceStartOffsetMs).clamp(relS + 20, winCount * 20);
+        final wStart = relS ~/ 20;
+        final wEnd = min(winCount - 1, relE ~/ 20);
+        bool hasVoice = false;
+        for (int w = wStart; w <= wEnd; w++) {
+          if (peaks[w] >= thresh) {
+            hasVoice = true;
+            break;
+          }
+        }
+        if (!hasVoice) {
+          int bestW = -1;
+          for (int d = 1; d <= 15; d++) {
+            if (wStart - d >= 0 && peaks[wStart - d] >= thresh) {
+              bestW = wStart - d;
+              break;
+            }
+            if (wEnd + d < winCount && peaks[wEnd + d] >= thresh) {
+              bestW = wEnd + d;
+              break;
+            }
+          }
+          if (bestW >= 0) {
+            final dur = max(80, out[i].endMs - out[i].startMs);
+            final minS = i > 0 ? out[i - 1].endMs : sourceStartOffsetMs + speechStartMs;
+            final maxE = i + 1 < out.length ? out[i + 1].startMs : sourceStartOffsetMs + speechEndMs;
+            final snappedS = (sourceStartOffsetMs + bestW * 20).clamp(minS, max(minS, maxE - 60)).toInt();
+            final snappedE = (snappedS + dur).clamp(snappedS + 60, max(snappedS + 60, maxE)).toInt();
+            out[i] = AudioWordCue(text: out[i].text, startMs: snappedS, endMs: snappedE);
+          }
+        }
+      }
+      return out;
+    } catch (_) {
+      return words;
     }
   }
 
