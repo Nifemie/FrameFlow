@@ -72,9 +72,9 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
     return AlertDialog(
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.graphic_eq, size: 18, color: AppColors.waveform),
+          Icon(Icons.graphic_eq, size: 18, color: Theme.of(context).colorScheme.primary),
           SizedBox(width: 8),
           Text('Set Audio Source Range', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
         ],
@@ -154,17 +154,17 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.waveform.withValues(alpha: 0.14),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppColors.waveform.withValues(alpha: 0.4)),
+                  border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.timer_outlined, size: 14, color: AppColors.waveform),
+                    Icon(Icons.timer_outlined, size: 14, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 6),
                     Text(
                       'Output Clip Duration: ${TimeParser.formatStandard(previewDurMs)} (${(previewDurMs / 1000).toStringAsFixed(1)}s)',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.waveform),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
                     ),
                   ],
                 ),

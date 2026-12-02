@@ -101,7 +101,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 final isVideo = tr.isVideoOrBg;
                 final hasAudioCues = tr.type == TrackType.audio && project.effectiveAudioClips.any((c) => c.wordCues.isNotEmpty);
                 final showAudioCues = ref.watch(showAudioWordCuesProvider) && hasAudioCues;
-                final defaultBadgeColor = tr.type == TrackType.overlayVideo ? Theme.of(context).colorScheme.primary : (tr.type == TrackType.backgroundUnderlay ? Colors.purpleAccent : (tr.type == TrackType.text ? Colors.amber : (tr.type == TrackType.audio ? AppColors.waveform : AppColors.clipBlue)));
+                final defaultBadgeColor = tr.type == TrackType.overlayVideo ? Theme.of(context).colorScheme.primary : (tr.type == TrackType.backgroundUnderlay ? Colors.purpleAccent : (tr.type == TrackType.text ? theme.textTrackColor : (tr.type == TrackType.audio ? Theme.of(context).colorScheme.primary : theme.clipColor)));
                 final badgeColor = tr.customColor ?? defaultBadgeColor;
 
                 return _buildRow(
@@ -260,7 +260,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 ],
                 if (onAddMedia != null) ...[
                   const SizedBox(width: 6),
-                  IconButton(tooltip: 'Add Media / Images', icon: Icon(Icons.add_photo_alternate_outlined, size: 13, color: theme.iconColor('trackAddMedia', AppColors.clipBlueLight)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAddMedia),
+                  IconButton(tooltip: 'Add Media / Images', icon: Icon(Icons.add_photo_alternate_outlined, size: 13, color: theme.iconColor('trackAddMedia', theme.clipColor)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAddMedia),
                 ],
                 if (onAutoArrange != null) ...[
                   const SizedBox(width: 6),

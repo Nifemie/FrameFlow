@@ -48,11 +48,11 @@ class AudioDropCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: AppColors.waveform.withValues(alpha: 0.5)),
+          border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5)),
         ),
         child: Row(
           children: [
-            const Icon(Icons.audiotrack, color: AppColors.waveform, size: 24),
+            Icon(Icons.audiotrack, color: Theme.of(context).colorScheme.primary, size: 24),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -70,7 +70,7 @@ class AudioDropCard extends ConsumerWidget {
                   ),
                   Text(
                     'Duration: ${TimeParser.formatStandard(voiceOver.durationMs)}',
-                    style: const TextStyle(fontSize: 10, color: AppColors.waveform),
+                    style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary),
                   ),
                 ],
               ),

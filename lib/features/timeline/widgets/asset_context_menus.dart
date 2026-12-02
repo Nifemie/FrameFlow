@@ -342,15 +342,15 @@ class AssetContextMenus {
       color: Theme.of(context).cardColor,
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'properties',
-          child: Row(children: [Icon(Icons.tune, size: 15, color: AppColors.waveform), SizedBox(width: 8), Text('Show Audio Properties', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.tune, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Show Audio Properties', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
         if (hasWordCues)
           PopupMenuItem(
             value: 'toggle_word_cues',
             child: Row(children: [
-              Icon(showWordCues ? Icons.subtitles_off_outlined : Icons.subtitles_outlined, size: 15, color: AppColors.waveform),
+              Icon(showWordCues ? Icons.subtitles_off_outlined : Icons.subtitles_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
               Text(showWordCues ? 'Hide Spoken Words Above Audio' : 'Show Spoken Words Above Audio', style: const TextStyle(fontSize: 12, color: Colors.white)),
             ]),
@@ -358,7 +358,7 @@ class AssetContextMenus {
         PopupMenuItem(
           value: 'paste_script_cues',
           child: Row(children: [
-            Icon(hasWordCues ? Icons.edit_note : Icons.subtitles_outlined, size: 15, color: AppColors.waveform),
+            Icon(hasWordCues ? Icons.edit_note : Icons.subtitles_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
             Text(hasWordCues ? 'Edit Script for Spoken Words...' : 'Paste Script (Show Spoken Words)...', style: const TextStyle(fontSize: 12, color: Colors.white)),
           ]),
@@ -375,13 +375,13 @@ class AssetContextMenus {
           value: 'audio_range',
           child: Row(children: [Icon(Icons.graphic_eq, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Set Audio Range (In / Out)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'copy_timing',
-          child: Row(children: [Icon(Icons.content_copy, size: 15, color: AppColors.waveform), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'volume',
-          child: Row(children: [Icon(Icons.volume_up, size: 15, color: AppColors.waveform), SizedBox(width: 8), Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.volume_up, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
         const PopupMenuItem(
           value: 'replace_audio_pc',

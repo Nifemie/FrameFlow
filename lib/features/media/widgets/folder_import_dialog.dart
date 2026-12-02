@@ -153,8 +153,8 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
           children: [
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: _appliedTimestamps.isNotEmpty ? AppColors.exportGreen : AppColors.waveform,
-                side: BorderSide(color: _appliedTimestamps.isNotEmpty ? AppColors.exportGreen : AppColors.waveform),
+                foregroundColor: _appliedTimestamps.isNotEmpty ? AppColors.exportGreen : Theme.of(context).colorScheme.primary,
+                side: BorderSide(color: _appliedTimestamps.isNotEmpty ? AppColors.exportGreen : Theme.of(context).colorScheme.primary),
               ),
               icon: const Icon(Icons.timer_outlined, size: 14),
               label: Text(_appliedTimestamps.isEmpty ? 'Set Timestamps' : 'Timestamps (${_appliedTimestamps.length})'),

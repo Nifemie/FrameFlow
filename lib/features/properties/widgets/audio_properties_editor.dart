@@ -34,9 +34,9 @@ class AudioPropertiesEditor extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.music_note, size: 16, color: AppColors.waveform),
+                  Icon(Icons.music_note, size: 16, color: Theme.of(context).colorScheme.primary),
                   SizedBox(width: 6),
                   Text(
                     'Audio Clip',
@@ -231,10 +231,10 @@ class AudioPropertiesEditor extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isClipMuted ? AppColors.errorRed.withValues(alpha: 0.15) : AppColors.waveform.withValues(alpha: 0.15),
+                  color: isClipMuted ? AppColors.errorRed.withValues(alpha: 0.15) : Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(
-                    color: isClipMuted ? AppColors.errorRed.withValues(alpha: 0.5) : AppColors.waveform.withValues(alpha: 0.5),
+                    color: isClipMuted ? AppColors.errorRed.withValues(alpha: 0.5) : Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
                     width: 0.8,
                   ),
                 ),
@@ -243,7 +243,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.bold,
-                    color: isClipMuted ? AppColors.errorRed : AppColors.waveform,
+                    color: isClipMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ),
@@ -306,10 +306,10 @@ class AudioPropertiesEditor extends ConsumerWidget {
 
           SliderTheme(
             data: SliderThemeData(
-              activeTrackColor: isClipMuted ? AppColors.textMuted : AppColors.waveform,
+              activeTrackColor: isClipMuted ? AppColors.textMuted : Theme.of(context).colorScheme.primary,
               inactiveTrackColor: Theme.of(context).dividerColor,
-              thumbColor: isClipMuted ? AppColors.textMuted : AppColors.waveform,
-              overlayColor: AppColors.waveform.withValues(alpha: 0.2),
+              thumbColor: isClipMuted ? AppColors.textMuted : Theme.of(context).colorScheme.primary,
+              overlayColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
               trackHeight: 3,
             ),
             child: Slider(
@@ -356,7 +356,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Audio Source Range', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.waveform)),
+                    Text('Audio Source Range', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
                     if (clip.sourceDurationMs != null && clip.sourceDurationMs! > 0)
                       Text(
                         'Total: ${TimeParser.formatStandard(clip.sourceDurationMs!)}',
@@ -473,10 +473,10 @@ class AudioPropertiesEditor extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isCurrent ? AppColors.waveform.withValues(alpha: 0.3) : Theme.of(context).colorScheme.surfaceContainerHighest,
+              color: isCurrent ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.3) : Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(3),
               border: Border.all(
-                color: isCurrent ? AppColors.waveform : Theme.of(context).dividerColor,
+                color: isCurrent ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
                 width: isCurrent ? 1.0 : 0.5,
               ),
             ),
@@ -485,7 +485,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 9.5,
                 fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-                color: isCurrent ? AppColors.waveform : Colors.white70,
+                color: isCurrent ? Theme.of(context).colorScheme.primary : Colors.white70,
               ),
             ),
           ),

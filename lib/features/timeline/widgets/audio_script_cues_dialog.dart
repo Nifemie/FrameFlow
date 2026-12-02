@@ -126,9 +126,9 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
     return AlertDialog(
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.subtitles_outlined, size: 18, color: AppColors.waveform),
+          Icon(Icons.subtitles_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
           SizedBox(width: 8),
           Text(
             'Show Spoken Words Above Audio',
@@ -176,7 +176,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 value: _forceRealign,
-                activeColor: AppColors.waveform,
+                activeColor: Theme.of(context).colorScheme.primary,
                 title: const Text(
                   'Re-run full Whisper alignment (unchecked = Instant word sync)',
                   style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
@@ -204,14 +204,14 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.waveform),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.primary),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(_status, style: const TextStyle(fontSize: 11, color: AppColors.waveform)),
+                    child: Text(_status, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary)),
                   ),
                 ],
               ),
@@ -230,7 +230,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
         ),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.waveform,
+            backgroundColor: Theme.of(context).colorScheme.primary,
             foregroundColor: Colors.black,
           ),
           onPressed: _isGenerating ? null : _generate,

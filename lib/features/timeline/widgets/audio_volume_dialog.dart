@@ -45,7 +45,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [
-          const Icon(Icons.audiotrack, color: AppColors.waveform, size: 20),
+          Icon(Icons.audiotrack, color: Theme.of(context).colorScheme.primary, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -67,7 +67,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
               children: [
                 const Text('Volume Level', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 Text('${(_volume * 100).round()}%',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.waveform)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
               ],
             ),
             Slider(
@@ -75,7 +75,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
               min: 0.0,
               max: 1.5,
               divisions: 30,
-              activeColor: AppColors.waveform,
+              activeColor: Theme.of(context).colorScheme.primary,
               inactiveColor: Theme.of(context).dividerColor,
               onChanged: (val) {
                 setState(() => _volume = val);
@@ -108,8 +108,8 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.waveform,
-                    side: const BorderSide(color: AppColors.waveform),
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    side: BorderSide(color: Theme.of(context).colorScheme.primary),
                   ),
                   icon: const Icon(Icons.call_split, size: 16),
                   label: Text('Split at Playhead (${TimeParser.formatStandard(playheadMs)})'),

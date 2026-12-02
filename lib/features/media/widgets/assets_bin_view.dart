@@ -157,7 +157,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           PopupMenuItem(
             value: 'paste_playhead_audio',
             child: Row(children: [
-              const Icon(Icons.vertical_align_center, size: 15, color: AppColors.playheadNeedle),
+              Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
               Text('Add to Audio Track at Playhead$countLabel', style: const TextStyle(fontSize: 12, color: Colors.white)),
             ]),
@@ -182,7 +182,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           PopupMenuItem(
             value: 'paste_playhead',
             child: Row(children: [
-              const Icon(Icons.vertical_align_center, size: 15, color: AppColors.playheadNeedle),
+              Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
               Text('Paste at Playhead$countLabel', style: const TextStyle(fontSize: 12, color: Colors.white)),
             ]),

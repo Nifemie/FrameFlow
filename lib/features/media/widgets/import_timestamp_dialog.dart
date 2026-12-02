@@ -44,7 +44,7 @@ class _ImportTimestampDialogState extends State<ImportTimestampDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [
-          const Icon(Icons.timer, color: AppColors.waveform, size: 20),
+          Icon(Icons.timer, color: Theme.of(context).colorScheme.primary, size: 20),
           const SizedBox(width: 8),
           const Text('Paste Folder Timestamps', style: TextStyle(fontSize: 15, color: Colors.white, fontWeight: FontWeight.bold)),
           const Spacer(),
