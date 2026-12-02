@@ -18,6 +18,7 @@ import '../../../providers/export_range_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/audio_probe_service.dart';
+import '../../../services/caption_presets_library.dart';
 import '../../../services/ffmpeg_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import '../../../services/playback_controller.dart';
@@ -263,6 +264,15 @@ class AssetContextMenus {
       color: Theme.of(context).cardColor,
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
+        PopupMenuItem(
+          value: 'style_one',
+          child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Change Caption Style (This)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        PopupMenuItem(
+          value: 'style_all',
+          child: Row(children: [Icon(Icons.auto_awesome_mosaic_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Change Style for All Captions...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'properties',
           child: Row(children: [Icon(Icons.tune, size: 15, color: Colors.amber), SizedBox(width: 8), Text('Show Text Properties', style: TextStyle(fontSize: 12, color: Colors.white))]),
@@ -297,6 +307,12 @@ class AssetContextMenus {
 
     if (!context.mounted || selected == null) return;
     switch (selected) {
+      case 'style_one':
+        _showCaptionStylePickerDialog(context: context, ref: ref, item: item, applyToAll: false);
+        break;
+      case 'style_all':
+        _showCaptionStylePickerDialog(context: context, ref: ref, item: item, applyToAll: true);
+        break;
       case 'edit_time':
         _showEditTextTimeDialog(context, ref, item);
         break;
@@ -975,6 +991,245 @@ class AssetContextMenus {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         ],
+      ),
+    );
+  }
+
+  static Future<void> _showCaptionStylePickerDialog({
+    required BuildContext context,
+    required WidgetRef ref,
+    required TextOverlayItem item,
+    required bool applyToAll,
+  }) async {
+    String selectedCategory = 'All';
+    String searchQuery = '';
+    bool allCaptions = applyToAll;
+    CaptionPreset selectedPreset = CaptionPresetsLibrary.presets.first;
+    final totalCount = ref.read(projectProvider).textOverlays.length;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final primary = Theme.of(ctx).colorScheme.primary;
+          final filtered = CaptionPresetsLibrary.byCategory(selectedCategory).where((p) {
+            if (searchQuery.trim().isEmpty) return true;
+            final q = searchQuery.toLowerCase();
+            return p.name.toLowerCase().contains(q) || p.category.toLowerCase().contains(q);
+          }).toList();
+
+          return AlertDialog(
+            backgroundColor: Theme.of(ctx).cardColor,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            title: Row(
+              children: [
+                Icon(Icons.style_outlined, size: 18, color: primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    allCaptions
+                        ? 'Change Style for All Captions ($totalCount)'
+                        : 'Change Caption Style',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 660,
+              height: 460,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('This Caption Only', style: TextStyle(fontSize: 11)),
+                        selected: !allCaptions,
+                        selectedColor: primary,
+                        onSelected: (_) => setDialogState(() => allCaptions = false),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text('All Captions ($totalCount)', style: const TextStyle(fontSize: 11)),
+                        selected: allCaptions,
+                        selectedColor: primary,
+                        onSelected: (_) => setDialogState(() => allCaptions = true),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: CaptionPresetsLibrary.categories.map((cat) {
+                        final sel = cat == selectedCategory;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            label: Text(
+                              cat,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: sel ? Colors.white : AppColors.textSecondary,
+                              ),
+                            ),
+                            selected: sel,
+                            selectedColor: primary,
+                            backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) => setDialogState(() => selectedCategory = cat),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    onChanged: (v) => setDialogState(() => searchQuery = v),
+                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                    decoration: const InputDecoration(
+                      hintText: 'Search Captions.ai / CapCut styles...',
+                      prefixIcon: Icon(Icons.search, size: 16),
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: 8),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: GridView.builder(
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 8,
+                        mainAxisSpacing: 8,
+                        childAspectRatio: 3.3,
+                      ),
+                      itemCount: filtered.length,
+                      itemBuilder: (_, idx) {
+                        final preset = filtered[idx];
+                        final isSel = preset.id == selectedPreset.id;
+                        return InkWell(
+                          onTap: () => setDialogState(() => selectedPreset = preset),
+                          onDoubleTap: () {
+                            final notifier = ref.read(projectProvider.notifier);
+                            if (allCaptions) {
+                              notifier.applyCaptionPresetToAll(preset);
+                            } else {
+                              notifier.applyCaptionPreset(item.id, preset);
+                            }
+                            Navigator.pop(ctx);
+                          },
+                          borderRadius: BorderRadius.circular(6),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: isSel
+                                  ? primary.withValues(alpha: 0.2)
+                                  : Theme.of(ctx).scaffoldBackgroundColor,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: isSel ? primary : Colors.white12,
+                                width: isSel ? 1.5 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 28,
+                                  height: 28,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: preset.hasBackground
+                                        ? preset.backgroundColor.withValues(alpha: preset.backgroundOpacity)
+                                        : Colors.black54,
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(color: preset.accentColor.withValues(alpha: 0.7)),
+                                  ),
+                                  child: Text(
+                                    'Aa',
+                                    style: TextStyle(
+                                      fontFamily: preset.fontFamily,
+                                      fontSize: 12,
+                                      fontWeight: preset.fontWeightValue >= 700
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      fontStyle: preset.isItalic ? FontStyle.italic : FontStyle.normal,
+                                      color: preset.textColor,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        preset.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${preset.category} · ${preset.effectMode.label}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 9.5,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white),
+                onPressed: () {
+                  final notifier = ref.read(projectProvider.notifier);
+                  if (allCaptions) {
+                    notifier.applyCaptionPresetToAll(selectedPreset);
+                  } else {
+                    notifier.applyCaptionPreset(item.id, selectedPreset);
+                  }
+                  Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        duration: const Duration(milliseconds: 1400),
+                        content: Text(
+                          allCaptions
+                              ? 'Applied "${selectedPreset.name}" to all $totalCount captions'
+                              : 'Applied "${selectedPreset.name}" to caption',
+                        ),
+                      ),
+                    );
+                  }
+                },
+                child: Text(allCaptions ? 'Apply to All ($totalCount)' : 'Apply Style'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

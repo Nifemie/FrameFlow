@@ -22,6 +22,7 @@ import '../services/asset_animation_service.dart';
 import '../services/animation_randomisation_engine.dart';
 import '../services/audio_editing_service.dart';
 import '../services/audio_probe_service.dart';
+import '../services/caption_presets_library.dart';
 import '../services/clip_editing_service.dart';
 import '../services/text_editing_service.dart';
 import '../services/timeline_arrangement_service.dart';
@@ -1184,6 +1185,19 @@ class ProjectNotifier extends StateNotifier<Project> {
   void updateTextOverlay(TextOverlayItem item, {bool recordUndo = true}) { if (recordUndo) _undoRedo.recordSnapshot(state); state = state.copyWith(textOverlays: TextEditingService.updateOverlay(state.textOverlays, item)); }
   void deleteTextOverlay(String id) { _undoRedo.recordSnapshot(state); state = _pruneEmptySecondaryTracks(state.copyWith(textOverlays: TextEditingService.deleteOverlay(state.textOverlays, id))); }
   void trimTextOverlay(String id, {int? startMs, int? durationMs, bool recordUndo = true}) { if (recordUndo) _undoRedo.recordSnapshot(state); state = state.copyWith(textOverlays: TextEditingService.trimOverlay(state.textOverlays, id, startMs: startMs, durationMs: durationMs)); }
+  void applyCaptionPreset(String id, CaptionPreset preset) {
+    _undoRedo.recordSnapshot(state);
+    state = state.copyWith(
+      textOverlays: state.textOverlays.map((t) => t.id == id ? preset.applyStyleTo(t) : t).toList(),
+    );
+  }
+  void applyCaptionPresetToAll(CaptionPreset preset) {
+    if (state.textOverlays.isEmpty) return;
+    _undoRedo.recordSnapshot(state);
+    state = state.copyWith(
+      textOverlays: state.textOverlays.map(preset.applyStyleTo).toList(),
+    );
+  }
 
   void updateImageTransform(String imageId, AssetTransform t, {bool recordUndo = true}) { if (recordUndo) _undoRedo.recordSnapshot(state); state = AssetAnimationService.updateTransform(state, imageId, t); }
   void addImageAnimation(String imageId, AssetAnimation a) { _undoRedo.recordSnapshot(state); state = AssetAnimationService.addAnimation(state, imageId, a); }
