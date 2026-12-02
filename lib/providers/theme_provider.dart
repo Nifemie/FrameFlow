@@ -613,6 +613,13 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
     _save();
   }
 
+  void applyGeneratedTheme(StudioThemeColors generated, {bool persist = false}) {
+    state = generated;
+    if (persist) {
+      _save();
+    }
+  }
+
   void applySavedTheme(SavedCustomTheme saved) {
     state = saved.colors.copyWith(presetName: 'saved:${saved.id}');
     _save();

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/theme_provider.dart';
 import 'advanced_color_picker_dialog.dart';
+import 'global_theme_wheel_dialog.dart';
 import 'icon_colors_dialog.dart';
 
 class ThemeCustomizerDialog extends ConsumerWidget {
@@ -312,6 +313,40 @@ class ThemeCustomizerDialog extends ConsumerWidget {
               const SizedBox(height: 14),
               Divider(height: 1, color: Theme.of(context).dividerColor),
               const SizedBox(height: 12),
+              InkWell(
+                onTap: () => showDialog<void>(
+                  context: context,
+                  barrierDismissible: false,
+                  barrierColor: Colors.black26,
+                  builder: (_) => const GlobalThemeWheelDialog(),
+                ),
+                borderRadius: BorderRadius.circular(6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: theme.buttonColor.withValues(alpha: 0.75), width: 1.1),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.color_lens_outlined, size: 17, color: theme.buttonColor),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Global Color Wheel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor)),
+                            Text('Auto-generate full theme, text & icons live from one wheel', style: TextStyle(fontSize: 10, color: theme.secondaryTextColor)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
               InkWell(
                 onTap: () => showDialog<void>(
                   context: context,

@@ -102,7 +102,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
 
               if (_mode == 0) ...[
                 Center(
-                  child: _ColorWheel(
+                  child: ColorWheelPicker(
                     hsvColor: hsv,
                     size: 190,
                     onChanged: (nextHsv) => _setColor(nextHsv.toColor()),
@@ -357,12 +357,13 @@ class _LabeledSlider extends StatelessWidget {
   }
 }
 
-class _ColorWheel extends StatelessWidget {
+class ColorWheelPicker extends StatelessWidget {
   final HSVColor hsvColor;
   final double size;
   final ValueChanged<HSVColor> onChanged;
 
-  const _ColorWheel({
+  const ColorWheelPicker({
+    super.key,
     required this.hsvColor,
     required this.size,
     required this.onChanged,
