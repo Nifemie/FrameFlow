@@ -128,7 +128,10 @@ class TextOverlayItem {
   final Color accentBackgroundColor;
   final double accentBackgroundOpacity;
   final double accentBackgroundRadius;
+  final double accentBackgroundPaddingX;
+  final double accentBackgroundPaddingY;
   final TextAnimationType accentAnimationType;
+  final KeyframeEasing accentEasing;
   final CaptionEffectMode effectMode;
   final CaptionLayoutMode layoutMode;
   final double lineGap;
@@ -194,7 +197,10 @@ class TextOverlayItem {
     this.accentBackgroundColor = const Color(0xFF6366F1),
     this.accentBackgroundOpacity = 0.9,
     this.accentBackgroundRadius = 6.0,
+    this.accentBackgroundPaddingX = 6.0,
+    this.accentBackgroundPaddingY = 2.0,
     this.accentAnimationType = TextAnimationType.none,
+    this.accentEasing = KeyframeEasing.easeOutBack,
     this.effectMode = CaptionEffectMode.none,
     this.layoutMode = CaptionLayoutMode.singleLine,
     this.lineGap = 6.0,
@@ -282,7 +288,10 @@ class TextOverlayItem {
     Color? accentBackgroundColor,
     double? accentBackgroundOpacity,
     double? accentBackgroundRadius,
+    double? accentBackgroundPaddingX,
+    double? accentBackgroundPaddingY,
     TextAnimationType? accentAnimationType,
+    KeyframeEasing? accentEasing,
     CaptionEffectMode? effectMode,
     CaptionLayoutMode? layoutMode,
     double? lineGap,
@@ -348,7 +357,10 @@ class TextOverlayItem {
       accentBackgroundColor: accentBackgroundColor ?? this.accentBackgroundColor,
       accentBackgroundOpacity: accentBackgroundOpacity ?? this.accentBackgroundOpacity,
       accentBackgroundRadius: accentBackgroundRadius ?? this.accentBackgroundRadius,
+      accentBackgroundPaddingX: accentBackgroundPaddingX ?? this.accentBackgroundPaddingX,
+      accentBackgroundPaddingY: accentBackgroundPaddingY ?? this.accentBackgroundPaddingY,
       accentAnimationType: accentAnimationType ?? this.accentAnimationType,
+      accentEasing: accentEasing ?? this.accentEasing,
       effectMode: effectMode ?? this.effectMode,
       layoutMode: layoutMode ?? this.layoutMode,
       lineGap: lineGap ?? this.lineGap,
@@ -416,7 +428,10 @@ class TextOverlayItem {
     'accentBackgroundColor': accentBackgroundColor.toARGB32(),
     'accentBackgroundOpacity': accentBackgroundOpacity,
     'accentBackgroundRadius': accentBackgroundRadius,
+    'accentBackgroundPaddingX': accentBackgroundPaddingX,
+    'accentBackgroundPaddingY': accentBackgroundPaddingY,
     'accentAnimationType': accentAnimationType.name,
+    'accentEasing': accentEasing.name,
     'effectMode': effectMode.name,
     'layoutMode': layoutMode.name,
     'lineGap': lineGap,
@@ -483,7 +498,10 @@ class TextOverlayItem {
     accentBackgroundColor: json['accentBackgroundColor'] != null ? Color(json['accentBackgroundColor'] as int) : const Color(0xFF6366F1),
     accentBackgroundOpacity: (json['accentBackgroundOpacity'] as num?)?.toDouble() ?? 0.9,
     accentBackgroundRadius: (json['accentBackgroundRadius'] as num?)?.toDouble() ?? 6.0,
+    accentBackgroundPaddingX: (json['accentBackgroundPaddingX'] as num?)?.toDouble() ?? 6.0,
+    accentBackgroundPaddingY: (json['accentBackgroundPaddingY'] as num?)?.toDouble() ?? 2.0,
     accentAnimationType: TextAnimationType.values.firstWhere((e) => e.name == json['accentAnimationType'], orElse: () => TextAnimationType.none),
+    accentEasing: KeyframeEasing.values.firstWhere((e) => e.name == json['accentEasing'], orElse: () => KeyframeEasing.easeOutBack),
     effectMode: CaptionEffectMode.values.firstWhere((e) => e.name == json['effectMode'], orElse: () => CaptionEffectMode.none),
     layoutMode: CaptionLayoutMode.values.firstWhere((e) => e.name == json['layoutMode'], orElse: () => CaptionLayoutMode.singleLine),
     lineGap: (json['lineGap'] as num?)?.toDouble() ?? 6.0,

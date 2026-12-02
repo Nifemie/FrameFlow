@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../models/image_item.dart';
+import '../../../models/keyframe_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/theme_provider.dart';
@@ -1475,13 +1476,18 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
       return _wrapPreviewActionWordAnim(
         isActive: true,
         animType: p.accentAnimationType,
+        easing: p.accentEasing,
         wordProgress: wordProgress,
         child: Container(
-          padding: (p.accentHasBackground ||
-                  p.effectMode == CaptionEffectMode.activeWordBox ||
-                  p.effectMode == CaptionEffectMode.wordChips)
-              ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
-              : EdgeInsets.zero,
+          padding: p.accentHasBackground
+              ? EdgeInsets.symmetric(
+                  horizontal: (p.accentBackgroundPaddingX * 0.65).clamp(1.0, 28.0),
+                  vertical: (p.accentBackgroundPaddingY * 0.65).clamp(1.0, 20.0),
+                )
+              : ((p.effectMode == CaptionEffectMode.activeWordBox ||
+                      p.effectMode == CaptionEffectMode.wordChips)
+                  ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
+                  : EdgeInsets.zero),
           decoration: p.accentHasBackground
               ? BoxDecoration(
                   color: p.accentBackgroundColor.withValues(alpha: p.accentBackgroundOpacity.clamp(0.0, 1.0)),
@@ -1533,13 +1539,18 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
           return _wrapPreviewActionWordAnim(
             isActive: isAct,
             animType: p.accentAnimationType,
+            easing: p.accentEasing,
             wordProgress: wordProgress,
             child: Container(
-              padding: p.effectMode == CaptionEffectMode.wordChips ||
-                      (p.effectMode == CaptionEffectMode.activeWordBox && isAct) ||
-                      (p.accentHasBackground && isAct)
-                  ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
-                  : EdgeInsets.zero,
+              padding: (p.accentHasBackground && isAct)
+                  ? EdgeInsets.symmetric(
+                      horizontal: (p.accentBackgroundPaddingX * 0.65).clamp(1.0, 28.0),
+                      vertical: (p.accentBackgroundPaddingY * 0.65).clamp(1.0, 20.0),
+                    )
+                  : (p.effectMode == CaptionEffectMode.wordChips ||
+                          (p.effectMode == CaptionEffectMode.activeWordBox && isAct)
+                      ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
+                      : EdgeInsets.zero),
               decoration: p.effectMode == CaptionEffectMode.wordChips
                   ? BoxDecoration(
                       color: (isAct ? p.accentColor : p.backgroundColor).withValues(alpha: 0.88),
@@ -1744,12 +1755,13 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
   Widget _wrapPreviewActionWordAnim({
     required bool isActive,
     required TextAnimationType animType,
+    required KeyframeEasing easing,
     required double wordProgress,
     required Widget child,
   }) {
     if (!isActive || animType == TextAnimationType.none) return child;
     final t = (wordProgress * 3.0).clamp(0.0, 1.0);
-    final ease = Curves.easeOutBack.transform(t);
+    final ease = easing.curve.transform(t);
     switch (animType) {
       case TextAnimationType.fadeIn:
       case TextAnimationType.fadeBoth:

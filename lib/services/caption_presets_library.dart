@@ -32,7 +32,10 @@ class CaptionPreset {
   final Color accentBackgroundColor;
   final double accentBackgroundOpacity;
   final double accentBackgroundRadius;
+  final double accentBackgroundPaddingX;
+  final double accentBackgroundPaddingY;
   final TextAnimationType accentAnimationType;
+  final KeyframeEasing accentEasing;
   final bool hasOutline;
   final Color outlineColor;
   final double outlineWidth;
@@ -91,7 +94,10 @@ class CaptionPreset {
     this.accentBackgroundColor = const Color(0xFF6366F1),
     this.accentBackgroundOpacity = 0.9,
     this.accentBackgroundRadius = 6.0,
+    this.accentBackgroundPaddingX = 6.0,
+    this.accentBackgroundPaddingY = 2.0,
     this.accentAnimationType = TextAnimationType.none,
+    this.accentEasing = KeyframeEasing.easeOutBack,
     this.hasOutline = false,
     this.outlineColor = Colors.black,
     this.outlineWidth = 2.5,
@@ -163,7 +169,10 @@ class CaptionPreset {
       accentBackgroundColor: accentBackgroundColor,
       accentBackgroundOpacity: accentBackgroundOpacity,
       accentBackgroundRadius: accentBackgroundRadius,
+      accentBackgroundPaddingX: accentBackgroundPaddingX,
+      accentBackgroundPaddingY: accentBackgroundPaddingY,
       accentAnimationType: accentAnimationType,
+      accentEasing: accentEasing,
       hasOutline: hasOutline,
       outlineColor: outlineColor,
       outlineWidth: outlineWidth,
@@ -282,7 +291,10 @@ class CaptionPreset {
         'accentBackgroundColor': accentBackgroundColor.toARGB32(),
         'accentBackgroundOpacity': accentBackgroundOpacity,
         'accentBackgroundRadius': accentBackgroundRadius,
+        'accentBackgroundPaddingX': accentBackgroundPaddingX,
+        'accentBackgroundPaddingY': accentBackgroundPaddingY,
         'accentAnimationType': accentAnimationType.name,
+        'accentEasing': accentEasing.name,
         'hasOutline': hasOutline,
         'outlineColor': outlineColor.toARGB32(),
         'outlineWidth': outlineWidth,
@@ -345,9 +357,15 @@ class CaptionPreset {
         accentBackgroundColor: j['accentBackgroundColor'] != null ? Color(j['accentBackgroundColor'] as int) : const Color(0xFF6366F1),
         accentBackgroundOpacity: (j['accentBackgroundOpacity'] as num?)?.toDouble() ?? 0.9,
         accentBackgroundRadius: (j['accentBackgroundRadius'] as num?)?.toDouble() ?? 6.0,
+        accentBackgroundPaddingX: (j['accentBackgroundPaddingX'] as num?)?.toDouble() ?? 6.0,
+        accentBackgroundPaddingY: (j['accentBackgroundPaddingY'] as num?)?.toDouble() ?? 2.0,
         accentAnimationType: TextAnimationType.values.firstWhere(
           (e) => e.name == j['accentAnimationType'],
           orElse: () => TextAnimationType.none,
+        ),
+        accentEasing: KeyframeEasing.values.firstWhere(
+          (e) => e.name == j['accentEasing'],
+          orElse: () => KeyframeEasing.easeOutBack,
         ),
         hasOutline: j['hasOutline'] as bool? ?? false,
         outlineColor: j['outlineColor'] != null ? Color(j['outlineColor'] as int) : Colors.black,

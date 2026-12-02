@@ -352,6 +352,21 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               if (a != null) notifier.updateTextOverlay(item.copyWith(accentAnimationType: a));
             },
           ),
+          const SizedBox(height: 4),
+          DropdownButtonFormField<KeyframeEasing>(
+            initialValue: item.accentEasing,
+            dropdownColor: Theme.of(context).cardColor,
+            decoration: const InputDecoration(
+              labelText: 'Action Word Interpolation',
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            ),
+            items: KeyframeEasing.values
+                .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: const TextStyle(fontSize: 11))))
+                .toList(),
+            onChanged: (e) {
+              if (e != null) notifier.updateTextOverlay(item.copyWith(accentEasing: e));
+            },
+          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Action Word Background Only', style: TextStyle(fontSize: 11, color: Colors.white)),
@@ -363,6 +378,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             _buildColorButton('accentBg', 'Action Bg Color', item.accentBackgroundColor, accent),
             _buildSliderRow('Action Bg Opacity', item.accentBackgroundOpacity, 0.0, 1.0, '${(item.accentBackgroundOpacity * 100).round()}%', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundOpacity: v), recordUndo: false)),
             _buildSliderRow('Action Bg Radius', item.accentBackgroundRadius, 0.0, 24.0, '${item.accentBackgroundRadius.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundRadius: v), recordUndo: false)),
+            _buildSliderRow('Action Bg Pad X', item.accentBackgroundPaddingX, 0.0, 32.0, '${item.accentBackgroundPaddingX.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundPaddingX: v), recordUndo: false)),
+            _buildSliderRow('Action Bg Pad Y', item.accentBackgroundPaddingY, 0.0, 20.0, '${item.accentBackgroundPaddingY.round()}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(accentBackgroundPaddingY: v), recordUndo: false)),
           ],
         ],
         const SizedBox(height: 4),

@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/keyframe_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -516,13 +517,15 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       return _wrapActionWordAnim(
         isActive: true,
         animType: item.accentAnimationType,
+        easing: item.accentEasing,
         wordProgress: wordProgress,
         child: Container(
-          padding: (item.accentHasBackground ||
-                  item.effectMode == CaptionEffectMode.activeWordBox ||
-                  item.effectMode == CaptionEffectMode.wordChips)
-              ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-              : EdgeInsets.zero,
+          padding: item.accentHasBackground
+              ? EdgeInsets.symmetric(horizontal: item.accentBackgroundPaddingX, vertical: item.accentBackgroundPaddingY)
+              : ((item.effectMode == CaptionEffectMode.activeWordBox ||
+                      item.effectMode == CaptionEffectMode.wordChips)
+                  ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+                  : EdgeInsets.zero),
           decoration: item.accentHasBackground
               ? BoxDecoration(
                   color: item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)),
@@ -574,13 +577,15 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           return _wrapActionWordAnim(
             isActive: isAct,
             animType: item.accentAnimationType,
+            easing: item.accentEasing,
             wordProgress: wordProgress,
             child: Container(
-              padding: item.effectMode == CaptionEffectMode.wordChips ||
-                      (item.effectMode == CaptionEffectMode.activeWordBox && isAct) ||
-                      (item.accentHasBackground && isAct)
-                  ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-                  : EdgeInsets.zero,
+              padding: (item.accentHasBackground && isAct)
+                  ? EdgeInsets.symmetric(horizontal: item.accentBackgroundPaddingX, vertical: item.accentBackgroundPaddingY)
+                  : (item.effectMode == CaptionEffectMode.wordChips ||
+                          (item.effectMode == CaptionEffectMode.activeWordBox && isAct)
+                      ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+                      : EdgeInsets.zero),
               decoration: item.effectMode == CaptionEffectMode.wordChips
                   ? BoxDecoration(
                       color: (isAct ? item.accentColor : item.backgroundColor).withValues(alpha: 0.85),
@@ -795,12 +800,13 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
   Widget _wrapActionWordAnim({
     required bool isActive,
     required TextAnimationType animType,
+    required KeyframeEasing easing,
     required double wordProgress,
     required Widget child,
   }) {
     if (!isActive || animType == TextAnimationType.none) return child;
     final t = (wordProgress * 3.0).clamp(0.0, 1.0);
-    final ease = Curves.easeOutBack.transform(t);
+    final ease = easing.curve.transform(t);
     switch (animType) {
       case TextAnimationType.fadeIn:
       case TextAnimationType.fadeBoth:

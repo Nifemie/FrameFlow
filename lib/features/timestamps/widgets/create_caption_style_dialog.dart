@@ -74,7 +74,10 @@ class _CreateCaptionStyleDialogState
   late Color _accentBackgroundColor;
   late double _accentBackgroundOpacity;
   late double _accentBackgroundRadius;
+  late double _accentBackgroundPaddingX;
+  late double _accentBackgroundPaddingY;
   late TextAnimationType _accentAnimationType;
+  late KeyframeEasing _accentEasing;
 
   int _tabIndex = 0; // 0 = Sentence, 1 = Action Word
   String? _activeColorTarget;
@@ -137,7 +140,10 @@ class _CreateCaptionStyleDialogState
     _accentBackgroundColor = p?.accentBackgroundColor ?? const Color(0xFF6366F1);
     _accentBackgroundOpacity = p?.accentBackgroundOpacity ?? 0.90;
     _accentBackgroundRadius = p?.accentBackgroundRadius ?? 6.0;
+    _accentBackgroundPaddingX = p?.accentBackgroundPaddingX ?? 6.0;
+    _accentBackgroundPaddingY = p?.accentBackgroundPaddingY ?? 2.0;
     _accentAnimationType = p?.accentAnimationType ?? TextAnimationType.none;
+    _accentEasing = p?.accentEasing ?? KeyframeEasing.easeOutBack;
   }
 
   @override
@@ -174,7 +180,10 @@ class _CreateCaptionStyleDialogState
         accentBackgroundColor: _accentBackgroundColor,
         accentBackgroundOpacity: _accentBackgroundOpacity,
         accentBackgroundRadius: _accentBackgroundRadius,
+        accentBackgroundPaddingX: _accentBackgroundPaddingX,
+        accentBackgroundPaddingY: _accentBackgroundPaddingY,
         accentAnimationType: _accentAnimationType,
+        accentEasing: _accentEasing,
         effectMode: _effectMode,
         layoutMode: _layoutMode,
         lineGap: _lineGap,
@@ -543,6 +552,8 @@ class _CreateCaptionStyleDialogState
           _colorPickerRow('accentBg', 'Action Bg Color', _accentBackgroundColor, primary, (c) => setState(() => _accentBackgroundColor = c)),
           _slider('Action Bg Opacity', _accentBackgroundOpacity, 0.0, 1.0, '${(_accentBackgroundOpacity * 100).round()}%', primary, (v) => setState(() => _accentBackgroundOpacity = v)),
           _slider('Action Bg Radius', _accentBackgroundRadius, 0, 24, '${_accentBackgroundRadius.round()}px', primary, (v) => setState(() => _accentBackgroundRadius = v)),
+          _slider('Action Bg Pad X', _accentBackgroundPaddingX, 0, 32, '${_accentBackgroundPaddingX.round()}px', primary, (v) => setState(() => _accentBackgroundPaddingX = v)),
+          _slider('Action Bg Pad Y', _accentBackgroundPaddingY, 0, 20, '${_accentBackgroundPaddingY.round()}px', primary, (v) => setState(() => _accentBackgroundPaddingY = v)),
         ],
         const Divider(color: Colors.white12),
         DropdownButtonFormField<TextAnimationType>(
@@ -553,6 +564,16 @@ class _CreateCaptionStyleDialogState
               .map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11.5))))
               .toList(),
           onChanged: (v) { if (v != null) setState(() => _accentAnimationType = v); },
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<KeyframeEasing>(
+          initialValue: _accentEasing,
+          dropdownColor: Theme.of(context).cardColor,
+          decoration: const InputDecoration(labelText: 'Action Word Interpolation / Easing', isDense: true, border: OutlineInputBorder()),
+          items: KeyframeEasing.values
+              .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: const TextStyle(fontSize: 11.5))))
+              .toList(),
+          onChanged: (v) { if (v != null) setState(() => _accentEasing = v); },
         ),
       ],
     );
