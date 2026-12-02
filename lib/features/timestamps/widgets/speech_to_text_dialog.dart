@@ -1367,7 +1367,10 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                           opacity: opacity.clamp(0.0, 1.0),
                           child: Container(
                             padding: p.hasBackground
-                                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+                                ? EdgeInsets.symmetric(
+                                    horizontal: (p.backgroundPaddingX * 0.55).clamp(2.0, 40.0),
+                                    vertical: (p.backgroundPaddingY * 0.55).clamp(1.0, 28.0),
+                                  )
                                 : EdgeInsets.zero,
                             decoration: p.hasBackground
                                 ? BoxDecoration(

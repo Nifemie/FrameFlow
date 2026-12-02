@@ -21,6 +21,7 @@ class CreateCaptionStyleDialog extends ConsumerStatefulWidget {
 class _CreateCaptionStyleDialogState
     extends ConsumerState<CreateCaptionStyleDialog> {
   late final TextEditingController _nameCtrl;
+  // Sentence
   late String _fontFamily;
   late double _fontSize;
   late int _fontWeightValue;
@@ -33,6 +34,32 @@ class _CreateCaptionStyleDialogState
   late TextAlign _textAlign;
   late Color _textColor;
   late double _textOpacity;
+  late bool _hasBackground;
+  late Color _backgroundColor;
+  late double _backgroundOpacity;
+  late double _backgroundRadius;
+  late double _backgroundPaddingX;
+  late double _backgroundPaddingY;
+  late bool _hasBackgroundBorder;
+  late Color _backgroundBorderColor;
+  late bool _hasOutline;
+  late Color _outlineColor;
+  late double _outlineWidth;
+  late bool _hasShadow;
+  late Color _shadowColor;
+  late double _shadowBlur;
+  late bool _hasGlow;
+  late Color _glowColor;
+  late double _glowBlur;
+  late double _positionY;
+  late TextAnimationType _animationType;
+  late KeyframeEasing _easing;
+  late int _animInMs;
+  late int _animOutMs;
+  late int _wordsPerCaption;
+
+  // Action Word
+  late CaptionEffectMode _effectMode;
   late Color _accentColor;
   late double _accentOpacity;
   String? _accentFontFamily;
@@ -44,31 +71,8 @@ class _CreateCaptionStyleDialogState
   late double _accentBackgroundOpacity;
   late double _accentBackgroundRadius;
   late TextAnimationType _accentAnimationType;
-  late CaptionEffectMode _effectMode;
-  late bool _hasOutline;
-  late Color _outlineColor;
-  late double _outlineWidth;
-  late bool _hasShadow;
-  late Color _shadowColor;
-  late double _shadowBlur;
-  late bool _hasGlow;
-  late Color _glowColor;
-  late double _glowBlur;
-  late bool _hasBackground;
-  late Color _backgroundColor;
-  late double _backgroundOpacity;
-  late double _backgroundRadius;
-  late double _backgroundPaddingX;
-  late double _backgroundPaddingY;
-  late bool _hasBackgroundBorder;
-  late Color _backgroundBorderColor;
-  late double _positionY;
-  late TextAnimationType _animationType;
-  late KeyframeEasing _easing;
-  late int _animInMs;
-  late int _animOutMs;
-  late int _wordsPerCaption;
-  int _tabIndex = 0;
+
+  int _tabIndex = 0; // 0 = Sentence, 1 = Action Word
   String? _activeColorTarget;
 
   @override
@@ -90,6 +94,31 @@ class _CreateCaptionStyleDialogState
     _textAlign = p?.textAlign ?? TextAlign.center;
     _textColor = p?.textColor ?? Colors.white;
     _textOpacity = p?.textOpacity ?? 1.0;
+    _hasBackground = p?.hasBackground ?? false;
+    _backgroundColor = p?.backgroundColor ?? const Color(0xFF111318);
+    _backgroundOpacity = p?.backgroundOpacity ?? 0.85;
+    _backgroundRadius = p?.backgroundRadius ?? 12.0;
+    _backgroundPaddingX = p?.backgroundPaddingX ?? 14.0;
+    _backgroundPaddingY = p?.backgroundPaddingY ?? 8.0;
+    _hasBackgroundBorder = p?.hasBackgroundBorder ?? false;
+    _backgroundBorderColor = p?.backgroundBorderColor ?? Colors.white24;
+    _hasOutline = p?.hasOutline ?? true;
+    _outlineColor = p?.outlineColor ?? Colors.black;
+    _outlineWidth = p?.outlineWidth ?? 3.0;
+    _hasShadow = p?.hasShadow ?? true;
+    _shadowColor = p?.shadowColor ?? Colors.black87;
+    _shadowBlur = p?.shadowBlur ?? 6.0;
+    _hasGlow = p?.hasGlow ?? false;
+    _glowColor = p?.glowColor ?? const Color(0xFF22D3EE);
+    _glowBlur = p?.glowBlur ?? 14.0;
+    _positionY = p?.positionY ?? 0.68;
+    _animationType = p?.animationType ?? TextAnimationType.popScale;
+    _easing = p?.easing ?? KeyframeEasing.easeOutBack;
+    _animInMs = p?.animInMs ?? 160;
+    _animOutMs = p?.animOutMs ?? 140;
+    _wordsPerCaption = p?.wordsPerCaption ?? 3;
+
+    _effectMode = p?.effectMode ?? CaptionEffectMode.activeWordColor;
     _accentColor = p?.accentColor ?? const Color(0xFFFACC15);
     _accentOpacity = p?.accentOpacity ?? 1.0;
     _accentFontFamily = p?.accentFontFamily;
@@ -101,30 +130,6 @@ class _CreateCaptionStyleDialogState
     _accentBackgroundOpacity = p?.accentBackgroundOpacity ?? 0.90;
     _accentBackgroundRadius = p?.accentBackgroundRadius ?? 6.0;
     _accentAnimationType = p?.accentAnimationType ?? TextAnimationType.none;
-    _effectMode = p?.effectMode ?? CaptionEffectMode.activeWordColor;
-    _hasOutline = p?.hasOutline ?? true;
-    _outlineColor = p?.outlineColor ?? Colors.black;
-    _outlineWidth = p?.outlineWidth ?? 3.0;
-    _hasShadow = p?.hasShadow ?? true;
-    _shadowColor = p?.shadowColor ?? Colors.black87;
-    _shadowBlur = p?.shadowBlur ?? 6.0;
-    _hasGlow = p?.hasGlow ?? false;
-    _glowColor = p?.glowColor ?? const Color(0xFF22D3EE);
-    _glowBlur = p?.glowBlur ?? 14.0;
-    _hasBackground = p?.hasBackground ?? false;
-    _backgroundColor = p?.backgroundColor ?? const Color(0xFF111318);
-    _backgroundOpacity = p?.backgroundOpacity ?? 0.85;
-    _backgroundRadius = p?.backgroundRadius ?? 12.0;
-    _backgroundPaddingX = p?.backgroundPaddingX ?? 14.0;
-    _backgroundPaddingY = p?.backgroundPaddingY ?? 8.0;
-    _hasBackgroundBorder = p?.hasBackgroundBorder ?? false;
-    _backgroundBorderColor = p?.backgroundBorderColor ?? Colors.white24;
-    _positionY = p?.positionY ?? 0.68;
-    _animationType = p?.animationType ?? TextAnimationType.popScale;
-    _easing = p?.easing ?? KeyframeEasing.easeOutBack;
-    _animInMs = p?.animInMs ?? 160;
-    _animOutMs = p?.animOutMs ?? 140;
-    _wordsPerCaption = p?.wordsPerCaption ?? 3;
   }
 
   @override
@@ -231,20 +236,23 @@ class _CreateCaptionStyleDialogState
             const SizedBox(height: 8),
             Row(
               children: [
-                for (final entry in const [
-                  (0, 'Typography & Action Words'),
-                  (1, 'Colors, Opacity & Backgrounds'),
-                  (2, 'Animation & Easing'),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(entry.$2, style: const TextStyle(fontSize: 11)),
-                      selected: _tabIndex == entry.$1,
-                      selectedColor: primary,
-                      onSelected: (_) => setState(() => _tabIndex = entry.$1),
-                    ),
+                Expanded(
+                  child: ChoiceChip(
+                    label: const Center(child: Text('Sentence', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+                    selected: _tabIndex == 0,
+                    selectedColor: primary,
+                    onSelected: (_) => setState(() => _tabIndex = 0),
                   ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ChoiceChip(
+                    label: const Center(child: Text('Action Word', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+                    selected: _tabIndex == 1,
+                    selectedColor: primary,
+                    onSelected: (_) => setState(() => _tabIndex = 1),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -252,10 +260,8 @@ class _CreateCaptionStyleDialogState
               child: SingleChildScrollView(
                 padding: const EdgeInsets.only(top: 10, right: 4),
                 child: _tabIndex == 0
-                    ? _buildTypographyTab(primary)
-                    : (_tabIndex == 1
-                        ? _buildEffectsTab(primary)
-                        : _buildAnimationTab(primary)),
+                    ? _buildSentenceTab(primary)
+                    : _buildActionWordTab(primary),
               ),
             ),
           ],
@@ -284,7 +290,7 @@ class _CreateCaptionStyleDialogState
     );
   }
 
-  Widget _buildTypographyTab(Color primary) {
+  Widget _buildSentenceTab(Color primary) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -296,7 +302,7 @@ class _CreateCaptionStyleDialogState
                     ? _fontFamily
                     : FontLoaderService.presetFontFamilies.first,
                 dropdownColor: Theme.of(context).cardColor,
-                decoration: const InputDecoration(labelText: 'Caption Font', isDense: true, border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Sentence Font', isDense: true, border: OutlineInputBorder()),
                 items: FontLoaderService.presetFontFamilies
                     .map((f) => DropdownMenuItem(value: f, child: Text(f, style: TextStyle(fontFamily: f, fontSize: 11.5))))
                     .toList(),
@@ -347,68 +353,8 @@ class _CreateCaptionStyleDialogState
         _slider('Words / Caption', _wordsPerCaption.toDouble(), 1, 8, '$_wordsPerCaption words', primary, (v) => setState(() => _wordsPerCaption = v.round())),
         _slider('Vertical Position', _positionY, 0.1, 0.9, _positionY.toStringAsFixed(2), primary, (v) => setState(() => _positionY = v)),
         const Divider(color: Colors.white12),
-        Text('ACTION / ACTIVE WORD STYLING', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: primary)),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                initialValue: FontLoaderService.presetFontFamilies.contains(_accentFontFamily) ? _accentFontFamily : null,
-                dropdownColor: Theme.of(context).cardColor,
-                decoration: const InputDecoration(labelText: 'Action Word Font', isDense: true, border: OutlineInputBorder()),
-                items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Same as Caption Font', style: TextStyle(fontSize: 11.5))),
-                  ...FontLoaderService.presetFontFamilies
-                      .map((f) => DropdownMenuItem<String?>(value: f, child: Text(f, style: TextStyle(fontFamily: f, fontSize: 11.5)))),
-                ],
-                onChanged: (v) => setState(() => _accentFontFamily = v),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilterChip(
-              label: const Text('Action Italic', style: TextStyle(fontSize: 11)),
-              selected: _accentIsItalic,
-              selectedColor: primary,
-              onSelected: (v) => setState(() => _accentIsItalic = v),
-            ),
-          ],
-        ),
-        _slider('Action Word Scale', _accentScale, 0.8, 1.8, '${(_accentScale * 100).round()}%', primary, (v) => setState(() => _accentScale = v)),
-      ],
-    );
-  }
-
-  Widget _buildEffectsTab(Color primary) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DropdownButtonFormField<CaptionEffectMode>(
-          initialValue: _effectMode,
-          dropdownColor: Theme.of(context).cardColor,
-          decoration: const InputDecoration(labelText: 'Word / Caption Effect Mode', isDense: true, border: OutlineInputBorder()),
-          items: CaptionEffectMode.values
-              .map((m) => DropdownMenuItem(value: m, child: Text(m.label, style: const TextStyle(fontSize: 11.5))))
-              .toList(),
-          onChanged: (v) { if (v != null) setState(() => _effectMode = v); },
-        ),
-        const SizedBox(height: 8),
-        _colorPickerRow('text', 'Text Color (Custom)', _textColor, primary, (c) => setState(() => _textColor = c)),
-        _slider('Text Opacity', _textOpacity, 0.0, 1.0, '${(_textOpacity * 100).round()}%', primary, (v) => setState(() => _textOpacity = v)),
-        _colorPickerRow('accent', 'Action Word Color (Custom)', _accentColor, primary, (c) => setState(() => _accentColor = c)),
-        _slider('Action Word Opacity', _accentOpacity, 0.0, 1.0, '${(_accentOpacity * 100).round()}%', primary, (v) => setState(() => _accentOpacity = v)),
-        SwitchListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Action Word Background Only', style: TextStyle(fontSize: 11.5, color: Colors.white)),
-          value: _accentHasBackground,
-          activeTrackColor: primary,
-          onChanged: (v) => setState(() => _accentHasBackground = v),
-        ),
-        if (_accentHasBackground) ...[
-          _colorPickerRow('accentBg', 'Action Word Bg Color', _accentBackgroundColor, primary, (c) => setState(() => _accentBackgroundColor = c)),
-          _slider('Action Bg Opacity', _accentBackgroundOpacity, 0.0, 1.0, '${(_accentBackgroundOpacity * 100).round()}%', primary, (v) => setState(() => _accentBackgroundOpacity = v)),
-          _slider('Action Bg Radius', _accentBackgroundRadius, 0, 24, '${_accentBackgroundRadius.round()}px', primary, (v) => setState(() => _accentBackgroundRadius = v)),
-        ],
+        _colorPickerRow('text', 'Sentence Text Color', _textColor, primary, (c) => setState(() => _textColor = c)),
+        _slider('Sentence Text Opacity', _textOpacity, 0.0, 1.0, '${(_textOpacity * 100).round()}%', primary, (v) => setState(() => _textOpacity = v)),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
@@ -421,8 +367,8 @@ class _CreateCaptionStyleDialogState
           _colorPickerRow('bg', 'Sentence Bg Color', _backgroundColor, primary, (c) => setState(() => _backgroundColor = c)),
           _slider('Sentence Bg Opacity', _backgroundOpacity, 0.0, 1.0, '${(_backgroundOpacity * 100).round()}%', primary, (v) => setState(() => _backgroundOpacity = v)),
           _slider('Corner Radius', _backgroundRadius, 0, 40, '${_backgroundRadius.round()}px', primary, (v) => setState(() => _backgroundRadius = v)),
-          _slider('Bg Padding X', _backgroundPaddingX, 4, 36, '${_backgroundPaddingX.round()}px', primary, (v) => setState(() => _backgroundPaddingX = v)),
-          _slider('Bg Padding Y', _backgroundPaddingY, 2, 24, '${_backgroundPaddingY.round()}px', primary, (v) => setState(() => _backgroundPaddingY = v)),
+          _slider('Bg Padding X', _backgroundPaddingX, 2, 48, '${_backgroundPaddingX.round()}px', primary, (v) => setState(() => _backgroundPaddingX = v)),
+          _slider('Bg Padding Y', _backgroundPaddingY, 2, 32, '${_backgroundPaddingY.round()}px', primary, (v) => setState(() => _backgroundPaddingY = v)),
         ],
         SwitchListTile(
           dense: true,
@@ -448,46 +394,111 @@ class _CreateCaptionStyleDialogState
           _colorPickerRow('glow', 'Glow Color', _glowColor, primary, (c) => setState(() => _glowColor = c)),
           _slider('Glow Blur', _glowBlur, 4, 28, '${_glowBlur.round()}px', primary, (v) => setState(() => _glowBlur = v)),
         ],
-      ],
-    );
-  }
-
-  Widget _buildAnimationTab(Color primary) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+        const Divider(color: Colors.white12),
         DropdownButtonFormField<TextAnimationType>(
           initialValue: _animationType,
           dropdownColor: Theme.of(context).cardColor,
-          decoration: const InputDecoration(labelText: 'Sentence Animation Style (All Supported)', isDense: true, border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Sentence Animation', isDense: true, border: OutlineInputBorder()),
           items: TextAnimationType.values
               .map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11.5))))
               .toList(),
           onChanged: (v) { if (v != null) setState(() => _animationType = v); },
         ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<TextAnimationType>(
-          initialValue: _accentAnimationType,
-          dropdownColor: Theme.of(context).cardColor,
-          decoration: const InputDecoration(labelText: 'Action Word Animation (Independent)', isDense: true, border: OutlineInputBorder()),
-          items: TextAnimationType.values
-              .map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11.5))))
-              .toList(),
-          onChanged: (v) { if (v != null) setState(() => _accentAnimationType = v); },
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         DropdownButtonFormField<KeyframeEasing>(
           initialValue: _easing,
           dropdownColor: Theme.of(context).cardColor,
-          decoration: const InputDecoration(labelText: 'Easing / Interpolation (All Supported)', isDense: true, border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Sentence Easing', isDense: true, border: OutlineInputBorder()),
           items: KeyframeEasing.values
               .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: const TextStyle(fontSize: 11.5))))
               .toList(),
           onChanged: (v) { if (v != null) setState(() => _easing = v); },
         ),
-        const SizedBox(height: 8),
         _slider('Animate In', _animInMs.toDouble(), 60, 800, '${_animInMs}ms', primary, (v) => setState(() => _animInMs = v.round())),
         _slider('Animate Out', _animOutMs.toDouble(), 60, 800, '${_animOutMs}ms', primary, (v) => setState(() => _animOutMs = v.round())),
+      ],
+    );
+  }
+
+  Widget _buildActionWordTab(Color primary) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DropdownButtonFormField<CaptionEffectMode>(
+          initialValue: _effectMode,
+          dropdownColor: Theme.of(context).cardColor,
+          decoration: const InputDecoration(labelText: 'Action Word Mode', isDense: true, border: OutlineInputBorder()),
+          items: CaptionEffectMode.values
+              .map((m) => DropdownMenuItem(value: m, child: Text(m.label, style: const TextStyle(fontSize: 11.5))))
+              .toList(),
+          onChanged: (v) { if (v != null) setState(() => _effectMode = v); },
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String?>(
+                initialValue: FontLoaderService.presetFontFamilies.contains(_accentFontFamily) ? _accentFontFamily : null,
+                dropdownColor: Theme.of(context).cardColor,
+                decoration: const InputDecoration(labelText: 'Action Word Font', isDense: true, border: OutlineInputBorder()),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('Same as Sentence', style: TextStyle(fontSize: 11.5))),
+                  ...FontLoaderService.presetFontFamilies
+                      .map((f) => DropdownMenuItem<String?>(value: f, child: Text(f, style: TextStyle(fontFamily: f, fontSize: 11.5)))),
+                ],
+                onChanged: (v) => setState(() => _accentFontFamily = v),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DropdownButtonFormField<int?>(
+                initialValue: _accentFontWeightValue,
+                dropdownColor: Theme.of(context).cardColor,
+                decoration: const InputDecoration(labelText: 'Action Weight', isDense: true, border: OutlineInputBorder()),
+                items: [
+                  const DropdownMenuItem<int?>(value: null, child: Text('Same Weight', style: TextStyle(fontSize: 11.5))),
+                  ...[300, 400, 500, 600, 700, 800, 900]
+                      .map((w) => DropdownMenuItem<int?>(value: w, child: Text('Weight $w', style: const TextStyle(fontSize: 11.5)))),
+                ],
+                onChanged: (v) => setState(() => _accentFontWeightValue = v),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FilterChip(
+          label: const Text('Action Word Italic', style: TextStyle(fontSize: 11)),
+          selected: _accentIsItalic,
+          selectedColor: primary,
+          onSelected: (v) => setState(() => _accentIsItalic = v),
+        ),
+        _slider('Action Word Scale', _accentScale, 0.8, 1.8, '${(_accentScale * 100).round()}%', primary, (v) => setState(() => _accentScale = v)),
+        _colorPickerRow('accent', 'Action Word Color', _accentColor, primary, (c) => setState(() => _accentColor = c)),
+        _slider('Action Word Opacity', _accentOpacity, 0.0, 1.0, '${(_accentOpacity * 100).round()}%', primary, (v) => setState(() => _accentOpacity = v)),
+        const Divider(color: Colors.white12),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Action Word Background Only', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          value: _accentHasBackground,
+          activeTrackColor: primary,
+          onChanged: (v) => setState(() => _accentHasBackground = v),
+        ),
+        if (_accentHasBackground) ...[
+          _colorPickerRow('accentBg', 'Action Bg Color', _accentBackgroundColor, primary, (c) => setState(() => _accentBackgroundColor = c)),
+          _slider('Action Bg Opacity', _accentBackgroundOpacity, 0.0, 1.0, '${(_accentBackgroundOpacity * 100).round()}%', primary, (v) => setState(() => _accentBackgroundOpacity = v)),
+          _slider('Action Bg Radius', _accentBackgroundRadius, 0, 24, '${_accentBackgroundRadius.round()}px', primary, (v) => setState(() => _accentBackgroundRadius = v)),
+        ],
+        const Divider(color: Colors.white12),
+        DropdownButtonFormField<TextAnimationType>(
+          initialValue: _accentAnimationType,
+          dropdownColor: Theme.of(context).cardColor,
+          decoration: const InputDecoration(labelText: 'Action Word Animation', isDense: true, border: OutlineInputBorder()),
+          items: TextAnimationType.values
+              .map((a) => DropdownMenuItem(value: a, child: Text(a.name, style: const TextStyle(fontSize: 11.5))))
+              .toList(),
+          onChanged: (v) { if (v != null) setState(() => _accentAnimationType = v); },
+        ),
       ],
     );
   }
@@ -495,9 +506,9 @@ class _CreateCaptionStyleDialogState
   Widget _slider(String label, double val, double min, double max, String display, Color primary, ValueChanged<double> onChanged) {
     return Row(
       children: [
-        SizedBox(width: 120, child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70))),
+        SizedBox(width: 128, child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70))),
         Expanded(child: Slider(value: val.clamp(min, max), min: min, max: max, activeColor: primary, onChanged: onChanged)),
-        SizedBox(width: 60, child: Text(display, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10.5, color: Colors.white70))),
+        SizedBox(width: 58, child: Text(display, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10.5, color: Colors.white70))),
       ],
     );
   }
