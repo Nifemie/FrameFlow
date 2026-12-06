@@ -1,0 +1,93 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frameflow/models/audio_clip_item.dart';
+import 'package:frameflow/services/offline_timestamp_service.dart';
+import 'package:frameflow/services/timestamp_customise_service.dart';
+
+void main() {
+  group('TimestampCustomiseService Tests', () {
+    final sentence5 = [
+      const AudioWordCue(text: 'This', startMs: 0, endMs: 400),
+      const AudioWordCue(text: 'is', startMs: 420, endMs: 700),
+      const AudioWordCue(text: 'a', startMs: 720, endMs: 900),
+      const AudioWordCue(text: 'great', startMs: 920, endMs: 1300),
+      const AudioWordCue(text: 'day.', startMs: 1320, endMs: 1800),
+    ];
+
+    test('Splits 5-word sentence at 3 words and creates remaining 2 words line underneath', () {
+      final initial = [CustomTimestampLine(words: sentence5)];
+      final split = TimestampCustomiseService.splitLineAfterWord(initial, 0, 2);
+
+      expect(split.length, equals(2));
+      expect(split[0].text, equals('This is a'));
+      expect(split[0].startMs, equals(0));
+      expect(split[0].endMs, equals(900));
+      expect(split[0].formatTimestamp(TimestampFormatMode.endingOnly), equals('00:00.90'));
+      expect(split[0].formatTimestamp(TimestampFormatMode.both), equals('00:00.00 - 00:00.90'));
+
+      expect(split[1].text, equals('great day.'));
+      expect(split[1].startMs, equals(920));
+      expect(split[1].endMs, equals(1800));
+    });
+
+    test('Regroups words line by line (3 words and 4 words)', () {
+      final initial = [CustomTimestampLine(words: sentence5)];
+      final by3 = TimestampCustomiseService.regroupByWordCount(initial, 3);
+      expect(by3.length, equals(2));
+      expect(by3[0].text, equals('This is a'));
+      expect(by3[1].text, equals('great day.'));
+
+      final by4 = TimestampCustomiseService.regroupByWordCount(initial, 4);
+      expect(by4.length, equals(2));
+      expect(by4[0].text, equals('This is a great'));
+      expect(by4[1].text, equals('day.'));
+    });
+
+    test('Dragging word blocks forward/backward preserves chronological order', () {
+      final lines = [
+        const CustomTimestampLine(words: [
+          AudioWordCue(text: 'I', startMs: 0, endMs: 200),
+          AudioWordCue(text: 'love', startMs: 220, endMs: 500),
+          AudioWordCue(text: 'dogs.', startMs: 520, endMs: 900),
+        ]),
+        const CustomTimestampLine(words: [
+          AudioWordCue(text: 'I', startMs: 1000, endMs: 1200),
+          AudioWordCue(text: 'also', startMs: 1220, endMs: 1500),
+          AudioWordCue(text: 'love', startMs: 1520, endMs: 1800),
+          AudioWordCue(text: 'cats', startMs: 1820, endMs: 2200),
+        ]),
+      ];
+
+      // Drag "dogs." from line 0 to line 1
+      final movedDogs = TimestampCustomiseService.moveWordToLine(
+        lines,
+        fromLineIdx: 0,
+        wordIdx: 2,
+        toLineIdx: 1,
+      );
+      expect(movedDogs[0].text, equals('I love'));
+      expect(movedDogs[1].text, equals('dogs. I also love cats'));
+      expect(movedDogs[0].endMs, equals(500));
+      expect(movedDogs[1].startMs, equals(520));
+
+      // Drag "love" from line 0 to line 1 -> brings "love dogs."
+      final movedLove = TimestampCustomiseService.moveWordToLine(
+        lines,
+        fromLineIdx: 0,
+        wordIdx: 1,
+        toLineIdx: 1,
+      );
+      expect(movedLove[0].text, equals('I'));
+      expect(movedLove[1].text, equals('love dogs. I also love cats'));
+
+      // Drag "I" from line 1 back up to line 0
+      final movedBack = TimestampCustomiseService.moveWordToLine(
+        lines,
+        fromLineIdx: 1,
+        wordIdx: 0,
+        toLineIdx: 0,
+      );
+      expect(movedBack[0].text, equals('I love dogs. I'));
+      expect(movedBack[1].text, equals('also love cats'));
+    });
+  });
+}

@@ -17,6 +17,7 @@ import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
+import 'customise_timestamps_dialog.dart';
 
 class GenerateTimestampsDialog extends ConsumerStatefulWidget {
   final bool showLastResults;
@@ -150,6 +151,78 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     if (audioMatch != null) return audioMatch.filePath;
     final videoMatch = project.images.where((i) => i.isVideo && i.id == _selectedTimelineAudioId).firstOrNull;
     return videoMatch?.filePath;
+  }
+
+  List<AudioWordCue> _resolveWordCuesForCustomise(String? audioPath) {
+    if (audioPath != null) {
+      final cached = ref.read(audioTranscriptCacheProvider)[audioPath.toLowerCase()];
+      if (cached != null && cached.wordCues.isNotEmpty) {
+        return cached.wordCues;
+      }
+      final clips = ref.read(projectProvider).effectiveAudioClips;
+      final match = clips.where((c) => c.filePath.toLowerCase() == audioPath.toLowerCase()).firstOrNull;
+      if (match != null && match.wordCues.isNotEmpty) {
+        return match.wordCues;
+      }
+    }
+    if (_rows != null && _rows!.isNotEmpty) {
+      final cues = <AudioWordCue>[];
+      for (final r in _rows!) {
+        final tokens = r.text.trim().split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+        if (tokens.isEmpty) continue;
+        final totalDur = (r.endMs - r.startMs).clamp(100, 600000);
+        final step = totalDur / tokens.length;
+        for (int i = 0; i < tokens.length; i++) {
+          final s = r.startMs + (i * step).round();
+          final e = (i == tokens.length - 1) ? r.endMs : (r.startMs + ((i + 1) * step).round());
+          cues.add(AudioWordCue(text: tokens[i], startMs: s, endMs: e > s ? e : s + 50));
+        }
+      }
+      return cues;
+    }
+    return const [];
+  }
+
+  Future<void> _openCustomise() async {
+    final audioPath = _activeAudioPath ?? _resolveAudioPath();
+    var cues = _resolveWordCuesForCustomise(audioPath);
+    if (cues.isEmpty && _scriptCtrl.text.trim().isNotEmpty && audioPath != null) {
+      await _runGeneration();
+      if (!mounted) return;
+      cues = _resolveWordCuesForCustomise(_activeAudioPath ?? audioPath);
+    }
+    if (cues.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Paste your script and generate timestamps first to customise word blocks.')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    final res = await showDialog<CustomiseTimestampsResult>(
+      context: context,
+      builder: (_) => CustomiseTimestampsDialog(
+        wordCues: cues,
+        initialRows: _rows,
+        initialFormatMode: _formatMode,
+      ),
+    );
+    if (res != null && mounted) {
+      final activePath = _activeAudioPath ?? audioPath ?? '';
+      setState(() {
+        _rows = res.rows;
+        _formatMode = res.formatMode;
+        _activeAudioPath = activePath;
+      });
+      ref.read(lastGeneratedTimestampsProvider.notifier).state = LastGeneratedTimestamps(
+        audioPath: activePath,
+        scriptText: _scriptCtrl.text.trim(),
+        granularity: TimestampGranularity.sentence,
+        formatMode: res.formatMode,
+        rows: res.rows,
+      );
+    }
   }
 
   Future<void> _runGeneration() async {
@@ -708,6 +781,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             children: [
               TextButton(onPressed: _isGenerating ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
               const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _isGenerating ? null : _openCustomise,
+                icon: Icon(Icons.tune_rounded, size: 15, color: Theme.of(context).colorScheme.primary),
+                label: const Text('Customise', style: TextStyle(fontSize: 12)),
+              ),
+              const SizedBox(width: 8),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
                 onPressed: _isGenerating ? null : _runGeneration,
@@ -739,6 +818,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ),
+            OutlinedButton.icon(
+              onPressed: _openCustomise,
+              icon: Icon(Icons.tune_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
+              label: const Text('Customise', style: TextStyle(fontSize: 12)),
+            ),
+            const SizedBox(width: 8),
             TextButton.icon(
               onPressed: () {
                 _stopAudioSlice();
@@ -802,6 +887,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                       SizedBox(
                         width: tsColWidth,
                         child: TextFormField(
+                          key: ValueKey('ts_${r.index}_${r.startMs}_${r.endMs}_${_formatMode.name}'),
                           initialValue: r.formatTimestamp(_formatMode),
                           style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
                           decoration: InputDecoration(
@@ -854,6 +940,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                       const SizedBox(width: 6),
                       Expanded(
                         child: TextFormField(
+                          key: ValueKey('txt_${r.index}_${r.text}'),
                           initialValue: r.text,
                           style: const TextStyle(fontSize: 12, color: Colors.white),
                           decoration: InputDecoration(
