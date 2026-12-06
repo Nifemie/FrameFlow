@@ -34,6 +34,7 @@ class MainLayoutScreen extends ConsumerStatefulWidget {
 class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
   Timer? _autosaveTimer;
   Timer? _unsavedReminderTimer;
+  DateTime? _unsavedReminderSnoozedUntil;
   Project? _lastAutosavedProject;
   String? _lastAutosavedPath;
   bool _isAutosaving = false;
@@ -42,6 +43,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_handleGlobalKeyEvent);
+    ProjectStorageService.ensureWindowsFileAssociation();
     _autosaveTimer = Timer.periodic(const Duration(seconds: 1), (_) => _runAutosaveTick());
     _unsavedReminderTimer = Timer.periodic(const Duration(seconds: 25), (_) => _showUnsavedReminderIfNeeded());
   }
@@ -87,6 +89,10 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
     if (!mounted) return;
     final savedPath = ref.read(savedProjectPathProvider);
     if (savedPath != null) return;
+    if (_unsavedReminderSnoozedUntil != null &&
+        DateTime.now().isBefore(_unsavedReminderSnoozedUntil!)) {
+      return;
+    }
 
     final project = ref.read(projectProvider);
     final hasUnsavedWork = project.images.isNotEmpty ||
@@ -101,7 +107,23 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
     messenger.showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 6),
-        content: const Text('Unsaved project — save & name your file to enable direct file autosave.'),
+        content: Row(
+          children: [
+            const Expanded(
+              child: Text('Unsaved project — save & name your file to enable direct file autosave.'),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, size: 16, color: Colors.white70),
+              tooltip: 'Dismiss temporarily',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              onPressed: () {
+                _unsavedReminderSnoozedUntil = DateTime.now().add(const Duration(minutes: 2));
+                messenger.hideCurrentSnackBar();
+              },
+            ),
+          ],
+        ),
         action: SnackBarAction(
           label: 'Save Now',
           onPressed: () => _quickSave(context, ref),

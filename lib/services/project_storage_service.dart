@@ -177,8 +177,61 @@ class ProjectStorageService {
     );
   }
 
+  static bool _fileAssociationRegistered = false;
+
+  /// Registers `.frameflow` file icon & type in Windows HKCU registry so saved
+  /// project files display the FrameFlow logo instead of a blank white icon.
+  static Future<void> ensureWindowsFileAssociation() async {
+    if (_fileAssociationRegistered ||
+        !Platform.isWindows ||
+        Platform.environment.containsKey('FLUTTER_TEST')) {
+      return;
+    }
+    _fileAssociationRegistered = true;
+    try {
+      final exePath = Platform.resolvedExecutable;
+      final iconValue = '$exePath,0';
+      await Future.wait([
+        Process.run('reg', [
+          'add',
+          r'HKCU\Software\Classes\.frameflow',
+          '/ve',
+          '/d',
+          'FrameFlow.Project',
+          '/f',
+        ]),
+        Process.run('reg', [
+          'add',
+          r'HKCU\Software\Classes\FrameFlow.Project',
+          '/ve',
+          '/d',
+          'FrameFlow Project File',
+          '/f',
+        ]),
+        Process.run('reg', [
+          'add',
+          r'HKCU\Software\Classes\FrameFlow.Project\DefaultIcon',
+          '/ve',
+          '/d',
+          iconValue,
+          '/f',
+        ]),
+        Process.run('reg', [
+          'add',
+          r'HKCU\Software\Classes\FrameFlow.Project\shell\open\command',
+          '/ve',
+          '/d',
+          '"$exePath" "%1"',
+          '/f',
+        ]),
+      ]);
+      await Process.run('ie4uinit.exe', ['-show']).catchError((_) => ProcessResult(0, 0, '', ''));
+    } catch (_) {}
+  }
+
   /// Saves a project to a `.frameflow` file.
   static Future<void> saveProject(Project project, String filePath) async {
+    await ensureWindowsFileAssociation();
     final validPath = filePath.endsWith('.frameflow') ? filePath : '$filePath.frameflow';
     final file = File(validPath);
     final jsonStr = const JsonEncoder.withIndent('  ').convert(projectToMap(project));

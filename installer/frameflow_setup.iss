@@ -17,6 +17,7 @@ SetupIconFile=C:\Users\USER\Desktop\frameflow\windows\runner\resources\app_icon.
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
+ChangesAssociations=yes
 VersionInfoVersion=1.0.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
@@ -40,6 +41,12 @@ Source: "..\assets\bin\ffprobe.exe"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Registry]
+Root: HKCR; Subkey: ".frameflow"; ValueType: string; ValueName: ""; ValueData: "FrameFlow.Project"; Flags: uninsdeletevalue
+Root: HKCR; Subkey: "FrameFlow.Project"; ValueType: string; ValueName: ""; ValueData: "FrameFlow Project File"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "FrameFlow.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCR; Subkey: "FrameFlow.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
