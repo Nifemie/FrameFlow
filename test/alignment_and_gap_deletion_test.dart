@@ -198,4 +198,25 @@ void main() {
       expect(packed[2].endMs, equals(3500));
     });
   });
+
+  group('Leftward Clip Expansion Tests', () {
+    test('Expanding clip leftward reduces only immediate left clip and keeps right end fixed', () {
+      const c1 = ImageItem(id: 'c1', filePath: '1.png', displayName: '1', orderIndex: 0, startMs: 0, endMs: 3000, durationMs: 3000, trackId: 'track_v1');
+      const c2 = ImageItem(id: 'c2', filePath: '2.png', displayName: '2', orderIndex: 1, startMs: 3000, endMs: 6000, durationMs: 3000, trackId: 'track_v1');
+      const c3 = ImageItem(id: 'c3', filePath: '3.png', displayName: '3', orderIndex: 2, startMs: 6000, endMs: 9000, durationMs: 3000, trackId: 'track_v1');
+
+      final res = ClipEditingService.trimClipStart(
+        images: [c1, c2, c3],
+        clipId: 'c2',
+        newStartMs: 2000,
+      );
+
+      expect(res[0].startMs, equals(0));
+      expect(res[0].endMs, equals(2000));
+      expect(res[1].startMs, equals(2000));
+      expect(res[1].endMs, equals(6000));
+      expect(res[2].startMs, equals(6000));
+      expect(res[2].endMs, equals(9000));
+    });
+  });
 }

@@ -538,15 +538,16 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     final pxPerSec = TimelineZoomController.pxPerSec(zoom);
     final contentWidth = max(1200.0, (((totalDurationMs > 0 ? totalDurationMs : 10000) / 1000) * pxPerSec) + 800);
 
-    ref.listen<int>(playheadPositionProvider, (_, current) {
-      if (!ref.read(isPlayingProvider) || !_scrollController.hasClients) return;
-      final curX = (current / 1000) * pxPerSec, off = _scrollController.offset, viewW = _scrollController.position.viewportDimension;
-      if (curX > off + viewW - 60) {
-        _scrollController.animateTo(
-          (curX - 60).clamp(0.0, _scrollController.position.maxScrollExtent),
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.easeOut,
-        );
+    ref.listen<int>(playheadPositionProvider, (prev, current) {
+      if (prev == current || !_scrollController.hasClients) return;
+      final curX = 16.0 + (current / 1000.0) * pxPerSec;
+      final off = _scrollController.offset;
+      final viewW = _scrollController.position.viewportDimension;
+      final maxExt = _scrollController.position.maxScrollExtent;
+      if (curX > off + viewW - 48) {
+        _scrollController.jumpTo((curX - viewW * 0.25).clamp(0.0, maxExt));
+      } else if (curX < off + 24) {
+        _scrollController.jumpTo((curX - viewW * 0.25).clamp(0.0, maxExt));
       }
     });
 

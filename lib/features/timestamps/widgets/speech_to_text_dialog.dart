@@ -4,13 +4,16 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../models/image_item.dart';
 import '../../../models/keyframe_item.dart';
 import '../../../models/text_overlay_item.dart';
+import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
@@ -58,6 +61,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   final List<String> _createdCaptionIds = [];
   bool _forceRetranscribe = false;
 
+  String _sourceMode = 'timeline'; // 'timeline' | 'assets' | 'import'
+  String? _selectedTimelineId;
+  String? _selectedAssetBinId;
+  String? _importedMediaPath;
+
   final _vocabCtrl = TextEditingController();
   final List<TextEditingController> _lineCtrls = [];
   List<SttLineSegment> _visibleLines = const [];
@@ -71,8 +79,32 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   void initState() {
     super.initState();
     _refreshModels();
-    final tracks = ref.read(projectProvider).effectiveTracks.where((t) => t.isVideoOrBg).toList();
+    final project = ref.read(projectProvider);
+    final tracks = project.effectiveTracks.where((t) => t.isVideoOrBg).toList();
     if (tracks.isNotEmpty) _targetTrackId = tracks.first.id;
+
+    final audioClips = project.effectiveAudioClips;
+    final videoClips = project.images.where((i) => i.isVideo).toList();
+    final binMedia = ref.read(assetBinProvider).where((a) => a.isAudio || a.isVideo).toList();
+
+    if (widget.audioClip != null) {
+      _sourceMode = 'timeline';
+      _selectedTimelineId = widget.audioClip!.id;
+    } else if (widget.videoClip != null) {
+      _sourceMode = 'timeline';
+      _selectedTimelineId = widget.videoClip!.id;
+    } else if (audioClips.isNotEmpty) {
+      _sourceMode = 'timeline';
+      _selectedTimelineId = audioClips.first.id;
+    } else if (videoClips.isNotEmpty) {
+      _sourceMode = 'timeline';
+      _selectedTimelineId = videoClips.first.id;
+    } else if (binMedia.isNotEmpty) {
+      _sourceMode = 'assets';
+      _selectedAssetBinId = binMedia.first.id;
+    } else {
+      _sourceMode = 'import';
+    }
 
     final last = ref.read(lastGeneratedSttProvider);
     if (widget.showLastResults && last != null) {
@@ -183,31 +215,134 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   }
 
   String? get _targetMediaPath {
+    if (_sourceMode == 'import') return _importedMediaPath;
+    if (_sourceMode == 'assets') {
+      final bin = ref.read(assetBinProvider);
+      final match = bin.where((a) => a.id == _selectedAssetBinId).firstOrNull;
+      return match?.filePath;
+    }
+    final proj = ref.read(projectProvider);
+    if (_selectedTimelineId != null) {
+      final audioMatch = proj.effectiveAudioClips.where((c) => c.id == _selectedTimelineId).firstOrNull;
+      if (audioMatch != null) return audioMatch.filePath;
+      final videoMatch = proj.images.where((i) => i.isVideo && i.id == _selectedTimelineId).firstOrNull;
+      if (videoMatch != null) return videoMatch.filePath;
+    }
     if (widget.audioClip != null) return widget.audioClip!.filePath;
     if (widget.videoClip != null) return widget.videoClip!.filePath;
-    final clips = ref.read(projectProvider).effectiveAudioClips;
+    final clips = proj.effectiveAudioClips;
     if (clips.isNotEmpty) return clips.first.filePath;
-    final vo = ref.read(projectProvider).voiceOver?.filePath;
+    final vo = proj.voiceOver?.filePath;
     if (vo != null) return vo;
     return _fallbackVideoClip?.filePath;
   }
 
   int get _sourceStartMs {
+    if (_sourceMode == 'assets') {
+      final bin = ref.read(assetBinProvider);
+      final match = bin.where((a) => a.id == _selectedAssetBinId).firstOrNull;
+      return match?.sourceStartOffsetMs ?? 0;
+    }
+    if (_sourceMode == 'import') return 0;
+    final proj = ref.read(projectProvider);
+    if (_selectedTimelineId != null) {
+      final audioMatch = proj.effectiveAudioClips.where((c) => c.id == _selectedTimelineId).firstOrNull;
+      if (audioMatch != null) return audioMatch.fileStartOffsetMs;
+      final videoMatch = proj.images.where((i) => i.isVideo && i.id == _selectedTimelineId).firstOrNull;
+      if (videoMatch != null) return videoMatch.sourceStartOffsetMs;
+    }
     if (widget.audioClip != null) return widget.audioClip!.fileStartOffsetMs;
     if (widget.videoClip != null) return widget.videoClip!.sourceStartOffsetMs;
     return _fallbackVideoClip?.sourceStartOffsetMs ?? 0;
   }
 
   int? get _sourceDurMs {
+    if (_sourceMode == 'assets') {
+      final bin = ref.read(assetBinProvider);
+      final match = bin.where((a) => a.id == _selectedAssetBinId).firstOrNull;
+      return match?.trimmedDurationMs ?? match?.sourceDurationMs;
+    }
+    if (_sourceMode == 'import') return null;
+    final proj = ref.read(projectProvider);
+    if (_selectedTimelineId != null) {
+      final audioMatch = proj.effectiveAudioClips.where((c) => c.id == _selectedTimelineId).firstOrNull;
+      if (audioMatch != null) return audioMatch.durationMs;
+      final videoMatch = proj.images.where((i) => i.isVideo && i.id == _selectedTimelineId).firstOrNull;
+      if (videoMatch != null) return videoMatch.durationMs;
+    }
     if (widget.audioClip != null) return widget.audioClip!.durationMs;
     if (widget.videoClip != null) return widget.videoClip!.durationMs;
     return _fallbackVideoClip?.durationMs;
   }
 
   int get _timelineStartMs {
+    if (_sourceMode != 'timeline') return 0;
+    final proj = ref.read(projectProvider);
+    if (_selectedTimelineId != null) {
+      final audioMatch = proj.effectiveAudioClips.where((c) => c.id == _selectedTimelineId).firstOrNull;
+      if (audioMatch != null) return audioMatch.startTimelineMs;
+      final videoMatch = proj.images.where((i) => i.isVideo && i.id == _selectedTimelineId).firstOrNull;
+      if (videoMatch != null) return videoMatch.startMs;
+    }
     if (widget.audioClip != null) return widget.audioClip!.startTimelineMs;
     if (widget.videoClip != null) return widget.videoClip!.startMs;
     return _fallbackVideoClip?.startMs ?? 0;
+  }
+
+  Future<void> _pickImportMedia() async {
+    final res = await FilePicker.platform.pickFiles(
+      dialogTitle: 'Select Audio or Video to Transcribe',
+      type: FileType.custom,
+      allowedExtensions: [
+        ...AppConstants.supportedAudioExtensions,
+        ...AppConstants.supportedVideoExtensions,
+      ],
+    );
+    if (res != null && res.files.single.path != null) {
+      setState(() {
+        _importedMediaPath = res.files.single.path!;
+        _error = null;
+      });
+    }
+  }
+
+  void _deleteCurrentTranscription() {
+    final current = _result;
+    if (current != null) {
+      final key = current.sourcePath.toLowerCase();
+      final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+        ref.read(audioTranscriptCacheProvider),
+      );
+      cache.remove(key);
+      ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+
+      final lastStt = ref.read(lastGeneratedSttProvider);
+      if (lastStt != null && lastStt.sourcePath.toLowerCase() == key) {
+        ref.read(lastGeneratedSttProvider.notifier).state = null;
+      }
+      final lastTs = ref.read(lastGeneratedTimestampsProvider);
+      if (lastTs != null && lastTs.audioPath.toLowerCase() == key) {
+        ref.read(lastGeneratedTimestampsProvider.notifier).state = null;
+      }
+      ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
+            current.sourcePath,
+            scriptText: '',
+            wordCues: const [],
+          );
+    }
+    for (final c in _lineCtrls) {
+      c.dispose();
+    }
+    _lineCtrls.clear();
+    setState(() {
+      _result = null;
+      _visibleLines = const [];
+      _statusText = '';
+      _error = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Deleted transcription')),
+    );
   }
 
   List<SttLineSegment> _currentEditedSegments() {
@@ -624,12 +759,130 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Left Column: Model + Options + Progress
+            // Left Column: Source + Model + Options + Progress
             Expanded(
               flex: 4,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Text('AUDIO / VIDEO SOURCE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                  const SizedBox(height: 5),
+                  Builder(
+                    builder: (context) {
+                      final proj = ref.watch(projectProvider);
+                      final tlAudio = proj.effectiveAudioClips;
+                      final tlVideo = proj.images.where((i) => i.isVideo).toList();
+                      final binMedia = ref.watch(assetBinProvider).where((a) => a.isAudio || a.isVideo).toList();
+                      final hasTl = tlAudio.isNotEmpty || tlVideo.isNotEmpty;
+                      final hasBin = binMedia.isNotEmpty;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ChoiceChip(
+                                  label: const Text('Timeline', style: TextStyle(fontSize: 10.5)),
+                                  selected: _sourceMode == 'timeline',
+                                  selectedColor: theme.buttonColor.withValues(alpha: 0.25),
+                                  visualDensity: VisualDensity.compact,
+                                  onSelected: !hasTl ? null : (_) => setState(() {
+                                    _sourceMode = 'timeline';
+                                    _selectedTimelineId ??= tlAudio.isNotEmpty ? tlAudio.first.id : tlVideo.first.id;
+                                  }),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: ChoiceChip(
+                                  label: const Text('Assets', style: TextStyle(fontSize: 10.5)),
+                                  selected: _sourceMode == 'assets',
+                                  selectedColor: theme.buttonColor.withValues(alpha: 0.25),
+                                  visualDensity: VisualDensity.compact,
+                                  onSelected: !hasBin ? null : (_) => setState(() {
+                                    _sourceMode = 'assets';
+                                    _selectedAssetBinId ??= binMedia.first.id;
+                                  }),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: ChoiceChip(
+                                  label: const Text('Import', style: TextStyle(fontSize: 10.5)),
+                                  selected: _sourceMode == 'import',
+                                  selectedColor: theme.buttonColor.withValues(alpha: 0.25),
+                                  visualDensity: VisualDensity.compact,
+                                  onSelected: (_) => setState(() => _sourceMode = 'import'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          if (_sourceMode == 'timeline' && hasTl)
+                            DropdownButtonFormField<String>(
+                              initialValue: [
+                                ...tlAudio.map((c) => c.id),
+                                ...tlVideo.map((v) => v.id),
+                              ].contains(_selectedTimelineId)
+                                  ? _selectedTimelineId
+                                  : (tlAudio.isNotEmpty ? tlAudio.first.id : tlVideo.first.id),
+                              isDense: true,
+                              isExpanded: true,
+                              dropdownColor: Theme.of(context).cardColor,
+                              decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+                              items: [
+                                ...tlAudio.map((c) => DropdownMenuItem(
+                                      value: c.id,
+                                      child: Text('[Audio] ${c.fileName}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                    )),
+                                ...tlVideo.map((v) => DropdownMenuItem(
+                                      value: v.id,
+                                      child: Text('[Video] ${v.displayName}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                    )),
+                              ],
+                              onChanged: _isTranscribing ? null : (v) => setState(() => _selectedTimelineId = v),
+                            )
+                          else if (_sourceMode == 'assets' && hasBin)
+                            DropdownButtonFormField<String>(
+                              initialValue: binMedia.any((a) => a.id == _selectedAssetBinId)
+                                  ? _selectedAssetBinId
+                                  : binMedia.first.id,
+                              isDense: true,
+                              isExpanded: true,
+                              dropdownColor: Theme.of(context).cardColor,
+                              decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+                              items: binMedia
+                                  .map((a) => DropdownMenuItem(
+                                        value: a.id,
+                                        child: Text('[${a.isAudio ? 'Audio' : 'Video'}] ${a.displayName}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                      ))
+                                  .toList(),
+                              onChanged: _isTranscribing ? null : (v) => setState(() => _selectedAssetBinId = v),
+                            )
+                          else
+                            Row(
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: _isTranscribing ? null : _pickImportMedia,
+                                  icon: const Icon(Icons.folder_open, size: 14),
+                                  label: const Text('Browse...', style: TextStyle(fontSize: 11)),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _importedMediaPath != null ? p.basename(_importedMediaPath!) : 'No file selected',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
                   const Text('OFFLINE MODEL', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<SttModelInfo>(
@@ -775,6 +1028,21 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                 onPressed: _exportSrt,
                                 icon: const Icon(Icons.subtitles, size: 12),
                                 label: const Text('Export .SRT', style: TextStyle(fontSize: 10.5)),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: _isTranscribing
+                                    ? null
+                                    : () {
+                                        setState(() => _forceRetranscribe = true);
+                                        _runTranscription(addCaptions: false);
+                                      },
+                                icon: Icon(Icons.refresh, size: 12, color: theme.buttonColor),
+                                label: Text('Re-transcribe', style: TextStyle(fontSize: 10.5, color: theme.buttonColor)),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: _isTranscribing ? null : _deleteCurrentTranscription,
+                                icon: Icon(Icons.delete_outline, size: 12, color: theme.errorColor),
+                                label: Text('Delete', style: TextStyle(fontSize: 10.5, color: theme.errorColor)),
                               ),
                             ],
                           ),

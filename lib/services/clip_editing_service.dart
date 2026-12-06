@@ -239,59 +239,43 @@ class ClipEditingService {
     if (idx < 0) return images;
 
     final target = images[idx];
+    int prevIdx = -1;
     ImageItem? prevOnTrack;
     for (int i = idx - 1; i >= 0; i--) {
       if (images[i].trackId == target.trackId) {
+        prevIdx = i;
         prevOnTrack = images[i];
         break;
       }
     }
 
-    final minAllowedStart = prevOnTrack != null ? prevOnTrack.endMs : 0;
+    // Expanding leftward can reduce the immediate left asset down to 200ms minimum,
+    // without ever expanding rightward or pushing subsequent clips.
+    final minAllowedStart = prevOnTrack != null ? prevOnTrack.startMs + 200 : 0;
     final maxAllowedStart = target.endMs - 200;
-
-    final int actualStartMs;
-    final int overflowRightMs;
-    if (newStartMs < minAllowedStart) {
-      // Blank gap is fully covered; excess expansion pushes this clip's end & subsequent clips forward
-      actualStartMs = minAllowedStart;
-      overflowRightMs = minAllowedStart - newStartMs;
-    } else {
-      actualStartMs = newStartMs > maxAllowedStart ? maxAllowedStart : newStartMs;
-      overflowRightMs = 0;
-    }
-
-    // Check gap after target if overflowRightMs > 0
-    ImageItem? nextOnTrack;
-    for (int i = idx + 1; i < images.length; i++) {
-      if (images[i].trackId == target.trackId) {
-        nextOnTrack = images[i];
-        break;
-      }
-    }
-    final gapAfterTarget = nextOnTrack != null ? (nextOnTrack.startMs - target.endMs).clamp(0, 36000000) : 0;
-    final pushNextMs = overflowRightMs > gapAfterTarget ? (overflowRightMs - gapAfterTarget) : 0;
+    final int actualStartMs = newStartMs < minAllowedStart
+        ? minAllowedStart
+        : (newStartMs > maxAllowedStart ? maxAllowedStart : newStartMs);
 
     final updated = <ImageItem>[];
     for (int i = 0; i < images.length; i++) {
       final img = images[i];
-      if (img.trackId != target.trackId || i < idx) {
+      if (img.trackId != target.trackId) {
         updated.add(img);
         continue;
       }
-      if (i == idx) {
-        final newEnd = target.endMs + overflowRightMs;
+      if (i == prevIdx && actualStartMs < img.endMs) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: (img.startMs / 1000.0).toStringAsFixed(2),
+          userEndTimestampInput: (actualStartMs / 1000.0).toStringAsFixed(2),
+        ));
+      } else if (i == idx) {
         updated.add(img.copyWith(
           userStartTimestampInput: (actualStartMs / 1000.0).toStringAsFixed(2),
-          userEndTimestampInput: (newEnd / 1000.0).toStringAsFixed(2),
+          userEndTimestampInput: (target.endMs / 1000.0).toStringAsFixed(2),
         ));
       } else {
-        final shiftedStart = img.startMs + pushNextMs;
-        final shiftedEnd = img.endMs + pushNextMs;
-        updated.add(img.copyWith(
-          userStartTimestampInput: (shiftedStart / 1000.0).toStringAsFixed(2),
-          userEndTimestampInput: (shiftedEnd / 1000.0).toStringAsFixed(2),
-        ));
+        updated.add(img);
       }
     }
 
