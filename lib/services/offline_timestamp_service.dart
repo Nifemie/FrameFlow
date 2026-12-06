@@ -9,6 +9,7 @@ import '../core/utils/time_parser.dart';
 import '../models/audio_clip_item.dart';
 import 'audio_probe_service.dart';
 import 'ffmpeg_service.dart';
+import 'silence_boundary_aligner.dart';
 
 enum TimestampGranularity { sentence, word }
 
@@ -307,7 +308,12 @@ class OfflineTimestampService {
       );
 
       final wRes = await whisperFuture;
-      final silences = await silenceFuture;
+      final ffmpegSilences = await silenceFuture;
+      final pcmSilences = await SilenceBoundaryAligner.detectSilencesFromWav(
+        wavPath,
+        minSilenceMs: highAccuracy ? 80 : 120,
+      );
+      final silences = SilenceBoundaryAligner.mergeSilences(pcmSilences, ffmpegSilences);
 
       final jsonFile = File('$outBase.json');
       if (wRes.exitCode != 0 || !jsonFile.existsSync()) {
@@ -616,59 +622,6 @@ class OfflineTimestampService {
     List<GeneratedTimestampRow> rows,
     List<({int startMs, int endMs})> silences,
   ) {
-    if (rows.isEmpty || silences.isEmpty) return rows;
-
-    bool isInsideSilence(int ms) {
-      for (final s in silences) {
-        if (ms >= s.startMs && ms < s.endMs) return true;
-      }
-      return false;
-    }
-
-    for (int i = 0; i < rows.length; i++) {
-      final r = rows[i];
-      for (final s in silences) {
-        // If the entire row sits completely inside a silence, push it out to speech
-        if (r.startMs >= s.startMs && r.endMs <= s.endMs) {
-          final distToEnd = s.endMs - r.startMs;
-          final distToStart = r.endMs - s.startMs;
-          final dur = max(80, r.endMs - r.startMs);
-          if (distToEnd <= distToStart || (i > 0 && rows[i - 1].endMs >= s.startMs)) {
-            r.startMs = s.endMs;
-            r.endMs = s.endMs + dur;
-          } else {
-            r.endMs = s.startMs;
-            r.startMs = max(0, s.startMs - dur);
-          }
-          continue;
-        }
-        // If startMs sits inside silence, push it forward to where speech resumes
-        if (r.startMs >= s.startMs && r.startMs < s.endMs && s.endMs < r.endMs - 60) {
-          r.startMs = s.endMs;
-        }
-        // If endMs sits inside silence or within 220ms of a silence start, snap to silence start
-        if (r.endMs > s.startMs && r.endMs <= s.endMs && s.startMs > r.startMs + 60) {
-          r.endMs = s.startMs;
-        } else if ((r.endMs - s.startMs).abs() <= 220 && s.startMs > r.startMs + 60) {
-          r.endMs = s.startMs;
-        }
-      }
-      if (i > 0 && r.startMs < rows[i - 1].endMs) {
-        r.startMs = rows[i - 1].endMs;
-        // If pushing past previous row landed inside a silence, jump to end of silence
-        if (isInsideSilence(r.startMs)) {
-          for (final s in silences) {
-            if (r.startMs >= s.startMs && r.startMs < s.endMs) {
-              r.startMs = s.endMs;
-              break;
-            }
-          }
-        }
-      }
-      if (r.endMs <= r.startMs) {
-        r.endMs = r.startMs + 80;
-      }
-    }
-    return rows;
+    return SilenceBoundaryAligner.snapRowsToSilences(rows, silences);
   }
 }

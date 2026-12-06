@@ -13,6 +13,7 @@ import '../models/text_overlay_item.dart';
 import 'caption_presets_library.dart';
 import 'ffmpeg_service.dart';
 import 'offline_timestamp_service.dart';
+import 'silence_boundary_aligner.dart';
 
 /// Persists the most recently generated offline STT / captions result so the
 /// user can reopen, edit, copy, or send it to timestamps anytime.
@@ -374,16 +375,22 @@ class OfflineSttService {
         allWords,
         sourceStartOffsetMs,
       );
+      final pcmSilences = await SilenceBoundaryAligner.detectSilencesFromWav(
+        fullWavPath,
+        minSilenceMs: 100,
+        offsetMs: sourceStartOffsetMs,
+      );
+      final alignedWords = SilenceBoundaryAligner.alignWordCues(snappedWords, pcmSilences);
 
       // Group word cues into clean sentence/line segments if whisper-cli -ml 1
       // emitted 1-word segments
-      final lineSegments = _groupIntoSentenceLines(snappedWords, allSegments);
+      final lineSegments = _groupIntoSentenceLines(alignedWords, allSegments);
       final srtText = _buildSrt(lineSegments);
 
       onProgress?.call(1.0, 'Done!');
       return SttResult(
         transcript: fullBuf.toString().trim(),
-        wordCues: snappedWords,
+        wordCues: alignedWords,
         segments: lineSegments,
         srtText: srtText,
         sourcePath: mediaPath,
@@ -698,7 +705,7 @@ class OfflineSttService {
       if (buf.isNotEmpty) {
         final pauseMs = w.startMs - buf.last.endMs;
         final endsSentence = RegExp(r'[.!?]$').hasMatch(buf.last.text);
-        if (endsSentence || pauseMs > 650 || buf.length >= 10) {
+        if (endsSentence || pauseMs >= 400 || buf.length >= 10) {
           flush();
         }
       }
