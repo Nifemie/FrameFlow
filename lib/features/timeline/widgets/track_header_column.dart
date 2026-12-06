@@ -70,12 +70,15 @@ class TrackHeaderColumn extends ConsumerWidget {
                       padding: EdgeInsets.zero,
                       color: Theme.of(context).cardColor,
                       onSelected: (val) {
+                        if (val == 'main') notifier.addTrack(name: 'Assets 1', type: TrackType.mainVideo, insertAtTop: true);
                         if (val == 'audio') notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
                         if (val == 'text') notifier.addTrack(name: 'Text / Titles', type: TrackType.text);
                         if (val == 'underlay') notifier.addTrack(name: 'BG (Underlay)', type: TrackType.backgroundUnderlay);
                         if (val == 'overlay') notifier.addTrack(name: 'Assets', type: TrackType.overlayVideo);
                       },
                       itemBuilder: (_) => [
+                        if (!tracks.any((t) => t.type == TrackType.mainVideo))
+                          const PopupMenuItem(value: 'main', child: Text('+ Assets 1 Track', style: TextStyle(fontSize: 11, color: Colors.white))),
                         if (!tracks.any((t) => t.type == TrackType.audio))
                           const PopupMenuItem(value: 'audio', child: Text('+ Audio / Music Track', style: TextStyle(fontSize: 11, color: Colors.white))),
                         if (!tracks.any((t) => t.type == TrackType.text))
@@ -95,10 +98,17 @@ class TrackHeaderColumn extends ConsumerWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: () => SelectionHelper.clearAll(ref),
-              child: ListView.separated(
-              controller: scrollController,
-              padding: const EdgeInsets.only(top: 14.0), itemCount: tracks.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 4),
+              child: ReorderableListView.builder(
+              scrollController: scrollController,
+              buildDefaultDragHandles: false,
+              padding: const EdgeInsets.only(top: 14.0),
+              itemCount: tracks.length,
+              onReorder: notifier.reorderTracks,
+              proxyDecorator: (child, index, animation) => Material(
+                color: Colors.transparent,
+                elevation: 6,
+                child: child,
+              ),
               itemBuilder: (context, idx) {
                 final tr = tracks[idx];
                 final isVideo = tr.isVideoOrBg;
@@ -107,57 +117,64 @@ class TrackHeaderColumn extends ConsumerWidget {
                 final defaultBadgeColor = tr.type == TrackType.overlayVideo ? Theme.of(context).colorScheme.primary : (tr.type == TrackType.backgroundUnderlay ? theme.underlayColor : (tr.type == TrackType.text ? theme.textTrackColor : (tr.type == TrackType.audio ? Theme.of(context).colorScheme.primary : theme.clipColor)));
                 final badgeColor = tr.customColor ?? defaultBadgeColor;
 
-                return _buildRow(
-                  context: context, label: tr.name, height: isVideo ? 64 : (tr.type == TrackType.text ? 32 : (showAudioCues ? 60 : 38)),
-                  isVisible: tr.isVisible, isMuted: tr.isMuted, badgeColor: badgeColor, customColor: tr.customColor,
-                  hasWordCues: hasAudioCues,
-                  showWordCues: showAudioCues,
-                  onToggleWordCues: hasAudioCues
-                      ? () => ref.read(showAudioWordCuesProvider.notifier).state = !ref.read(showAudioWordCuesProvider)
-                      : null,
-                  onRename: () => AssetContextMenus.showRenameTrackDialog(context, ref, tr),
-                  onTap: () {
-                    if (tr.type == TrackType.audio) {
-                      final clips = ref.read(projectProvider).effectiveAudioClips;
-                      if (clips.isNotEmpty) {
-                        SelectionHelper.selectAudioClip(ref, clips.first.id);
-                      }
-                    }
-                  },
-                  onToggleVis: () => notifier.toggleTrackVisibility(tr.id),
-                  onToggleMute: tr.canMute
-                      ? () {
-                          notifier.toggleTrackMute(tr.id);
-                          final willBeMuted = !tr.isMuted;
-                          if (tr.type == TrackType.audio) {
-                            ref.read(playbackControllerProvider).setLiveVolume(willBeMuted ? 0.0 : 1.0);
-                          } else {
-                            VideoPlaybackEngine.setVolume(willBeMuted ? 0.0 : 100.0);
+                return ReorderableDragStartListener(
+                  key: ValueKey('track_hdr_${tr.id}'),
+                  index: idx,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: _buildRow(
+                      context: context, label: tr.name, height: isVideo ? 64 : (tr.type == TrackType.text ? 32 : (showAudioCues ? 60 : 38)),
+                      isVisible: tr.isVisible, isMuted: tr.isMuted, badgeColor: badgeColor, customColor: tr.customColor,
+                      hasWordCues: hasAudioCues,
+                      showWordCues: showAudioCues,
+                      onToggleWordCues: hasAudioCues
+                          ? () => ref.read(showAudioWordCuesProvider.notifier).state = !ref.read(showAudioWordCuesProvider)
+                          : null,
+                      onRename: () => AssetContextMenus.showRenameTrackDialog(context, ref, tr),
+                      onTap: () {
+                        if (tr.type == TrackType.audio) {
+                          final clips = ref.read(projectProvider).effectiveAudioClips;
+                          if (clips.isNotEmpty) {
+                            SelectionHelper.selectAudioClip(ref, clips.first.id);
                           }
                         }
-                      : null,
-                  onAddMedia: isVideo ? () => _pickMedia(ref, tr.id) : null,
-                  onAddBg: isVideo ? () => notifier.addColorBackground(trackId: tr.id, insertAtMs: ref.read(playheadPositionProvider)) : null,
-                  onAutoArrange: (isVideo || tr.type == TrackType.text) ? () => notifier.autoArrangeFromLeft(trackId: tr.id) : null,
-                  onSecondaryTapUp: (details) => AssetContextMenus.showTimelineMenu(
-                    context: context,
-                    ref: ref,
-                    globalPosition: details.globalPosition,
-                    track: tr,
-                    onAddMedia: isVideo ? () => _pickMedia(ref, tr.id) : null,
-                    onAddBg: isVideo ? () => notifier.addColorBackground(trackId: tr.id, insertAtMs: ref.read(playheadPositionProvider)) : null,
+                      },
+                      onToggleVis: () => notifier.toggleTrackVisibility(tr.id),
+                      onToggleMute: tr.canMute
+                          ? () {
+                              notifier.toggleTrackMute(tr.id);
+                              final willBeMuted = !tr.isMuted;
+                              if (tr.type == TrackType.audio) {
+                                ref.read(playbackControllerProvider).setLiveVolume(willBeMuted ? 0.0 : 1.0);
+                              } else {
+                                VideoPlaybackEngine.setVolume(willBeMuted ? 0.0 : 100.0);
+                              }
+                            }
+                          : null,
+                      onAddMedia: isVideo ? () => _pickMedia(ref, tr.id) : null,
+                      onAddBg: isVideo ? () => notifier.addColorBackground(trackId: tr.id, insertAtMs: ref.read(playheadPositionProvider)) : null,
+                      onAutoArrange: (isVideo || tr.type == TrackType.text) ? () => notifier.autoArrangeFromLeft(trackId: tr.id) : null,
+                      onSecondaryTapUp: (details) => AssetContextMenus.showTimelineMenu(
+                        context: context,
+                        ref: ref,
+                        globalPosition: details.globalPosition,
+                        track: tr,
+                        onAddMedia: isVideo ? () => _pickMedia(ref, tr.id) : null,
+                        onAddBg: isVideo ? () => notifier.addColorBackground(trackId: tr.id, insertAtMs: ref.read(playheadPositionProvider)) : null,
+                      ),
+                      onTimestamp: (isVideo || tr.type == TrackType.audio)
+                          ? () => showDialog(
+                                context: context,
+                                builder: (_) => BulkTimestampDialog(
+                                  trackId: tr.id,
+                                  trackName: tr.name,
+                                  isAudio: tr.type == TrackType.audio,
+                                ),
+                              )
+                          : null,
+                      onDelete: () => notifier.removeTrack(tr.id),
+                    ),
                   ),
-                  onTimestamp: (isVideo || tr.type == TrackType.audio)
-                      ? () => showDialog(
-                            context: context,
-                            builder: (_) => BulkTimestampDialog(
-                              trackId: tr.id,
-                              trackName: tr.name,
-                              isAudio: tr.type == TrackType.audio,
-                            ),
-                          )
-                      : null,
-                  onDelete: () => notifier.removeTrack(tr.id),
                 );
               },
               ),
@@ -199,6 +216,11 @@ class TrackHeaderColumn extends ConsumerWidget {
         children: [
           Row(
             children: [
+              MouseRegion(
+                cursor: SystemMouseCursors.grab,
+                child: Icon(Icons.drag_indicator, size: 12, color: theme.secondaryTextColor.withValues(alpha: 0.7)),
+              ),
+              const SizedBox(width: 2),
               Container(width: 3, height: 12, decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(1.5))),
               const SizedBox(width: 4),
               Expanded(

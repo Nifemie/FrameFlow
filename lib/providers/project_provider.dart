@@ -1215,13 +1215,31 @@ class ProjectNotifier extends StateNotifier<Project> {
     state = state.copyWith(tracks: updated);
   }
 
+  void reorderTracks(int oldIndex, int newIndex) {
+    final list = List<TimelineTrackItem>.from(state.effectiveTracks);
+    if (oldIndex < 0 || oldIndex >= list.length) return;
+    if (newIndex > oldIndex) newIndex -= 1;
+    newIndex = newIndex.clamp(0, list.length - 1);
+    if (oldIndex == newIndex) return;
+    _undoRedo.recordSnapshot(state);
+    final item = list.removeAt(oldIndex);
+    list.insert(newIndex, item);
+    final reindexed = [
+      for (int i = 0; i < list.length; i++) list[i].copyWith(orderIndex: i),
+    ];
+    state = state.copyWith(tracks: reindexed);
+  }
+
   void removeTrack(String trackId) {
     _undoRedo.recordSnapshot(state);
-    final target = state.effectiveTracks.where((t) => t.id == trackId).firstOrNull;
-    final isMainTrack = target?.type == TrackType.mainVideo || trackId == 'track_v1';
-    final updatedTracks = isMainTrack
-        ? state.effectiveTracks
-        : state.effectiveTracks.where((t) => t.id != trackId).toList();
+    final current = state.effectiveTracks;
+    final target = current.where((t) => t.id == trackId).firstOrNull;
+    final filtered = current.where((t) => t.id != trackId).toList();
+    // Keep at least one track if user deletes the very last remaining track,
+    // otherwise remove the track (including Assets 1) and its clips cleanly.
+    final updatedTracks = filtered.isNotEmpty
+        ? [for (int i = 0; i < filtered.length; i++) filtered[i].copyWith(orderIndex: i)]
+        : current;
     final isAudio = target?.type == TrackType.audio;
     final isText = target?.type == TrackType.text;
     state = state.copyWith(

@@ -173,5 +173,35 @@ void main() {
       expect(project.images.first.endMs, 28500);
       expect(project.images.first.isColorBackground, isTrue);
     });
+
+    test('ProjectNotifier reorders all timeline tracks up and down', () {
+      final container = ProviderContainer();
+      final notifier = container.read(projectProvider.notifier);
+
+      notifier.addTrack(name: 'Text / Titles', type: TrackType.text, insertAtTop: true);
+      notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
+      final initial = container.read(projectProvider).effectiveTracks.map((t) => t.id).toList();
+      expect(initial.length, greaterThanOrEqualTo(3));
+
+      // Move first track (index 0) down to index 2 (newIndex = 3 in ReorderableListView semantics)
+      notifier.reorderTracks(0, 3);
+      final reordered = container.read(projectProvider).effectiveTracks.map((t) => t.id).toList();
+      expect(reordered[2], equals(initial[0]));
+      expect(reordered[0], equals(initial[1]));
+    });
+
+    test('ProjectNotifier deletes Assets 1 (track_v1) and its clips cleanly', () {
+      final container = ProviderContainer();
+      final notifier = container.read(projectProvider.notifier);
+
+      notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
+      notifier.addColorBackground(trackId: 'track_v1', insertAtMs: 0);
+      expect(container.read(projectProvider).images.length, 1);
+
+      notifier.removeTrack('track_v1');
+      final p = container.read(projectProvider);
+      expect(p.images, isEmpty);
+      expect(p.effectiveTracks.any((t) => t.id == 'track_v1'), isFalse);
+    });
   });
 }
