@@ -17,11 +17,12 @@ void main() {
       expect(generated.presetName, equals('custom'));
       expect(generated.viewportColor.computeLuminance(), lessThan(0.1));
       expect(generated.textColor.computeLuminance(), greaterThan(0.7));
-      expect(generated.iconColors.length, equals(StudioIconCatalog.all.length));
+      expect(generated.iconColors.length, equals(StudioIconCatalog.all.length - 2));
       expect(generated.iconColors['trackDelete'], equals(const Color(0xFFEF4444)));
+      expect(generated.iconColors.containsKey('exportVideo'), isFalse);
       expect(
-        generated.iconColors['exportVideo'],
-        equals(generated.exportColor.computeLuminance() > 0.45 ? Colors.black : Colors.white),
+        generated.iconColor('exportVideo', generated.buttonTextColor),
+        equals(generated.buttonTextColor),
       );
     });
 
