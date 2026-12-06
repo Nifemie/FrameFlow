@@ -18,6 +18,7 @@ import '../../../providers/project_provider.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import 'customise_timestamps_dialog.dart';
+import 'highlighted_search_text.dart';
 
 class GenerateTimestampsDialog extends ConsumerStatefulWidget {
   final bool showLastResults;
@@ -56,6 +57,10 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
   Timer? _sliceTimer;
   String? _openedAudioPath;
   int? _playingRowIndex;
+
+  bool _showSearch = false;
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -108,6 +113,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     _stateSub?.cancel();
     _slicePlayer.dispose();
     _scriptCtrl.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -897,6 +903,25 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ),
+            IconButton(
+              tooltip: 'Search timestamps or words',
+              icon: Icon(
+                Icons.search,
+                size: 18,
+                color: _showSearch || _searchQuery.isNotEmpty
+                    ? Theme.of(context).colorScheme.primary
+                    : AppColors.textSecondary,
+              ),
+              onPressed: () {
+                setState(() {
+                  _showSearch = !_showSearch;
+                  if (!_showSearch) {
+                    _searchCtrl.clear();
+                    _searchQuery = '';
+                  }
+                });
+              },
+            ),
             OutlinedButton.icon(
               onPressed: _openCustomise,
               icon: Icon(Icons.tune_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
@@ -914,6 +939,37 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           ],
         ),
         const SizedBox(height: 10),
+        if (_showSearch) ...[
+          SizedBox(
+            height: 34,
+            child: TextField(
+              controller: _searchCtrl,
+              autofocus: true,
+              onChanged: (v) => setState(() => _searchQuery = v),
+              style: const TextStyle(fontSize: 12, color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'Search words or timestamps...',
+                hintStyle: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                prefixIcon: Icon(Icons.search, size: 15, color: Theme.of(context).colorScheme.primary),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 14, color: AppColors.textMuted),
+                        onPressed: () => setState(() {
+                          _searchCtrl.clear();
+                          _searchQuery = '';
+                        }),
+                      )
+                    : null,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                filled: true,
+                fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
 
         // Table Header
         Container(
@@ -954,6 +1010,10 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorderSubtle),
               itemBuilder: (ctx, idx) {
                 final r = rows[idx];
+                final tsStr = r.formatTimestamp(_formatMode);
+                if (!matchesTimestampSearch(r.text, tsStr, _searchQuery)) {
+                  return const SizedBox.shrink();
+                }
                 final isPlayingThis = _playingRowIndex == r.index;
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -1018,19 +1078,34 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                       ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: TextFormField(
-                          key: ValueKey('txt_${r.index}_${r.text}'),
-                          initialValue: r.text,
-                          style: const TextStyle(fontSize: 12, color: Colors.white),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            filled: true,
-                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide.none),
-                          ),
-                          onChanged: (val) => r.text = val,
-                        ),
+                        child: _searchQuery.trim().isNotEmpty
+                            ? Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: HighlightedSearchText(
+                                  text: r.text,
+                                  query: _searchQuery,
+                                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                                  highlightBackground: Theme.of(context).colorScheme.primary,
+                                  highlightForeground: Theme.of(context).colorScheme.onPrimary,
+                                ),
+                              )
+                            : TextFormField(
+                                key: ValueKey('txt_${r.index}_${r.text}'),
+                                initialValue: r.text,
+                                style: const TextStyle(fontSize: 12, color: Colors.white),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide.none),
+                                ),
+                                onChanged: (val) => r.text = val,
+                              ),
                       ),
                       const SizedBox(width: 10),
                       SizedBox(

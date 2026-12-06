@@ -20,6 +20,7 @@ import '../../../services/caption_presets_library.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import 'create_caption_style_dialog.dart';
+import 'highlighted_search_text.dart';
 
 /// Offline Speech-to-Text & Auto-Captions dialog (with parallel silence-chunked
 /// Whisper, 100 caption presets, editable line-by-line output, End/Range copy,
@@ -49,6 +50,9 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   String _selectedCategory = 'All';
   bool _categoriesExpanded = false;
   String _searchQuery = '';
+  bool _showOutputSearch = false;
+  final TextEditingController _outputSearchCtrl = TextEditingController();
+  String _outputSearchQuery = '';
   CaptionPreset _selectedPreset = CaptionPresetsLibrary.presets.first;
   int? _wordsPerCaptionOverride;
   bool _alsoAttachWordCues = true;
@@ -163,6 +167,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   @override
   void dispose() {
     _vocabCtrl.dispose();
+    _outputSearchCtrl.dispose();
     for (final c in _lineCtrls) {
       c.dispose();
     }
@@ -1358,9 +1363,59 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               icon: const Icon(Icons.subtitles, size: 13),
                               label: const Text('Add Edited Captions', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                             ),
+                            IconButton(
+                              tooltip: 'Search generated lines or timestamps',
+                              icon: Icon(
+                                Icons.search,
+                                size: 17,
+                                color: _showOutputSearch || _outputSearchQuery.isNotEmpty
+                                    ? theme.buttonColor
+                                    : AppColors.textSecondary,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                              onPressed: () {
+                                setState(() {
+                                  _showOutputSearch = !_showOutputSearch;
+                                  if (!_showOutputSearch) {
+                                    _outputSearchCtrl.clear();
+                                    _outputSearchQuery = '';
+                                  }
+                                });
+                              },
+                            ),
                           ],
                         ),
                       ),
+                      if (_showOutputSearch) ...[
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 32,
+                          child: TextField(
+                            controller: _outputSearchCtrl,
+                            autofocus: true,
+                            onChanged: (v) => setState(() => _outputSearchQuery = v),
+                            style: const TextStyle(fontSize: 11.5, color: Colors.white),
+                            decoration: InputDecoration(
+                              hintText: 'Search generated captions or timestamps...',
+                              hintStyle: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                              prefixIcon: Icon(Icons.search, size: 15, color: theme.buttonColor),
+                              suffixIcon: _outputSearchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear, size: 14, color: AppColors.textMuted),
+                                      onPressed: () => setState(() {
+                                        _outputSearchCtrl.clear();
+                                        _outputSearchQuery = '';
+                                      }),
+                                    )
+                                  : null,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       // Line-by-line editable table with Copy End & Copy Range buttons
                       Expanded(
@@ -1376,6 +1431,10 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                             separatorBuilder: (_, _) => Divider(height: 8, color: theme.borderColor),
                             itemBuilder: (_, idx) {
                               final seg = _visibleLines[idx];
+                              final lineText = _lineCtrls[idx].text;
+                              if (!matchesTimestampSearch(lineText, seg.rangeTimestamp, _outputSearchQuery)) {
+                                return const SizedBox.shrink();
+                              }
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
@@ -1384,16 +1443,32 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                     child: Text('#${idx + 1}', style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
                                   ),
                                   Expanded(
-                                    child: TextField(
-                                      controller: _lineCtrls[idx],
-                                      onChanged: (_) => _syncEditedToSavedProvider(),
-                                      style: const TextStyle(fontSize: 12, color: Colors.white),
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                        border: OutlineInputBorder(),
-                                      ),
-                                    ),
+                                    child: _outputSearchQuery.trim().isNotEmpty
+                                        ? Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                            decoration: BoxDecoration(
+                                              color: Theme.of(context).cardColor,
+                                              borderRadius: BorderRadius.circular(4),
+                                              border: Border.all(color: theme.buttonColor.withValues(alpha: 0.6)),
+                                            ),
+                                            child: HighlightedSearchText(
+                                              text: lineText,
+                                              query: _outputSearchQuery,
+                                              style: const TextStyle(fontSize: 12, color: Colors.white),
+                                              highlightBackground: theme.buttonColor,
+                                              highlightForeground: theme.buttonTextColor,
+                                            ),
+                                          )
+                                        : TextField(
+                                            controller: _lineCtrls[idx],
+                                            onChanged: (_) => _syncEditedToSavedProvider(),
+                                            style: const TextStyle(fontSize: 12, color: Colors.white),
+                                            decoration: const InputDecoration(
+                                              isDense: true,
+                                              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                              border: OutlineInputBorder(),
+                                            ),
+                                          ),
                                   ),
                                   const SizedBox(width: 6),
                                   // Copy End Timestamp

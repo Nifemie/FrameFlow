@@ -6,6 +6,7 @@ import '../../../models/audio_clip_item.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/offline_timestamp_service.dart';
 import '../../../services/timestamp_customise_service.dart';
+import 'highlighted_search_text.dart';
 
 class CustomiseTimestampsResult {
   final List<GeneratedTimestampRow> rows;
@@ -37,6 +38,9 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
   late List<CustomTimestampLine> _lines;
   late TimestampFormatMode _formatMode;
   final TextEditingController _customCountCtrl = TextEditingController(text: '3');
+  bool _showSearch = false;
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -53,6 +57,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
   @override
   void dispose() {
     _customCountCtrl.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -187,11 +192,66 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Search words or timestamps',
+                  icon: Icon(
+                    Icons.search,
+                    size: 18,
+                    color: _showSearch || _searchQuery.isNotEmpty ? theme.buttonColor : theme.secondaryTextColor,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _showSearch = !_showSearch;
+                      if (!_showSearch) {
+                        _searchCtrl.clear();
+                        _searchQuery = '';
+                      }
+                    });
+                  },
+                ),
+                IconButton(
                   icon: Icon(Icons.close, size: 18, color: theme.secondaryTextColor),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
             ),
+            if (_showSearch) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 32,
+                child: TextField(
+                  controller: _searchCtrl,
+                  autofocus: true,
+                  onChanged: (v) => setState(() => _searchQuery = v),
+                  style: TextStyle(fontSize: 12, color: theme.textColor),
+                  decoration: InputDecoration(
+                    hintText: 'Search words or timestamps...',
+                    hintStyle: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
+                    prefixIcon: Icon(Icons.search, size: 15, color: theme.buttonColor),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(Icons.clear, size: 14, color: theme.secondaryTextColor),
+                            onPressed: () => setState(() {
+                              _searchCtrl.clear();
+                              _searchQuery = '';
+                            }),
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    filled: true,
+                    fillColor: theme.topPanelColor,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      borderSide: BorderSide(color: theme.borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      borderSide: BorderSide(color: theme.buttonColor),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 4),
             Text(
               'Click a word to end that line there, drag onto a line to join it, or drag between lines to create a new line.',
@@ -318,6 +378,9 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                     final lineIdx = slotIdx ~/ 2;
                     final line = _lines[lineIdx];
                     final tsText = line.formatTimestamp(_formatMode);
+                    if (!matchesTimestampSearch(line.text, tsText, _searchQuery)) {
+                      return const SizedBox.shrink();
+                    }
 
                     return DragTarget<({int lineIdx, int wordIdx})>(
                       onWillAcceptWithDetails: (details) => details.data.lineIdx != lineIdx,
@@ -496,26 +559,40 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
   ) {
     final canSplitAfter = wordIdx < lineWordCount - 1;
     final payload = (lineIdx: lineIdx, wordIdx: wordIdx);
+    final qTerms = _searchQuery
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    final isMatch = qTerms.isNotEmpty &&
+        qTerms.any((t) => word.text.toLowerCase().contains(t));
 
     final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: theme.topPanelColor,
+        color: isMatch ? theme.buttonColor.withValues(alpha: 0.28) : theme.topPanelColor,
         borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: theme.borderColor),
+        border: Border.all(
+          color: isMatch ? theme.buttonColor : theme.borderColor,
+          width: isMatch ? 1.4 : 1.0,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.drag_indicator, size: 12, color: theme.secondaryTextColor),
+          Icon(Icons.drag_indicator, size: 12, color: isMatch ? theme.buttonColor : theme.secondaryTextColor),
           const SizedBox(width: 3),
-          Text(
-            word.text,
+          HighlightedSearchText(
+            text: word.text,
+            query: _searchQuery,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w500,
+              fontWeight: isMatch ? FontWeight.bold : FontWeight.w500,
               color: theme.textColor,
             ),
+            highlightBackground: theme.buttonColor,
+            highlightForeground: theme.buttonTextColor,
           ),
         ],
       ),
