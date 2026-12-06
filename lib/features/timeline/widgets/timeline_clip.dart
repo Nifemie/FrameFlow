@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,6 +30,28 @@ class TimelineClip extends ConsumerStatefulWidget {
 class _TimelineClipState extends ConsumerState<TimelineClip> {
   bool _isHovered = false;
   int _dropSide = 0; // 0: none, 1: before, 2: swap, 3: after
+  Timer? _filmstripDebounce;
+  List<int> _pendingVisibleTimestamps = const [];
+
+  @override
+  void dispose() {
+    _filmstripDebounce?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleViewportFilmstrip(String filePath, List<int> timestamps) {
+    if (timestamps.isEmpty) return;
+    _pendingVisibleTimestamps = timestamps;
+    _filmstripDebounce?.cancel();
+    _filmstripDebounce = Timer(const Duration(milliseconds: 50), () async {
+      if (!mounted) return;
+      final updated = await VideoMetadataService.ensureViewportFrames(
+        filePath,
+        _pendingVisibleTimestamps,
+      );
+      if (updated && mounted) setState(() {});
+    });
+  }
 
   void _swapWith(int targetOrder) {
     final allImages = ref.read(projectProvider).imagesForTrack(widget.item.trackId);
@@ -56,33 +79,38 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
         final viewLeft = hasViewport ? scrollPos.pixels - 160.0 : double.negativeInfinity;
         final viewRight = hasViewport ? scrollPos.pixels + scrollPos.viewportDimension + 160.0 : double.infinity;
 
+        final missingVisibleTimestamps = <int>[];
+        final children = List.generate(tileCount, (t) {
+          final tileLeft = clipLeftPx + t * tileW;
+          final tileRight = tileLeft + tileW;
+          final isVisible = !hasViewport || (tileRight >= viewLeft && tileLeft <= viewRight);
+          final tileSourceMs = item.sourceStartOffsetMs +
+              (((t + 0.5) / tileCount) * item.durationMs).round();
+          final framePath = VideoMetadataService.getCachedFrameAt(item.filePath, tileSourceMs);
+          if (framePath == null && isVisible) {
+            missingVisibleTimestamps.add(tileSourceMs);
+          }
+          final displayPath = framePath ?? baseThumb;
+          return Expanded(
+            child: displayPath != null && File(displayPath).existsSync()
+                ? Image.file(
+                    File(displayPath),
+                    cacheWidth: 120,
+                    gaplessPlayback: true,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => _buildVideoFallback(),
+                  )
+                : _buildVideoFallback(),
+          );
+        });
+
+        if (missingVisibleTimestamps.isNotEmpty) {
+          _scheduleViewportFilmstrip(item.filePath, missingVisibleTimestamps);
+        }
+
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: List.generate(tileCount, (t) {
-            final tileLeft = clipLeftPx + t * tileW;
-            final tileRight = tileLeft + tileW;
-            final isVisible = !hasViewport || (tileRight >= viewLeft && tileLeft <= viewRight);
-            final tileSourceMs = item.sourceStartOffsetMs +
-                (((t + 0.5) / tileCount) * item.durationMs).round();
-            final framePath = VideoMetadataService.getCachedFrameAt(item.filePath, tileSourceMs);
-            if (framePath == null && isVisible) {
-              VideoMetadataService.getFrameAt(item.filePath, tileSourceMs).then((p) {
-                if (p != null && mounted) setState(() {});
-              });
-            }
-            final displayPath = framePath ?? baseThumb;
-            return Expanded(
-              child: displayPath != null && File(displayPath).existsSync()
-                  ? Image.file(
-                      File(displayPath),
-                      cacheWidth: 120,
-                      gaplessPlayback: true,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => _buildVideoFallback(),
-                    )
-                  : _buildVideoFallback(),
-            );
-          }),
+          children: children,
         );
       }
 

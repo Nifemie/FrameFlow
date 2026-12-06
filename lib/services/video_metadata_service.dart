@@ -84,6 +84,7 @@ class VideoMetadataService {
       final seekSec = (bucket / 1000.0).toStringAsFixed(3);
       final res = await _withFfmpegSlot(() => Process.run(ffmpeg, [
         '-y',
+        '-noaccurate_seek',
         '-ss', seekSec,
         '-i', videoPath,
         '-vframes', '1',
@@ -101,6 +102,118 @@ class VideoMetadataService {
       _pendingFilmstripKeys.remove(key);
     }
     return null;
+  }
+
+  /// Extracts all missing visible filmstrip frames for [timestampsMs] in a
+  /// single fast FFmpeg pass when zoomed in (<= 12s span) or via parallel
+  /// keyframe-fast seeks when zoomed out, returning true if any new frames
+  /// were cached.
+  static Future<bool> ensureViewportFrames(
+    String videoPath,
+    List<int> timestampsMs,
+  ) async {
+    if (timestampsMs.isEmpty) return false;
+    final missingBuckets = <int>[];
+    final seenBuckets = <int>{};
+    for (final ms in timestampsMs) {
+      final b = bucketTimestampMs(ms);
+      if (!seenBuckets.add(b)) continue;
+      final key = '$videoPath#$b';
+      final cached = _filmstripCache[key];
+      if (cached != null && File(cached).existsSync()) continue;
+      if (_pendingFilmstripKeys.contains(key)) continue;
+      missingBuckets.add(b);
+    }
+    if (missingBuckets.isEmpty) return false;
+
+    missingBuckets.sort();
+    final minMs = missingBuckets.first;
+    final maxMs = missingBuckets.last;
+    final spanMs = maxMs - minMs;
+
+    // Fast single-process batch extraction when zoomed in (<= 12s visible span)
+    if (spanMs > 0 && spanMs <= 12000 && missingBuckets.length >= 3) {
+      final batchKeys = missingBuckets.map((b) => '$videoPath#$b').toList();
+      _pendingFilmstripKeys.addAll(batchKeys);
+      try {
+        final ffmpeg = await FFmpegService.findFFmpeg();
+        if (ffmpeg == null) return false;
+
+        final tempDir = await getTemporaryDirectory();
+        final thumbsDir = Directory('${tempDir.path}\\frameflow_thumbs');
+        if (!thumbsDir.existsSync()) thumbsDir.createSync(recursive: true);
+
+        final safeName = p.basenameWithoutExtension(videoPath).replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+        final hash = videoPath.hashCode.abs();
+
+        // Check disk cache first
+        final stillMissing = <int>[];
+        bool anyLoaded = false;
+        for (final b in missingBuckets) {
+          final framePath = '${thumbsDir.path}\\fs_${safeName}_${hash}_$b.jpg';
+          final f = File(framePath);
+          if (f.existsSync() && f.lengthSync() > 0) {
+            _filmstripCache['$videoPath#$b'] = framePath;
+            anyLoaded = true;
+          } else {
+            stillMissing.add(b);
+          }
+        }
+        if (stillMissing.isEmpty) return anyLoaded;
+
+        final bMin = stillMissing.first;
+        final bMax = stillMissing.last;
+        final bSpanSec = ((bMax - bMin) + 300) / 1000.0;
+        final count = stillMissing.length;
+        final fps = (count / bSpanSec).clamp(0.5, 15.0);
+        final startSec = (bMin / 1000.0).toStringAsFixed(3);
+        final durSec = bSpanSec.toStringAsFixed(3);
+        final stamp = DateTime.now().microsecondsSinceEpoch;
+        final pattern = '${thumbsDir.path}\\fsb_${safeName}_${hash}_${stamp}_%03d.jpg';
+
+        final res = await _withFfmpegSlot(() => Process.run(ffmpeg, [
+          '-y',
+          '-ss', startSec,
+          '-t', durSec,
+          '-i', videoPath,
+          '-vf', 'fps=${fps.toStringAsFixed(3)},scale=128:-1',
+          '-q:v', '5',
+          '-frames:v', '$count',
+          pattern,
+        ]));
+
+        if (res.exitCode == 0) {
+          for (int i = 0; i < count; i++) {
+            final padded = (i + 1).toString().padLeft(3, '0');
+            final genFile = File('${thumbsDir.path}\\fsb_${safeName}_${hash}_${stamp}_$padded.jpg');
+            if (genFile.existsSync() && genFile.lengthSync() > 0) {
+              final targetBucket = stillMissing[i];
+              final finalPath = '${thumbsDir.path}\\fs_${safeName}_${hash}_$targetBucket.jpg';
+              try {
+                genFile.renameSync(finalPath);
+                _filmstripCache['$videoPath#$targetBucket'] = finalPath;
+              } catch (_) {
+                _filmstripCache['$videoPath#$targetBucket'] = genFile.path;
+              }
+              anyLoaded = true;
+            }
+          }
+        }
+        return anyLoaded;
+      } catch (_) {
+        return false;
+      } finally {
+        for (final k in batchKeys) {
+          _pendingFilmstripKeys.remove(k);
+        }
+      }
+    }
+
+    // Zoomed-out fallback: parallel keyframe-fast seeks, single rebuild at end
+    final results = await Future.wait(
+      missingBuckets.map((b) => getFrameAt(videoPath, b)),
+    );
+    return results.any((p) => p != null);
   }
 
   /// Extracts or returns cached audio stream (m4a/aac) for a video file.
