@@ -62,193 +62,273 @@ class PropertiesPanel extends ConsumerWidget {
     }
 
     return Container(
-      width: 260,
+      width: 280,
       decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
       child: selectedItem == null
           ? const Center(child: Padding(padding: EdgeInsets.all(16), child: Text('Select an image, background, or text overlay', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textMuted))))
           : ListView(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
               children: [
-                Text(selectedItem.isColorBackground ? 'Color Background #${selectedItem.orderIndex + 1}' : 'Clip #${selectedItem.orderIndex + 1}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
-                const SizedBox(height: 2),
-                Text(selectedItem.isColorBackground ? 'Solid Color Background' : selectedItem.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                const SizedBox(height: 12),
-                Divider(height: 1, color: Theme.of(context).dividerColor),
-                const SizedBox(height: 12),
-                Row(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        selectedItem.isColorBackground
+                            ? 'Color Background #${selectedItem.orderIndex + 1}'
+                            : 'Clip #${selectedItem.orderIndex + 1}',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.4,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        selectedItem.isColorBackground ? 'Solid Color Background' : selectedItem.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                      ),
+                    ],
+                  ),
+                ),
+
+                _buildSection(
+                  context,
+                  title: 'Timing & Duration',
+                  icon: Icons.schedule,
                   children: [
-                    _buildStatChip('Start', TimeParser.formatStandard(selectedItem.startMs)),
-                    const SizedBox(width: 8),
-                    _buildStatChip('End', TimeParser.formatStandard(selectedItem.endMs)),
-                    const SizedBox(width: 8),
-                    _buildStatChip('Duration', '${(selectedItem.durationMs / 1000).toStringAsFixed(1)}s'),
+                    Row(
+                      children: [
+                        _buildStatChip('Start', TimeParser.formatStandard(selectedItem.startMs)),
+                        const SizedBox(width: 8),
+                        _buildStatChip('End', TimeParser.formatStandard(selectedItem.endMs)),
+                        const SizedBox(width: 8),
+                        _buildStatChip('Duration', '${(selectedItem.durationMs / 1000).toStringAsFixed(1)}s'),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TimestampEditor(item: selectedItem, isLastImage: isLast, hasVoiceOver: project.voiceOver != null),
                   ],
                 ),
-                const SizedBox(height: 16),
-                TimestampEditor(item: selectedItem, isLastImage: isLast, hasVoiceOver: project.voiceOver != null),
-                const SizedBox(height: 16),
-                Divider(height: 1, color: Theme.of(context).dividerColor),
-                const SizedBox(height: 12),
-                if (selectedItem.isColorBackground) ...[
-                  const Text('Background Color', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white70)),
-                  InlineColorPicker(
-                    title: 'Background Color',
-                    currentColor: selectedItem.backgroundColor ?? const Color(0xFF1E293B),
-                    onColorChanged: (c) => ref.read(projectProvider.notifier).updateImageColor(selectedItem!.id, c, recordUndo: false),
-                  ),
-                ] else
-                  FitModeSelector(currentMode: selectedItem.fitMode, onModeChanged: (mode) => ref.read(projectProvider.notifier).updateFitMode(selectedItem!.id, mode)),
-                const SizedBox(height: 12),
-                Divider(height: 1, color: Theme.of(context).dividerColor),
-                const SizedBox(height: 12),
-                const AlignmentToolbar(),
-                const SizedBox(height: 12),
-                Divider(height: 1, color: Theme.of(context).dividerColor),
-                const SizedBox(height: 12),
-                AssetAnimationEditor(item: selectedItem),
-                const SizedBox(height: 16),
-                Divider(height: 1, color: Theme.of(context).dividerColor),
-                const SizedBox(height: 10),
+
+                _buildSection(
+                  context,
+                  title: selectedItem.isColorBackground ? 'Background' : 'Framing & Alignment',
+                  icon: selectedItem.isColorBackground ? Icons.palette_outlined : Icons.crop_free,
+                  children: [
+                    if (selectedItem.isColorBackground) ...[
+                      const Text('Background Color', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white70)),
+                      const SizedBox(height: 6),
+                      InlineColorPicker(
+                        title: 'Background Color',
+                        currentColor: selectedItem.backgroundColor ?? const Color(0xFF1E293B),
+                        onColorChanged: (c) => ref.read(projectProvider.notifier).updateImageColor(selectedItem!.id, c, recordUndo: false),
+                      ),
+                    ] else ...[
+                      FitModeSelector(currentMode: selectedItem.fitMode, onModeChanged: (mode) => ref.read(projectProvider.notifier).updateFitMode(selectedItem!.id, mode)),
+                      const SizedBox(height: 12),
+                      const AlignmentToolbar(),
+                    ],
+                  ],
+                ),
+
+                _buildSection(
+                  context,
+                  title: 'Motion & Effects',
+                  icon: Icons.animation,
+                  children: [
+                    AssetAnimationEditor(item: selectedItem),
+                  ],
+                ),
+
                 if (selectedItem.isVideo) ...[
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).scaffoldBackgroundColor,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Theme.of(context).dividerColor),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Video Source Range', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
-                            if (selectedItem.sourceDurationMs != null && selectedItem.sourceDurationMs! > 0)
-                              Text(
-                                'Total: ${TimeParser.formatStandard(selectedItem.sourceDurationMs!)}',
-                                style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${TimeParser.formatStandard(selectedItem.sourceStartOffsetMs)} → ${TimeParser.formatStandard(selectedItem.sourceStartOffsetMs + selectedItem.durationMs)}',
-                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 28,
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                  _buildSection(
+                    context,
+                    title: 'Video Source & Audio',
+                    icon: Icons.movie_filter_outlined,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Source Range', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                          if (selectedItem.sourceDurationMs != null && selectedItem.sourceDurationMs! > 0)
+                            Text(
+                              'Total: ${TimeParser.formatStandard(selectedItem.sourceDurationMs!)}',
+                              style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted),
                             ),
-                            icon: Icon(Icons.movie_filter_outlined, size: 13, color: Theme.of(context).colorScheme.primary),
-                            label: const Text('Cut / Set Range (In - Out)', style: TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold)),
-                            onPressed: () => showDialog(context: context, builder: (_) => VideoRangeDialog(item: selectedItem!)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${TimeParser.formatStandard(selectedItem.sourceStartOffsetMs)} → ${TimeParser.formatStandard(selectedItem.sourceStartOffsetMs + selectedItem.durationMs)}',
+                        style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 30,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                          ),
+                          icon: Icon(Icons.movie_filter_outlined, size: 13, color: Theme.of(context).colorScheme.primary),
+                          label: const Text('Cut / Set Range (In - Out)', style: TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold)),
+                          onPressed: () => showDialog(context: context, builder: (_) => VideoRangeDialog(item: selectedItem!)),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Builder(
+                        builder: (context) {
+                          final isMuted = selectedItem!.isMuted || project.isTrackMuted(selectedItem.trackId);
+                          return SizedBox(
+                            width: double.infinity,
+                            height: 34,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isMuted
+                                    ? AppColors.errorRed.withValues(alpha: 0.15)
+                                    : Theme.of(context).colorScheme.surfaceContainerHighest,
+                                foregroundColor: isMuted ? AppColors.errorRed : Colors.white,
+                                side: BorderSide(
+                                  color: isMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
+                                  width: 1.2,
+                                ),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                elevation: 0,
+                              ),
+                              icon: Icon(
+                                isMuted ? Icons.volume_off : Icons.volume_up,
+                                size: 16,
+                                color: isMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
+                              ),
+                              label: Text(
+                                isMuted ? 'Unmute Video Audio' : 'Mute Video Audio',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isMuted ? AppColors.errorRed : Colors.white,
+                                ),
+                              ),
+                              onPressed: () {
+                                if (isMuted) {
+                                  if (project.isTrackMuted(selectedItem!.trackId)) {
+                                    ref.read(projectProvider.notifier).toggleTrackMute(selectedItem.trackId);
+                                  }
+                                  if (selectedItem.isMuted) {
+                                    ref.read(projectProvider.notifier).toggleImageMute(selectedItem.id);
+                                  }
+                                  VideoPlaybackEngine.setVolume(100.0);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('🔊 Video audio unmuted'), duration: Duration(seconds: 1)),
+                                  );
+                                } else {
+                                  ref.read(projectProvider.notifier).toggleImageMute(selectedItem!.id);
+                                  VideoPlaybackEngine.setVolume(0.0);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('🔇 Video audio muted'), duration: Duration(seconds: 1)),
+                                  );
+                                }
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+
+                _buildSection(
+                  context,
+                  title: 'Clip Actions',
+                  icon: Icons.tune,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 7), side: BorderSide(color: Theme.of(context).colorScheme.primary)),
+                            icon: Icon(Icons.content_cut, size: 12, color: Theme.of(context).colorScheme.primary),
+                            label: const Text('Split (S)', style: TextStyle(fontSize: 10.5, color: Colors.white)),
+                            onPressed: () {
+                              final playhead = ref.read(playheadPositionProvider);
+                              final ok = ref.read(projectProvider.notifier).splitAtPlayhead(playhead);
+                              if (!ok) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Position playhead inside clip (>100ms from edges) to split')));
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 7), side: BorderSide(color: Theme.of(context).dividerColor)),
+                            icon: const Icon(Icons.copy, size: 12, color: AppColors.textSecondary),
+                            label: const Text('Copy (D)', style: TextStyle(fontSize: 10.5, color: Colors.white)),
+                            onPressed: () => ref.read(projectProvider.notifier).duplicateImage(selectedItem!.id),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Builder(
-                    builder: (context) {
-                      final isMuted = selectedItem!.isMuted || project.isTrackMuted(selectedItem.trackId);
-                      return SizedBox(
-                        width: double.infinity,
-                        height: 36,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isMuted
-                                ? AppColors.errorRed.withValues(alpha: 0.15)
-                                : Theme.of(context).colorScheme.surfaceContainerHighest,
-                            foregroundColor: isMuted ? AppColors.errorRed : Colors.white,
-                            side: BorderSide(
-                              color: isMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
-                              width: 1.2,
-                            ),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                            elevation: 0,
-                          ),
-                          icon: Icon(
-                            isMuted ? Icons.volume_off : Icons.volume_up,
-                            size: 16,
-                            color: isMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
-                          ),
-                          label: Text(
-                            isMuted ? 'Unmute Video Audio' : 'Mute Video Audio',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: isMuted ? AppColors.errorRed : Colors.white,
-                            ),
-                          ),
-                          onPressed: () {
-                            if (isMuted) {
-                              if (project.isTrackMuted(selectedItem!.trackId)) {
-                                ref.read(projectProvider.notifier).toggleTrackMute(selectedItem.trackId);
-                              }
-                              if (selectedItem.isMuted) {
-                                ref.read(projectProvider.notifier).toggleImageMute(selectedItem.id);
-                              }
-                              VideoPlaybackEngine.setVolume(100.0);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('🔊 Video audio unmuted'), duration: Duration(seconds: 1)),
-                              );
-                            } else {
-                              ref.read(projectProvider.notifier).toggleImageMute(selectedItem!.id);
-                              VideoPlaybackEngine.setVolume(0.0);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('🔇 Video audio muted'), duration: Duration(seconds: 1)),
-                              );
-                            }
-                          },
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                Row(
-                  children: [
-                    Expanded(
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
                       child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 6), side: BorderSide(color: Theme.of(context).colorScheme.primary)),
-                        icon: Icon(Icons.content_cut, size: 12, color: Theme.of(context).colorScheme.primary),
-                        label: const Text('Split (S)', style: TextStyle(fontSize: 10, color: Colors.white)),
+                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 7), side: BorderSide(color: AppColors.errorRed.withValues(alpha: 0.5))),
+                        icon: const Icon(Icons.delete_outline, size: 13, color: AppColors.errorRed),
+                        label: const Text('Delete Clip (Del)', style: TextStyle(fontSize: 10.5, color: AppColors.errorRed)),
                         onPressed: () {
-                          final playhead = ref.read(playheadPositionProvider);
-                          final ok = ref.read(projectProvider.notifier).splitAtPlayhead(playhead);
-                          if (!ok) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Position playhead inside clip (>100ms from edges) to split')));
+                          ref.read(projectProvider.notifier).removeImage(selectedItem!.id);
+                          ref.read(selectedImageIdProvider.notifier).state = null;
                         },
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 6), side: BorderSide(color: Theme.of(context).dividerColor)),
-                        icon: const Icon(Icons.copy, size: 12, color: AppColors.textSecondary),
-                        label: const Text('Copy (D)', style: TextStyle(fontSize: 10, color: Colors.white)),
-                        onPressed: () => ref.read(projectProvider.notifier).duplicateImage(selectedItem!.id),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 6), side: BorderSide(color: AppColors.errorRed.withValues(alpha: 0.5))),
-                  icon: const Icon(Icons.delete_outline, size: 12, color: AppColors.errorRed),
-                  label: const Text('Delete Clip (Del)', style: TextStyle(fontSize: 10, color: AppColors.errorRed)),
-                  onPressed: () {
-                    ref.read(projectProvider.notifier).removeImage(selectedItem!.id);
-                    ref.read(selectedImageIdProvider.notifier).state = null;
-                  },
-                ),
               ],
             ),
+    );
+  }
+
+  Widget _buildSection(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required List<Widget> children,
+  }) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.75)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 13, color: accent),
+              const SizedBox(width: 6),
+              Text(
+                title.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
     );
   }
 
