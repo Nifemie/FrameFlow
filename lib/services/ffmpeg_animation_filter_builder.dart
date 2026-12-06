@@ -6,6 +6,7 @@ class FFmpegAnimationFilterBuilder {
     required ImageItem item,
     required int width,
     required int height,
+    bool transparentBg = false,
   }) {
     final t = item.transform;
     final evenW = width & ~1;
@@ -16,15 +17,17 @@ class FFmpegAnimationFilterBuilder {
     final offY = (t.positionY * evenH * 0.5).round();
     final xExpr = offX != 0 ? '(ow-iw)/2+$offX' : '(ow-iw)/2';
     final yExpr = offY != 0 ? '(oh-ih)/2+$offY' : '(oh-ih)/2';
+    final padColor = transparentBg ? 'black@0.0' : 'black';
+    final pixFmt = transparentBg ? 'yuva420p' : 'yuv420p';
     final filters = <String>[
       'scale=$sW:$sH:force_original_aspect_ratio=decrease',
       "crop='min(iw,$evenW)':'min(ih,$evenH)':'(iw-min(iw,$evenW))/2':'(ih-min(ih,$evenH))/2'",
-      'pad=$evenW:$evenH:$xExpr:$yExpr:color=black',
+      'pad=$evenW:$evenH:$xExpr:$yExpr:color=$padColor',
       'setsar=1',
-      'format=yuv420p',
+      'format=$pixFmt',
     ];
     if (t.rotation != 0) {
-      filters.add('rotate=${t.rotation}:ow=$evenW:oh=$evenH:c=black');
+      filters.add('rotate=${t.rotation}:ow=$evenW:oh=$evenH:c=$padColor');
     }
     return filters.join(',');
   }
@@ -34,11 +37,18 @@ class FFmpegAnimationFilterBuilder {
     required int width,
     required int height,
     int fps = 30,
+    bool transparentBg = false,
   }) {
     final evenW = width & ~1;
     final evenH = height & ~1;
+    final rotColor = transparentBg ? 'black@0.0' : 'black';
     final filters = <String>[
-      buildSafeBaseFilter(item: item, width: evenW, height: evenH),
+      buildSafeBaseFilter(
+        item: item,
+        width: evenW,
+        height: evenH,
+        transparentBg: transparentBg,
+      ),
     ];
 
     final durSec = max(0.2, item.durationMs / 1000.0);
@@ -237,24 +247,24 @@ class FFmpegAnimationFilterBuilder {
           );
           break;
         case 'wobble':
-          filters.add("rotate='0.05*sin(8*PI*t/$durStr)':ow=$evenW:oh=$evenH:c=black");
+          filters.add("rotate='0.05*sin(8*PI*t/$durStr)':ow=$evenW:oh=$evenH:c=$rotColor");
           break;
         case 'rocking':
-          filters.add("rotate='0.08*sin(2*PI*t/2)':ow=$evenW:oh=$evenH:c=black");
+          filters.add("rotate='0.08*sin(2*PI*t/2)':ow=$evenW:oh=$evenH:c=$rotColor");
           break;
         case 'rotateClockwise':
-          filters.add("rotate='2*PI*t/$durStr':ow=$evenW:oh=$evenH:c=black");
+          filters.add("rotate='2*PI*t/$durStr':ow=$evenW:oh=$evenH:c=$rotColor");
           break;
         case 'rotateCounterClockwise':
-          filters.add("rotate='-2*PI*t/$durStr':ow=$evenW:oh=$evenH:c=black");
+          filters.add("rotate='-2*PI*t/$durStr':ow=$evenW:oh=$evenH:c=$rotColor");
           break;
         case 'rotateIn':
           if (anim.isEntrance) filters.add('fade=t=in:st=0:d=$aSecStr');
-          filters.add("rotate='-(1.0-min(1,t/$aSecStr))*0.5':ow=$evenW:oh=$evenH:c=black");
+          filters.add("rotate='-(1.0-min(1,t/$aSecStr))*0.5':ow=$evenW:oh=$evenH:c=$rotColor");
           if (anim.isExit) filters.add('fade=t=out:st=$stOutStr:d=$aSecStr');
           break;
         case 'continuousRotation':
-          filters.add("rotate='2*PI*t/3':ow=$evenW:oh=$evenH:c=black");
+          filters.add("rotate='2*PI*t/3':ow=$evenW:oh=$evenH:c=$rotColor");
           break;
         case 'fadePulse':
         case 'flickerOpacity':

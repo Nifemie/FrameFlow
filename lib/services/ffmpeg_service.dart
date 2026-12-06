@@ -8,6 +8,7 @@ import '../models/audio_clip_item.dart';
 import '../models/image_item.dart';
 import '../models/project.dart';
 import '../models/text_overlay_item.dart';
+import '../models/timeline_track_item.dart';
 import 'audio_probe_service.dart';
 import 'caption_png_renderer.dart';
 import 'ffmpeg_animation_filter_builder.dart';
@@ -122,51 +123,95 @@ class FFmpegService {
         ? ProjectSliceService.sliceProject(project, rangeStartMs, rangeEndMs)
         : project;
     final targetDurationMs = isRange ? (rangeEndMs - rangeStartMs) : activeProject.totalDurationMs;
-    if (!isRange && activeProject.images.isEmpty) throw Exception('Project has no images to export.');
     if (targetDurationMs <= 0) throw Exception('Export duration must be greater than 0.');
 
     final tempDir = Directory.systemTemp.createTempSync('frameflow_export_');
-    final concatFile = File('${tempDir.path}\\concat.txt'), blackMp4 = File('${tempDir.path}\\black.mp4');
+    final concatFile = File('${tempDir.path}\\concat.txt');
 
     try {
       final (width, height) = config.outputDimensions;
       File(config.outputPath).parent.createSync(recursive: true);
-      await Process.run(ffmpegPath, [
-        '-y',
-        '-f', 'lavfi', '-i', 'color=c=black:s=${width}x$height:d=1:r=${config.fps}',
-        '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
-        '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-        '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-t', '1',
-        blackMp4.path,
-      ]);
-      final safeBlackPath = blackMp4.path.replaceAll(r'\', '/');
 
-      final exportClips = List<ImageItem>.from(activeProject.images)..sort((a, b) => a.startMs.compareTo(b.startMs));
-      final normPaths = List<String>.filled(exportClips.length, safeBlackPath);
+      // Bottom-to-top visible video/bg tracks (matches PreviewPanel Z-order).
+      final bottomToTopVideoTracks = activeProject.effectiveTracks.reversed
+          .where((t) => t.isVideoOrBg && t.isVisible)
+          .toList();
+      final trackOrderMap = <String, int>{
+        for (int idx = 0; idx < bottomToTopVideoTracks.length; idx++)
+          bottomToTopVideoTracks[idx].id: idx,
+      };
+      final visibleClips = activeProject.images
+          .where((img) => activeProject.isTrackVisible(img.trackId))
+          .toList()
+        ..sort((a, b) {
+          final la = trackOrderMap[a.trackId] ?? 0;
+          final lb = trackOrderMap[b.trackId] ?? 0;
+          if (la != lb) return la.compareTo(lb);
+          return a.startMs.compareTo(b.startMs);
+        });
 
-      // Concurrency worker pool (run up to 6 clips in parallel across CPU cores)
+      final baseTrackId = bottomToTopVideoTracks.isNotEmpty
+          ? bottomToTopVideoTracks.first.id
+          : null;
+      final baseClips = <ImageItem>[];
+      final upperClips = <ImageItem>[];
+      for (final img in visibleClips) {
+        if (baseTrackId == null || img.trackId == baseTrackId) {
+          baseClips.add(img);
+        } else {
+          upperClips.add(img);
+        }
+      }
+
+      // Normalize all visible clips in parallel (up to 6 cores).
+      // Base clips encode to H.264 MP4; upper overlay clips encode to RGBA MOV
+      // with transparent background so scaled/rotated overlays composite cleanly.
+      final allClips = [...baseClips, ...upperClips];
+      final isUpperClip = [
+        ...List.filled(baseClips.length, false),
+        ...List.filled(upperClips.length, true),
+      ];
+      final normPaths = List<String?>.filled(allClips.length, null);
+      final upperVideoAudioPaths = <({String path, int startMs})>[];
+
       final poolSize = Platform.numberOfProcessors.clamp(2, 6);
       int nextIdx = 0;
       int completedCount = 0;
 
       Future<void> worker() async {
         while (!_isCancelled) {
-          int i;
-          if (nextIdx >= exportClips.length) break;
-          i = nextIdx++;
-          final img = exportClips[i], durSec = max(0.2, img.durationMs / 1000.0), target = File('${tempDir.path}\\norm_$i.mp4');
-          final clipVf = FFmpegAnimationFilterBuilder.buildClipFilter(item: img, width: width, height: height, fps: config.fps);
-          final isMuted = !activeProject.isTrackVisible(img.trackId) || img.isMuted || activeProject.isTrackMuted(img.trackId);
+          if (nextIdx >= allClips.length) break;
+          final i = nextIdx++;
+          final img = allClips[i];
+          final upper = isUpperClip[i];
+          final durSec = max(0.2, img.durationMs / 1000.0);
+          final target = File('${tempDir.path}\\norm_$i.${upper ? 'mov' : 'mp4'}');
+          final clipVf = FFmpegAnimationFilterBuilder.buildClipFilter(
+            item: img,
+            width: width,
+            height: height,
+            fps: config.fps,
+            transparentBg: upper,
+          );
+          final isMuted = !activeProject.isTrackVisible(img.trackId) ||
+              img.isMuted ||
+              activeProject.isTrackMuted(img.trackId);
 
           if (img.isColorBackground) {
-            final hex = (img.backgroundColorValue ?? 0xFF000000).toRadixString(16).padLeft(8, '0').substring(2);
+            final hex = (img.backgroundColorValue ?? 0xFF000000)
+                .toRadixString(16)
+                .padLeft(8, '0')
+                .substring(2);
             final colorCmd = [
               '-y',
               '-f', 'lavfi', '-i', 'color=c=0x$hex:s=${width}x$height:d=$durSec:r=${config.fps}',
-              '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+              if (!upper) ...['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'],
               if (clipVf.isNotEmpty) ...['-vf', clipVf],
-              '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-              '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+              if (upper) ...['-c:v', 'png', '-pix_fmt', 'rgba']
+              else ...[
+                '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+                '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+              ],
               '-t', durSec.toStringAsFixed(3),
               target.path,
             ];
@@ -176,14 +221,18 @@ class FFmpegService {
                 item: img,
                 width: width,
                 height: height,
+                transparentBg: upper,
               );
               await Process.run(ffmpegPath, [
                 '-y',
                 '-f', 'lavfi', '-i', 'color=c=0x$hex:s=${width}x$height:d=$durSec:r=${config.fps}',
-                '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+                if (!upper) ...['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'],
                 '-vf', safeVf,
-                '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-                '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+                if (upper) ...['-c:v', 'png', '-pix_fmt', 'rgba']
+                else ...[
+                  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+                  '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+                ],
                 '-t', durSec.toStringAsFixed(3),
                 target.path,
               ]);
@@ -194,7 +243,7 @@ class FFmpegService {
             final startSec = (img.sourceStartOffsetMs / 1000.0).toStringAsFixed(3);
             final List<String> cmdArgs;
             if (img.isVideo) {
-              if (hasAudio && !isMuted) {
+              if (!upper && hasAudio && !isMuted) {
                 cmdArgs = [
                   '-y',
                   '-ss', startSec, '-t', durSec.toStringAsFixed(3),
@@ -211,34 +260,53 @@ class FFmpegService {
                   '-y',
                   '-ss', startSec, '-t', durSec.toStringAsFixed(3),
                   '-i', img.filePath,
-                  '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+                  if (!upper) ...['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'],
                   '-vf', clipVf, '-r', '${config.fps}',
-                  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-                  '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+                  if (upper) ...['-an', '-c:v', 'png', '-pix_fmt', 'rgba']
+                  else ...[
+                    '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+                    '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+                  ],
                   '-t', durSec.toStringAsFixed(3),
                   target.path,
                 ];
+                if (upper && hasAudio && !isMuted) {
+                  final upperWav = File('${tempDir.path}\\upper_vid_audio_$i.wav');
+                  final aRes = await Process.run(ffmpegPath, [
+                    '-y',
+                    '-ss', startSec, '-t', durSec.toStringAsFixed(3),
+                    '-i', img.filePath,
+                    '-vn', '-ar', '44100', '-ac', '2',
+                    upperWav.path,
+                  ]);
+                  if (aRes.exitCode == 0 && upperWav.existsSync()) {
+                    upperVideoAudioPaths.add((path: upperWav.path, startMs: img.startMs));
+                  }
+                }
               }
             } else {
               cmdArgs = [
                 '-y',
                 '-loop', '1', '-t', durSec.toStringAsFixed(3),
                 '-i', img.filePath,
-                '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+                if (!upper) ...['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'],
                 '-vf', clipVf, '-r', '${config.fps}',
-                '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-                '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+                if (upper) ...['-c:v', 'png', '-pix_fmt', 'rgba']
+                else ...[
+                  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+                  '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+                ],
                 '-t', durSec.toStringAsFixed(3),
                 target.path,
               ];
             }
             final res = await Process.run(ffmpegPath, cmdArgs);
             if (res.exitCode != 0 || !target.existsSync()) {
-              // Retry with safe base filter (no complex motion filter) so export never fails on a clip
               final safeVf = FFmpegAnimationFilterBuilder.buildSafeBaseFilter(
                 item: img,
                 width: width,
                 height: height,
+                transparentBg: upper,
               );
               final fallbackArgs = List<String>.from(cmdArgs);
               final vfIdx = fallbackArgs.indexOf('-vf');
@@ -250,22 +318,32 @@ class FFmpegService {
             if (target.existsSync()) normPaths[i] = target.path.replaceAll(r'\', '/');
           }
           completedCount++;
-          final pct = 0.02 + (completedCount / exportClips.length) * 0.38;
-          onProgress(pct, 'Processing clip $completedCount / ${exportClips.length} (${(pct * 100).toStringAsFixed(0)}%)...');
+          final pct = 0.02 + (completedCount / max(1, allClips.length)) * 0.36;
+          onProgress(
+            pct,
+            'Processing clip $completedCount / ${allClips.length} (${(pct * 100).toStringAsFixed(0)}%)...',
+          );
         }
       }
 
-      if (exportClips.isNotEmpty) {
+      if (allClips.isNotEmpty) {
         await Future.wait(List.generate(poolSize, (_) => worker()));
       }
-      if (_isCancelled) { _cleanup(config.outputPath); return false; }
+      if (_isCancelled) {
+        _cleanup(config.outputPath);
+        return false;
+      }
 
+      // Build base video track ffconcat (fills gaps with black up to targetDurationMs).
       final buffer = StringBuffer()..writeln('ffconcat version 1.0');
       int currentMs = 0;
-      for (int i = 0; i < exportClips.length; i++) {
-        final item = exportClips[i];
+      for (int i = 0; i < baseClips.length; i++) {
+        final item = baseClips[i];
+        final clipPath = normPaths[i];
+        if (clipPath == null) continue;
         if (item.startMs > currentMs) {
-          final gapSec = ((item.startMs - currentMs) / 1000.0).toStringAsFixed(3), gapFile = File('${tempDir.path}\\gap_$i.mp4');
+          final gapSec = ((item.startMs - currentMs) / 1000.0).toStringAsFixed(3);
+          final gapFile = File('${tempDir.path}\\gap_$i.mp4');
           await Process.run(ffmpegPath, [
             '-y',
             '-f', 'lavfi', '-i', 'color=c=black:s=${width}x$height:d=$gapSec:r=${config.fps}',
@@ -277,11 +355,13 @@ class FFmpegService {
           ]);
           buffer.writeln("file '${gapFile.path.replaceAll(r'\', '/').replaceAll("'", r"'\''")}'");
         }
-        buffer.writeln("file '${normPaths[i].replaceAll("'", r"'\''")}'");
+        buffer.writeln("file '${clipPath.replaceAll("'", r"'\''")}'");
         currentMs = item.endMs;
       }
-      if (targetDurationMs > currentMs) {
-        final tailSec = ((targetDurationMs - currentMs) / 1000.0).toStringAsFixed(3), tailFile = File('${tempDir.path}\\gap_tail.mp4');
+      if (targetDurationMs > currentMs || baseClips.isEmpty) {
+        final tailMs = max(200, targetDurationMs - currentMs);
+        final tailSec = (tailMs / 1000.0).toStringAsFixed(3);
+        final tailFile = File('${tempDir.path}\\gap_tail.mp4');
         await Process.run(ffmpegPath, [
           '-y',
           '-f', 'lavfi', '-i', 'color=c=black:s=${width}x$height:d=$tailSec:r=${config.fps}',
@@ -296,45 +376,44 @@ class FFmpegService {
       await concatFile.writeAsString(buffer.toString());
 
       final totalSec = targetDurationMs / 1000.0;
-      final args = <String>['-y', '-f', 'concat', '-safe', '0', '-i', concatFile.path];
 
-      final clips = List<AudioClipItem>.from(activeProject.effectiveAudioClips)
+      // Multi-track audio: group visible/unmuted audio clips by trackId into WAV lanes,
+      // plus any unmuted upper-track video audio.
+      final validAudioClips = activeProject.effectiveAudioClips
+          .where((c) =>
+              File(c.filePath).existsSync() &&
+              activeProject.isTrackVisible(c.trackId) &&
+              !activeProject.isTrackMuted(c.trackId))
+          .toList()
         ..sort((a, b) => a.startTimelineMs.compareTo(b.startTimelineMs));
-      final hasSeparateAudio = !activeProject.isAudioMuted && (
-        (clips.isNotEmpty && File(clips.first.filePath).existsSync()) ||
-        (activeProject.voiceOver != null && File(activeProject.voiceOver!.filePath).existsSync())
-      );
 
-      List<RenderedCaptionSlice> captionSlices = const [];
-      try {
-        if (activeProject.textOverlays.isNotEmpty) {
-          captionSlices = await CaptionPngRenderer.renderAll(
-            overlays: activeProject.textOverlays,
-            videoWidth: width,
-            videoHeight: height,
-            tempDir: tempDir,
-          );
-        }
-      } catch (_) {
-        captionSlices = const [];
+      final audioLanesByTrack = <String, List<AudioClipItem>>{};
+      for (final c in validAudioClips) {
+        audioLanesByTrack.putIfAbsent(c.trackId, () => []).add(c);
       }
-      final textFilter = captionSlices.isEmpty
-          ? _buildTextFilters(activeProject.textOverlays, height, tempDir)
-          : '';
 
-      if (hasSeparateAudio) {
-        final aConcat = File('${tempDir.path}\\audio_concat.txt'), aBuf = StringBuffer()..writeln('ffconcat version 1.0');
+      final audioLaneFiles = <String>[];
+      int laneIdx = 0;
+      for (final entry in audioLanesByTrack.entries) {
+        final laneClips = entry.value;
+        final aConcat = File('${tempDir.path}\\audio_concat_$laneIdx.txt');
+        final aBuf = StringBuffer()..writeln('ffconcat version 1.0');
         int curAudioMs = 0;
-        for (int i = 0; i < clips.length; i++) {
-          final c = clips[i];
-          if (!File(c.filePath).existsSync()) continue;
+        for (int i = 0; i < laneClips.length; i++) {
+          final c = laneClips[i];
           final gapMs = c.startTimelineMs - curAudioMs;
           if (gapMs > 10) {
-            final gapSec = (gapMs / 1000.0).toStringAsFixed(3), silence = File('${tempDir.path}\\silence_$i.wav');
-            await Process.run(ffmpegPath, ['-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100', '-t', gapSec, silence.path]);
+            final gapSec = (gapMs / 1000.0).toStringAsFixed(3);
+            final silence = File('${tempDir.path}\\silence_${laneIdx}_$i.wav');
+            await Process.run(ffmpegPath, [
+              '-y',
+              '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+              '-t', gapSec,
+              silence.path,
+            ]);
             aBuf.writeln("file '${silence.path.replaceAll(r'\', '/').replaceAll("'", r"'\''")}'");
           }
-          final normAudio = File('${tempDir.path}\\norm_audio_$i.wav');
+          final normAudio = File('${tempDir.path}\\norm_audio_${laneIdx}_$i.wav');
           final startSec = (c.fileStartOffsetMs / 1000.0).toStringAsFixed(3);
           final durSec = (c.durationMs / 1000.0).toStringAsFixed(3);
           await Process.run(ffmpegPath, [
@@ -354,128 +433,313 @@ class FFmpegService {
         }
         if (targetDurationMs > curAudioMs) {
           final tailGapSec = ((targetDurationMs - curAudioMs) / 1000.0).toStringAsFixed(3);
-          final tailSilence = File('${tempDir.path}\\audio_silence_tail.wav');
-          await Process.run(ffmpegPath, ['-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100', '-t', tailGapSec, tailSilence.path]);
+          final tailSilence = File('${tempDir.path}\\audio_silence_tail_$laneIdx.wav');
+          await Process.run(ffmpegPath, [
+            '-y',
+            '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+            '-t', tailGapSec,
+            tailSilence.path,
+          ]);
           if (tailSilence.existsSync()) {
             aBuf.writeln("file '${tailSilence.path.replaceAll(r'\', '/').replaceAll("'", r"'\''")}'");
           }
         }
         await aConcat.writeAsString(aBuf.toString());
-        args.addAll(['-f', 'concat', '-safe', '0', '-i', aConcat.path]);
+        audioLaneFiles.add(aConcat.path);
+        laneIdx++;
       }
 
-      if (captionSlices.isNotEmpty) {
-        final capStartIdx = hasSeparateAudio ? 2 : 1;
-        for (final slice in captionSlices) {
-          args.addAll(['-i', slice.pngPath]);
+      // Build unified audio mix file if we have separate audio lanes or upper video audio.
+      final hasExtraAudio = audioLaneFiles.isNotEmpty || upperVideoAudioPaths.isNotEmpty;
+      String? mixedAudioPath;
+      if (hasExtraAudio) {
+        final mixWav = File('${tempDir.path}\\mixed_audio.wav');
+        final mixArgs = <String>['-y'];
+        final mixFc = StringBuffer();
+        int inputCount = 0;
+        for (final lanePath in audioLaneFiles) {
+          mixArgs.addAll(['-f', 'concat', '-safe', '0', '-i', lanePath]);
+          mixFc.write('[$inputCount:a]aresample=44100[a$inputCount];');
+          inputCount++;
         }
-        final fc = StringBuffer();
-        fc.write('[0:v]setsar=1,format=yuv420p[v0];');
-        String prev = 'v0';
-        for (int i = 0; i < captionSlices.length; i++) {
-          final sl = captionSlices[i];
-          final inIdx = capStartIdx + i;
-          final next = (i == captionSlices.length - 1) ? 'vout' : 'v${i + 1}';
-          final s = (sl.startMs / 1000.0).toStringAsFixed(3);
-          final e = (sl.endMs / 1000.0).toStringAsFixed(3);
-          final inS = (sl.animInMs / 1000.0).clamp(0.04, 1.5).toStringAsFixed(3);
-          String xExpr = '${sl.x}';
-          String yExpr = '${sl.y}';
-          switch (sl.animationType) {
-            case TextAnimationType.slideUp:
-              yExpr = "'${sl.y}+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*36,0)'";
-              break;
-            case TextAnimationType.slideDown:
-              yExpr = "'${sl.y}-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*36,0)'";
-              break;
-            case TextAnimationType.slideLeft:
-              xExpr = "'${sl.x}+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*50,0)'";
-              break;
-            case TextAnimationType.slideRight:
-            case TextAnimationType.skewSlide:
-              xExpr = "'${sl.x}-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*50,0)'";
-              break;
-            case TextAnimationType.bounce:
-            case TextAnimationType.dropBounce:
-              yExpr = "'${sl.y}-if(lt(t,$s+$inS),abs(sin((t-$s)/$inS*PI*2))*(1-(t-$s)/$inS)*28,0)'";
-              break;
-            case TextAnimationType.float:
-              yExpr = "'${sl.y}+sin((t-$s)*4)*6'";
-              break;
-            case TextAnimationType.shake:
-              xExpr = "'${sl.x}+if(lt(t,$s+$inS),sin((t-$s)*35)*10*(1-(t-$s)/$inS),0)'";
-              break;
-            default:
-              break;
-          }
-          fc.write("[$prev][$inIdx:v]overlay=x=$xExpr:y=$yExpr:eof_action=repeat:enable='between(t,$s,$e)'[$next];");
-          prev = next;
+        for (final uv in upperVideoAudioPaths) {
+          mixArgs.addAll(['-i', uv.path]);
+          final dMs = max(0, uv.startMs);
+          mixFc.write('[$inputCount:a]adelay=$dMs|$dMs,aresample=44100[a$inputCount];');
+          inputCount++;
         }
-        if (hasSeparateAudio) {
-          fc.write('[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000[aout]');
+        for (int k = 0; k < inputCount; k++) {
+          mixFc.write('[a$k]');
         }
-        var fcStr = fc.toString();
-        if (fcStr.endsWith(';')) {
-          fcStr = fcStr.substring(0, fcStr.length - 1);
-        }
-        args.addAll([
-          '-filter_complex', fcStr,
-          '-map', '[vout]',
-          if (hasSeparateAudio) ...['-map', '[aout]'] else ...['-map', '0:a', '-af', 'apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000'],
-          '-r', '${config.fps}', '-fps_mode', 'cfr',
-          '-c:v', config.codec.ffmpegCodec,
-          '-crf', '${config.quality.crf}', '-preset', 'fast',
-          '-c:a', 'aac', '-b:a', '192k', '-ar', '44100',
-          '-t', totalSec.toStringAsFixed(3),
-          config.outputPath,
-        ]);
-      } else if (hasSeparateAudio) {
-        final filterComplex = '[0:v]setsar=1,format=yuv420p$textFilter[vout];[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000[aout]';
-        args.addAll([
-          '-filter_complex', filterComplex,
-          '-map', '[vout]',
+        mixFc.write('amix=inputs=$inputCount:duration=longest:normalize=0,apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000[aout]');
+        mixArgs.addAll([
+          '-filter_complex', mixFc.toString(),
           '-map', '[aout]',
-          '-r', '${config.fps}', '-fps_mode', 'cfr',
-          '-c:v', config.codec.ffmpegCodec,
-          '-crf', '${config.quality.crf}', '-preset', 'fast',
-          '-c:a', 'aac', '-b:a', '192k', '-ar', '44100',
           '-t', totalSec.toStringAsFixed(3),
-          config.outputPath,
+          '-ar', '44100', '-ac', '2',
+          mixWav.path,
         ]);
-      } else {
-        final vf = 'setsar=1,format=yuv420p$textFilter';
+        final mixRes = await Process.run(ffmpegPath, mixArgs);
+        if (mixRes.exitCode == 0 && mixWav.existsSync()) {
+          mixedAudioPath = mixWav.path;
+        }
+      }
+
+      // Check text track visibility before rendering caption slices.
+      final textTrack = activeProject.effectiveTracks
+          .where((t) => t.type == TrackType.text)
+          .firstOrNull;
+      final isTextVisible = textTrack == null || textTrack.isVisible;
+
+      List<RenderedCaptionSlice> captionSlices = const [];
+      if (isTextVisible && activeProject.textOverlays.isNotEmpty) {
+        try {
+          captionSlices = await CaptionPngRenderer.renderAll(
+            overlays: activeProject.textOverlays,
+            videoWidth: width,
+            videoHeight: height,
+            tempDir: tempDir,
+          );
+        } catch (_) {
+          captionSlices = const [];
+        }
+      }
+      final textFilter = (isTextVisible && captionSlices.isEmpty)
+          ? _buildTextFilters(activeProject.textOverlays, height, tempDir)
+          : '';
+
+      // Collect upper video/image overlay ops + caption slice overlay ops in Z-order.
+      final overlayOps = <({
+        String path,
+        int startMs,
+        int endMs,
+        int x,
+        int y,
+        TextAnimationType animType,
+        int animInMs,
+        bool isVideoClip,
+      })>[];
+
+      for (int j = 0; j < upperClips.length; j++) {
+        final clip = upperClips[j];
+        final p = normPaths[baseClips.length + j];
+        if (p == null) continue;
+        overlayOps.add((
+          path: p,
+          startMs: clip.startMs,
+          endMs: clip.endMs,
+          x: 0,
+          y: 0,
+          animType: TextAnimationType.none,
+          animInMs: 0,
+          isVideoClip: true,
+        ));
+      }
+      for (final sl in captionSlices) {
+        overlayOps.add((
+          path: sl.pngPath,
+          startMs: sl.startMs,
+          endMs: sl.endMs,
+          x: sl.x,
+          y: sl.y,
+          animType: sl.animationType,
+          animInMs: sl.animInMs,
+          isVideoClip: false,
+        ));
+      }
+
+      // First pass: merge base video concat + mixed audio (if any) into base_av.mp4
+      // when we have batched overlays, OR run single-pass directly to config.outputPath.
+      const int maxOverlaysPerPass = 45;
+
+      Future<void> runSingleCompositePass({
+        required String baseInputPath,
+        required bool baseIsConcat,
+        required String? extraAudioPath,
+        required List<dynamic> opsBatch,
+        required String outPath,
+        required bool isFinalPass,
+        String fallbackDrawText = '',
+      }) async {
+        final args = <String>['-y'];
+        if (baseIsConcat) {
+          args.addAll(['-f', 'concat', '-safe', '0', '-i', baseInputPath]);
+        } else {
+          args.addAll(['-i', baseInputPath]);
+        }
+        int nextIn = 1;
+        int? extraAudioIdx;
+        if (extraAudioPath != null) {
+          args.addAll(['-i', extraAudioPath]);
+          extraAudioIdx = nextIn++;
+        }
+
+        if (opsBatch.isNotEmpty) {
+          final fc = StringBuffer();
+          fc.write('[0:v]setsar=1,format=yuv420p[v0];');
+          String prev = 'v0';
+          for (int i = 0; i < opsBatch.length; i++) {
+            final op = opsBatch[i];
+            args.addAll(['-i', op.path as String]);
+            final inIdx = nextIn++;
+            final next = (i == opsBatch.length - 1) ? 'vout' : 'v${i + 1}';
+            final s = ((op.startMs as int) / 1000.0).toStringAsFixed(3);
+            final e = ((op.endMs as int) / 1000.0).toStringAsFixed(3);
+            final inS = ((op.animInMs as int) / 1000.0).clamp(0.04, 1.5).toStringAsFixed(3);
+            String xExpr = '${op.x}';
+            String yExpr = '${op.y}';
+            switch (op.animType as TextAnimationType) {
+              case TextAnimationType.slideUp:
+                yExpr = "'${op.y}+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*36,0)'";
+                break;
+              case TextAnimationType.slideDown:
+                yExpr = "'${op.y}-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*36,0)'";
+                break;
+              case TextAnimationType.slideLeft:
+                xExpr = "'${op.x}+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*50,0)'";
+                break;
+              case TextAnimationType.slideRight:
+              case TextAnimationType.skewSlide:
+                xExpr = "'${op.x}-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*50,0)'";
+                break;
+              case TextAnimationType.bounce:
+              case TextAnimationType.dropBounce:
+                yExpr = "'${op.y}-if(lt(t,$s+$inS),abs(sin((t-$s)/$inS*PI*2))*(1-(t-$s)/$inS)*28,0)'";
+                break;
+              case TextAnimationType.float:
+                yExpr = "'${op.y}+sin((t-$s)*4)*6'";
+                break;
+              case TextAnimationType.shake:
+                xExpr = "'${op.x}+if(lt(t,$s+$inS),sin((t-$s)*35)*10*(1-(t-$s)/$inS),0)'";
+                break;
+              default:
+                break;
+            }
+            if (op.isVideoClip as bool) {
+              final ovLbl = 'ov$i';
+              fc.write('[$inIdx:v]setpts=PTS-STARTPTS+$s/TB[$ovLbl];');
+              fc.write("[$prev][$ovLbl]overlay=x=$xExpr:y=$yExpr:eof_action=pass:enable='between(t,$s,$e)'[$next];");
+            } else {
+              fc.write("[$prev][$inIdx:v]overlay=x=$xExpr:y=$yExpr:eof_action=repeat:enable='between(t,$s,$e)'[$next];");
+            }
+            prev = next;
+          }
+          if (extraAudioIdx != null) {
+            fc.write('[0:a][$extraAudioIdx:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000[aout]');
+          }
+          var fcStr = fc.toString();
+          if (fcStr.endsWith(';')) {
+            fcStr = fcStr.substring(0, fcStr.length - 1);
+          }
+          args.addAll([
+            '-filter_complex', fcStr,
+            '-map', '[vout]',
+            if (extraAudioIdx != null) ...['-map', '[aout]']
+            else if (isFinalPass) ...['-map', '0:a', '-af', 'apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000']
+            else ...['-map', '0:a'],
+          ]);
+        } else if (extraAudioIdx != null) {
+          final fcStr = '[0:v]setsar=1,format=yuv420p$fallbackDrawText[vout];[0:a][$extraAudioIdx:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000[aout]';
+          args.addAll([
+            '-filter_complex', fcStr,
+            '-map', '[vout]',
+            '-map', '[aout]',
+          ]);
+        } else {
+          final vf = 'setsar=1,format=yuv420p$fallbackDrawText';
+          args.addAll([
+            '-map', '0:v',
+            '-map', '0:a',
+            '-vf', vf,
+            '-af', 'apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000',
+          ]);
+        }
+
         args.addAll([
-          '-map', '0:v',
-          '-map', '0:a',
-          '-vf', vf,
           '-r', '${config.fps}', '-fps_mode', 'cfr',
-          '-c:v', config.codec.ffmpegCodec,
-          '-crf', '${config.quality.crf}', '-preset', 'fast',
+          '-c:v', isFinalPass ? config.codec.ffmpegCodec : 'libx264',
+          '-crf', '${isFinalPass ? config.quality.crf : 14}',
+          '-preset', isFinalPass ? 'fast' : 'ultrafast',
           '-c:a', 'aac', '-b:a', '192k', '-ar', '44100',
-          '-af', 'apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000',
           '-t', totalSec.toStringAsFixed(3),
-          config.outputPath,
+          outPath,
         ]);
+
+        _activeProcess = await Process.start(ffmpegPath, args);
+        final errorLines = <String>[];
+        _activeProcess!.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
+          if (errorLines.length > 20) errorLines.removeAt(0);
+          errorLines.add(line);
+          if (isFinalPass) {
+            final match = RegExp(r'time=(\d{2}:\d{2}:\d{2}\.\d+)').firstMatch(line);
+            if (match != null && totalSec > 0) {
+              final cur = TimeParser.parseToMs(match.group(1)!) ?? 0;
+              final pct = 0.40 + (((cur / 1000) / totalSec) * 0.56).clamp(0.0, 0.56);
+              onProgress(
+                pct.clamp(0.40, 0.96),
+                'Rendering: ${match.group(1)} / ${TimeParser.formatStandard(targetDurationMs)} (${(pct * 100).toStringAsFixed(0)}%)',
+              );
+            }
+          }
+        });
+        final exitCode = await _activeProcess!.exitCode;
+        _activeProcess = null;
+        if (_isCancelled) return;
+        if (exitCode != 0) {
+          throw Exception('FFmpeg failed with code $exitCode: ${errorLines.isNotEmpty ? errorLines.last : ''}');
+        }
       }
 
       onProgress(0.40, 'Finalizing video stream with ${config.codec.label}...');
-      _activeProcess = await Process.start(ffmpegPath, args);
-      final errorLines = <String>[];
-      _activeProcess!.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
-        if (errorLines.length > 20) errorLines.removeAt(0);
-        errorLines.add(line);
-        final match = RegExp(r'time=(\d{2}:\d{2}:\d{2}\.\d+)').firstMatch(line);
-        if (match != null && totalSec > 0) {
-          final cur = TimeParser.parseToMs(match.group(1)!) ?? 0;
-          final pct = 0.40 + (((cur / 1000) / totalSec) * 0.56).clamp(0.0, 0.56);
-          onProgress(pct.clamp(0.40, 0.96), 'Rendering: ${match.group(1)} / ${TimeParser.formatStandard(targetDurationMs)} (${(pct * 100).toStringAsFixed(0)}%)');
+      if (overlayOps.length <= maxOverlaysPerPass) {
+        await runSingleCompositePass(
+          baseInputPath: concatFile.path,
+          baseIsConcat: true,
+          extraAudioPath: mixedAudioPath,
+          opsBatch: overlayOps,
+          outPath: config.outputPath,
+          isFinalPass: true,
+          fallbackDrawText: textFilter,
+        );
+      } else {
+        String currentVideo = concatFile.path;
+        bool currentIsConcat = true;
+        String? pendingAudio = mixedAudioPath;
+        final totalBatches = (overlayOps.length / maxOverlaysPerPass).ceil();
+        for (int b = 0; b < totalBatches; b++) {
+          if (_isCancelled) {
+            _cleanup(config.outputPath);
+            return false;
+          }
+          final start = b * maxOverlaysPerPass;
+          final end = min(overlayOps.length, start + maxOverlaysPerPass);
+          final batch = overlayOps.sublist(start, end);
+          final isFinal = b == totalBatches - 1;
+          final batchOut = isFinal
+              ? config.outputPath
+              : '${tempDir.path}\\pass_$b.mp4';
+          onProgress(
+            0.40 + (b / totalBatches) * 0.40,
+            'Compositing layer batch ${b + 1} / $totalBatches...',
+          );
+          await runSingleCompositePass(
+            baseInputPath: currentVideo,
+            baseIsConcat: currentIsConcat,
+            extraAudioPath: pendingAudio,
+            opsBatch: batch,
+            outPath: batchOut,
+            isFinalPass: isFinal,
+          );
+          currentVideo = batchOut;
+          currentIsConcat = false;
+          pendingAudio = null;
         }
-      });
+      }
 
-      final exitCode = await _activeProcess!.exitCode;
-      _activeProcess = null;
-      if (_isCancelled) { _cleanup(config.outputPath); return false; }
-      if (exitCode != 0) throw Exception('FFmpeg failed with code $exitCode: ${errorLines.isNotEmpty ? errorLines.last : ''}');
+      if (_isCancelled) {
+        _cleanup(config.outputPath);
+        return false;
+      }
 
       onProgress(0.97, 'Verifying exported file...');
       final verified = await _verify(config.outputPath, targetDurationMs);

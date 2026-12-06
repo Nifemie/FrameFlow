@@ -345,7 +345,10 @@ class CaptionPngRenderer {
       final line = lines[li];
       final lw = lineWidths[li];
       final lh = lineHeights[li];
-      double curX = margin + bgPadX + railW + (contentW - lw) / 2.0;
+      final alignOffset = item.textAlign == TextAlign.left
+          ? 0.0
+          : (item.textAlign == TextAlign.right ? (contentW - lw) : (contentW - lw) / 2.0);
+      double curX = margin + bgPadX + railW + alignOffset;
 
       for (final wi in line) {
         final wb = wordBoxes[wi]!;
@@ -389,6 +392,7 @@ class CaptionPngRenderer {
               text: TextSpan(text: wb.text, style: wb.baseStyle.copyWith(color: null, foreground: gradPaint)),
               textDirection: TextDirection.ltr,
             )..layout();
+            wb.strokePainter?.paint(canvas, textOffset);
             gPainter.paint(canvas, textOffset);
             curX += wb.width + wordSpacing;
             continue;
