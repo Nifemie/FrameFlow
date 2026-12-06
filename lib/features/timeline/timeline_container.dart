@@ -1330,22 +1330,20 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                       },
                                     ),
 
-                                    RepaintBoundary(
-                                      child: Consumer(
-                                        builder: (context, ref, _) {
-                                          final curPlayheadMs = ref.watch(playheadPositionProvider);
-                                          final playheadColor = ref.watch(themeProvider.select((t) => t.playheadColor));
-                                          final curPlayheadX = (curPlayheadMs / 1000) * pxPerSec;
-                                          return PlayheadNeedle(
-                                            positionX: curPlayheadX,
-                                            height: constraints.maxHeight,
-                                            color: playheadColor,
-                                            onDragStart: (d) => _handleNeedleDragStart(d, curPlayheadMs, pxPerSec),
-                                            onDragUpdate: (d) => _handleNeedleDragUpdate(d, pxPerSec, totalDurationMs),
-                                            onDragEnd: _handleNeedleDragEnd,
-                                          );
-                                        },
-                                      ),
+                                    Consumer(
+                                      builder: (context, ref, _) {
+                                        final curPlayheadMs = ref.watch(playheadPositionProvider);
+                                        final playheadColor = ref.watch(themeProvider.select((t) => t.playheadColor));
+                                        final curPlayheadX = (curPlayheadMs / 1000) * pxPerSec;
+                                        return PlayheadNeedle(
+                                          positionX: curPlayheadX,
+                                          height: constraints.maxHeight,
+                                          color: playheadColor,
+                                          onDragStart: (d) => _handleNeedleDragStart(d, curPlayheadMs, pxPerSec),
+                                          onDragUpdate: (d) => _handleNeedleDragUpdate(d, pxPerSec, totalDurationMs),
+                                          onDragEnd: _handleNeedleDragEnd,
+                                        );
+                                      },
                                     ),
                                   ],
                                 ),

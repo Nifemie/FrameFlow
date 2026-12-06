@@ -26,7 +26,8 @@ class PlayheadNeedle extends StatelessWidget {
       top: 0,
       bottom: 0,
       width: 24,
-      child: Stack(
+      child: RepaintBoundary(
+        child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: [
@@ -63,6 +64,7 @@ class PlayheadNeedle extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
