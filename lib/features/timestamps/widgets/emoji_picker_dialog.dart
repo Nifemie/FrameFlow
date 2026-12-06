@@ -40,9 +40,10 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
             ],
           ),
           content: SizedBox(
-            width: 520,
-            height: 440,
+            width: 540,
+            height: 470,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextField(
                   autofocus: true,
@@ -56,33 +57,30 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final cat in ['All', ...Category.values.map((c) => c.description)])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: Text(
-                              cat,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: selectedCategory == cat ? Colors.white : AppColors.textSecondary,
-                              ),
-                            ),
-                            selected: selectedCategory == cat,
-                            selectedColor: primary,
-                            backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
-                            visualDensity: VisualDensity.compact,
-                            onSelected: (_) => setDialogState(() => selectedCategory = cat),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final cat in ['All', ...Category.values.map((c) => c.description)])
+                      ChoiceChip(
+                        label: Text(
+                          cat,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: selectedCategory == cat ? Colors.white : AppColors.textSecondary,
                           ),
                         ),
-                    ],
-                  ),
+                        selected: selectedCategory == cat,
+                        selectedColor: primary,
+                        backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onSelected: (_) => setDialogState(() => selectedCategory = cat),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Expanded(
                   child: filtered.isEmpty
                       ? const Center(
