@@ -38,13 +38,19 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
 
   Widget _buildMediaThumbnail(ImageItem item, {double clipWidth = 75.0}) {
     if (item.isVideo) {
-      final tileCount = (clipWidth / 72.0).ceil().clamp(1, 8);
+      final tileCount = (clipWidth / 56.0).ceil().clamp(1, 40);
       final baseThumb = VideoMetadataService.getCachedThumbnail(item.filePath);
       if (baseThumb == null) {
         VideoMetadataService.getThumbnailPath(item.filePath).then((p) {
           if (p != null && mounted) setState(() {});
         });
       }
+      VideoMetadataService.ensureFilmstrip(
+        item.filePath,
+        item.sourceDurationMs ?? item.durationMs,
+      ).then((updated) {
+        if (updated && mounted) setState(() {});
+      });
 
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,18 +58,12 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           final tileSourceMs = item.sourceStartOffsetMs +
               (((t + 0.5) / tileCount) * item.durationMs).round();
           final framePath = VideoMetadataService.getCachedFrameAt(item.filePath, tileSourceMs);
-          if (framePath == null) {
-            VideoMetadataService.getFrameAt(item.filePath, tileSourceMs).then((p) {
-              if (p != null && mounted) setState(() {});
-            });
-          }
           final displayPath = framePath ?? baseThumb;
           return Expanded(
             child: displayPath != null && File(displayPath).existsSync()
                 ? Image.file(
                     File(displayPath),
-                    cacheWidth: 96,
-                    filterQuality: FilterQuality.none,
+                    cacheWidth: 160,
                     gaplessPlayback: true,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => _buildVideoFallback(),
@@ -73,16 +73,19 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
         }),
       );
     }
-    final tileCount = (clipWidth / 80.0).ceil().clamp(1, 8);
+    final tileCount = (clipWidth / 64.0).ceil().clamp(1, 150);
+    final imgProvider = ResizeImage.resizeIfNeeded(
+      160,
+      null,
+      FileImage(File(item.filePath)),
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: List.generate(
         tileCount,
         (_) => Expanded(
-          child: Image.file(
-            File(item.filePath),
-            cacheWidth: 96,
-            filterQuality: FilterQuality.none,
+          child: Image(
+            image: imgProvider,
             gaplessPlayback: true,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Container(
