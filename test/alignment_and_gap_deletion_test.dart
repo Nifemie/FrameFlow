@@ -263,7 +263,8 @@ void main() {
 
       expect(res[0].startMs, equals(0));
       expect(res[0].endMs, equals(1000));
-      expect(res[1].startMs, equals(1500));
+      // Continuous ending-timestamp scope: c2 starts at c1.endMs (1000ms) instead of 1500ms
+      expect(res[1].startMs, equals(1000));
       expect(res[1].endMs, equals(3000));
       expect(res[2].startMs, equals(3000));
       expect(res[2].endMs, equals(5000));

@@ -379,6 +379,7 @@ class ClipEditingService {
     int excessCursor = audioEndMs > lastTsEnd ? audioEndMs : lastTsEnd;
 
     final replacements = <String, ImageItem>{};
+    int? prevEndMs;
     for (int i = 0; i < trackClips.length; i++) {
       final c = trackClips[i];
       if (i < clipIdx) {
@@ -386,14 +387,19 @@ class ClipEditingService {
           userStartTimestampInput: c.userStartTimestampInput ?? (c.startMs / 1000.0).toStringAsFixed(2),
           userEndTimestampInput: c.userEndTimestampInput ?? (c.endMs / 1000.0).toStringAsFixed(2),
         );
+        prevEndMs = c.endMs;
       } else {
         final offset = i - clipIdx;
         final rowIdx = startRowIndex + offset;
         if (rowIdx < timestamps.length) {
           final ts = timestamps[rowIdx];
+          // Continuous ending-timestamp scope: next starts where previous ended (no gaps).
+          final s = prevEndMs ?? (rowIdx == 0 ? 0 : ts.startMs);
+          final e = ts.endMs > s + 200 ? ts.endMs : s + 200;
+          prevEndMs = e;
           replacements[c.id] = c.copyWith(
-            userStartTimestampInput: (ts.startMs / 1000.0).toStringAsFixed(2),
-            userEndTimestampInput: (ts.endMs / 1000.0).toStringAsFixed(2),
+            userStartTimestampInput: (s / 1000.0).toStringAsFixed(2),
+            userEndTimestampInput: (e / 1000.0).toStringAsFixed(2),
           );
         } else {
           final dur = c.durationMs > 0 ? c.durationMs : 3000;
