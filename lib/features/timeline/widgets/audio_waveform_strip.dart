@@ -923,6 +923,11 @@ class _AudioWordCuesBar extends ConsumerWidget {
     final clipLeft = (clip.startTimelineMs / 1000.0) * pxPerSec;
     final clipWidth = max(50.0, (clip.durationMs / 1000.0) * pxPerSec);
     final wfColor = ref.watch(themeProvider.select((t) => t.waveformColor));
+    final displayMode = ref.watch(audioWordCueDisplayModeProvider);
+    final visibleCues = OfflineTimestampService.filterWordCuesForDisplay(
+      clip.wordCues,
+      displayMode,
+    );
 
     return Positioned(
       left: clipLeft,
@@ -934,7 +939,7 @@ class _AudioWordCuesBar extends ConsumerWidget {
           child: CustomPaint(
             size: Size(clipWidth, 20),
             painter: _WordCuesPainter(
-              wordCues: clip.wordCues,
+              wordCues: visibleCues,
               fileStartOffsetMs: clip.fileStartOffsetMs,
               durationMs: clip.durationMs,
               pxPerSec: pxPerSec,

@@ -289,6 +289,43 @@ class TrackHeaderColumn extends ConsumerWidget {
                     constraints: const BoxConstraints(),
                     onPressed: onToggleWordCues,
                   ),
+                  if (showWordCues) ...[
+                    const SizedBox(width: 4),
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final mode = ref.watch(audioWordCueDisplayModeProvider);
+                        return PopupMenuButton<AudioWordCueDisplayMode>(
+                          tooltip: 'Wave Words Filter (${mode.label})',
+                          padding: EdgeInsets.zero,
+                          color: Theme.of(context).cardColor,
+                          onSelected: (val) => ref.read(audioWordCueDisplayModeProvider.notifier).state = val,
+                          itemBuilder: (_) => AudioWordCueDisplayMode.values
+                              .map((m) => PopupMenuItem(
+                                    value: m,
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          mode == m ? Icons.check : Icons.filter_alt_outlined,
+                                          size: 13,
+                                          color: mode == m ? theme.waveformColor : theme.secondaryTextColor,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(m.label, style: TextStyle(fontSize: 11.5, color: theme.textColor)),
+                                      ],
+                                    ),
+                                  ))
+                              .toList(),
+                          child: Icon(
+                            Icons.filter_alt_outlined,
+                            size: 13,
+                            color: mode == AudioWordCueDisplayMode.allWords
+                                ? theme.secondaryTextColor
+                                : theme.waveformColor,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ],
               ],
             ),

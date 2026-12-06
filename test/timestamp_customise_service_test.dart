@@ -89,5 +89,42 @@ void main() {
       expect(movedBack[0].text, equals('I love dogs. I'));
       expect(movedBack[1].text, equals('also love cats'));
     });
+
+    test('filterWordCuesForDisplay filters waves by silence into beginning, ending, or both', () {
+      const cues = [
+        // Wave 1
+        AudioWordCue(text: 'Hello', startMs: 0, endMs: 300),
+        AudioWordCue(text: 'my', startMs: 320, endMs: 500),
+        AudioWordCue(text: 'friend', startMs: 520, endMs: 900),
+        // Silence gap = 500ms (>= 250ms)
+        // Wave 2
+        AudioWordCue(text: 'Welcome', startMs: 1400, endMs: 1800),
+        AudioWordCue(text: 'to', startMs: 1820, endMs: 1950),
+        AudioWordCue(text: 'FrameFlow', startMs: 1970, endMs: 2500),
+      ];
+
+      expect(
+        OfflineTimestampService.filterWordCuesForDisplay(cues, AudioWordCueDisplayMode.allWords).length,
+        equals(6),
+      );
+      expect(
+        OfflineTimestampService.filterWordCuesForDisplay(cues, AudioWordCueDisplayMode.beginningOnly)
+            .map((w) => w.text)
+            .toList(),
+        equals(['Hello', 'Welcome']),
+      );
+      expect(
+        OfflineTimestampService.filterWordCuesForDisplay(cues, AudioWordCueDisplayMode.endingOnly)
+            .map((w) => w.text)
+            .toList(),
+        equals(['friend', 'FrameFlow']),
+      );
+      expect(
+        OfflineTimestampService.filterWordCuesForDisplay(cues, AudioWordCueDisplayMode.beginningAndEnding)
+            .map((w) => w.text)
+            .toList(),
+        equals(['Hello', 'friend', 'Welcome', 'FrameFlow']),
+      );
+    });
   });
 }

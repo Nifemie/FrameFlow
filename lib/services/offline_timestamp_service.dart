@@ -79,12 +79,74 @@ final lastGeneratedTimestampsProvider = StateProvider<LastGeneratedTimestamps?>(
 /// Global toggle for showing spoken-word cues above audio clips on the timeline.
 final showAudioWordCuesProvider = StateProvider<bool>((ref) => true);
 
+enum AudioWordCueDisplayMode {
+  allWords('All Words'),
+  beginningOnly('Beginning Word Only'),
+  endingOnly('Ending Word Only'),
+  beginningAndEnding('Beginning & Ending Words');
+
+  final String label;
+  const AudioWordCueDisplayMode(this.label);
+}
+
+/// Controls which spoken words are rendered above the audio waveform.
+final audioWordCueDisplayModeProvider =
+    StateProvider<AudioWordCueDisplayMode>((ref) => AudioWordCueDisplayMode.allWords);
+
 /// Caches the most recent aligned script & word cues per audio file path (lowercase),
 /// so users who already generated timestamps don't need to re-paste the script.
 final audioTranscriptCacheProvider = StateProvider<
     Map<String, ({String scriptText, List<AudioWordCue> wordCues})>>((ref) => const {});
 
 class OfflineTimestampService {
+  /// Filters [cues] into waves separated by silence gaps (>= [silenceGapMs])
+  /// and keeps all words, only the beginning word, only the ending word,
+  /// or both beginning and ending words of each wave.
+  static List<AudioWordCue> filterWordCuesForDisplay(
+    List<AudioWordCue> cues,
+    AudioWordCueDisplayMode mode, {
+    int silenceGapMs = 250,
+  }) {
+    if (mode == AudioWordCueDisplayMode.allWords || cues.isEmpty) return cues;
+
+    final waves = <List<AudioWordCue>>[];
+    var currentWave = <AudioWordCue>[cues.first];
+    for (int i = 1; i < cues.length; i++) {
+      final prev = cues[i - 1];
+      final next = cues[i];
+      if (next.startMs - prev.endMs >= silenceGapMs) {
+        waves.add(currentWave);
+        currentWave = <AudioWordCue>[next];
+      } else {
+        currentWave.add(next);
+      }
+    }
+    waves.add(currentWave);
+
+    final filtered = <AudioWordCue>[];
+    for (final wave in waves) {
+      if (wave.isEmpty) continue;
+      switch (mode) {
+        case AudioWordCueDisplayMode.allWords:
+          filtered.addAll(wave);
+          break;
+        case AudioWordCueDisplayMode.beginningOnly:
+          filtered.add(wave.first);
+          break;
+        case AudioWordCueDisplayMode.endingOnly:
+          filtered.add(wave.last);
+          break;
+        case AudioWordCueDisplayMode.beginningAndEnding:
+          filtered.add(wave.first);
+          if (wave.length > 1) {
+            filtered.add(wave.last);
+          }
+          break;
+      }
+    }
+    return filtered;
+  }
+
   static Future<String?> findWhisperCli() async {
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final searchDirs = <String>[
