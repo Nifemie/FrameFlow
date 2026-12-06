@@ -100,22 +100,91 @@ final audioTranscriptCacheProvider = StateProvider<
     Map<String, ({String scriptText, List<AudioWordCue> wordCues})>>((ref) => const {});
 
 class OfflineTimestampService {
-  /// Filters [cues] into waves separated by silence gaps (>= [silenceGapMs])
-  /// and keeps all words, only the beginning word, only the ending word,
-  /// or both beginning and ending words of each wave.
+  /// Detects contiguous silence intervals directly from normalized waveform [peaks].
+  static List<SilenceInterval> detectSilenceIntervalsFromPeaks(
+    List<double> peaks, {
+    int binsPerSecond = AudioProbeService.waveformBinsPerSecond,
+    int minSilenceMs = 150,
+  }) {
+    if (peaks.length < 4 || binsPerSecond <= 0) return const [];
+
+    final sorted = List<double>.from(peaks)..sort();
+    final noiseFloor = sorted[(peaks.length * 0.15).floor().clamp(0, peaks.length - 1)];
+    final speech95 = sorted[(peaks.length * 0.95).floor().clamp(0, peaks.length - 1)];
+    if (speech95 < 0.02) return const [];
+
+    final silenceThresh = max(0.03, noiseFloor * 2.0).clamp(0.03, speech95 * 0.25);
+    final msPerBin = 1000.0 / binsPerSecond;
+    final minBins = max(1, (minSilenceMs / msPerBin).ceil());
+
+    final silences = <SilenceInterval>[];
+    int? runStart;
+    for (int i = 0; i < peaks.length; i++) {
+      if (peaks[i] <= silenceThresh) {
+        runStart ??= i;
+      } else if (runStart != null) {
+        if (i - runStart >= minBins) {
+          silences.add((
+            startMs: (runStart * msPerBin).round(),
+            endMs: (i * msPerBin).round(),
+          ));
+        }
+        runStart = null;
+      }
+    }
+    if (runStart != null && peaks.length - runStart >= minBins) {
+      silences.add((
+        startMs: (runStart * msPerBin).round(),
+        endMs: (peaks.length * msPerBin).round(),
+      ));
+    }
+    return silences;
+  }
+
+  /// Filters [cues] into waves separated by actual detected silence on the
+  /// waveform (when [waveformPeaks] are available, or falling back to
+  /// [silenceGapMs] between consecutive word cues) and keeps all words, only
+  /// the beginning word, only the ending word, or both beginning and ending
+  /// words of each wave.
   static List<AudioWordCue> filterWordCuesForDisplay(
     List<AudioWordCue> cues,
     AudioWordCueDisplayMode mode, {
     int silenceGapMs = 250,
+    List<double>? waveformPeaks,
+    int binsPerSecond = AudioProbeService.waveformBinsPerSecond,
+    int minSilenceMs = 150,
   }) {
     if (mode == AudioWordCueDisplayMode.allWords || cues.isEmpty) return cues;
+
+    final silences = (waveformPeaks != null && waveformPeaks.isNotEmpty)
+        ? detectSilenceIntervalsFromPeaks(
+            waveformPeaks,
+            binsPerSecond: binsPerSecond,
+            minSilenceMs: minSilenceMs,
+          )
+        : const <SilenceInterval>[];
+
+    bool hasSilenceBetween(AudioWordCue prev, AudioWordCue next) {
+      if (silences.isNotEmpty) {
+        final prevCenter = (prev.startMs + prev.endMs) ~/ 2;
+        final nextCenter = (next.startMs + next.endMs) ~/ 2;
+        for (final s in silences) {
+          final sMid = (s.startMs + s.endMs) ~/ 2;
+          if (sMid > prevCenter && sMid < nextCenter) {
+            return true;
+          }
+        }
+        return false;
+      }
+      return next.startMs - prev.endMs >= silenceGapMs;
+    }
 
     final waves = <List<AudioWordCue>>[];
     var currentWave = <AudioWordCue>[cues.first];
     for (int i = 1; i < cues.length; i++) {
       final prev = cues[i - 1];
       final next = cues[i];
-      if (next.startMs - prev.endMs >= silenceGapMs) {
+      if (hasSilenceBetween(prev, next)) {
         waves.add(currentWave);
         currentWave = <AudioWordCue>[next];
       } else {

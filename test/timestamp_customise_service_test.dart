@@ -164,5 +164,49 @@ void main() {
       expect(updated[1].text, equals('I would'));
       expect(updated[2].text, equals('love to eat rice'));
     });
+
+    test('filterWordCuesForDisplay uses waveform silence peaks to determine waves', () {
+      // 20 bins/sec => 50ms per bin.
+      // Wave 1: 0..400ms (bins 0..7 active), Silence: 400..650ms (bins 8..12 quiet),
+      // Wave 2: 650..1050ms (bins 13..20 active).
+      final peaks = <double>[
+        0.5, 0.7, 0.6, 0.8, 0.5, 0.6, 0.7, 0.4, // 0..400ms
+        0.01, 0.01, 0.01, 0.01, 0.01, // 400..650ms silence
+        0.6, 0.8, 0.7, 0.5, 0.6, 0.7, 0.5, 0.4, // 650..1050ms
+      ];
+      // Even though word timestamps have tiny 20ms gaps (< 250ms fallback),
+      // the silence in the waveform peaks separates Wave 1 and Wave 2.
+      final cues = [
+        const AudioWordCue(text: 'Hello', startMs: 0, endMs: 180),
+        const AudioWordCue(text: 'world', startMs: 200, endMs: 420),
+        const AudioWordCue(text: 'Frame', startMs: 630, endMs: 820),
+        const AudioWordCue(text: 'Flow', startMs: 840, endMs: 1020),
+      ];
+
+      expect(
+        OfflineTimestampService.filterWordCuesForDisplay(
+          cues,
+          AudioWordCueDisplayMode.beginningOnly,
+          waveformPeaks: peaks,
+        ).map((w) => w.text).toList(),
+        equals(['Hello', 'Frame']),
+      );
+      expect(
+        OfflineTimestampService.filterWordCuesForDisplay(
+          cues,
+          AudioWordCueDisplayMode.endingOnly,
+          waveformPeaks: peaks,
+        ).map((w) => w.text).toList(),
+        equals(['world', 'Flow']),
+      );
+      expect(
+        OfflineTimestampService.filterWordCuesForDisplay(
+          cues,
+          AudioWordCueDisplayMode.beginningAndEnding,
+          waveformPeaks: peaks,
+        ).map((w) => w.text).toList(),
+        equals(['Hello', 'world', 'Frame', 'Flow']),
+      );
+    });
   });
 }

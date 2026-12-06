@@ -908,7 +908,7 @@ class _AudioSideSplitButton extends ConsumerWidget {
 /// Renders spoken-word cues in a compact 20px strip directly above an audio clip
 /// using a lightweight [CustomPainter] inside [RepaintBoundary] so even thousands
 /// of words render smoothly with zero UI freezing.
-class _AudioWordCuesBar extends ConsumerWidget {
+class _AudioWordCuesBar extends ConsumerStatefulWidget {
   final AudioClipItem clip;
   final double pxPerSec;
 
@@ -919,14 +919,45 @@ class _AudioWordCuesBar extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AudioWordCuesBar> createState() => _AudioWordCuesBarState();
+}
+
+class _AudioWordCuesBarState extends ConsumerState<_AudioWordCuesBar> {
+  @override
+  void initState() {
+    super.initState();
+    _ensurePeaksLoaded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AudioWordCuesBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.clip.filePath != widget.clip.filePath) {
+      _ensurePeaksLoaded();
+    }
+  }
+
+  void _ensurePeaksLoaded() {
+    if (AudioProbeService.getCachedWaveformPeaks(widget.clip.filePath) == null) {
+      AudioProbeService.getWaveformPeaks(widget.clip.filePath).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clip = widget.clip;
+    final pxPerSec = widget.pxPerSec;
     final clipLeft = (clip.startTimelineMs / 1000.0) * pxPerSec;
     final clipWidth = max(50.0, (clip.durationMs / 1000.0) * pxPerSec);
     final wfColor = ref.watch(themeProvider.select((t) => t.waveformColor));
     final displayMode = ref.watch(audioWordCueDisplayModeProvider);
+    final peaks = AudioProbeService.getCachedWaveformPeaks(clip.filePath);
     final visibleCues = OfflineTimestampService.filterWordCuesForDisplay(
       clip.wordCues,
       displayMode,
+      waveformPeaks: peaks,
     );
 
     return Positioned(
