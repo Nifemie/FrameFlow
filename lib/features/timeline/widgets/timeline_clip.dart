@@ -45,18 +45,6 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           if (p != null && mounted) setState(() {});
         });
       }
-      final hasFrames = VideoMetadataService.hasFilmstrip(item.filePath);
-      final targetDurMs = item.sourceDurationMs ?? item.durationMs;
-      if (!hasFrames || item.sourceDurationMs != null) {
-        VideoMetadataService.ensureFilmstrip(
-          item.filePath,
-          targetDurMs,
-        ).then((updated) {
-          if (mounted && (updated || (!hasFrames && VideoMetadataService.hasFilmstrip(item.filePath)))) {
-            setState(() {});
-          }
-        });
-      }
 
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,13 +52,17 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           final tileSourceMs = item.sourceStartOffsetMs +
               (((t + 0.5) / tileCount) * item.durationMs).round();
           final framePath = VideoMetadataService.getCachedFrameAt(item.filePath, tileSourceMs);
+          if (framePath == null) {
+            VideoMetadataService.getFrameAt(item.filePath, tileSourceMs).then((p) {
+              if (p != null && mounted) setState(() {});
+            });
+          }
           final displayPath = framePath ?? baseThumb;
           return Expanded(
             child: displayPath != null && File(displayPath).existsSync()
                 ? Image.file(
                     File(displayPath),
-                    cacheWidth: 160,
-                    gaplessPlayback: true,
+                    cacheWidth: 120,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => _buildVideoFallback(),
                   )
@@ -80,19 +72,14 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
       );
     }
     final tileCount = (clipWidth / 64.0).ceil().clamp(1, 150);
-    final imgProvider = ResizeImage.resizeIfNeeded(
-      160,
-      null,
-      FileImage(File(item.filePath)),
-    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: List.generate(
         tileCount,
         (_) => Expanded(
-          child: Image(
-            image: imgProvider,
-            gaplessPlayback: true,
+          child: Image.file(
+            File(item.filePath),
+            cacheWidth: 160,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Container(
               color: Theme.of(context).dividerColor,

@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:collection';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,138 +9,76 @@ class VideoMetadataService {
   static final Map<String, Size> _dimensionsCache = {};
   static final Map<String, int> _durationCache = {};
   static final Map<String, String> _thumbnailCache = {};
-  static final Map<String, List<({int ms, String path})>> _filmstripFrames = {};
-  static final Map<String, int> _filmstripDurations = {};
-  static final Map<String, Future<void>> _pendingFilmstrips = {};
+  static final Map<String, String> _filmstripCache = {};
   static final Map<String, String> _audioTrackCache = {};
   static final Set<String> _pendingThumbnails = {};
+  static final Set<String> _pendingFilmstripKeys = {};
   static final Set<String> _pendingAudioTracks = {};
-  static int _activeFfmpegJobs = 0;
-  static const int _maxConcurrentFfmpegJobs = 4;
-  static final Queue<Completer<void>> _ffmpegWaitQueue = Queue<Completer<void>>();
-
-  static Future<T> _withFfmpegSlot<T>(Future<T> Function() task) async {
-    if (_activeFfmpegJobs >= _maxConcurrentFfmpegJobs) {
-      final c = Completer<void>();
-      _ffmpegWaitQueue.add(c);
-      await c.future;
-    }
-    _activeFfmpegJobs++;
-    try {
-      return await task();
-    } finally {
-      _activeFfmpegJobs--;
-      if (_ffmpegWaitQueue.isNotEmpty) {
-        _ffmpegWaitQueue.removeFirst().complete();
-      }
-    }
-  }
 
   static Size? getCachedDimensions(String path) => _dimensionsCache[path];
   static int? getCachedDuration(String path) => _durationCache[path];
   static String? getCachedThumbnail(String path) => _thumbnailCache[path];
   static String? getCachedAudioTrack(String path) => _audioTrackCache[path];
 
-  static bool hasFilmstrip(String videoPath) {
-    final frames = _filmstripFrames[videoPath];
-    return frames != null && frames.isNotEmpty;
+  static int bucketTimestampMs(int timestampMs, {int bucketSizeMs = 300}) {
+    if (timestampMs <= 0) return 0;
+    return (timestampMs ~/ bucketSizeMs) * bucketSizeMs;
   }
 
-  /// Returns the nearest pre-extracted crisp filmstrip frame for [videoPath] at [timestampMs].
   static String? getCachedFrameAt(String videoPath, int timestampMs) {
-    final frames = _filmstripFrames[videoPath];
-    if (frames == null || frames.isEmpty) return null;
-    String bestPath = frames.first.path;
-    int bestDiff = (frames.first.ms - timestampMs).abs();
-    for (int i = 1; i < frames.length; i++) {
-      final diff = (frames[i].ms - timestampMs).abs();
-      if (diff < bestDiff) {
-        bestDiff = diff;
-        bestPath = frames[i].path;
-      }
-    }
-    return bestPath;
+    final bucket = bucketTimestampMs(timestampMs);
+    return _filmstripCache['$videoPath#$bucket'];
   }
 
-  /// Extracts up to 12 evenly-spaced crisp (160px) filmstrip frames for
-  /// [videoPath] using fast input seeking (`-ss` before `-i`) so distinct
-  /// scenes across the whole video appear quickly instead of a single frame.
-  static Future<bool> ensureFilmstrip(String videoPath, int durationMs) async {
-    final safeDurMs = durationMs > 0 ? durationMs : 5000;
-    while (_pendingFilmstrips.containsKey(videoPath)) {
-      await _pendingFilmstrips[videoPath];
-    }
+  /// Extracts and caches a still frame at [timestampMs] for timeline filmstrips.
+  static Future<String?> getFrameAt(String videoPath, int timestampMs) async {
+    final bucket = bucketTimestampMs(timestampMs);
+    final key = '$videoPath#$bucket';
 
-    final prevDurMs = _filmstripDurations[videoPath] ?? 0;
-    final needsRefreshForDuration = safeDurMs > (prevDurMs * 1.5);
-    if (!needsRefreshForDuration &&
-        _filmstripFrames.containsKey(videoPath) &&
-        _filmstripFrames[videoPath]!.isNotEmpty) {
-      return false;
+    if (_filmstripCache.containsKey(key)) {
+      final cached = _filmstripCache[key]!;
+      if (File(cached).existsSync()) return cached;
     }
-
-    final completer = Completer<void>();
-    _pendingFilmstrips[videoPath] = completer.future;
+    if (_pendingFilmstripKeys.contains(key)) return null;
+    _pendingFilmstripKeys.add(key);
 
     try {
       final ffmpeg = await FFmpegService.findFFmpeg();
-      if (ffmpeg == null) return false;
+      if (ffmpeg == null) return null;
 
       final tempDir = await getTemporaryDirectory();
       final thumbsDir = Directory('${tempDir.path}\\frameflow_thumbs');
       if (!thumbsDir.existsSync()) thumbsDir.createSync(recursive: true);
 
       final safeName = p.basenameWithoutExtension(videoPath).replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-      final hash = videoPath.hashCode.abs();
-      const targetFrames = 12;
-      final durTag = safeDurMs ~/ 1000;
+      final framePath = '${thumbsDir.path}\\fs_${safeName}_${videoPath.hashCode.abs()}_$bucket.jpg';
+      final frameFile = File(framePath);
 
-      final futures = <Future<({int ms, String path})?>>[];
-      for (int idx = 0; idx < targetFrames; idx++) {
-        final targetMs = ((idx + 0.5) * safeDurMs / targetFrames).round();
-        final padded = (idx + 1).toString().padLeft(3, '0');
-        final framePath = '${thumbsDir.path}\\fs3_${safeName}_${hash}_${durTag}_$padded.jpg';
-        final frameFile = File(framePath);
-
-        if (frameFile.existsSync() && frameFile.lengthSync() > 0) {
-          futures.add(Future.value((ms: targetMs, path: framePath)));
-          continue;
-        }
-
-        final seekSec = (targetMs / 1000.0).toStringAsFixed(3);
-        futures.add(_withFfmpegSlot(() async {
-          final res = await Process.run(ffmpeg, [
-            '-y',
-            '-ss', seekSec,
-            '-i', videoPath,
-            '-vframes', '1',
-            '-vf', 'scale=160:-1',
-            '-q:v', '4',
-            framePath,
-          ]);
-          if (res.exitCode == 0 && frameFile.existsSync() && frameFile.lengthSync() > 0) {
-            return (ms: targetMs, path: framePath);
-          }
-          return null;
-        }));
+      if (frameFile.existsSync() && frameFile.lengthSync() > 0) {
+        _filmstripCache[key] = framePath;
+        return framePath;
       }
 
-      final results = await Future.wait(futures);
-      final extracted = results.whereType<({int ms, String path})>().toList()
-        ..sort((a, b) => a.ms.compareTo(b.ms));
+      final seekSec = (bucket / 1000.0).toStringAsFixed(3);
+      final res = await Process.run(ffmpeg, [
+        '-y',
+        '-ss', seekSec,
+        '-i', videoPath,
+        '-vframes', '1',
+        '-vf', 'scale=128:-1',
+        '-q:v', '5',
+        framePath,
+      ]);
 
-      if (extracted.isNotEmpty) {
-        _filmstripFrames[videoPath] = extracted;
-        _filmstripDurations[videoPath] = safeDurMs;
-        return true;
+      if (res.exitCode == 0 && frameFile.existsSync() && frameFile.lengthSync() > 0) {
+        _filmstripCache[key] = framePath;
+        return framePath;
       }
-      return false;
     } catch (_) {
-      return false;
     } finally {
-      if (!completer.isCompleted) completer.complete();
-      _pendingFilmstrips.remove(videoPath);
+      _pendingFilmstripKeys.remove(key);
     }
+    return null;
   }
 
   /// Extracts or returns cached audio stream (m4a/aac) for a video file.
@@ -245,7 +181,7 @@ class VideoMetadataService {
         return thumbPath;
       }
 
-      final res = await _withFfmpegSlot(() => Process.run(ffmpeg, [
+      final res = await Process.run(ffmpeg, [
         '-y',
         '-ss', '00:00:00.25',
         '-i', videoPath,
@@ -253,7 +189,7 @@ class VideoMetadataService {
         '-vf', 'scale=640:-1',
         '-q:v', '3',
         thumbPath,
-      ]));
+      ]);
 
       if (res.exitCode == 0 && thumbFile.existsSync()) {
         _thumbnailCache[videoPath] = thumbPath;
