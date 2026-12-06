@@ -45,12 +45,18 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           if (p != null && mounted) setState(() {});
         });
       }
-      VideoMetadataService.ensureFilmstrip(
-        item.filePath,
-        item.sourceDurationMs ?? item.durationMs,
-      ).then((updated) {
-        if (updated && mounted) setState(() {});
-      });
+      final hasFrames = VideoMetadataService.hasFilmstrip(item.filePath);
+      final targetDurMs = item.sourceDurationMs ?? item.durationMs;
+      if (!hasFrames || item.sourceDurationMs != null) {
+        VideoMetadataService.ensureFilmstrip(
+          item.filePath,
+          targetDurMs,
+        ).then((updated) {
+          if (mounted && (updated || (!hasFrames && VideoMetadataService.hasFilmstrip(item.filePath)))) {
+            setState(() {});
+          }
+        });
+      }
 
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

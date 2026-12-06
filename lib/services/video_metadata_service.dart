@@ -13,6 +13,7 @@ class VideoMetadataService {
   static final Map<String, int> _durationCache = {};
   static final Map<String, String> _thumbnailCache = {};
   static final Map<String, List<({int ms, String path})>> _filmstripFrames = {};
+  static final Map<String, int> _filmstripDurations = {};
   static final Map<String, Future<void>> _pendingFilmstrips = {};
   static final Map<String, String> _audioTrackCache = {};
   static final Set<String> _pendingThumbnails = {};
@@ -43,6 +44,11 @@ class VideoMetadataService {
   static String? getCachedThumbnail(String path) => _thumbnailCache[path];
   static String? getCachedAudioTrack(String path) => _audioTrackCache[path];
 
+  static bool hasFilmstrip(String videoPath) {
+    final frames = _filmstripFrames[videoPath];
+    return frames != null && frames.isNotEmpty;
+  }
+
   /// Returns the nearest pre-extracted crisp filmstrip frame for [videoPath] at [timestampMs].
   static String? getCachedFrameAt(String videoPath, int timestampMs) {
     final frames = _filmstripFrames[videoPath];
@@ -62,12 +68,18 @@ class VideoMetadataService {
   /// Extracts up to 16 evenly-spaced crisp (160px) filmstrip frames for
   /// [videoPath] in a single FFmpeg pass so timeline tiles load fast.
   static Future<bool> ensureFilmstrip(String videoPath, int durationMs) async {
-    if (_filmstripFrames.containsKey(videoPath) && _filmstripFrames[videoPath]!.isNotEmpty) {
+    final safeDurMs = durationMs > 0 ? durationMs : 5000;
+    final prevDurMs = _filmstripDurations[videoPath] ?? 0;
+    final needsRefreshForDuration = safeDurMs > (prevDurMs * 1.5);
+
+    if (!needsRefreshForDuration &&
+        _filmstripFrames.containsKey(videoPath) &&
+        _filmstripFrames[videoPath]!.isNotEmpty) {
       return false;
     }
     if (_pendingFilmstrips.containsKey(videoPath)) {
       await _pendingFilmstrips[videoPath];
-      return false;
+      return _filmstripFrames[videoPath]?.isNotEmpty ?? false;
     }
 
     final completer = Completer<void>();
@@ -83,16 +95,17 @@ class VideoMetadataService {
 
       final safeName = p.basenameWithoutExtension(videoPath).replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
       final hash = videoPath.hashCode.abs();
-      final totalSec = max(1.0, (durationMs > 0 ? durationMs : 5000) / 1000.0);
+      final totalSec = max(1.0, safeDurMs / 1000.0);
       const targetFrames = 16;
       final stepSec = max(0.35, totalSec / targetFrames);
-      final pattern = '${thumbsDir.path}\\fs2_${safeName}_${hash}_%03d.jpg';
+      final durTag = (safeDurMs ~/ 1000);
+      final pattern = '${thumbsDir.path}\\fs2_${safeName}_${hash}_${durTag}_%03d.jpg';
 
       // Reuse already extracted frames on disk if present
       final existing = <({int ms, String path})>[];
       for (int idx = 1; idx <= 24; idx++) {
         final padded = idx.toString().padLeft(3, '0');
-        final f = File('${thumbsDir.path}\\fs2_${safeName}_${hash}_$padded.jpg');
+        final f = File('${thumbsDir.path}\\fs2_${safeName}_${hash}_${durTag}_$padded.jpg');
         if (f.existsSync() && f.lengthSync() > 0) {
           existing.add((ms: ((idx - 0.5) * stepSec * 1000).round(), path: f.path));
         } else {
@@ -101,6 +114,7 @@ class VideoMetadataService {
       }
       if (existing.isNotEmpty) {
         _filmstripFrames[videoPath] = existing;
+        _filmstripDurations[videoPath] = safeDurMs;
         return true;
       }
 
@@ -118,7 +132,7 @@ class VideoMetadataService {
         final extracted = <({int ms, String path})>[];
         for (int idx = 1; idx <= targetFrames + 2; idx++) {
           final padded = idx.toString().padLeft(3, '0');
-          final f = File('${thumbsDir.path}\\fs2_${safeName}_${hash}_$padded.jpg');
+          final f = File('${thumbsDir.path}\\fs2_${safeName}_${hash}_${durTag}_$padded.jpg');
           if (f.existsSync() && f.lengthSync() > 0) {
             extracted.add((ms: ((idx - 0.5) * stepSec * 1000).round(), path: f.path));
           } else {
@@ -127,6 +141,7 @@ class VideoMetadataService {
         }
         if (extracted.isNotEmpty) {
           _filmstripFrames[videoPath] = extracted;
+          _filmstripDurations[videoPath] = safeDurMs;
           return true;
         }
       }
