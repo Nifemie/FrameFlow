@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/time_parser.dart';
+import '../../models/project.dart';
 import '../../providers/asset_bin_provider.dart';
 import '../../providers/export_range_provider.dart';
 import '../../providers/project_provider.dart';
@@ -30,16 +32,82 @@ class MainLayoutScreen extends ConsumerStatefulWidget {
 }
 
 class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
+  Timer? _autosaveTimer;
+  Timer? _unsavedReminderTimer;
+  Project? _lastAutosavedProject;
+  String? _lastAutosavedPath;
+  bool _isAutosaving = false;
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_handleGlobalKeyEvent);
+    _autosaveTimer = Timer.periodic(const Duration(seconds: 1), (_) => _runAutosaveTick());
+    _unsavedReminderTimer = Timer.periodic(const Duration(seconds: 25), (_) => _showUnsavedReminderIfNeeded());
   }
 
   @override
   void dispose() {
+    _autosaveTimer?.cancel();
+    _unsavedReminderTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_handleGlobalKeyEvent);
     super.dispose();
+  }
+
+  Future<void> _runAutosaveTick() async {
+    if (!mounted || _isAutosaving) return;
+    final project = ref.read(projectProvider);
+    final savedPath = ref.read(savedProjectPathProvider);
+
+    final hasContent = project.images.isNotEmpty ||
+        project.textOverlays.isNotEmpty ||
+        project.voiceOver != null ||
+        project.audioClips.isNotEmpty;
+    if (!hasContent) return;
+
+    // Skip work if nothing changed since the last autosave tick.
+    if (identical(project, _lastAutosavedProject) && savedPath == _lastAutosavedPath) {
+      return;
+    }
+
+    _isAutosaving = true;
+    try {
+      await ProjectStorageService.saveAutosave(project);
+      if (savedPath != null) {
+        await ProjectStorageService.saveProjectBackground(project, savedPath);
+      }
+      _lastAutosavedProject = project;
+      _lastAutosavedPath = savedPath;
+    } finally {
+      _isAutosaving = false;
+    }
+  }
+
+  void _showUnsavedReminderIfNeeded() {
+    if (!mounted) return;
+    final savedPath = ref.read(savedProjectPathProvider);
+    if (savedPath != null) return;
+
+    final project = ref.read(projectProvider);
+    final hasUnsavedWork = project.images.isNotEmpty ||
+        project.textOverlays.isNotEmpty ||
+        project.voiceOver != null ||
+        project.audioClips.isNotEmpty;
+    if (!hasUnsavedWork) return;
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        content: const Text('Unsaved project — save & name your file to enable direct file autosave.'),
+        action: SnackBarAction(
+          label: 'Save Now',
+          onPressed: () => _quickSave(context, ref),
+        ),
+      ),
+    );
   }
 
   bool _handleGlobalKeyEvent(KeyEvent event) {
@@ -88,7 +156,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         return true;
       }
       if (event.logicalKey == LogicalKeyboardKey.keyS) { _quickSave(context, ref); return true; }
-      if (event.logicalKey == LogicalKeyboardKey.keyN) { notifier.newProject(); return true; }
+      if (event.logicalKey == LogicalKeyboardKey.keyN) { notifier.newProject(); ref.read(savedProjectPathProvider.notifier).state = null; return true; }
       if (event.logicalKey == LogicalKeyboardKey.keyE) { showDialog(context: context, builder: (_) => const ExportDialog()); return true; }
       if (event.logicalKey == LogicalKeyboardKey.keyD) {
         final sel = ref.read(selectedImageIdProvider);
@@ -229,13 +297,29 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
 
   Future<void> _quickSave(BuildContext context, WidgetRef ref) async {
     final project = ref.read(projectProvider);
+    final existingPath = ref.read(savedProjectPathProvider);
+    if (existingPath != null) {
+      await ProjectStorageService.saveProject(project, existingPath);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(duration: const Duration(seconds: 2), content: Text('Saved to $existingPath')),
+        );
+      }
+      return;
+    }
     final defaultFileName = '${project.name.toLowerCase().replaceAll(' ', '_')}.frameflow';
     final savePath = await FilePicker.platform.saveFile(
       dialogTitle: 'Save Project', fileName: defaultFileName, type: FileType.custom, allowedExtensions: ['frameflow'],
     );
     if (savePath != null) {
-      await ProjectStorageService.saveProject(project, savePath);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to $savePath')));
+      final validPath = savePath.endsWith('.frameflow') ? savePath : '$savePath.frameflow';
+      await ProjectStorageService.saveProject(project, validPath);
+      ref.read(savedProjectPathProvider.notifier).state = validPath;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to $validPath')));
+      }
     }
   }
 

@@ -26,13 +26,29 @@ class TopNavBar extends ConsumerWidget {
 
   Future<void> _save(BuildContext context, WidgetRef ref) async {
     final project = ref.read(projectProvider);
+    final existingPath = ref.read(savedProjectPathProvider);
+    if (existingPath != null) {
+      await ProjectStorageService.saveProject(project, existingPath);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(duration: const Duration(seconds: 2), content: Text('Saved to $existingPath')),
+        );
+      }
+      return;
+    }
     final fileName = '${project.name.toLowerCase().replaceAll(' ', '_')}.frameflow';
     final savePath = await FilePicker.platform.saveFile(
       dialogTitle: 'Save Project', fileName: fileName, type: FileType.custom, allowedExtensions: ['frameflow'],
     );
     if (savePath != null) {
-      await ProjectStorageService.saveProject(project, savePath);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to $savePath')));
+      final validPath = savePath.endsWith('.frameflow') ? savePath : '$savePath.frameflow';
+      await ProjectStorageService.saveProject(project, validPath);
+      ref.read(savedProjectPathProvider.notifier).state = validPath;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to $validPath')));
+      }
     }
   }
 
@@ -41,8 +57,10 @@ class TopNavBar extends ConsumerWidget {
       dialogTitle: 'Open Project', type: FileType.custom, allowedExtensions: ['frameflow', 'json'],
     );
     if (result != null && result.files.single.path != null) {
-      final loaded = await ProjectStorageService.loadProject(result.files.single.path!);
+      final path = result.files.single.path!;
+      final loaded = await ProjectStorageService.loadProject(path);
       ref.read(projectProvider.notifier).loadProject(loaded);
+      ref.read(savedProjectPathProvider.notifier).state = path;
       ref.read(selectedImageIdProvider.notifier).state = null;
       ref.read(playheadPositionProvider.notifier).state = 0;
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Loaded: ${loaded.name}')));
@@ -104,7 +122,7 @@ class TopNavBar extends ConsumerWidget {
               const SizedBox(width: 2),
 
               // File actions
-              IconButton(icon: Icon(Icons.note_add_outlined, size: 17, color: theme.iconColor('newProject', theme.textColor)), tooltip: 'New (Ctrl+N)', splashRadius: 16, onPressed: notifier.newProject),
+              IconButton(icon: Icon(Icons.note_add_outlined, size: 17, color: theme.iconColor('newProject', theme.textColor)), tooltip: 'New (Ctrl+N)', splashRadius: 16, onPressed: () { notifier.newProject(); ref.read(savedProjectPathProvider.notifier).state = null; }),
               IconButton(icon: Icon(Icons.folder_open_outlined, size: 17, color: theme.iconColor('openProject', theme.textColor)), tooltip: 'Open (Ctrl+O)', splashRadius: 16, onPressed: () => _open(context, ref)),
               IconButton(icon: Icon(Icons.save_outlined, size: 17, color: theme.iconColor('saveProject', theme.textColor)), tooltip: 'Save (Ctrl+S)', splashRadius: 16, onPressed: () => _save(context, ref)),
 

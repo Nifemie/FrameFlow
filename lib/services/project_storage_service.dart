@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/asset_animation.dart';
@@ -184,6 +185,19 @@ class ProjectStorageService {
     await file.writeAsString(jsonStr);
   }
 
+  /// Saves a project to [filePath] off the UI thread so 1-second background
+  /// autosaving never causes frame drops or interferes with playback/undo.
+  static Future<void> saveProjectBackground(Project project, String filePath) async {
+    try {
+      final validPath = filePath.endsWith('.frameflow') ? filePath : '$filePath.frameflow';
+      final map = projectToMap(project);
+      await Isolate.run(() async {
+        final jsonStr = jsonEncode(map);
+        await File(validPath).writeAsString(jsonStr);
+      });
+    } catch (_) {}
+  }
+
   /// Loads a project from a `.frameflow` file.
   static Future<Project> loadProject(String filePath) async {
     final file = File(filePath);
@@ -231,12 +245,16 @@ class ProjectStorageService {
     } catch (_) {}
   }
 
-  /// Saves autosave recovery state to app documents directory.
+  /// Saves autosave recovery state to app documents directory off the UI thread.
   static Future<void> saveAutosave(Project project) async {
     try {
       final file = await getAutosaveFile();
-      final jsonStr = jsonEncode(projectToMap(project));
-      await file.writeAsString(jsonStr);
+      final path = file.path;
+      final map = projectToMap(project);
+      await Isolate.run(() async {
+        final jsonStr = jsonEncode(map);
+        await File(path).writeAsString(jsonStr);
+      });
     } catch (_) {}
   }
 }

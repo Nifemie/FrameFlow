@@ -1311,3 +1311,7 @@ class ProjectNotifier extends StateNotifier<Project> {
 }
 
 final projectProvider = StateNotifierProvider<ProjectNotifier, Project>((ref) => ProjectNotifier());
+
+/// Holds the active `.frameflow` file path once the user has saved/named or
+/// opened a project; `null` indicates an unsaved project.
+final savedProjectPathProvider = StateProvider<String?>((ref) => null);
