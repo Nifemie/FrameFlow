@@ -907,14 +907,19 @@ class AssetContextMenus {
               style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 10),
-            TextField(
+            ArrowStepWrapper(
               controller: durCtrl,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(fontFamily: 'Consolas', color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Duration (seconds)',
-                hintText: '3.0',
+              isDecimal: true,
+              minValue: 0.2,
+              child: TextField(
+                controller: durCtrl,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(fontFamily: 'Consolas', color: Colors.white),
+                decoration: const InputDecoration(
+                  labelText: 'Duration (seconds)',
+                  hintText: '3.0',
+                ),
               ),
             ),
           ],

@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/randomisation_config.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -179,7 +180,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
           children: [
             Text('Coverage: ${_config.percentage.round()}% (${_previewAssignments.where((a) => a.preset != null).length} of ${_previewAssignments.length} assets)', style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
             Expanded(
-              child: Slider(
+              child: ArrowStepSlider(
                 value: _config.percentage, min: 0, max: 100, divisions: 20, activeColor: AppColors.accentBlue,
                 onChanged: (v) { setState(() => _config = _config.copyWith(percentage: v)); _regenerateAssignments(); },
               ),

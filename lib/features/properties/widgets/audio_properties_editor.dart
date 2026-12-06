@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
@@ -312,7 +313,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
               overlayColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
               trackHeight: 3,
             ),
-            child: Slider(
+            child: ArrowStepSlider(
               value: clip.volume.clamp(0.0, 2.0),
               min: 0.0,
               max: 2.0,

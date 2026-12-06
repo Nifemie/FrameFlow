@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/keyframe_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
@@ -129,7 +130,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
       children: [
         Text(label, style: const TextStyle(fontSize: 10, color: Colors.white70)),
         Expanded(
-          child: Slider(
+          child: ArrowStepSlider(
             value: val.clamp(min, max),
             min: min,
             max: max,
@@ -287,7 +288,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             children: [
               const Text('Emoji Scale', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
               Expanded(
-                child: Slider(
+                child: ArrowStepSlider(
                   value: item.emojiScale.clamp(0.5, 2.5),
                   min: 0.5,
                   max: 2.5,

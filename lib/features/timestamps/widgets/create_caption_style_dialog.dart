@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/keyframe_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/theme_provider.dart';
@@ -758,7 +759,7 @@ class _CreateCaptionStyleDialogState
     return Row(
       children: [
         SizedBox(width: 128, child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70))),
-        Expanded(child: Slider(value: val.clamp(min, max), min: min, max: max, activeColor: primary, onChanged: onChanged)),
+        Expanded(child: ArrowStepSlider(value: val.clamp(min, max), min: min, max: max, activeColor: primary, onChanged: onChanged)),
         SizedBox(width: 58, child: Text(display, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10.5, color: Colors.white70))),
       ],
     );

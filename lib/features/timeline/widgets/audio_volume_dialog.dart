@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -70,7 +71,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
               ],
             ),
-            Slider(
+            ArrowStepSlider(
               value: _volume,
               min: 0.0,
               max: 1.5,

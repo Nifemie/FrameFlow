@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/offline_timestamp_service.dart';
@@ -100,26 +101,31 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
               style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
             ),
             const SizedBox(height: 10),
-            TextField(
+            ArrowStepWrapper(
               controller: ctrl,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              style: TextStyle(fontSize: 13, color: theme.textColor),
-              decoration: InputDecoration(
-                isDense: true,
-                filled: true,
-                fillColor: theme.topPanelColor,
-                border: const OutlineInputBorder(),
+              minValue: 1,
+              maxValue: (maxWords - 1).toDouble(),
+              child: TextField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                style: TextStyle(fontSize: 13, color: theme.textColor),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: theme.topPanelColor,
+                  border: const OutlineInputBorder(),
+                ),
+                onSubmitted: (_) {
+                  final n = int.tryParse(ctrl.text.trim());
+                  Navigator.pop(ctx);
+                  if (n != null && n >= 1 && n < maxWords) {
+                    setState(() {
+                      _lines = TimestampCustomiseService.splitLineAfterWord(_lines, lineIdx, n - 1);
+                    });
+                  }
+                },
               ),
-              onSubmitted: (_) {
-                final n = int.tryParse(ctrl.text.trim());
-                Navigator.pop(ctx);
-                if (n != null && n >= 1 && n < maxWords) {
-                  setState(() {
-                    _lines = TimestampCustomiseService.splitLineAfterWord(_lines, lineIdx, n - 1);
-                  });
-                }
-              },
             ),
           ],
         ),

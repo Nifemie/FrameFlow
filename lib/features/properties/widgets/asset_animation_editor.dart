@@ -45,7 +45,7 @@ class AssetAnimationEditor extends ConsumerWidget {
         const SizedBox(height: 6),
         Row(children: [
           const Text('Opacity', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
-          Expanded(child: Slider(value: t.opacity, min: 0.0, max: 1.0, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => _updateT(ref, t.copyWith(opacity: v)))),
+          Expanded(child: ArrowStepSlider(value: t.opacity, min: 0.0, max: 1.0, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => _updateT(ref, t.copyWith(opacity: v)))),
           Text('${(t.opacity * 100).round()}%', style: const TextStyle(fontSize: 10, color: Colors.white)),
         ]),
         const SizedBox(height: 8),
@@ -104,7 +104,7 @@ class AssetAnimationEditor extends ConsumerWidget {
           const SizedBox(height: 4),
           Row(children: [
             Text('${a.durationMs}ms', style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
-            Expanded(child: Slider(value: a.durationMs.toDouble().clamp(100.0, 3000.0), min: 100.0, max: 3000.0, divisions: 29, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(durationMs: v.round())))),
+            Expanded(child: ArrowStepSlider(value: a.durationMs.toDouble().clamp(100.0, 3000.0), min: 100.0, max: 3000.0, divisions: 29, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(durationMs: v.round())))),
           ]),
           const SizedBox(height: 2),
           Builder(

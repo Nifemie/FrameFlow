@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../providers/theme_provider.dart';
 
 class InlineColorPicker extends ConsumerStatefulWidget {
@@ -349,7 +350,7 @@ class _InlineSlider extends StatelessWidget {
               thumbColor: Colors.white,
               inactiveTrackColor: Theme.of(context).dividerColor,
             ),
-            child: Slider(
+            child: ArrowStepSlider(
               value: value.clamp(0.0, max),
               min: 0.0,
               max: max,

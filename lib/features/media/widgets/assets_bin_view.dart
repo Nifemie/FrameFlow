@@ -737,12 +737,16 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
         title: const Text('Set Asset Order Number', style: TextStyle(fontSize: 14, color: Colors.white)),
-        content: TextField(
+        content: ArrowStepWrapper(
           controller: ctrl,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          style: const TextStyle(fontSize: 13, color: Colors.white),
-          decoration: InputDecoration(labelText: 'Position # (1-based)', filled: true, fillColor: Theme.of(context).scaffoldBackgroundColor),
+          minValue: 1,
+          child: TextField(
+            controller: ctrl,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(fontSize: 13, color: Colors.white),
+            decoration: InputDecoration(labelText: 'Position # (1-based)', filled: true, fillColor: Theme.of(context).scaffoldBackgroundColor),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
