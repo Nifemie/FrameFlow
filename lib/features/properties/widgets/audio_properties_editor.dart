@@ -21,9 +21,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playheadMs = ref.watch(playheadPositionProvider);
     final project = ref.watch(projectProvider);
-    final canSplit = playheadMs > clip.startTimelineMs + 100 && playheadMs < clip.endTimelineMs - 100;
     final isClipMuted = clip.volume == 0.0 || project.isAudioMuted;
 
     return SingleChildScrollView(
@@ -119,6 +117,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                     side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   onPressed: () {
+                    final playheadMs = ref.read(playheadPositionProvider);
                     ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, playheadMs);
                   },
                   child: const Text('Snap to Playhead', style: TextStyle(fontSize: 10, color: Colors.white70)),
@@ -397,24 +396,35 @@ class AudioPropertiesEditor extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    backgroundColor: canSplit ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15) : null,
-                    side: BorderSide(color: canSplit ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
-                  ),
-                  icon: Icon(Icons.content_cut, size: 13, color: Theme.of(context).colorScheme.primary),
-                  label: Text(
-                    canSplit ? 'Split at Playhead (S)' : 'Move Playhead & Split',
-                    style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
-                  onPressed: () {
-                    if (canSplit) {
-                      ref.read(projectProvider.notifier).splitAudioAtPlayhead(playheadMs);
-                    } else {
-                      final mid = clip.startTimelineMs + (clip.durationMs ~/ 2);
-                      ref.read(projectProvider.notifier).splitSpecificAudioClip(clip.id, atTimelineMs: mid);
-                    }
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final isPlaying = ref.watch(isPlayingProvider);
+                    final playheadMs = isPlaying ? -1 : ref.watch(playheadPositionProvider);
+                    final canSplit = !isPlaying &&
+                        playheadMs > clip.startTimelineMs + 100 &&
+                        playheadMs < clip.endTimelineMs - 100;
+                    return OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        backgroundColor: canSplit ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15) : null,
+                        side: BorderSide(color: canSplit ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
+                      ),
+                      icon: Icon(Icons.content_cut, size: 13, color: Theme.of(context).colorScheme.primary),
+                      label: Text(
+                        canSplit ? 'Split at Playhead (S)' : 'Move Playhead & Split',
+                        style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: () {
+                        final curMs = ref.read(playheadPositionProvider);
+                        final splitNow = curMs > clip.startTimelineMs + 100 && curMs < clip.endTimelineMs - 100;
+                        if (splitNow) {
+                          ref.read(projectProvider.notifier).splitAudioAtPlayhead(curMs);
+                        } else {
+                          final mid = clip.startTimelineMs + (clip.durationMs ~/ 2);
+                          ref.read(projectProvider.notifier).splitSpecificAudioClip(clip.id, atTimelineMs: mid);
+                        }
+                      },
+                    );
                   },
                 ),
               ),

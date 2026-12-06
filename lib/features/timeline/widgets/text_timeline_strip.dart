@@ -68,14 +68,12 @@ class TextTimelineStrip extends ConsumerWidget {
     final overlays = project.textOverlays;
     final selectedId = ref.watch(selectedTextOverlayIdProvider);
     final selectedIds = ref.watch(selectedTextOverlayIdsProvider);
-    final playheadMs = ref.watch(playheadPositionProvider);
     final textTrack = project.tracks.where((t) => t.type == TrackType.text).firstOrNull;
     final theme = ref.watch(themeProvider);
     final textAccent = theme.textTrackColor;
 
     final sharedBoundaries = <int>{
       0,
-      playheadMs,
       for (final m in project.markers) m.timestampMs,
       for (final img in project.images) ...[img.startMs, img.endMs],
       for (final ac in project.effectiveAudioClips) ...[ac.startTimelineMs, ac.endTimelineMs],
@@ -118,26 +116,32 @@ class TextTimelineStrip extends ConsumerWidget {
                     if (other.id != item.id) ...[other.startMs, other.endMs],
                 ],
               ),
-            Positioned(
-              left: (playheadMs / 1000) * pxPerSec + 2,
-              top: 5,
-              child: Tooltip(
-                message: 'Add Text at Playhead',
-                child: InkWell(
-                  onTap: () => _addTextClamped(ref, overlays, playheadMs),
-                  borderRadius: BorderRadius.circular(4),
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: theme.cardSurfaceColor,
+            Consumer(
+              builder: (context, ref, _) {
+                if (ref.watch(isPlayingProvider)) return const SizedBox.shrink();
+                final playheadMs = ref.watch(playheadPositionProvider);
+                return Positioned(
+                  left: (playheadMs / 1000) * pxPerSec + 2,
+                  top: 5,
+                  child: Tooltip(
+                    message: 'Add Text at Playhead',
+                    child: InkWell(
+                      onTap: () => _addTextClamped(ref, overlays, playheadMs),
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: textAccent, width: 1),
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: theme.cardSurfaceColor,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: textAccent, width: 1),
+                        ),
+                        child: Icon(Icons.add, size: 15, color: textAccent),
+                      ),
                     ),
-                    child: Icon(Icons.add, size: 15, color: textAccent),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ],
         ),

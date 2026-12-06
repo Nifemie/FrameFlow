@@ -18,6 +18,7 @@ class PlaybackController {
   DateTime _lastAudioSeek = DateTime.now();
   AudioClipItem? _activeClip;
   bool _isTransitioning = false;
+  bool _isTicking = false;
   DateTime? _lastClockTick;
   DateTime _lastVideoDriftSync = DateTime.now();
 
@@ -127,77 +128,82 @@ class PlaybackController {
     _timer?.cancel();
     _lastClockTick = DateTime.now();
     _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) async {
-      if (!_ref.read(isPlayingProvider) || _isTransitioning) return;
-      final now = DateTime.now();
-      final elapsed = _lastClockTick != null ? now.difference(_lastClockTick!).inMilliseconds : 50;
-      _lastClockTick = now;
-      final project = _ref.read(projectProvider);
-      final totalMs = project.totalDurationMs;
+      if (_isTicking || !_ref.read(isPlayingProvider) || _isTransitioning) return;
+      _isTicking = true;
+      try {
+        final now = DateTime.now();
+        final elapsed = _lastClockTick != null ? now.difference(_lastClockTick!).inMilliseconds : 50;
+        _lastClockTick = now;
+        final project = _ref.read(projectProvider);
+        final totalMs = project.totalDurationMs;
 
-      int cur;
-      if (_activeClip != null) {
-        // Voice-over / music track drives the timeline
-        final audioPos = _player.position.inMilliseconds;
-        final offsetInClip = audioPos - _activeClip!.fileStartOffsetMs;
-        if (offsetInClip >= _activeClip!.durationMs) { await _handleClipTransition(); return; }
-        cur = (_activeClip!.startTimelineMs + offsetInClip).clamp(0, totalMs);
-        _ref.read(playheadPositionProvider.notifier).state = cur;
+        int cur;
+        if (_activeClip != null) {
+          // Voice-over / music track drives the timeline
+          final audioPos = _player.position.inMilliseconds;
+          final offsetInClip = audioPos - _activeClip!.fileStartOffsetMs;
+          if (offsetInClip >= _activeClip!.durationMs) { await _handleClipTransition(); return; }
+          cur = (_activeClip!.startTimelineMs + offsetInClip).clamp(0, totalMs);
+          _ref.read(playheadPositionProvider.notifier).state = cur;
 
-        // Keep video in sync with audio clock
-        final activeVid = _findActiveVideoClip(project, cur);
-        if (activeVid != null) {
-          final fileOffset = _calculateVideoSourceOffset(activeVid, cur);
-          if (VideoPlaybackEngine.currentClipId != activeVid.id) {
-            final isVideoMuted = !project.isTrackVisible(activeVid.trackId) || project.isTrackMuted(activeVid.trackId) || activeVid.isMuted;
-            await VideoPlaybackEngine.playVideo(activeVid, fileOffset, isMuted: isVideoMuted);
+          // Keep video in sync with audio clock
+          final activeVid = _findActiveVideoClip(project, cur);
+          if (activeVid != null) {
+            final fileOffset = _calculateVideoSourceOffset(activeVid, cur);
+            if (VideoPlaybackEngine.currentClipId != activeVid.id) {
+              final isVideoMuted = !project.isTrackVisible(activeVid.trackId) || project.isTrackMuted(activeVid.trackId) || activeVid.isMuted;
+              await VideoPlaybackEngine.playVideo(activeVid, fileOffset, isMuted: isVideoMuted);
+            } else {
+              final vidOffset = VideoPlaybackEngine.positionMs;
+              if ((vidOffset - fileOffset).abs() > 800 && now.difference(_lastVideoDriftSync).inMilliseconds > 2000) {
+                _lastVideoDriftSync = now;
+                await VideoPlaybackEngine.seekVideo(fileOffset);
+              }
+            }
           } else {
-            final vidOffset = VideoPlaybackEngine.positionMs;
-            if ((vidOffset - fileOffset).abs() > 800 && now.difference(_lastVideoDriftSync).inMilliseconds > 2000) {
-              _lastVideoDriftSync = now;
-              await VideoPlaybackEngine.seekVideo(fileOffset);
-            }
-          }
-        } else {
-          await VideoPlaybackEngine.pauseVideo();
-        }
-      } else {
-        // No voice-over audio track: Software timeline clock drives the playback
-        final prevPlayhead = _ref.read(playheadPositionProvider);
-        cur = prevPlayhead + elapsed;
-        if (cur >= totalMs) {
-          await pause();
-          _ref.read(playheadPositionProvider.notifier).state = 0;
-          return;
-        }
-        _ref.read(playheadPositionProvider.notifier).state = cur;
-
-        final nextClip = AudioEditingService.findClipAt(project.effectiveAudioClips, cur);
-        if (nextClip != null) await _playClipAt(nextClip, cur);
-
-        // Keep hardware video engine synchronized with the timeline clock
-        final activeVid = _findActiveVideoClip(project, cur);
-        if (activeVid != null) {
-          final isVideoMuted = !project.isTrackVisible(activeVid.trackId) || project.isTrackMuted(activeVid.trackId) || activeVid.isMuted;
-          final expectedOffset = _calculateVideoSourceOffset(activeVid, cur);
-
-          if (VideoPlaybackEngine.currentClipId != activeVid.id) {
-            // Smoothly transition to new video clip
-            await VideoPlaybackEngine.playVideo(activeVid, expectedOffset, isMuted: isVideoMuted);
-          } else if (!VideoPlaybackEngine.isPlaying && !VideoPlaybackEngine.isOpening) {
-            await VideoPlaybackEngine.playVideo(activeVid, expectedOffset, isMuted: isVideoMuted);
-          } else if (VideoPlaybackEngine.isPlaying) {
-            final vidOffset = VideoPlaybackEngine.positionMs;
-            if ((vidOffset - expectedOffset).abs() > 600 &&
-                now.difference(_lastVideoDriftSync).inMilliseconds > 1500) {
-              _lastVideoDriftSync = now;
-              await VideoPlaybackEngine.seekVideo(expectedOffset);
-            }
-          }
-        } else {
-          if (VideoPlaybackEngine.isPlaying) {
             await VideoPlaybackEngine.pauseVideo();
           }
+        } else {
+          // No voice-over audio track: Software timeline clock drives the playback
+          final prevPlayhead = _ref.read(playheadPositionProvider);
+          cur = prevPlayhead + elapsed;
+          if (cur >= totalMs) {
+            await pause();
+            _ref.read(playheadPositionProvider.notifier).state = 0;
+            return;
+          }
+          _ref.read(playheadPositionProvider.notifier).state = cur;
+
+          final nextClip = AudioEditingService.findClipAt(project.effectiveAudioClips, cur);
+          if (nextClip != null) await _playClipAt(nextClip, cur);
+
+          // Keep hardware video engine synchronized with the timeline clock
+          final activeVid = _findActiveVideoClip(project, cur);
+          if (activeVid != null) {
+            final isVideoMuted = !project.isTrackVisible(activeVid.trackId) || project.isTrackMuted(activeVid.trackId) || activeVid.isMuted;
+            final expectedOffset = _calculateVideoSourceOffset(activeVid, cur);
+
+            if (VideoPlaybackEngine.currentClipId != activeVid.id) {
+              // Smoothly transition to new video clip
+              await VideoPlaybackEngine.playVideo(activeVid, expectedOffset, isMuted: isVideoMuted);
+            } else if (!VideoPlaybackEngine.isPlaying && !VideoPlaybackEngine.isOpening) {
+              await VideoPlaybackEngine.playVideo(activeVid, expectedOffset, isMuted: isVideoMuted);
+            } else if (VideoPlaybackEngine.isPlaying) {
+              final vidOffset = VideoPlaybackEngine.positionMs;
+              if ((vidOffset - expectedOffset).abs() > 600 &&
+                  now.difference(_lastVideoDriftSync).inMilliseconds > 1500) {
+                _lastVideoDriftSync = now;
+                await VideoPlaybackEngine.seekVideo(expectedOffset);
+              }
+            }
+          } else {
+            if (VideoPlaybackEngine.isPlaying) {
+              await VideoPlaybackEngine.pauseVideo();
+            }
+          }
         }
+      } finally {
+        _isTicking = false;
       }
     });
   }

@@ -61,7 +61,7 @@ enum PreviewQuality {
   const PreviewQuality(this.label, this.cacheWidth, this.filterQuality);
 }
 
-final previewQualityProvider = StateProvider<PreviewQuality>((ref) => PreviewQuality.standard);
+final previewQualityProvider = StateProvider<PreviewQuality>((ref) => PreviewQuality.medium);
 
 /// Holds the active snap guide line position in milliseconds while dragging/trimming.
 final activeSnapLineMsProvider = StateProvider<int?>((ref) => null);

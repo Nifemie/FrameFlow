@@ -233,7 +233,6 @@ class AudioWaveformStrip extends ConsumerWidget {
       );
     }
     final lastEnd = clips.map((c) => c.endTimelineMs).reduce((a, b) => a > b ? a : b);
-    final playheadMs = ref.watch(playheadPositionProvider);
     final showCuesBar = ref.watch(showAudioWordCuesProvider) && clips.any((c) => c.wordCues.isNotEmpty);
     final stripHeight = showCuesBar ? 60.0 : 38.0;
     final topOffset = showCuesBar ? 22.0 : 0.0;
@@ -270,7 +269,6 @@ class AudioWaveformStrip extends ConsumerWidget {
                 topOffset: topOffset,
                 snapPointsMs: <int>{
                   0,
-                  playheadMs,
                   ...project.images.map((i) => i.startMs),
                   ...project.images.map((i) => i.endMs),
                   ...clips.where((c) => c.id != clip.id).map((c) => c.startTimelineMs),
@@ -463,14 +461,10 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
     final selectedId = ref.watch(selectedAudioClipIdProvider);
     final selectedIds = ref.watch(selectedAudioClipIdsProvider);
     final isSelected = selectedId == clip.id || selectedIds.contains(clip.id);
-    final playheadMs = ref.watch(playheadPositionProvider);
-    final canSplit = playheadMs > clip.startTimelineMs + 100 && playheadMs < clip.endTimelineMs - 100;
 
     final left = (clip.startTimelineMs / 1000) * widget.pxPerSec;
     final width = max(50.0, (clip.durationMs / 1000) * widget.pxPerSec);
     final isHoveredOrSelected = _isHovered || isSelected;
-
-    final playheadOffset = ((playheadMs - clip.startTimelineMs) / 1000) * widget.pxPerSec;
 
     return Positioned(
       left: left,
@@ -666,31 +660,42 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
               ),
             ),
 
-            // 2. Playhead Inline Split Cut Button
-            if (canSplit && width > 40 && playheadOffset >= 14 && playheadOffset <= width - 14)
-              Positioned(
-                left: playheadOffset - 9,
-                top: 9,
-                child: Tooltip(
-                  message: 'Split Audio at Playhead (S)',
-                  child: InkWell(
-                    onTap: () => ref.read(projectProvider.notifier).splitAudioAtPlayhead(playheadMs),
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.clipBlueLight, width: 1.5),
-                        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))],
-                      ),
-                      child: const Center(
-                        child: Icon(Icons.content_cut, size: 10, color: AppColors.clipBlueLight),
+            // 2. Playhead Inline Split Cut Button (paused only to avoid per-frame waveform rebuilds)
+            Consumer(
+              builder: (context, ref, _) {
+                final isPlaying = ref.watch(isPlayingProvider);
+                if (isPlaying || width <= 40) return const SizedBox.shrink();
+                final playheadMs = ref.watch(playheadPositionProvider);
+                final canSplit = playheadMs > clip.startTimelineMs + 100 && playheadMs < clip.endTimelineMs - 100;
+                final playheadOffset = ((playheadMs - clip.startTimelineMs) / 1000) * widget.pxPerSec;
+                if (!canSplit || playheadOffset < 14 || playheadOffset > width - 14) {
+                  return const SizedBox.shrink();
+                }
+                return Positioned(
+                  left: playheadOffset - 9,
+                  top: 9,
+                  child: Tooltip(
+                    message: 'Split Audio at Playhead (S)',
+                    child: InkWell(
+                      onTap: () => ref.read(projectProvider.notifier).splitAudioAtPlayhead(playheadMs),
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.clipBlueLight, width: 1.5),
+                          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))],
+                        ),
+                        child: const Center(
+                          child: Icon(Icons.content_cut, size: 10, color: AppColors.clipBlueLight),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
+            ),
 
             // 3. Left White Trim Handle (Trims Audio Start / Source Offset)
             Positioned(
@@ -821,17 +826,13 @@ class _AudioSideSplitButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playheadMs = ref.watch(playheadPositionProvider);
-    final isPlayheadInside = playheadMs > clip.startTimelineMs + 100 && playheadMs < clip.endTimelineMs - 100;
-
     return PopupMenuButton<String>(
-      tooltip: isPlayheadInside
-          ? 'Split Audio at Playhead (${TimeParser.formatStandard(playheadMs)})'
-          : 'Split / Audio Options',
+      tooltip: 'Split / Audio Options',
       padding: EdgeInsets.zero,
       color: Theme.of(context).cardColor,
       offset: const Offset(0, 22),
       onSelected: (val) {
+        final playheadMs = ref.read(playheadPositionProvider);
         if (val == 'split_playhead') {
           ref.read(projectProvider.notifier).splitAudioAtPlayhead(playheadMs);
         } else if (val == 'split_half') {
@@ -843,18 +844,21 @@ class _AudioSideSplitButton extends ConsumerWidget {
           ref.read(selectedAudioClipIdProvider.notifier).state = null;
         }
       },
-      itemBuilder: (_) => [
-        if (isPlayheadInside)
-          PopupMenuItem(
-            value: 'split_playhead',
-            child: Row(
-              children: [
-                Icon(Icons.content_cut, size: 14, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(width: 8),
-                Text('Split at Playhead (${TimeParser.formatStandard(playheadMs)})', style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
-              ],
+      itemBuilder: (_) {
+        final playheadMs = ref.read(playheadPositionProvider);
+        final isPlayheadInside = playheadMs > clip.startTimelineMs + 100 && playheadMs < clip.endTimelineMs - 100;
+        return [
+          if (isPlayheadInside)
+            PopupMenuItem(
+              value: 'split_playhead',
+              child: Row(
+                children: [
+                  Icon(Icons.content_cut, size: 14, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text('Split at Playhead (${TimeParser.formatStandard(playheadMs)})', style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+                ],
+              ),
             ),
-          ),
         const PopupMenuItem(
           value: 'split_half',
           child: Row(
@@ -885,7 +889,8 @@ class _AudioSideSplitButton extends ConsumerWidget {
             ],
           ),
         ),
-      ],
+      ];
+      },
       child: Container(
         width: 18,
         height: 18,
