@@ -38,7 +38,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
 
   Widget _buildMediaThumbnail(ImageItem item, {double clipWidth = 75.0}) {
     if (item.isVideo) {
-      final tileCount = (clipWidth / 56.0).ceil().clamp(1, 40);
+      final tileCount = (clipWidth / 56.0).ceil().clamp(1, 500);
       final baseThumb = VideoMetadataService.getCachedThumbnail(item.filePath);
       if (baseThumb == null) {
         VideoMetadataService.getThumbnailPath(item.filePath).then((p) {
@@ -46,30 +46,53 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
         });
       }
 
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: List.generate(tileCount, (t) {
-          final tileSourceMs = item.sourceStartOffsetMs +
-              (((t + 0.5) / tileCount) * item.durationMs).round();
-          final framePath = VideoMetadataService.getCachedFrameAt(item.filePath, tileSourceMs);
-          if (framePath == null) {
-            VideoMetadataService.getFrameAt(item.filePath, tileSourceMs).then((p) {
-              if (p != null && mounted) setState(() {});
-            });
-          }
-          final displayPath = framePath ?? baseThumb;
-          return Expanded(
-            child: displayPath != null && File(displayPath).existsSync()
-                ? Image.file(
-                    File(displayPath),
-                    cacheWidth: 120,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => _buildVideoFallback(),
-                  )
-                : _buildVideoFallback(),
-          );
-        }),
-      );
+      final scrollPos = Scrollable.maybeOf(context)?.position;
+      final pxPerSec = TimelineZoomController.pxPerSec(widget.zoomScale);
+      final clipLeftPx = (item.startMs / 1000.0) * pxPerSec;
+      final tileW = clipWidth / tileCount;
+
+      Widget buildTiles() {
+        final hasViewport = scrollPos != null && scrollPos.hasPixels && scrollPos.hasViewportDimension;
+        final viewLeft = hasViewport ? scrollPos.pixels - 160.0 : double.negativeInfinity;
+        final viewRight = hasViewport ? scrollPos.pixels + scrollPos.viewportDimension + 160.0 : double.infinity;
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: List.generate(tileCount, (t) {
+            final tileLeft = clipLeftPx + t * tileW;
+            final tileRight = tileLeft + tileW;
+            final isVisible = !hasViewport || (tileRight >= viewLeft && tileLeft <= viewRight);
+            final tileSourceMs = item.sourceStartOffsetMs +
+                (((t + 0.5) / tileCount) * item.durationMs).round();
+            final framePath = VideoMetadataService.getCachedFrameAt(item.filePath, tileSourceMs);
+            if (framePath == null && isVisible) {
+              VideoMetadataService.getFrameAt(item.filePath, tileSourceMs).then((p) {
+                if (p != null && mounted) setState(() {});
+              });
+            }
+            final displayPath = framePath ?? baseThumb;
+            return Expanded(
+              child: displayPath != null && File(displayPath).existsSync()
+                  ? Image.file(
+                      File(displayPath),
+                      cacheWidth: 120,
+                      gaplessPlayback: true,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => _buildVideoFallback(),
+                    )
+                  : _buildVideoFallback(),
+            );
+          }),
+        );
+      }
+
+      if (scrollPos != null) {
+        return ListenableBuilder(
+          listenable: scrollPos,
+          builder: (_, _) => buildTiles(),
+        );
+      }
+      return buildTiles();
     }
     final tileCount = (clipWidth / 64.0).ceil().clamp(1, 150);
     return Row(
