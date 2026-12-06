@@ -366,23 +366,33 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: theme.borderColor),
                 ),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.all(8),
-                  itemCount: _lines.length * 2 + 1,
-                  itemBuilder: (ctx, slotIdx) {
-                    if (slotIdx.isEven) {
-                      final insertBeforeIdx = slotIdx ~/ 2;
-                      return _buildBetweenLineDropZone(insertBeforeIdx, theme);
-                    }
-                    final lineIdx = slotIdx ~/ 2;
-                    final line = _lines[lineIdx];
-                    final tsText = line.formatTimestamp(_formatMode);
-                    if (!matchesTimestampSearch(line.text, tsText, _searchQuery)) {
-                      return const SizedBox.shrink();
-                    }
+                child: Builder(
+                  builder: (context) {
+                    final isSearching = _searchQuery.trim().isNotEmpty;
+                    final filteredEntries = isSearching
+                        ? [
+                            for (int i = 0; i < _lines.length; i++)
+                              if (matchesTimestampSearch(_lines[i].text, _lines[i].formatTimestamp(_formatMode), _searchQuery))
+                                (lineIdx: i, line: _lines[i]),
+                          ]
+                        : null;
 
-                    return DragTarget<({int lineIdx, int wordIdx})>(
+                    return ListView.builder(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.all(8),
+                      itemCount: isSearching ? filteredEntries!.length : (_lines.length * 2 + 1),
+                      itemBuilder: (ctx, slotIdx) {
+                        if (!isSearching && slotIdx.isEven) {
+                          final insertBeforeIdx = slotIdx ~/ 2;
+                          return _buildBetweenLineDropZone(insertBeforeIdx, theme);
+                        }
+                        final lineIdx = isSearching ? filteredEntries![slotIdx].lineIdx : (slotIdx ~/ 2);
+                        final line = isSearching ? filteredEntries![slotIdx].line : _lines[lineIdx];
+                        final tsText = line.formatTimestamp(_formatMode);
+
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: isSearching ? 8 : 0),
+                          child: DragTarget<({int lineIdx, int wordIdx})>(
                       onWillAcceptWithDetails: (details) => details.data.lineIdx != lineIdx,
                       onAcceptWithDetails: (details) {
                         setState(() {
@@ -500,6 +510,9 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                               ),
                             ],
                           ),
+                        );
+                      },
+                    ),
                         );
                       },
                     );

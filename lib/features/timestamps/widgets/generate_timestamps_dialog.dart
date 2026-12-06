@@ -887,6 +887,9 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
 
   Widget _buildResultsView(List<TimelineTrackItem> targetTracks) {
     final rows = _rows!;
+    final filteredRows = _searchQuery.trim().isEmpty
+        ? rows
+        : rows.where((r) => matchesTimestampSearch(r.text, r.formatTimestamp(_formatMode), _searchQuery)).toList();
     final tsColWidth = _formatMode == TimestampFormatMode.both ? 150.0 : 90.0;
 
     return Column(
@@ -1006,14 +1009,10 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             child: ListView.separated(
               shrinkWrap: true,
               padding: const EdgeInsets.symmetric(vertical: 4),
-              itemCount: rows.length,
+              itemCount: filteredRows.length,
               separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorderSubtle),
               itemBuilder: (ctx, idx) {
-                final r = rows[idx];
-                final tsStr = r.formatTimestamp(_formatMode);
-                if (!matchesTimestampSearch(r.text, tsStr, _searchQuery)) {
-                  return const SizedBox.shrink();
-                }
+                final r = filteredRows[idx];
                 final isPlayingThis = _playingRowIndex == r.index;
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

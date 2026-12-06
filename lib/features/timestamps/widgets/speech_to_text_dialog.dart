@@ -1425,17 +1425,21 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(color: theme.borderColor),
                           ),
-                          child: ListView.separated(
-                            padding: const EdgeInsets.all(6),
-                            itemCount: _visibleLines.length,
-                            separatorBuilder: (_, _) => Divider(height: 8, color: theme.borderColor),
-                            itemBuilder: (_, idx) {
-                              final seg = _visibleLines[idx];
-                              final lineText = _lineCtrls[idx].text;
-                              if (!matchesTimestampSearch(lineText, seg.rangeTimestamp, _outputSearchQuery)) {
-                                return const SizedBox.shrink();
-                              }
-                              return Row(
+                          child: Builder(
+                            builder: (context) {
+                              final filteredIndices = <int>[
+                                for (int i = 0; i < _visibleLines.length; i++)
+                                  if (matchesTimestampSearch(_lineCtrls[i].text, _visibleLines[i].rangeTimestamp, _outputSearchQuery)) i,
+                              ];
+                              return ListView.separated(
+                                padding: const EdgeInsets.all(6),
+                                itemCount: filteredIndices.length,
+                                separatorBuilder: (_, _) => Divider(height: 8, color: theme.borderColor),
+                                itemBuilder: (_, pos) {
+                                  final idx = filteredIndices[pos];
+                                  final seg = _visibleLines[idx];
+                                  final lineText = _lineCtrls[idx].text;
+                                  return Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   SizedBox(
@@ -1532,6 +1536,8 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                   ),
                                 ],
                               );
+                            },
+                          );
                             },
                           ),
                         ),
