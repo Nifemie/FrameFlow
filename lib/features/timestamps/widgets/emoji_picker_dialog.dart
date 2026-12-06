@@ -3,10 +3,30 @@ import 'package:unicode_emojis/unicode_emojis.dart';
 
 import '../../../core/theme/app_theme.dart';
 
-/// Shows a searchable dark-themed picker across all 3,000+ Unicode 17.0 emojis.
+final Map<String, bool> _emojiSupportCache = {};
+
+/// Filters out newer Unicode (>13.0) emojis and split ZWJ sequences that
+/// render as empty tofu boxes (`▯`) or broken multi-glyphs on Windows.
+bool _isEmojiSupported(Emoji e) {
+  return _emojiSupportCache.putIfAbsent(e.emoji, () {
+    final ver = double.tryParse(e.addedIn) ?? 99.0;
+    if (ver > 13.0) return false;
+    if (e.emoji.contains('\u200D')) {
+      final tp = TextPainter(
+        text: TextSpan(text: e.emoji, style: const TextStyle(fontSize: 22)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      if (tp.width > 34.0) return false;
+    }
+    return true;
+  });
+}
+
+/// Shows a searchable dark-themed picker across supported Unicode emojis.
 Future<String?> showEmojiPickerDialog(BuildContext context) async {
   String selectedCategory = 'All';
   String query = '';
+  final supportedAll = UnicodeEmojis.allEmojis.where(_isEmojiSupported).toList();
 
   return showDialog<String>(
     context: context,
@@ -14,8 +34,8 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
       builder: (ctx, setDialogState) {
         final primary = Theme.of(ctx).colorScheme.primary;
         final List<Emoji> baseList = query.trim().isNotEmpty
-            ? UnicodeEmojis.search(query.trim())
-            : UnicodeEmojis.allEmojis;
+            ? UnicodeEmojis.search(query.trim()).where(_isEmojiSupported).toList()
+            : supportedAll;
         final filtered = selectedCategory == 'All'
             ? baseList
             : baseList.where((e) => e.category.description == selectedCategory).toList();
@@ -29,7 +49,7 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Emoji Library (${UnicodeEmojis.allEmojis.length} Emojis)',
+                  'Emoji Library (${supportedAll.length} Emojis)',
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,

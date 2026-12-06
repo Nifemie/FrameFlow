@@ -21,6 +21,8 @@ class EmojiTextHelper {
   static Map<String, Emoji> _buildShortNameMap() {
     final map = <String, Emoji>{};
     for (final e in UnicodeEmojis.allEmojis) {
+      final ver = double.tryParse(e.addedIn) ?? 99.0;
+      if (ver > 13.0) continue;
       map.putIfAbsent(e.shortName.toLowerCase(), () => e);
       for (final s in e.shortNames) {
         map.putIfAbsent(s.toLowerCase(), () => e);
