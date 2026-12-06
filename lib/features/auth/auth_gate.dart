@@ -14,8 +14,9 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
 
-    // 1. Initial Session Loading
+    // 1. Initial Session Loading / Signing In / Signing Up
     if (authState.isLoading) {
+      final statusText = authState.loadingStatusText;
       return Scaffold(
         backgroundColor: const Color(0xFF0D0F14),
         body: Center(
@@ -45,6 +46,17 @@ class AuthGate extends ConsumerWidget {
                   color: Colors.white,
                 ),
               ),
+              if (statusText != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  statusText,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               SizedBox(
                 width: 20,

@@ -5,14 +5,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 
+enum AuthLoadingAction {
+  none,
+  signingIn,
+  signingUp,
+  signingOut,
+}
+
 class AuthStateModel {
   final bool isLoading;
+  final AuthLoadingAction loadingAction;
   final User? user;
   final UserProfile? profile;
   final String? errorMessage;
 
   const AuthStateModel({
     this.isLoading = true,
+    this.loadingAction = AuthLoadingAction.none,
     this.user,
     this.profile,
     this.errorMessage,
@@ -21,16 +30,34 @@ class AuthStateModel {
   bool get isAuthenticated => user != null;
   bool get isPaid => profile?.isPaid ?? true;
 
+  String? get loadingStatusText {
+    switch (loadingAction) {
+      case AuthLoadingAction.signingIn:
+        return 'Signing in...';
+      case AuthLoadingAction.signingUp:
+        return 'Signing up...';
+      case AuthLoadingAction.signingOut:
+        return 'Signing out...';
+      case AuthLoadingAction.none:
+        return null;
+    }
+  }
+
   AuthStateModel copyWith({
     bool? isLoading,
+    AuthLoadingAction? loadingAction,
     User? user,
     UserProfile? profile,
     String? errorMessage,
     bool clearError = false,
     bool clearUser = false,
   }) {
+    final nextLoading = isLoading ?? this.isLoading;
     return AuthStateModel(
-      isLoading: isLoading ?? this.isLoading,
+      isLoading: nextLoading,
+      loadingAction: nextLoading
+          ? (loadingAction ?? this.loadingAction)
+          : AuthLoadingAction.none,
       user: clearUser ? null : (user ?? this.user),
       profile: clearUser ? null : (profile ?? this.profile),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
@@ -119,8 +146,65 @@ class AuthNotifier extends StateNotifier<AuthStateModel> {
     });
   }
 
+  String _friendlyAuthError(
+    Object error, {
+    bool isSignUp = false,
+    bool isGoogle = false,
+  }) {
+    final raw = error is AuthException ? error.message : error.toString();
+    final lower = raw.toLowerCase();
+
+    if (lower.contains('invalid login credentials') ||
+        lower.contains('invalid_credentials')) {
+      return 'Incorrect email or password.';
+    }
+    if (lower.contains('user already registered') ||
+        lower.contains('already registered') ||
+        lower.contains('already exists')) {
+      return 'An account with this email already exists.';
+    }
+    if (lower.contains('email not confirmed')) {
+      return 'Please check your email to confirm your account.';
+    }
+    if (lower.contains('password') && lower.contains('6')) {
+      return 'Password must be at least 6 characters.';
+    }
+    if (lower.contains('timeout') || lower.contains('timed out')) {
+      return isGoogle
+          ? 'Google sign in timed out. Please try again.'
+          : 'Request timed out. Please try again.';
+    }
+    if (lower.contains('socketexception') ||
+        lower.contains('clientexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('network')) {
+      return 'Unable to connect. Please check your internet connection.';
+    }
+    if (lower.contains('cancel')) {
+      return isGoogle
+          ? 'Google sign in was canceled.'
+          : 'Sign in was canceled.';
+    }
+    // Never expose raw Supabase URLs, endpoints, or internal codes to the user.
+    if (lower.contains('supabase') ||
+        lower.contains('http://') ||
+        lower.contains('https://') ||
+        lower.contains('exception')) {
+      return isSignUp
+          ? 'Unable to sign up right now. Please try again.'
+          : 'Unable to sign in right now. Please try again.';
+    }
+    return raw.trim().isEmpty
+        ? (isSignUp ? 'Sign up failed.' : 'Sign in failed.')
+        : raw;
+  }
+
   Future<bool> signIn({required String email, required String password}) async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    state = state.copyWith(
+      isLoading: true,
+      loadingAction: AuthLoadingAction.signingIn,
+      clearError: true,
+    );
     try {
       final res = await _service.signIn(email: email.trim(), password: password);
       if (res.user != null) {
@@ -131,11 +215,11 @@ class AuthNotifier extends StateNotifier<AuthStateModel> {
       }
       state = state.copyWith(isLoading: false, errorMessage: 'Sign in failed.');
       return false;
-    } on AuthException catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.message);
-      return false;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _friendlyAuthError(e),
+      );
       return false;
     }
   }
@@ -145,7 +229,11 @@ class AuthNotifier extends StateNotifier<AuthStateModel> {
     required String password,
     required String displayName,
   }) async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    state = state.copyWith(
+      isLoading: true,
+      loadingAction: AuthLoadingAction.signingUp,
+      clearError: true,
+    );
     try {
       final res = await _service.signUp(
         email: email.trim(),
@@ -160,17 +248,21 @@ class AuthNotifier extends StateNotifier<AuthStateModel> {
       }
       state = state.copyWith(isLoading: false, errorMessage: 'Sign up failed.');
       return false;
-    } on AuthException catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.message);
-      return false;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _friendlyAuthError(e, isSignUp: true),
+      );
       return false;
     }
   }
 
-  Future<bool> signInWithGoogle() async {
-    state = state.copyWith(isLoading: true, clearError: true);
+  Future<bool> signInWithGoogle({bool isSignUp = false}) async {
+    state = state.copyWith(
+      isLoading: true,
+      loadingAction: isSignUp ? AuthLoadingAction.signingUp : AuthLoadingAction.signingIn,
+      clearError: true,
+    );
     try {
       final success = await _service.signInWithGoogle();
       if (success) {
@@ -185,17 +277,20 @@ class AuthNotifier extends StateNotifier<AuthStateModel> {
       }
       state = state.copyWith(isLoading: false, errorMessage: 'Google sign in canceled or failed.');
       return false;
-    } on AuthException catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.message);
-      return false;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _friendlyAuthError(e, isSignUp: isSignUp, isGoogle: true),
+      );
       return false;
     }
   }
 
   Future<void> signOut() async {
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(
+      isLoading: true,
+      loadingAction: AuthLoadingAction.signingOut,
+    );
     try {
       await _clearActiveTouch();
       await _service.signOut();

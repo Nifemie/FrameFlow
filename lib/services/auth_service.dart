@@ -204,6 +204,10 @@ class AuthService {
       await sub.cancel();
       await server.close(force: true);
 
+      if (callbackUri.queryParameters.containsKey('error')) {
+        throw const AuthException('Google sign in was canceled or could not be completed.');
+      }
+
       // Exchange URL code for session
       await _client.auth.getSessionFromUrl(callbackUri);
 

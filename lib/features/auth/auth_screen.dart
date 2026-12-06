@@ -407,7 +407,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ? null
                           : () async {
                               ref.read(authProvider.notifier).clearError();
-                              await ref.read(authProvider.notifier).signInWithGoogle();
+                              await ref.read(authProvider.notifier).signInWithGoogle(isSignUp: _isSignUp);
                             },
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
