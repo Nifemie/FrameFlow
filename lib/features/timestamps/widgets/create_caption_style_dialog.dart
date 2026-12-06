@@ -62,6 +62,9 @@ class _CreateCaptionStyleDialogState
   late int _wordsPerCaption;
   late CaptionLayoutMode _layoutMode;
   late double _lineGap;
+  late EmojiScaleMode _emojiScaleMode;
+  late double _emojiScale;
+  bool _previewWithEmoji = false;
 
   // Action Word
   late CaptionEffectMode _effectMode;
@@ -150,6 +153,8 @@ class _CreateCaptionStyleDialogState
     _wordsPerCaption = p?.wordsPerCaption ?? 3;
     _layoutMode = p?.layoutMode ?? CaptionLayoutMode.singleLine;
     _lineGap = p?.lineGap ?? 6.0;
+    _emojiScaleMode = p?.emojiScaleMode ?? EmojiScaleMode.withSentence;
+    _emojiScale = p?.emojiScale ?? 1.0;
 
     _effectMode = p?.effectMode ?? CaptionEffectMode.activeWordColor;
     _accentColor = p?.accentColor ?? const Color(0xFFFACC15);
@@ -231,6 +236,8 @@ class _CreateCaptionStyleDialogState
         effectMode: _effectMode,
         layoutMode: _layoutMode,
         lineGap: _lineGap,
+        emojiScaleMode: _emojiScaleMode,
+        emojiScale: _emojiScale,
         hasOutline: _hasOutline,
         outlineColor: _outlineColor,
         outlineWidth: _outlineWidth,
@@ -297,6 +304,7 @@ class _CreateCaptionStyleDialogState
             AnimatedCaptionPreview(
               preset: previewPreset,
               borderColor: primary,
+              showSampleEmoji: _previewWithEmoji,
             ),
             const SizedBox(height: 8),
             Row(
@@ -472,6 +480,48 @@ class _CreateCaptionStyleDialogState
         _slider('Word Spacing', _wordSpacing, 0, 32, '${_wordSpacing.round()}px', primary, (v) => setState(() => _wordSpacing = v)),
         _slider('Letter Spacing', _letterSpacing, -1, 8, '${_letterSpacing.toStringAsFixed(1)}px', primary, (v) => setState(() => _letterSpacing = v)),
         _slider('Words / Caption', _wordsPerCaption.clamp(1, 9).toDouble(), 1, 9, '$_wordsPerCaption words', primary, (v) => setState(() => _wordsPerCaption = v.round())),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<EmojiScaleMode>(
+                initialValue: _emojiScaleMode,
+                dropdownColor: Theme.of(context).cardColor,
+                decoration: const InputDecoration(
+                  labelText: 'Emoji Size Mode',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                items: EmojiScaleMode.values
+                    .map((m) => DropdownMenuItem(
+                          value: m,
+                          child: Text(m.label, style: const TextStyle(fontSize: 11.5)),
+                        ))
+                    .toList(),
+                onChanged: (m) {
+                  if (m != null) setState(() => _emojiScaleMode = m);
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilterChip(
+              label: const Text('Preview 🔥', style: TextStyle(fontSize: 11)),
+              selected: _previewWithEmoji,
+              selectedColor: primary.withValues(alpha: 0.25),
+              onSelected: (v) => setState(() => _previewWithEmoji = v),
+            ),
+          ],
+        ),
+        if (_emojiScaleMode == EmojiScaleMode.custom)
+          _slider(
+            'Custom Emoji Scale',
+            _emojiScale.clamp(0.5, 2.5),
+            0.5,
+            2.5,
+            '${_emojiScale.toStringAsFixed(2)}x',
+            primary,
+            (v) => setState(() => _emojiScale = v),
+          ),
         _slider('Vertical Position', _positionY, 0.1, 0.9, _positionY.toStringAsFixed(2), primary, (v) => setState(() => _positionY = v)),
         const Divider(color: Colors.white12),
         _colorPickerRow('text', 'Sentence Text Color', _textColor, primary, (c) => setState(() => _textColor = c)),
@@ -711,47 +761,55 @@ class _CreateCaptionStyleDialogState
 
   Widget _colorPickerRow(String id, String label, Color current, Color primary, ValueChanged<Color> onPick) {
     final open = _activeColorTarget == id;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.white70))),
-              InkWell(
-                onTap: () => setState(() => _activeColorTarget = open ? null : id),
-                borderRadius: BorderRadius.circular(5),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: current,
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: open ? primary : Colors.white38, width: open ? 2 : 1),
-                  ),
-                  child: Text(
-                    open ? 'Close Picker' : 'Pick Color',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: current.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+    return TapRegion(
+      enabled: open,
+      onTapOutside: (_) {
+        if (_activeColorTarget == id) {
+          setState(() => _activeColorTarget = null);
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(child: Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.white70))),
+                InkWell(
+                  onTap: () => setState(() => _activeColorTarget = open ? null : id),
+                  borderRadius: BorderRadius.circular(5),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: current,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: open ? primary : Colors.white38, width: open ? 2 : 1),
+                    ),
+                    child: Text(
+                      open ? 'Close Picker' : 'Pick Color',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: current.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        if (open)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: InlineColorPicker(
-              title: label,
-              currentColor: current,
-              onColorChanged: onPick,
+              ],
             ),
           ),
-      ],
+          if (open)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InlineColorPicker(
+                title: label,
+                currentColor: current,
+                onColorChanged: onPick,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -71,6 +71,8 @@ class CaptionPreset {
   final CaptionEffectMode effectMode;
   final CaptionLayoutMode layoutMode;
   final double lineGap;
+  final EmojiScaleMode emojiScaleMode;
+  final double emojiScale;
   final double positionX;
   final double positionY;
   final double scale;
@@ -145,6 +147,8 @@ class CaptionPreset {
     this.effectMode = CaptionEffectMode.none,
     this.layoutMode = CaptionLayoutMode.singleLine,
     this.lineGap = 6.0,
+    this.emojiScaleMode = EmojiScaleMode.withSentence,
+    this.emojiScale = 1.0,
     this.positionX = 0.0,
     this.positionY = 0.68,
     this.scale = 1.0,
@@ -232,6 +236,8 @@ class CaptionPreset {
       effectMode: effectMode,
       layoutMode: layoutMode,
       lineGap: lineGap,
+      emojiScaleMode: emojiScaleMode,
+      emojiScale: emojiScale,
       wordTimings: wordTimings,
       positionX: positionX,
       positionY: positionY,
@@ -291,6 +297,8 @@ class CaptionPreset {
       effectMode: effectMode,
       layoutMode: layoutMode,
       lineGap: lineGap,
+      emojiScaleMode: emojiScaleMode,
+      emojiScale: emojiScale,
       positionX: positionX,
       positionY: positionY,
       scale: scale,
@@ -432,6 +440,8 @@ class CaptionPreset {
         'effectMode': effectMode.name,
         'layoutMode': layoutMode.name,
         'lineGap': lineGap,
+        'emojiScaleMode': emojiScaleMode.name,
+        'emojiScale': emojiScale,
         'positionX': positionX,
         'positionY': positionY,
         'scale': scale,
@@ -522,6 +532,11 @@ class CaptionPreset {
           orElse: () => CaptionLayoutMode.singleLine,
         ),
         lineGap: (j['lineGap'] as num?)?.toDouble() ?? 6.0,
+        emojiScaleMode: EmojiScaleMode.values.firstWhere(
+          (e) => e.name == j['emojiScaleMode'],
+          orElse: () => EmojiScaleMode.withSentence,
+        ),
+        emojiScale: (j['emojiScale'] as num?)?.toDouble() ?? 1.0,
         positionX: (j['positionX'] as num?)?.toDouble() ?? 0.0,
         positionY: (j['positionY'] as num?)?.toDouble() ?? 0.68,
         scale: (j['scale'] as num?)?.toDouble() ?? 1.0,

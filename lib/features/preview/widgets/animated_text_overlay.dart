@@ -7,6 +7,7 @@ import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../services/emoji_text_helper.dart';
 
 class AnimatedTextOverlay extends ConsumerStatefulWidget {
   final TextOverlayItem item;
@@ -546,10 +547,36 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         ? item.accentOutlineWidth
         : item.outlineWidth;
     final hasSpans = item.spanStyles.isNotEmpty;
+    final hasEmoji = EmojiTextHelper.containsEmoji(text);
+    final emojiFontSize = EmojiTextHelper.resolveEmojiFontSize(
+      sentenceFontSize: item.fontSize,
+      mode: item.emojiScaleMode,
+      accentScale: item.accentScale,
+      customEmojiScale: item.emojiScale,
+    );
+    Widget buildText(TextStyle s, {bool isStroke = false}) {
+      if (hasSpans) {
+        return Text.rich(
+          _buildRichSpan(item, text, s, charOffset: charOffset, isStroke: isStroke),
+          textAlign: item.textAlign,
+        );
+      }
+      if (hasEmoji) {
+        return Text.rich(
+          EmojiTextHelper.buildScaledTextSpan(
+            text: text,
+            baseStyle: s,
+            emojiFontSize: emojiFontSize,
+            isStroke: isStroke,
+          ),
+          textAlign: item.textAlign,
+        );
+      }
+      return Text(text, textAlign: item.textAlign, style: s);
+    }
+
     if (!useOutline) {
-      return hasSpans
-          ? Text.rich(_buildRichSpan(item, text, scaledStyle, charOffset: charOffset), textAlign: item.textAlign)
-          : Text(text, textAlign: item.textAlign, style: scaledStyle);
+      return buildText(scaledStyle);
     }
     final strokeStyle = scaledStyle.copyWith(
       color: null,
@@ -561,12 +588,8 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     );
     return Stack(
       children: [
-        hasSpans
-            ? Text.rich(_buildRichSpan(item, text, strokeStyle, charOffset: charOffset, isStroke: true), textAlign: item.textAlign)
-            : Text(text, textAlign: item.textAlign, style: strokeStyle),
-        hasSpans
-            ? Text.rich(_buildRichSpan(item, text, scaledStyle, charOffset: charOffset), textAlign: item.textAlign)
-            : Text(text, textAlign: item.textAlign, style: scaledStyle),
+        buildText(strokeStyle, isStroke: true),
+        buildText(scaledStyle),
       ],
     );
   }

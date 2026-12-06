@@ -17,6 +17,7 @@ import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
+import '../../../services/emoji_text_helper.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import 'caption_style_share_dialog.dart';
@@ -57,6 +58,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   CaptionPreset _selectedPreset = CaptionPresetsLibrary.presets.first;
   int? _wordsPerCaptionOverride;
   bool _alsoAttachWordCues = true;
+  bool _autoAddEmojis = false;
   bool _replaceExistingCaptions = false;
 
   int _rightTab = 0; // 0 = 100 Presets, 1 = Generated Output (Line-by-Line)
@@ -577,7 +579,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     if (res == null) return;
     _syncEditedToSavedProvider();
 
-    final captions = fromWords
+    final rawCaptions = fromWords
         ? OfflineSttService.buildCaptionsFromWords(
             words: res.wordCues,
             preset: _selectedPreset,
@@ -593,6 +595,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
             sourceStartOffsetMs: _sourceStartMs,
             maxDurationMs: _sourceDurMs,
           );
+    final captions = _autoAddEmojis
+        ? rawCaptions
+            .map((c) => c.copyWith(text: EmojiTextHelper.autoAddEmojisToText(c.text)))
+            .toList()
+        : rawCaptions;
 
     final notifier = ref.read(projectProvider.notifier);
     if (_replaceExistingCaptions) {
@@ -973,6 +980,14 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     activeColor: theme.buttonColor,
                     title: const Text('Also show Spoken Words above audio', style: TextStyle(fontSize: 11, color: Colors.white)),
                     onChanged: (v) => setState(() => _alsoAttachWordCues = v ?? true),
+                  ),
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: _autoAddEmojis,
+                    activeColor: theme.buttonColor,
+                    title: const Text('Auto-add contextual emojis', style: TextStyle(fontSize: 11, color: Colors.white)),
+                    onChanged: (v) => setState(() => _autoAddEmojis = v ?? false),
                   ),
                   CheckboxListTile(
                     dense: true,
@@ -1615,11 +1630,13 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
 class AnimatedCaptionPreview extends StatefulWidget {
   final CaptionPreset preset;
   final Color borderColor;
+  final bool showSampleEmoji;
 
   const AnimatedCaptionPreview({
     super.key,
     required this.preset,
     required this.borderColor,
+    this.showSampleEmoji = false,
   });
 
   @override
@@ -1671,7 +1688,8 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
   Widget build(BuildContext context) {
     final p = widget.preset;
     final wordCount = p.wordsPerCaption.clamp(1, _defaultSampleWords.length);
-    final sampleWords = _defaultSampleWords.take(wordCount).join(' ');
+    final baseSample = _defaultSampleWords.take(wordCount).join(' ');
+    final sampleWords = widget.showSampleEmoji ? '$baseSample 🔥' : baseSample;
     final rawText = p.uppercase
         ? sampleWords.toUpperCase()
         : (p.lowercase ? sampleWords.toLowerCase() : sampleWords);
@@ -1916,14 +1934,34 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
     final outWidth = isActiveWord && p.accentOverrideOutline
         ? p.accentOutlineWidth
         : p.outlineWidth;
+    final hasEmoji = EmojiTextHelper.containsEmoji(text);
+    final previewSentenceSize = (p.fontSize * 0.56).clamp(14.0, 30.0);
+    final emojiFontSize = EmojiTextHelper.resolveEmojiFontSize(
+      sentenceFontSize: previewSentenceSize,
+      mode: p.emojiScaleMode,
+      accentScale: p.accentScale,
+      customEmojiScale: p.emojiScale,
+    );
+    Widget buildPreviewText(TextStyle s, {bool isStroke = false}) {
+      if (hasEmoji) {
+        return Text.rich(
+          EmojiTextHelper.buildScaledTextSpan(
+            text: text,
+            baseStyle: s,
+            emojiFontSize: emojiFontSize,
+            isStroke: isStroke,
+          ),
+          textAlign: TextAlign.center,
+        );
+      }
+      return Text(text, textAlign: TextAlign.center, style: s);
+    }
     return Stack(
       alignment: Alignment.center,
       children: [
         if (useOutline)
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: scaledStyle.copyWith(
+          buildPreviewText(
+            scaledStyle.copyWith(
               color: null,
               shadows: null,
               foreground: Paint()
@@ -1931,8 +1969,9 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
                 ..strokeWidth = (outWidth * 1.1).clamp(1.0, 6.0)
                 ..color = outColor.withValues(alpha: (outColor.a * op).clamp(0.0, 1.0)),
             ),
+            isStroke: true,
           ),
-        Text(text, textAlign: TextAlign.center, style: scaledStyle),
+        buildPreviewText(scaledStyle),
       ],
     );
   }

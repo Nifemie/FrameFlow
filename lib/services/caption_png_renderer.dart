@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../models/text_overlay_item.dart';
+import 'emoji_text_helper.dart';
 
 class RenderedCaptionSlice {
   final String pngPath;
@@ -453,6 +454,20 @@ class CaptionPngRenderer {
     bool isStroke,
   ) {
     if (item.spanStyles.isEmpty || text.isEmpty) {
+      if (EmojiTextHelper.containsEmoji(text)) {
+        final emojiFontSize = EmojiTextHelper.resolveEmojiFontSize(
+          sentenceFontSize: item.fontSize * s,
+          mode: item.emojiScaleMode,
+          accentScale: item.accentScale,
+          customEmojiScale: item.emojiScale,
+        );
+        return EmojiTextHelper.buildScaledTextSpan(
+          text: text,
+          baseStyle: baseStyle,
+          emojiFontSize: emojiFontSize,
+          isStroke: isStroke,
+        );
+      }
       return TextSpan(text: text, style: baseStyle);
     }
     final endOffset = charOffset + text.length;

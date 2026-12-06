@@ -9,8 +9,10 @@ import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../services/emoji_text_helper.dart';
 import '../../../services/font_loader_service.dart';
 import '../../../services/timing_engine.dart';
+import '../../timestamps/widgets/emoji_picker_dialog.dart';
 import 'inline_color_picker.dart';
 
 class TextPropertiesEditor extends ConsumerStatefulWidget {
@@ -64,43 +66,51 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
 
   Widget _buildColorButton(String target, String label, Color color, Color accent) {
     final open = _activeColorTarget == target;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70)),
-            const Spacer(),
-            GestureDetector(
-              onTap: () => setState(() => _activeColorTarget = open ? null : target),
-              child: Container(
-                width: 58, height: 20,
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4), border: Border.all(color: open ? accent : Colors.white38)),
-                alignment: Alignment.center,
-                child: Text(open ? 'Editing' : 'Pick', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: color.computeLuminance() > 0.5 ? Colors.black : Colors.white)),
+    return TapRegion(
+      enabled: open,
+      onTapOutside: (_) {
+        if (_activeColorTarget == target) {
+          setState(() => _activeColorTarget = null);
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => setState(() => _activeColorTarget = open ? null : target),
+                child: Container(
+                  width: 58, height: 20,
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4), border: Border.all(color: open ? accent : Colors.white38)),
+                  alignment: Alignment.center,
+                  child: Text(open ? 'Editing' : 'Pick', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: color.computeLuminance() > 0.5 ? Colors.black : Colors.white)),
+                ),
               ),
-            ),
-          ],
-        ),
-        if (open)
-          InlineColorPicker(
-            title: label, currentColor: color,
-            onColorChanged: (c) {
-              final n = ref.read(projectProvider.notifier);
-              if (target == 'text') n.updateTextOverlay(widget.item.copyWith(textColor: c), recordUndo: false);
-              if (target == 'shadow') n.updateTextOverlay(widget.item.copyWith(shadowColor: c), recordUndo: false);
-              if (target == 'outline') n.updateTextOverlay(widget.item.copyWith(outlineColor: c), recordUndo: false);
-              if (target == 'bg') n.updateTextOverlay(widget.item.copyWith(backgroundColor: c), recordUndo: false);
-              if (target == 'bgBorder') n.updateTextOverlay(widget.item.copyWith(backgroundBorderColor: c), recordUndo: false);
-              if (target == 'glow') n.updateTextOverlay(widget.item.copyWith(glowColor: c), recordUndo: false);
-              if (target == 'accent') n.updateTextOverlay(widget.item.copyWith(accentColor: c), recordUndo: false);
-              if (target == 'accentBg') n.updateTextOverlay(widget.item.copyWith(accentBackgroundColor: c), recordUndo: false);
-              if (target == 'accentOutline') n.updateTextOverlay(widget.item.copyWith(accentOutlineColor: c), recordUndo: false);
-              if (target == 'accentShadow') n.updateTextOverlay(widget.item.copyWith(accentShadowColor: c), recordUndo: false);
-              if (target == 'span') setState(() => _spanColor = c);
-            },
+            ],
           ),
-      ],
+          if (open)
+            InlineColorPicker(
+              title: label, currentColor: color,
+              onColorChanged: (c) {
+                final n = ref.read(projectProvider.notifier);
+                if (target == 'text') n.updateTextOverlay(widget.item.copyWith(textColor: c), recordUndo: false);
+                if (target == 'shadow') n.updateTextOverlay(widget.item.copyWith(shadowColor: c), recordUndo: false);
+                if (target == 'outline') n.updateTextOverlay(widget.item.copyWith(outlineColor: c), recordUndo: false);
+                if (target == 'bg') n.updateTextOverlay(widget.item.copyWith(backgroundColor: c), recordUndo: false);
+                if (target == 'bgBorder') n.updateTextOverlay(widget.item.copyWith(backgroundBorderColor: c), recordUndo: false);
+                if (target == 'glow') n.updateTextOverlay(widget.item.copyWith(glowColor: c), recordUndo: false);
+                if (target == 'accent') n.updateTextOverlay(widget.item.copyWith(accentColor: c), recordUndo: false);
+                if (target == 'accentBg') n.updateTextOverlay(widget.item.copyWith(accentBackgroundColor: c), recordUndo: false);
+                if (target == 'accentOutline') n.updateTextOverlay(widget.item.copyWith(accentOutlineColor: c), recordUndo: false);
+                if (target == 'accentShadow') n.updateTextOverlay(widget.item.copyWith(accentShadowColor: c), recordUndo: false);
+                if (target == 'span') setState(() => _spanColor = c);
+              },
+            ),
+        ],
+      ),
     );
   }
 
@@ -214,6 +224,81 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           ),
           onChanged: (val) => notifier.updateTextOverlay(item.copyWith(text: val)),
         ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  side: BorderSide(color: accent.withValues(alpha: 0.6)),
+                ),
+                icon: Icon(Icons.emoji_emotions_outlined, size: 13, color: accent),
+                label: Text('Add Emoji', style: TextStyle(fontSize: 10.5, color: accent)),
+                onPressed: () async {
+                  final emoji = await showEmojiPickerDialog(context);
+                  if (emoji != null) {
+                    final next = item.text.trimRight().isEmpty
+                        ? emoji
+                        : '${item.text.trimRight()} $emoji';
+                    notifier.updateTextOverlay(item.copyWith(text: next));
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  side: BorderSide(color: accent.withValues(alpha: 0.6)),
+                ),
+                icon: Icon(Icons.auto_awesome, size: 13, color: accent),
+                label: Text('Auto-Emoji', style: TextStyle(fontSize: 10.5, color: accent)),
+                onPressed: () {
+                  final updated = EmojiTextHelper.autoAddEmojisToText(item.text);
+                  if (updated != item.text) {
+                    notifier.updateTextOverlay(item.copyWith(text: updated));
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<EmojiScaleMode>(
+          initialValue: item.emojiScaleMode,
+          dropdownColor: Theme.of(context).cardColor,
+          decoration: const InputDecoration(
+            labelText: 'Emoji Size',
+            contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          ),
+          items: EmojiScaleMode.values
+              .map((m) => DropdownMenuItem(value: m, child: Text(m.label, style: const TextStyle(fontSize: 11))))
+              .toList(),
+          onChanged: (m) {
+            if (m != null) notifier.updateTextOverlay(item.copyWith(emojiScaleMode: m));
+          },
+        ),
+        if (item.emojiScaleMode == EmojiScaleMode.custom) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Text('Emoji Scale', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
+              Expanded(
+                child: Slider(
+                  value: item.emojiScale.clamp(0.5, 2.5),
+                  min: 0.5,
+                  max: 2.5,
+                  divisions: 20,
+                  activeColor: accent,
+                  onChanged: (v) => notifier.updateTextOverlay(item.copyWith(emojiScale: v), recordUndo: false),
+                ),
+              ),
+              Text('${item.emojiScale.toStringAsFixed(2)}x', style: const TextStyle(fontSize: 10.5, color: Colors.white70)),
+            ],
+          ),
+        ],
         const SizedBox(height: 6),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 4), side: BorderSide(color: accent)),
