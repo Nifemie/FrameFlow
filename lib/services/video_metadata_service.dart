@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -11,10 +12,12 @@ class VideoMetadataService {
   static final Map<String, Size> _dimensionsCache = {};
   static final Map<String, int> _durationCache = {};
   static final Map<String, String> _thumbnailCache = {};
-  static final Map<String, String> _filmstripCache = {};
+  static final Map<String, MemoryImage> _filmstripMemoryCache = {};
+  static final Map<String, List<({int ms, MemoryImage image})>> _videoTimelineFrames = {};
   static final Map<String, String> _audioTrackCache = {};
   static final Set<String> _pendingThumbnails = {};
   static final Set<String> _pendingFilmstripKeys = {};
+  static final Set<String> _prewarmedVideos = {};
   static final Set<String> _pendingAudioTracks = {};
   static int _activeFfmpegJobs = 0;
   static const int _maxConcurrentFfmpegJobs = 4;
@@ -47,19 +50,81 @@ class VideoMetadataService {
     return (timestampMs ~/ bucketSizeMs) * bucketSizeMs;
   }
 
-  static String? getCachedFrameAt(String videoPath, int timestampMs) {
+  static bool hasExactCachedFrame(String videoPath, int timestampMs) {
     final bucket = bucketTimestampMs(timestampMs);
-    return _filmstripCache['$videoPath#$bucket'];
+    return _filmstripMemoryCache.containsKey('$videoPath#$bucket');
   }
 
-  /// Extracts and caches a still frame at [timestampMs] for timeline filmstrips.
-  static Future<String?> getFrameAt(String videoPath, int timestampMs) async {
+  /// Returns an exact-bucket [MemoryImage] if cached, or the nearest
+  /// already-extracted [MemoryImage] for [videoPath] near [timestampMs] so
+  /// zooming and scrolling never flash blank frames.
+  static MemoryImage? getCachedFrameImageAt(String videoPath, int timestampMs) {
+    final bucket = bucketTimestampMs(timestampMs);
+    final exact = _filmstripMemoryCache['$videoPath#$bucket'];
+    if (exact != null) return exact;
+
+    final list = _videoTimelineFrames[videoPath];
+    if (list == null || list.isEmpty) return null;
+    MemoryImage best = list.first.image;
+    int bestDiff = (list.first.ms - timestampMs).abs();
+    for (int i = 1; i < list.length; i++) {
+      final diff = (list[i].ms - timestampMs).abs();
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = list[i].image;
+      }
+    }
+    return best;
+  }
+
+  static void _storeMemoryFrame(String videoPath, int bucketMs, Uint8List jpegBytes) {
+    final img = MemoryImage(jpegBytes);
+    _filmstripMemoryCache['$videoPath#$bucketMs'] = img;
+    final list = _videoTimelineFrames.putIfAbsent(videoPath, () => []);
+    final existingIdx = list.indexWhere((e) => e.ms == bucketMs);
+    if (existingIdx >= 0) {
+      list[existingIdx] = (ms: bucketMs, image: img);
+    } else {
+      list.add((ms: bucketMs, image: img));
+      list.sort((a, b) => a.ms.compareTo(b.ms));
+    }
+  }
+
+  /// Splits concatenated MJPEG bytes from FFmpeg `image2pipe` into individual
+  /// JPEG frames (`0xFFD8` .. `0xFFD9`) completely in memory (zero disk I/O).
+  static List<Uint8List> _splitMjpegFrames(Uint8List bytes) {
+    final frames = <Uint8List>[];
+    int start = -1;
+    for (int i = 0; i < bytes.length - 1; i++) {
+      if (bytes[i] == 0xFF && bytes[i + 1] == 0xD8) {
+        start = i;
+      } else if (start >= 0 && bytes[i] == 0xFF && bytes[i + 1] == 0xD9) {
+        frames.add(Uint8List.sublistView(bytes, start, i + 2));
+        start = -1;
+        i++;
+      }
+    }
+    return frames;
+  }
+
+  /// Prewarms a coarse baseline of 10 frames across [durationMs] on first load
+  /// so every part of the clip immediately has real scene previews.
+  static Future<bool> prewarmBaselineFilmstrip(String videoPath, int durationMs) async {
+    if (durationMs <= 0 || !_prewarmedVideos.add(videoPath)) return false;
+    final targets = List<int>.generate(
+      10,
+      (i) => ((i + 0.5) * durationMs / 10).round(),
+    );
+    return ensureViewportFrames(videoPath, targets);
+  }
+
+  /// Extracts a single still frame at [timestampMs] into memory via `image2pipe`.
+  static Future<MemoryImage?> getFrameAt(String videoPath, int timestampMs) async {
     final bucket = bucketTimestampMs(timestampMs);
     final key = '$videoPath#$bucket';
 
-    if (_filmstripCache.containsKey(key)) {
-      final cached = _filmstripCache[key]!;
-      if (File(cached).existsSync()) return cached;
+    if (_filmstripMemoryCache.containsKey(key)) {
+      return _filmstripMemoryCache[key];
     }
     if (_pendingFilmstripKeys.contains(key)) return null;
     _pendingFilmstripKeys.add(key);
@@ -68,34 +133,33 @@ class VideoMetadataService {
       final ffmpeg = await FFmpegService.findFFmpeg();
       if (ffmpeg == null) return null;
 
-      final tempDir = await getTemporaryDirectory();
-      final thumbsDir = Directory('${tempDir.path}\\frameflow_thumbs');
-      if (!thumbsDir.existsSync()) thumbsDir.createSync(recursive: true);
-
-      final safeName = p.basenameWithoutExtension(videoPath).replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-      final framePath = '${thumbsDir.path}\\fs_${safeName}_${videoPath.hashCode.abs()}_$bucket.jpg';
-      final frameFile = File(framePath);
-
-      if (frameFile.existsSync() && frameFile.lengthSync() > 0) {
-        _filmstripCache[key] = framePath;
-        return framePath;
-      }
-
       final seekSec = (bucket / 1000.0).toStringAsFixed(3);
-      final res = await _withFfmpegSlot(() => Process.run(ffmpeg, [
-        '-y',
-        '-noaccurate_seek',
-        '-ss', seekSec,
-        '-i', videoPath,
-        '-vframes', '1',
-        '-vf', 'scale=128:-1',
-        '-q:v', '5',
-        framePath,
-      ]));
+      final res = await _withFfmpegSlot(() => Process.run(
+        ffmpeg,
+        [
+          '-y',
+          '-noaccurate_seek',
+          '-ss', seekSec,
+          '-i', videoPath,
+          '-vframes', '1',
+          '-vf', 'scale=144:-1',
+          '-f', 'image2pipe',
+          '-vcodec', 'mjpeg',
+          '-q:v', '4',
+          'pipe:1',
+        ],
+        stdoutEncoding: null,
+      ));
 
-      if (res.exitCode == 0 && frameFile.existsSync() && frameFile.lengthSync() > 0) {
-        _filmstripCache[key] = framePath;
-        return framePath;
+      if (res.exitCode == 0 && res.stdout is List<int>) {
+        final raw = res.stdout is Uint8List
+            ? res.stdout as Uint8List
+            : Uint8List.fromList(res.stdout as List<int>);
+        final frames = _splitMjpegFrames(raw);
+        if (frames.isNotEmpty) {
+          _storeMemoryFrame(videoPath, bucket, frames.first);
+          return _filmstripMemoryCache[key];
+        }
       }
     } catch (_) {
     } finally {
@@ -105,9 +169,8 @@ class VideoMetadataService {
   }
 
   /// Extracts all missing visible filmstrip frames for [timestampsMs] in a
-  /// single fast FFmpeg pass when zoomed in (<= 12s span) or via parallel
-  /// keyframe-fast seeks when zoomed out, returning true if any new frames
-  /// were cached.
+  /// single fast in-memory FFmpeg `image2pipe` pass when zoomed in (<= 15s span)
+  /// or via parallel keyframe-fast seeks when zoomed out.
   static Future<bool> ensureViewportFrames(
     String videoPath,
     List<int> timestampsMs,
@@ -119,8 +182,7 @@ class VideoMetadataService {
       final b = bucketTimestampMs(ms);
       if (!seenBuckets.add(b)) continue;
       final key = '$videoPath#$b';
-      final cached = _filmstripCache[key];
-      if (cached != null && File(cached).existsSync()) continue;
+      if (_filmstripMemoryCache.containsKey(key)) continue;
       if (_pendingFilmstripKeys.contains(key)) continue;
       missingBuckets.add(b);
     }
@@ -131,75 +193,50 @@ class VideoMetadataService {
     final maxMs = missingBuckets.last;
     final spanMs = maxMs - minMs;
 
-    // Fast single-process batch extraction when zoomed in (<= 12s visible span)
-    if (spanMs > 0 && spanMs <= 12000 && missingBuckets.length >= 3) {
+    // Fast single-process in-memory MJPEG pipe when zoomed in (<= 15s visible span)
+    if (spanMs > 0 && spanMs <= 15000 && missingBuckets.length >= 3) {
       final batchKeys = missingBuckets.map((b) => '$videoPath#$b').toList();
       _pendingFilmstripKeys.addAll(batchKeys);
       try {
         final ffmpeg = await FFmpegService.findFFmpeg();
         if (ffmpeg == null) return false;
 
-        final tempDir = await getTemporaryDirectory();
-        final thumbsDir = Directory('${tempDir.path}\\frameflow_thumbs');
-        if (!thumbsDir.existsSync()) thumbsDir.createSync(recursive: true);
-
-        final safeName = p.basenameWithoutExtension(videoPath).replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-        final hash = videoPath.hashCode.abs();
-
-        // Check disk cache first
-        final stillMissing = <int>[];
-        bool anyLoaded = false;
-        for (final b in missingBuckets) {
-          final framePath = '${thumbsDir.path}\\fs_${safeName}_${hash}_$b.jpg';
-          final f = File(framePath);
-          if (f.existsSync() && f.lengthSync() > 0) {
-            _filmstripCache['$videoPath#$b'] = framePath;
-            anyLoaded = true;
-          } else {
-            stillMissing.add(b);
-          }
-        }
-        if (stillMissing.isEmpty) return anyLoaded;
-
-        final bMin = stillMissing.first;
-        final bMax = stillMissing.last;
-        final bSpanSec = ((bMax - bMin) + 300) / 1000.0;
-        final count = stillMissing.length;
+        final bSpanSec = ((maxMs - minMs) + 300) / 1000.0;
+        final count = missingBuckets.length;
         final fps = (count / bSpanSec).clamp(0.5, 15.0);
-        final startSec = (bMin / 1000.0).toStringAsFixed(3);
+        final startSec = (minMs / 1000.0).toStringAsFixed(3);
         final durSec = bSpanSec.toStringAsFixed(3);
-        final stamp = DateTime.now().microsecondsSinceEpoch;
-        final pattern = '${thumbsDir.path}\\fsb_${safeName}_${hash}_${stamp}_%03d.jpg';
 
-        final res = await _withFfmpegSlot(() => Process.run(ffmpeg, [
-          '-y',
-          '-ss', startSec,
-          '-t', durSec,
-          '-i', videoPath,
-          '-vf', 'fps=${fps.toStringAsFixed(3)},scale=128:-1',
-          '-q:v', '5',
-          '-frames:v', '$count',
-          pattern,
-        ]));
+        final res = await _withFfmpegSlot(() => Process.run(
+          ffmpeg,
+          [
+            '-y',
+            '-ss', startSec,
+            '-t', durSec,
+            '-i', videoPath,
+            '-vf', 'fps=${fps.toStringAsFixed(3)},scale=144:-1',
+            '-f', 'image2pipe',
+            '-vcodec', 'mjpeg',
+            '-q:v', '4',
+            '-frames:v', '$count',
+            'pipe:1',
+          ],
+          stdoutEncoding: null,
+        ));
 
-        if (res.exitCode == 0) {
-          for (int i = 0; i < count; i++) {
-            final padded = (i + 1).toString().padLeft(3, '0');
-            final genFile = File('${thumbsDir.path}\\fsb_${safeName}_${hash}_${stamp}_$padded.jpg');
-            if (genFile.existsSync() && genFile.lengthSync() > 0) {
-              final targetBucket = stillMissing[i];
-              final finalPath = '${thumbsDir.path}\\fs_${safeName}_${hash}_$targetBucket.jpg';
-              try {
-                genFile.renameSync(finalPath);
-                _filmstripCache['$videoPath#$targetBucket'] = finalPath;
-              } catch (_) {
-                _filmstripCache['$videoPath#$targetBucket'] = genFile.path;
-              }
-              anyLoaded = true;
-            }
+        if (res.exitCode == 0 && res.stdout is List<int>) {
+          final raw = res.stdout is Uint8List
+              ? res.stdout as Uint8List
+              : Uint8List.fromList(res.stdout as List<int>);
+          final frames = _splitMjpegFrames(raw);
+          bool anyLoaded = false;
+          for (int i = 0; i < frames.length && i < missingBuckets.length; i++) {
+            _storeMemoryFrame(videoPath, missingBuckets[i], frames[i]);
+            anyLoaded = true;
           }
+          return anyLoaded;
         }
-        return anyLoaded;
+        return false;
       } catch (_) {
         return false;
       } finally {
@@ -209,7 +246,7 @@ class VideoMetadataService {
       }
     }
 
-    // Zoomed-out fallback: parallel keyframe-fast seeks, single rebuild at end
+    // Zoomed-out fallback: parallel keyframe-fast memory seeks, single rebuild at end
     final results = await Future.wait(
       missingBuckets.map((b) => getFrameAt(videoPath, b)),
     );

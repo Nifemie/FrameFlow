@@ -68,6 +68,14 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           if (p != null && mounted) setState(() {});
         });
       }
+      if (item.sourceDurationMs != null && item.sourceDurationMs! > 0) {
+        VideoMetadataService.prewarmBaselineFilmstrip(
+          item.filePath,
+          item.sourceDurationMs!,
+        ).then((updated) {
+          if (updated && mounted) setState(() {});
+        });
+      }
 
       final scrollPos = Scrollable.maybeOf(context)?.position;
       final pxPerSec = TimelineZoomController.pxPerSec(widget.zoomScale);
@@ -86,19 +94,28 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           final isVisible = !hasViewport || (tileRight >= viewLeft && tileLeft <= viewRight);
           final tileSourceMs = item.sourceStartOffsetMs +
               (((t + 0.5) / tileCount) * item.durationMs).round();
-          final framePath = VideoMetadataService.getCachedFrameAt(item.filePath, tileSourceMs);
-          if (framePath == null && isVisible) {
+          final memFrame = VideoMetadataService.getCachedFrameImageAt(item.filePath, tileSourceMs);
+          if (isVisible && !VideoMetadataService.hasExactCachedFrame(item.filePath, tileSourceMs)) {
             missingVisibleTimestamps.add(tileSourceMs);
           }
-          final displayPath = framePath ?? baseThumb;
+          if (memFrame != null) {
+            return Expanded(
+              child: Image(
+                image: memFrame,
+                gaplessPlayback: true,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => _buildVideoFallback(),
+              ),
+            );
+          }
           return Expanded(
-            child: displayPath != null && File(displayPath).existsSync()
+            child: baseThumb != null
                 ? Image.file(
-                    File(displayPath),
-                    cacheWidth: 120,
+                    File(baseThumb),
+                    cacheWidth: 144,
                     gaplessPlayback: true,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => _buildVideoFallback(),
+                    errorBuilder: (_, _, _) => _buildVideoFallback(),
                   )
                 : _buildVideoFallback(),
           );
