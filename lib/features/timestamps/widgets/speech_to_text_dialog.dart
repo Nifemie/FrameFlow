@@ -959,7 +959,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                         isDense: true,
                         items: [
                           DropdownMenuItem<int?>(value: null, child: Text('Preset (${_selectedPreset.wordsPerCaption})', style: const TextStyle(fontSize: 11))),
-                          for (final n in [1, 2, 3, 4, 5, 6, 8, 10])
+                          for (final n in [1, 2, 3, 4, 5, 6, 7, 8, 9])
                             DropdownMenuItem<int?>(value: n, child: Text('$n words', style: const TextStyle(fontSize: 11))),
                         ],
                         onChanged: (v) => setState(() => _wordsPerCaptionOverride = v),
@@ -1191,7 +1191,12 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     ),
                     const SizedBox(height: 8),
                     AnimatedCaptionPreview(
-                      preset: _selectedPreset,
+                      preset: _wordsPerCaptionOverride == null
+                          ? _selectedPreset
+                          : CaptionPreset.fromJson({
+                              ..._selectedPreset.toJson(),
+                              'wordsPerCaption': _wordsPerCaptionOverride,
+                            }),
                       borderColor: theme.buttonColor,
                     ),
                     const SizedBox(height: 8),
@@ -1650,16 +1655,23 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
     super.dispose();
   }
 
+  static const List<String> _defaultSampleWords = [
+    'The',
+    'quick',
+    'brown',
+    'fox',
+    'jumps',
+    'over',
+    'the',
+    'lazy',
+    'dog',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final p = widget.preset;
-    final sampleWords = p.layoutMode == CaptionLayoutMode.doubleLine
-        ? 'Your Video Caption Here'
-        : (p.layoutMode == CaptionLayoutMode.singleWord
-            ? 'Your Video Caption'
-            : (p.wordsPerCaption <= 1
-                ? 'Caption'
-                : (p.wordsPerCaption == 2 ? 'Bold Caption' : 'Your Video Caption')));
+    final wordCount = p.wordsPerCaption.clamp(1, _defaultSampleWords.length);
+    final sampleWords = _defaultSampleWords.take(wordCount).join(' ');
     final rawText = p.uppercase
         ? sampleWords.toUpperCase()
         : (p.lowercase ? sampleWords.toLowerCase() : sampleWords);

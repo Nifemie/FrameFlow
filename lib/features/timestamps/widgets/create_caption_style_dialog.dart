@@ -471,7 +471,7 @@ class _CreateCaptionStyleDialogState
           _slider('Top / Bottom Gap', _lineGap, 0, 32, '${_lineGap.round()}px', primary, (v) => setState(() => _lineGap = v)),
         _slider('Word Spacing', _wordSpacing, 0, 32, '${_wordSpacing.round()}px', primary, (v) => setState(() => _wordSpacing = v)),
         _slider('Letter Spacing', _letterSpacing, -1, 8, '${_letterSpacing.toStringAsFixed(1)}px', primary, (v) => setState(() => _letterSpacing = v)),
-        _slider('Words / Caption', _wordsPerCaption.toDouble(), 1, 8, '$_wordsPerCaption words', primary, (v) => setState(() => _wordsPerCaption = v.round())),
+        _slider('Words / Caption', _wordsPerCaption.clamp(1, 9).toDouble(), 1, 9, '$_wordsPerCaption words', primary, (v) => setState(() => _wordsPerCaption = v.round())),
         _slider('Vertical Position', _positionY, 0.1, 0.9, _positionY.toStringAsFixed(2), primary, (v) => setState(() => _positionY = v)),
         const Divider(color: Colors.white12),
         _colorPickerRow('text', 'Sentence Text Color', _textColor, primary, (c) => setState(() => _textColor = c)),
