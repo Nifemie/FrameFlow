@@ -298,37 +298,10 @@ class PropertiesPanel extends ConsumerWidget {
     required IconData icon,
     required List<Widget> children,
   }) {
-    final accent = Theme.of(context).colorScheme.primary;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.75)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 13, color: accent),
-              const SizedBox(width: 6),
-              Text(
-                title.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ...children,
-        ],
-      ),
+    return _CollapsibleInspectorSection(
+      title: title,
+      icon: icon,
+      children: children,
     );
   }
 
@@ -346,6 +319,81 @@ class PropertiesPanel extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CollapsibleInspectorSection extends StatefulWidget {
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  const _CollapsibleInspectorSection({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+
+  @override
+  State<_CollapsibleInspectorSection> createState() => _CollapsibleInspectorSectionState();
+}
+
+class _CollapsibleInspectorSectionState extends State<_CollapsibleInspectorSection> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: _expanded ? 10 : 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: _expanded
+              ? accent.withValues(alpha: 0.45)
+              : Theme.of(context).dividerColor.withValues(alpha: 0.75),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: BorderRadius.circular(5),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Icon(widget.icon, size: 13, color: accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      widget.title.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: _expanded ? Colors.white : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _expanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
+                    size: 16,
+                    color: _expanded ? accent : AppColors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_expanded) ...[
+            const SizedBox(height: 10),
+            ...widget.children,
+          ],
+        ],
       ),
     );
   }

@@ -197,3 +197,234 @@ class _ArrowStepSliderState extends State<ArrowStepSlider> {
     );
   }
 }
+
+/// Clickable numeric readout for slider rows. Clicking turns it into an inline
+/// numeric input supporting custom typing and Arrow Up / Arrow Down stepping.
+class SliderNumericInput extends StatefulWidget {
+  final double value;
+  final double min;
+  final double max;
+  final String display;
+  final Color accent;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChangeStart;
+  final ValueChanged<double>? onChangeEnd;
+
+  const SliderNumericInput({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.display,
+    required this.accent,
+    required this.onChanged,
+    this.onChangeStart,
+    this.onChangeEnd,
+  });
+
+  @override
+  State<SliderNumericInput> createState() => _SliderNumericInputState();
+}
+
+class _SliderNumericInputState extends State<SliderNumericInput> {
+  bool _editing = false;
+  bool _hovered = false;
+  late final TextEditingController _ctrl = TextEditingController();
+  late final FocusNode _focusNode = FocusNode();
+
+  double get _displayScale {
+    if (widget.display.endsWith('%') && widget.max <= 5.0) return 100.0;
+    if (widget.display.endsWith('s') &&
+        !widget.display.endsWith('ms') &&
+        widget.max >= 100) {
+      return 0.001;
+    }
+    return 1.0;
+  }
+
+  int get _decimalPlaces {
+    final d = widget.display;
+    final dotIdx = d.indexOf('.');
+    if (dotIdx != -1) {
+      int count = 0;
+      for (int i = dotIdx + 1; i < d.length; i++) {
+        final code = d.codeUnitAt(i);
+        if (code >= 48 && code <= 57) {
+          count++;
+        } else {
+          break;
+        }
+      }
+      if (count > 0) return count;
+    }
+    if (_displayScale == 0.001) return 2;
+    return 0;
+  }
+
+  double get _stepUnit {
+    final decimals = _decimalPlaces;
+    if (decimals >= 2) return 0.05;
+    if (decimals == 1) return 0.5;
+    return 1.0;
+  }
+
+  String _formatDisplayNumber(double rawValue) {
+    final scaled = rawValue.clamp(widget.min, widget.max) * _displayScale;
+    final decimals = _decimalPlaces;
+    return decimals > 0
+        ? scaled.toStringAsFixed(decimals)
+        : scaled.round().toString();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(() {
+      if (!_focusNode.hasFocus && _editing) {
+        _commitAndClose();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _startEditing() {
+    final text = _formatDisplayNumber(widget.value);
+    _ctrl.value = TextEditingValue(
+      text: text,
+      selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+    );
+    setState(() => _editing = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  void _applyText(String text, {bool recordEnd = false}) {
+    final cleaned = text.trim().replaceAll(RegExp(r'[^0-9.\-]'), '');
+    final parsed = double.tryParse(cleaned);
+    if (parsed == null) return;
+    final raw = (parsed / _displayScale).clamp(widget.min, widget.max);
+    if (recordEnd) {
+      widget.onChangeStart?.call(widget.value);
+    }
+    widget.onChanged(raw);
+    if (recordEnd) {
+      widget.onChangeEnd?.call(raw);
+    }
+  }
+
+  void _commitAndClose() {
+    _applyText(_ctrl.text, recordEnd: true);
+    if (mounted) setState(() => _editing = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_editing) {
+      final decimals = _decimalPlaces;
+      return SizedBox(
+        width: 52,
+        height: 22,
+        child: Focus(
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.escape) {
+              setState(() => _editing = false);
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: ArrowStepWrapper(
+            controller: _ctrl,
+            isDecimal: decimals > 0,
+            decimalPlaces: decimals,
+            stepUnit: _stepUnit,
+            minValue: widget.min * _displayScale,
+            maxValue: widget.max * _displayScale,
+            onStepApplied: (txt) => _applyText(txt, recordEnd: false),
+            child: TextField(
+              controller: _ctrl,
+              focusNode: _focusNode,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontFamily: 'Consolas',
+                fontSize: 10.5,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                filled: true,
+                fillColor: Theme.of(context).cardColor,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 4,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(4),
+                  borderSide: BorderSide(color: widget.accent, width: 1.2),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(4),
+                  borderSide: BorderSide(color: widget.accent, width: 1.4),
+                ),
+              ),
+              onSubmitted: (_) => _commitAndClose(),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onTap: _startEditing,
+        child: Tooltip(
+          message: 'Click to type or use ↑/↓ arrows',
+          waitDuration: const Duration(milliseconds: 500),
+          child: Container(
+            width: 52,
+            height: 22,
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            decoration: BoxDecoration(
+              color: _hovered
+                  ? widget.accent.withValues(alpha: 0.14)
+                  : Theme.of(context).cardColor.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: _hovered
+                    ? widget.accent.withValues(alpha: 0.7)
+                    : Theme.of(context).dividerColor.withValues(alpha: 0.7),
+              ),
+            ),
+            child: Text(
+              widget.display,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontFamily: 'Consolas',
+                fontSize: 10,
+                color: _hovered ? Colors.white : Colors.white70,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

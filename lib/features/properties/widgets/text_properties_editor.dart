@@ -25,6 +25,7 @@ class TextPropertiesEditor extends ConsumerStatefulWidget {
 }
 
 class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
+  final Set<String> _expandedSections = <String>{};
   String? _activeColorTarget;
   bool _applySizeToAll = false;
   int _spanStart = 0;
@@ -143,37 +144,62 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
     required List<Widget> children,
     Widget? trailing,
   }) {
+    final isExpanded = _expandedSections.contains(title);
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: isExpanded ? 10 : 8),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.75)),
+        border: Border.all(
+          color: isExpanded
+              ? accent.withValues(alpha: 0.45)
+              : Theme.of(context).dividerColor.withValues(alpha: 0.75),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 13, color: accent),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  title.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: AppColors.textSecondary,
+          InkWell(
+            onTap: () => setState(() {
+              if (isExpanded) {
+                _expandedSections.remove(title);
+              } else {
+                _expandedSections.add(title);
+              }
+            }),
+            borderRadius: BorderRadius.circular(5),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Icon(icon, size: 13, color: accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      title.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: isExpanded ? Colors.white : AppColors.textSecondary,
+                      ),
+                    ),
                   ),
-                ),
+                  if (isExpanded) ?trailing,
+                  Icon(
+                    isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
+                    size: 16,
+                    color: isExpanded ? accent : AppColors.textSecondary,
+                  ),
+                ],
               ),
-              ?trailing,
-            ],
+            ),
           ),
-          const SizedBox(height: 10),
-          ...children,
+          if (isExpanded) ...[
+            const SizedBox(height: 10),
+            ...children,
+          ],
         ],
       ),
     );
@@ -257,17 +283,15 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               onChangeEnd: onChangeEnd,
             ),
           ),
-          SizedBox(
-            width: 44,
-            child: Text(
-              display,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontFamily: 'Consolas',
-                fontSize: 10,
-                color: Colors.white70,
-              ),
-            ),
+          SliderNumericInput(
+            value: val,
+            min: min,
+            max: max,
+            display: display,
+            accent: accent,
+            onChanged: onChanged,
+            onChangeStart: onChangeStart,
+            onChangeEnd: onChangeEnd,
           ),
         ],
       ),
