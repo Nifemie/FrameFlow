@@ -150,7 +150,44 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     final audioMatch = project.effectiveAudioClips.where((c) => c.id == _selectedTimelineAudioId).firstOrNull;
     if (audioMatch != null) return audioMatch.filePath;
     final videoMatch = project.images.where((i) => i.isVideo && i.id == _selectedTimelineAudioId).firstOrNull;
-    return videoMatch?.filePath;
+    if (videoMatch != null) return videoMatch.filePath;
+    return null;
+  }
+
+  bool _hasMemoryForAudio(String? audioPath) {
+    if (audioPath == null || audioPath.isEmpty) return false;
+    final key = audioPath.toLowerCase();
+    final cached = ref.read(audioTranscriptCacheProvider)[key];
+    if (cached != null && cached.wordCues.isNotEmpty) return true;
+    final clips = ref.read(projectProvider).effectiveAudioClips;
+    return clips.any((c) => c.filePath.toLowerCase() == key && c.wordCues.isNotEmpty);
+  }
+
+  void _clearMemoryForAudio(String audioPath) {
+    final key = audioPath.toLowerCase();
+    final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+      ref.read(audioTranscriptCacheProvider),
+    );
+    cache.remove(key);
+    ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+
+    final lastTs = ref.read(lastGeneratedTimestampsProvider);
+    if (lastTs != null && lastTs.audioPath.toLowerCase() == key) {
+      ref.read(lastGeneratedTimestampsProvider.notifier).state = null;
+    }
+    final lastStt = ref.read(lastGeneratedSttProvider);
+    if (lastStt != null && lastStt.sourcePath.toLowerCase() == key) {
+      ref.read(lastGeneratedSttProvider.notifier).state = null;
+    }
+    ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
+          audioPath,
+          scriptText: '',
+          wordCues: const [],
+        );
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Cleared cached memory for "${p.basename(audioPath)}"')),
+    );
   }
 
   List<AudioWordCue> _resolveWordCuesForCustomise(String? audioPath) {
@@ -685,6 +722,48 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 ),
               ],
             ),
+          Builder(
+            builder: (context) {
+              final currentPath = _resolveAudioPath();
+              final hasMem = _hasMemoryForAudio(currentPath);
+              if (!hasMem || currentPath == null) return const SizedBox.shrink();
+              final wordCount = ref.watch(audioTranscriptCacheProvider)[currentPath.toLowerCase()]?.wordCues.length ?? 0;
+              return Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.warningYellow.withValues(alpha: 0.45)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.memory, size: 14, color: AppColors.warningYellow),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        wordCount > 0
+                            ? 'Cached memory found ($wordCount words) for this audio'
+                            : 'Cached memory found for this audio',
+                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      ),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.errorRed,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: _isGenerating ? null : () => _clearMemoryForAudio(currentPath),
+                      icon: const Icon(Icons.delete_sweep_outlined, size: 14),
+                      label: const Text('Clear Memory', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
 
           const SizedBox(height: 14),
           Row(
