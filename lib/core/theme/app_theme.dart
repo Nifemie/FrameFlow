@@ -49,16 +49,146 @@ class AppTheme {
   static ThemeData get darkTheme => fromStudioColors(StudioThemeColors.defaultTheme);
 
   static ThemeData fromStudioColors(StudioThemeColors colors) {
+    final borderSide = BorderSide(color: colors.borderColor, width: 1);
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(7),
+      borderSide: BorderSide(color: colors.buttonColor, width: 1.4),
+    );
+    final enabledBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(7),
+      borderSide: borderSide,
+    );
+
     return ThemeData(
+      useMaterial3: true,
       brightness: Brightness.dark,
+      visualDensity: VisualDensity.compact,
       scaffoldBackgroundColor: colors.viewportColor,
       cardColor: colors.cardSurfaceColor,
       dividerColor: colors.borderColor,
+      dividerTheme: DividerThemeData(
+        color: colors.borderColor,
+        thickness: 1,
+        space: 16,
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: colors.cardSurfaceColor,
+        elevation: 24,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: borderSide,
+        ),
+        titleTextStyle: TextStyle(
+          color: colors.textColor,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.1,
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: colors.cardSurfaceColor,
+        elevation: 16,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: borderSide,
+        ),
+        textStyle: TextStyle(color: colors.textColor, fontSize: 12),
+      ),
+      tooltipTheme: TooltipThemeData(
+        waitDuration: const Duration(milliseconds: 350),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: colors.cardSurfaceColor,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: colors.borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.45),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        textStyle: TextStyle(color: colors.textColor, fontSize: 11, fontWeight: FontWeight.w500),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.viewportColor,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        labelStyle: TextStyle(color: colors.secondaryTextColor, fontSize: 11.5),
+        hintStyle: TextStyle(color: colors.secondaryTextColor.withValues(alpha: 0.6), fontSize: 11.5),
+        border: enabledBorder,
+        enabledBorder: enabledBorder,
+        focusedBorder: focusedBorder,
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(7),
+          borderSide: BorderSide(color: colors.errorColor, width: 1.2),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: colors.buttonColor,
+          foregroundColor: colors.buttonTextColor,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.textColor,
+          side: borderSide,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: colors.secondaryTextColor,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colors.viewportColor,
+        selectedColor: colors.buttonColor.withValues(alpha: 0.22),
+        side: borderSide,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        labelStyle: TextStyle(color: colors.textColor, fontSize: 11.5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      ),
+      sliderTheme: SliderThemeData(
+        trackHeight: 3,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+        activeTrackColor: colors.buttonColor,
+        thumbColor: Colors.white,
+        inactiveTrackColor: colors.borderColor,
+        overlayColor: colors.buttonColor.withValues(alpha: 0.18),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return colors.secondaryTextColor;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return colors.buttonColor;
+          return colors.viewportColor;
+        }),
+        trackOutlineColor: WidgetStateProperty.all(colors.borderColor),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return colors.buttonColor;
+          return Colors.transparent;
+        }),
+        checkColor: WidgetStateProperty.all(colors.buttonTextColor),
+        side: BorderSide(color: colors.secondaryTextColor.withValues(alpha: 0.6), width: 1.4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       colorScheme: ColorScheme.dark(
         primary: colors.buttonColor,

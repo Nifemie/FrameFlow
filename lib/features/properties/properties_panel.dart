@@ -33,7 +33,7 @@ class PropertiesPanel extends ConsumerWidget {
           project.effectiveAudioClips.firstOrNull;
       if (audioClip != null) {
         return Container(
-          width: 260,
+          width: 280,
           decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
           child: AudioPropertiesEditor(clip: audioClip),
         );
@@ -44,7 +44,7 @@ class PropertiesPanel extends ConsumerWidget {
       final textItem = project.textOverlays.where((t) => t.id == selectedTextId).firstOrNull;
       if (textItem != null) {
         return Container(
-          width: 260,
+          width: 280,
           decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
           child: TextPropertiesEditor(item: textItem),
         );

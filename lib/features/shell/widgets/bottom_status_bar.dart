@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/time_parser.dart';
+import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
@@ -63,10 +64,11 @@ class BottomStatusBar extends ConsumerWidget {
                 thumbColor: zoomSliderColor,
                 inactiveTrackColor: theme.borderColor,
               ),
-              child: Slider(
+              child: ArrowStepSlider(
                 value: zoom,
                 min: TimelineZoomController.minZoom,
                 max: TimelineZoomController.maxZoom,
+                stepUnit: 0.1,
                 onChanged: (val) => ref.read(timelineZoomProvider.notifier).state = val,
               ),
             ),
@@ -114,16 +116,32 @@ class BottomStatusBar extends ConsumerWidget {
           VerticalDivider(width: 1, indent: 8, endIndent: 8, color: Theme.of(context).dividerColor),
           const SizedBox(width: 16),
 
-          Text(
-            'Total Length: ${TimeParser.formatStandard(project.totalDurationMs)}',
-            style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: theme.cardSurfaceColor,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: theme.borderColor),
+            ),
+            child: Text(
+              'Total: ${TimeParser.formatStandard(project.totalDurationMs)}',
+              style: TextStyle(fontSize: 10.5, fontFamily: 'Consolas', color: theme.secondaryTextColor),
+            ),
           ),
 
           const Spacer(),
 
-          Text(
-            '${project.resolution.label} • ${project.fps} FPS',
-            style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: theme.cardSurfaceColor,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: theme.borderColor),
+            ),
+            child: Text(
+              '${project.resolution.label} • ${project.fps} FPS',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: theme.secondaryTextColor),
+            ),
           ),
         ],
       ),

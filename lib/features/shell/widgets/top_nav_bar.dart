@@ -304,7 +304,7 @@ class TopNavBar extends ConsumerWidget {
                     backgroundColor: theme.rangeColor,
                     foregroundColor: theme.buttonTextColor,
                     padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
                   ),
                   onPressed: () => showDialog(context: context, builder: (_) => const GenerateTimestampsDialog()),
                   icon: Icon(Icons.record_voice_over_outlined, size: 15, color: theme.buttonTextColor),

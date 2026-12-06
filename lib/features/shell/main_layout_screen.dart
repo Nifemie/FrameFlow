@@ -368,30 +368,42 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
   }
 
   Widget _buildVerticalSplitter(BuildContext context, WidgetRef ref) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onVerticalDragUpdate: (details) {
-        final currentH = ref.read(timelineHeightProvider);
-        final screenH = MediaQuery.of(context).size.height;
-        final newH = (currentH - details.delta.dy).clamp(160.0, screenH - 220.0);
-        ref.read(timelineHeightProvider.notifier).state = newH;
-      },
-      child: MouseRegion(
-        cursor: SystemMouseCursors.resizeUpDown,
-        child: Container(
-          height: 6,
-          color: Theme.of(context).cardColor,
-          alignment: Alignment.center,
-          child: Container(
-            width: 36,
-            height: 2,
-            decoration: BoxDecoration(
-              color: Theme.of(context).dividerColor,
-              borderRadius: BorderRadius.circular(1),
+    bool hovering = false;
+    return StatefulBuilder(
+      builder: (ctx, setSplitterState) {
+        final primary = Theme.of(ctx).colorScheme.primary;
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onVerticalDragUpdate: (details) {
+            final currentH = ref.read(timelineHeightProvider);
+            final screenH = MediaQuery.of(context).size.height;
+            final newH = (currentH - details.delta.dy).clamp(160.0, screenH - 220.0);
+            ref.read(timelineHeightProvider.notifier).state = newH;
+          },
+          child: MouseRegion(
+            cursor: SystemMouseCursors.resizeUpDown,
+            onEnter: (_) => setSplitterState(() => hovering = true),
+            onExit: (_) => setSplitterState(() => hovering = false),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              height: 6,
+              color: hovering
+                  ? primary.withValues(alpha: 0.18)
+                  : Theme.of(ctx).cardColor,
+              alignment: Alignment.center,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                width: hovering ? 56 : 36,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: hovering ? primary : Theme.of(ctx).dividerColor,
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
