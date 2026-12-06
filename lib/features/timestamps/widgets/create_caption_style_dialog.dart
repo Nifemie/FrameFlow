@@ -134,10 +134,10 @@ class _CreateCaptionStyleDialogState
     _backgroundPaddingY = p?.backgroundPaddingY ?? 8.0;
     _hasBackgroundBorder = p?.hasBackgroundBorder ?? false;
     _backgroundBorderColor = p?.backgroundBorderColor ?? Colors.white24;
-    _hasOutline = p?.hasOutline ?? true;
+    _hasOutline = p?.hasOutline ?? false;
     _outlineColor = p?.outlineColor ?? Colors.black;
     _outlineWidth = p?.outlineWidth ?? 3.0;
-    _hasShadow = p?.hasShadow ?? true;
+    _hasShadow = p?.hasShadow ?? false;
     _shadowColor = p?.shadowColor ?? Colors.black87;
     _shadowBlur = p?.shadowBlur ?? 6.0;
     _shadowOffsetX = p?.shadowOffsetX ?? 2.0;
