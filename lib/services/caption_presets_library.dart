@@ -301,6 +301,72 @@ class CaptionPreset {
     );
   }
 
+  static const String shareCodePrefix = 'FFSTYLE1:';
+  static const String shareFormatName = 'frameflow_caption_style';
+  static const int shareFormatVersion = 1;
+
+  Map<String, dynamic> toShareEnvelope() => {
+        'format': shareFormatName,
+        'version': shareFormatVersion,
+        'preset': toJson(),
+      };
+
+  String toShareFileJson() => const JsonEncoder.withIndent('  ').convert(toShareEnvelope());
+
+  String toShareCode() {
+    final jsonBytes = utf8.encode(jsonEncode(toShareEnvelope()));
+    return '$shareCodePrefix${base64Url.encode(jsonBytes)}';
+  }
+
+  static CaptionPreset fromShareInput(String raw, {String? overrideName}) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      throw const FormatException('Caption style data is empty.');
+    }
+
+    String jsonText;
+    if (trimmed.startsWith(shareCodePrefix)) {
+      final encoded = trimmed.substring(shareCodePrefix.length).trim();
+      final padded = encoded.padRight((encoded.length + 3) ~/ 4 * 4, '=');
+      try {
+        jsonText = utf8.decode(base64Url.decode(padded));
+      } catch (_) {
+        throw const FormatException('Invalid FrameFlow caption style share code.');
+      }
+    } else {
+      jsonText = trimmed;
+    }
+
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(jsonText);
+    } catch (_) {
+      throw const FormatException('Caption style is not valid JSON or share code.');
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid caption style structure.');
+    }
+
+    final Map<String, dynamic> presetMap;
+    if (decoded['preset'] is Map<String, dynamic>) {
+      presetMap = Map<String, dynamic>.from(decoded['preset'] as Map<String, dynamic>);
+    } else {
+      presetMap = Map<String, dynamic>.from(decoded);
+    }
+
+    if (presetMap['name'] == null && presetMap['fontFamily'] == null) {
+      throw const FormatException('Missing caption style fields.');
+    }
+
+    final rawName = (overrideName ?? presetMap['name'] as String? ?? '').trim();
+    presetMap['name'] = rawName.isEmpty ? 'Imported Caption Style' : rawName;
+    presetMap['id'] = (presetMap['id'] as String?)?.trim().isNotEmpty == true
+        ? presetMap['id']
+        : 'custom_${DateTime.now().microsecondsSinceEpoch}';
+    presetMap['category'] = CaptionPresetsLibrary.customCategory;
+    return CaptionPreset.fromJson(presetMap);
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -523,6 +589,22 @@ class CaptionPresetsLibrary {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_prefsKey, jsonEncode(_customPresets.map((p) => p.toJson()).toList()));
     } catch (_) {}
+  }
+
+  static Future<CaptionPreset> importSharedPreset(String raw, {String? overrideName}) async {
+    await ensureCustomLoaded();
+    final parsed = CaptionPreset.fromShareInput(raw, overrideName: overrideName);
+    final existingIds = presets.map((p) => p.id).toSet();
+    final uniqueId = existingIds.contains(parsed.id) || !parsed.id.startsWith('custom_')
+        ? 'custom_${DateTime.now().microsecondsSinceEpoch}'
+        : parsed.id;
+    final toSave = CaptionPreset.fromJson({
+      ...parsed.toJson(),
+      'id': uniqueId,
+      'category': customCategory,
+    });
+    await saveCustomPreset(toSave);
+    return toSave;
   }
 
   static Future<void> deleteCustomPreset(String id) async {

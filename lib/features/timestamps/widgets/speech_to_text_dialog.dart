@@ -19,6 +19,7 @@ import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
+import 'caption_style_share_dialog.dart';
 import 'create_caption_style_dialog.dart';
 import 'highlighted_search_text.dart';
 
@@ -1152,16 +1153,41 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
-                      onChanged: (v) => setState(() => _searchQuery = v),
-                      style: const TextStyle(fontSize: 11.5, color: Colors.white),
-                      decoration: const InputDecoration(
-                        hintText: 'Search presets...',
-                        prefixIcon: Icon(Icons.search, size: 15),
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 7),
-                        border: OutlineInputBorder(),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            onChanged: (v) => setState(() => _searchQuery = v),
+                            style: const TextStyle(fontSize: 11.5, color: Colors.white),
+                            decoration: const InputDecoration(
+                              hintText: 'Search presets...',
+                              prefixIcon: Icon(Icons.search, size: 15),
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(vertical: 7),
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: theme.buttonColor,
+                            side: BorderSide(color: theme.buttonColor.withValues(alpha: 0.6)),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                          ),
+                          icon: const Icon(Icons.download_for_offline_outlined, size: 14),
+                          label: const Text('Import', style: TextStyle(fontSize: 11)),
+                          onPressed: () async {
+                            final imported = await showImportCaptionStyleDialog(context);
+                            if (imported != null && mounted) {
+                              setState(() {
+                                _selectedCategory = CaptionPresetsLibrary.customCategory;
+                                _selectedPreset = imported;
+                              });
+                            }
+                          },
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     AnimatedCaptionPreview(
@@ -1212,6 +1238,16 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                             fontSize: 11,
                                             fontWeight: sel ? FontWeight.bold : FontWeight.w600,
                                             color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                      InkWell(
+                                        onTap: () => showShareCaptionStyleDialog(context, p),
+                                        child: const Tooltip(
+                                          message: 'Share Style',
+                                          child: Padding(
+                                            padding: EdgeInsets.only(left: 4),
+                                            child: Icon(Icons.ios_share, size: 13, color: AppColors.textSecondary),
                                           ),
                                         ),
                                       ),

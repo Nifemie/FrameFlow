@@ -7,6 +7,7 @@ import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
 import '../../../services/font_loader_service.dart';
 import '../../properties/widgets/inline_color_picker.dart';
+import 'caption_style_share_dialog.dart';
 import 'speech_to_text_dialog.dart';
 
 class CreateCaptionStyleDialog extends ConsumerStatefulWidget {
@@ -327,6 +328,15 @@ class _CreateCaptionStyleDialogState
         ),
       ),
       actions: [
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: primary,
+            side: BorderSide(color: primary.withValues(alpha: 0.6)),
+          ),
+          icon: const Icon(Icons.ios_share, size: 15),
+          label: const Text('Share'),
+          onPressed: () => showShareCaptionStyleDialog(context, _buildPreset()),
+        ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),

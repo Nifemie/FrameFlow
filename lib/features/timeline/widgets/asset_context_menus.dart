@@ -28,6 +28,7 @@ import '../../properties/widgets/video_range_dialog.dart';
 import '../../shell/widgets/advanced_color_picker_dialog.dart';
 import '../../timestamps/widgets/match_to_timestamp_dialog.dart';
 import '../../timestamps/widgets/bulk_timestamp_dialog.dart';
+import '../../timestamps/widgets/caption_style_share_dialog.dart';
 import '../../timestamps/widgets/generate_timestamps_dialog.dart';
 import '../../timestamps/widgets/create_caption_style_dialog.dart';
 import '../../timestamps/widgets/speech_to_text_dialog.dart';
@@ -382,6 +383,7 @@ class AssetContextMenus {
     final cachedEntry = ref.read(audioTranscriptCacheProvider)[clip.filePath.toLowerCase()];
     final hasWordCues = clip.wordCues.isNotEmpty || (cachedEntry?.wordCues.isNotEmpty ?? false);
     final showWordCues = ref.read(showAudioWordCuesProvider);
+    final wordCueMode = ref.read(audioWordCueDisplayModeProvider);
 
     final selected = await showMenu<String>(
       context: context,
@@ -392,7 +394,7 @@ class AssetContextMenus {
           value: 'properties',
           child: Row(children: [Icon(Icons.tune, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Show Audio Properties', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
-        if (hasWordCues)
+        if (hasWordCues) ...[
           PopupMenuItem(
             value: 'toggle_word_cues',
             child: Row(children: [
@@ -401,6 +403,32 @@ class AssetContextMenus {
               Text(showWordCues ? 'Hide Spoken Words Above Audio' : 'Show Spoken Words Above Audio', style: const TextStyle(fontSize: 12, color: Colors.white)),
             ]),
           ),
+          for (final mode in AudioWordCueDisplayMode.values)
+            PopupMenuItem(
+              value: 'word_cue_mode:${mode.name}',
+              height: 32,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 14),
+                child: Row(children: [
+                  Icon(
+                    wordCueMode == mode ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    size: 13,
+                    color: wordCueMode == mode ? Theme.of(context).colorScheme.primary : AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Wave Words: ${mode.label}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: wordCueMode == mode ? Colors.white : AppColors.textSecondary,
+                      fontWeight: wordCueMode == mode ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          const PopupMenuDivider(),
+        ],
         PopupMenuItem(
           value: 'paste_script_cues',
           child: Row(children: [
@@ -454,6 +482,23 @@ class AssetContextMenus {
     );
 
     if (!context.mounted || selected == null) return;
+    if (selected.startsWith('word_cue_mode:')) {
+      final modeName = selected.substring('word_cue_mode:'.length);
+      final mode = AudioWordCueDisplayMode.values.firstWhere(
+        (m) => m.name == modeName,
+        orElse: () => AudioWordCueDisplayMode.allWords,
+      );
+      ref.read(audioWordCueDisplayModeProvider.notifier).state = mode;
+      if (clip.wordCues.isEmpty && cachedEntry != null && cachedEntry.wordCues.isNotEmpty) {
+        notifier.attachWordCuesForAudioPath(
+          clip.filePath,
+          scriptText: cachedEntry.scriptText,
+          wordCues: cachedEntry.wordCues,
+        );
+      }
+      ref.read(showAudioWordCuesProvider.notifier).state = true;
+      return;
+    }
     switch (selected) {
       case 'toggle_word_cues':
         if (clip.wordCues.isEmpty && cachedEntry != null && cachedEntry.wordCues.isNotEmpty) {
@@ -1094,6 +1139,25 @@ class AssetContextMenus {
                           side: BorderSide(color: primary.withValues(alpha: 0.6)),
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         ),
+                        icon: const Icon(Icons.download_for_offline_outlined, size: 14),
+                        label: const Text('Import', style: TextStyle(fontSize: 11)),
+                        onPressed: () async {
+                          final imported = await showImportCaptionStyleDialog(ctx);
+                          if (imported != null) {
+                            setDialogState(() {
+                              selectedCategory = CaptionPresetsLibrary.customCategory;
+                              selectedPreset = imported;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: primary,
+                          side: BorderSide(color: primary.withValues(alpha: 0.6)),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        ),
                         icon: const Icon(Icons.add, size: 14),
                         label: const Text('Create Style', style: TextStyle(fontSize: 11)),
                         onPressed: () async {
@@ -1244,6 +1308,13 @@ class AssetContextMenus {
                                       ),
                                     ],
                                   ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Share Style',
+                                  icon: Icon(Icons.ios_share, size: 14, color: AppColors.textSecondary),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                                  onPressed: () => showShareCaptionStyleDialog(ctx, preset),
                                 ),
                                 if (preset.category == CaptionPresetsLibrary.customCategory)
                                   IconButton(
