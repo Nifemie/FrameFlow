@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/gestures.dart';
@@ -46,6 +47,14 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
 
   double? _dragStartX, _dragStartScroll;
   double _dragCurrentPlayheadX = 0;
+  bool _isDraggingNeedle = false;
+  double _needleDragStartGlobalX = 0;
+  double _needleDragStartScroll = 0;
+  double _needleDragStartPlayheadX = 0;
+  double _needleLastGlobalX = 0;
+  double _needlePxPerSec = 100.0;
+  int _needleTotalMs = 0;
+  Timer? _needleAutoScrollTimer;
   Offset? _marqueeStart;
   Offset? _marqueeCurrent;
 
@@ -376,26 +385,78 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     }
   }
 
-  void _handleNeedleDragStart(DragStartDetails d, int ms, double pxPerSec) {
-    ref.read(playbackControllerProvider).pause();
-    _dragCurrentPlayheadX = (ms / 1000.0) * pxPerSec;
-  }
-
-  void _handleNeedleDragUpdate(DragUpdateDetails d, double pxPerSec, int totalMs) {
-    _dragCurrentPlayheadX += d.delta.dx;
-    final maxMs = max(totalMs, ref.read(projectProvider).totalDurationMs);
-    final rawMs = ((_dragCurrentPlayheadX / pxPerSec) * 1000).round().clamp(0, maxMs);
-    final (snappedMs, snapLine) = _snapPlayheadMs(rawMs, pxPerSec);
+  void _applyNeedlePositionFromPointer() {
+    final scrollDelta = _scrollController.hasClients
+        ? (_scrollController.offset - _needleDragStartScroll)
+        : 0.0;
+    final pointerDelta = _needleLastGlobalX - _needleDragStartGlobalX;
+    final maxMs = max(_needleTotalMs, ref.read(projectProvider).totalDurationMs);
+    final maxX = (maxMs / 1000.0) * _needlePxPerSec;
+    _dragCurrentPlayheadX = (_needleDragStartPlayheadX + pointerDelta + scrollDelta).clamp(0.0, maxX);
+    final rawMs = ((_dragCurrentPlayheadX / _needlePxPerSec) * 1000).round().clamp(0, maxMs);
+    final (snappedMs, snapLine) = _snapPlayheadMs(rawMs, _needlePxPerSec);
     ref.read(activeSnapLineMsProvider.notifier).state = snapLine;
     ref.read(playbackControllerProvider).scrub(snappedMs.clamp(0, maxMs));
-    if (_scrollController.hasClients) {
-      final off = _scrollController.offset, viewW = _scrollController.position.viewportDimension;
-      if (_dragCurrentPlayheadX > off + viewW - 40) _scrollController.jumpTo((off + 15).clamp(0.0, _scrollController.position.maxScrollExtent));
-      if (_dragCurrentPlayheadX < off + 40 && off > 0) _scrollController.jumpTo((off - 15).clamp(0.0, _scrollController.position.maxScrollExtent));
+  }
+
+  void _updateNeedleAutoScroll() {
+    if (!_isDraggingNeedle || !_scrollController.hasClients) return;
+    final off = _scrollController.offset;
+    final viewW = _scrollController.position.viewportDimension;
+    final maxExt = _scrollController.position.maxScrollExtent;
+    final visibleX = _dragCurrentPlayheadX - off;
+
+    double scrollStep = 0.0;
+    if (visibleX > viewW - 40 && off < maxExt) {
+      final edgeRatio = ((visibleX - (viewW - 40)) / 40.0).clamp(0.15, 1.5);
+      scrollStep = 14.0 * edgeRatio;
+    } else if (visibleX < 40 && off > 0) {
+      final edgeRatio = ((40 - visibleX) / 40.0).clamp(0.15, 1.5);
+      scrollStep = -14.0 * edgeRatio;
+    }
+
+    if (scrollStep != 0.0) {
+      _scrollController.jumpTo((off + scrollStep).clamp(0.0, maxExt));
+      _applyNeedlePositionFromPointer();
+      if (_needleAutoScrollTimer == null || !_needleAutoScrollTimer!.isActive) {
+        _needleAutoScrollTimer = Timer.periodic(const Duration(milliseconds: 16), (_) {
+          if (!mounted || !_isDraggingNeedle) {
+            _needleAutoScrollTimer?.cancel();
+            _needleAutoScrollTimer = null;
+            return;
+          }
+          _updateNeedleAutoScroll();
+        });
+      }
+    } else {
+      _needleAutoScrollTimer?.cancel();
+      _needleAutoScrollTimer = null;
     }
   }
 
+  void _handleNeedleDragStart(DragStartDetails d, int ms, double pxPerSec) {
+    ref.read(playbackControllerProvider).pause();
+    _isDraggingNeedle = true;
+    _needlePxPerSec = pxPerSec;
+    _needleDragStartGlobalX = d.globalPosition.dx;
+    _needleLastGlobalX = d.globalPosition.dx;
+    _needleDragStartScroll = _scrollController.hasClients ? _scrollController.offset : 0.0;
+    _needleDragStartPlayheadX = (ms / 1000.0) * pxPerSec;
+    _dragCurrentPlayheadX = _needleDragStartPlayheadX;
+  }
+
+  void _handleNeedleDragUpdate(DragUpdateDetails d, double pxPerSec, int totalMs) {
+    _needlePxPerSec = pxPerSec;
+    _needleTotalMs = totalMs;
+    _needleLastGlobalX = d.globalPosition.dx;
+    _applyNeedlePositionFromPointer();
+    _updateNeedleAutoScroll();
+  }
+
   void _handleNeedleDragEnd() {
+    _isDraggingNeedle = false;
+    _needleAutoScrollTimer?.cancel();
+    _needleAutoScrollTimer = null;
     ref.read(activeSnapLineMsProvider.notifier).state = null;
     final ms = ref.read(playheadPositionProvider);
     ref.read(playbackControllerProvider).seek(ms, syncAudioImmediately: true);
@@ -451,6 +512,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
 
   @override
   void dispose() {
+    _needleAutoScrollTimer?.cancel();
     _scrollController.dispose();
     _tracksVerticalController.dispose();
     _headersVerticalController.dispose();
@@ -582,15 +644,16 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     final contentWidth = max(1200.0, (((totalDurationMs > 0 ? totalDurationMs : 10000) / 1000) * pxPerSec) + 800);
 
     ref.listen<int>(playheadPositionProvider, (prev, current) {
-      if (prev == current || !_scrollController.hasClients) return;
+      if (prev == current || _isDraggingNeedle || !_scrollController.hasClients) return;
       final curX = 16.0 + (current / 1000.0) * pxPerSec;
       final off = _scrollController.offset;
       final viewW = _scrollController.position.viewportDimension;
       final maxExt = _scrollController.position.maxScrollExtent;
-      if (curX > off + viewW - 48) {
-        _scrollController.jumpTo((curX - viewW * 0.25).clamp(0.0, maxExt));
-      } else if (curX < off + 24) {
-        _scrollController.jumpTo((curX - viewW * 0.25).clamp(0.0, maxExt));
+      if (curX >= off + viewW - 16) {
+        // Page-turn: move the playhead back to the beginning (left) of the visible timeline
+        _scrollController.jumpTo((curX - 24.0).clamp(0.0, maxExt));
+      } else if (curX < off + 16) {
+        _scrollController.jumpTo((curX - 24.0).clamp(0.0, maxExt));
       }
     });
 
