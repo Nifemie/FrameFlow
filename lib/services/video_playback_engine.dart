@@ -86,7 +86,7 @@ class VideoPlaybackEngine {
 
   /// Prepares a video item paused at [offsetMs].
   static Future<void> prepareVideo(ImageItem? videoItem, int offsetMs) async {
-    if (isTestEnvironment) return;
+    if (isTestEnvironment || _isOpening) return;
     _ensureInitialized();
     if (_player == null || videoItem == null || !videoItem.isVideo) return;
     if (!File(videoItem.filePath).existsSync()) return;

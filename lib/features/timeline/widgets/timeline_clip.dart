@@ -38,7 +38,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
 
   Widget _buildMediaThumbnail(ImageItem item, {double clipWidth = 75.0}) {
     if (item.isVideo) {
-      final tileCount = (clipWidth / 56.0).ceil().clamp(1, 40);
+      final tileCount = (clipWidth / 72.0).ceil().clamp(1, 8);
       final baseThumb = VideoMetadataService.getCachedThumbnail(item.filePath);
       if (baseThumb == null) {
         VideoMetadataService.getThumbnailPath(item.filePath).then((p) {
@@ -62,7 +62,9 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
             child: displayPath != null && File(displayPath).existsSync()
                 ? Image.file(
                     File(displayPath),
-                    cacheWidth: 120,
+                    cacheWidth: 96,
+                    filterQuality: FilterQuality.none,
+                    gaplessPlayback: true,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => _buildVideoFallback(),
                   )
@@ -71,7 +73,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
         }),
       );
     }
-    final tileCount = (clipWidth / 64.0).ceil().clamp(1, 150);
+    final tileCount = (clipWidth / 80.0).ceil().clamp(1, 8);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: List.generate(
@@ -79,7 +81,9 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
         (_) => Expanded(
           child: Image.file(
             File(item.filePath),
-            cacheWidth: 160,
+            cacheWidth: 96,
+            filterQuality: FilterQuality.none,
+            gaplessPlayback: true,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Container(
               color: Theme.of(context).dividerColor,

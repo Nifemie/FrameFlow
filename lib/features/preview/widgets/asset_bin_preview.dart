@@ -100,38 +100,46 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
       });
     }
 
-    final player = Player();
-    final controller = widget.item.isVideo ? VideoController(player) : null;
-    _player = player;
-    _controller = controller;
+    try {
+      final player = Player();
+      final controller = widget.item.isVideo ? VideoController(player) : null;
+      _player = player;
+      _controller = controller;
 
-    _posSub = player.stream.position.listen((pos) {
-      if (!mounted) return;
-      final ms = pos.inMilliseconds;
-      final startMs = _startMs;
-      final outMs = _endMs;
-      if (_isPlaying) {
-        if (ms < startMs - 80) {
-          player.seek(Duration(milliseconds: startMs));
-        } else if (ms >= outMs) {
-          player.pause();
-          player.seek(Duration(milliseconds: startMs));
-          setState(() => _currentPosMs = startMs);
-          return;
+      _posSub = player.stream.position.listen((pos) {
+        if (!mounted) return;
+        final ms = pos.inMilliseconds;
+        final startMs = _startMs;
+        final outMs = _endMs;
+        if (_isPlaying) {
+          if (ms < startMs - 80) {
+            player.seek(Duration(milliseconds: startMs));
+          } else if (ms >= outMs) {
+            player.pause();
+            player.seek(Duration(milliseconds: startMs));
+            setState(() => _currentPosMs = startMs);
+            return;
+          }
         }
+        setState(() => _currentPosMs = ms);
+      });
+
+      _playSub = player.stream.playing.listen((playing) {
+        if (mounted) setState(() => _isPlaying = playing);
+      });
+
+      await player.open(Media(widget.item.filePath), play: false);
+      if (!mounted || _player != player) {
+        await player.dispose();
+        return;
       }
-      setState(() => _currentPosMs = ms);
-    });
-
-    _playSub = player.stream.playing.listen((playing) {
-      if (mounted) setState(() => _isPlaying = playing);
-    });
-
-    await player.open(Media(widget.item.filePath), play: false);
-    if (widget.item.sourceStartOffsetMs > 0) {
-      await player.seek(Duration(milliseconds: widget.item.sourceStartOffsetMs));
+      if (widget.item.sourceStartOffsetMs > 0) {
+        await player.seek(Duration(milliseconds: widget.item.sourceStartOffsetMs));
+      }
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('AssetBinPreview._initMedia error: $e');
     }
-    if (mounted) setState(() {});
   }
 
   void _disposePlayer() {

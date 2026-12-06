@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,13 +16,33 @@ class VideoMetadataService {
   static final Set<String> _pendingThumbnails = {};
   static final Set<String> _pendingFilmstripKeys = {};
   static final Set<String> _pendingAudioTracks = {};
+  static int _activeFfmpegJobs = 0;
+  static const int _maxConcurrentFfmpegJobs = 2;
+  static final Queue<Completer<void>> _ffmpegWaitQueue = Queue<Completer<void>>();
+
+  static Future<T> _withFfmpegSlot<T>(Future<T> Function() task) async {
+    if (_activeFfmpegJobs >= _maxConcurrentFfmpegJobs) {
+      final c = Completer<void>();
+      _ffmpegWaitQueue.add(c);
+      await c.future;
+    }
+    _activeFfmpegJobs++;
+    try {
+      return await task();
+    } finally {
+      _activeFfmpegJobs--;
+      if (_ffmpegWaitQueue.isNotEmpty) {
+        _ffmpegWaitQueue.removeFirst().complete();
+      }
+    }
+  }
 
   static Size? getCachedDimensions(String path) => _dimensionsCache[path];
   static int? getCachedDuration(String path) => _durationCache[path];
   static String? getCachedThumbnail(String path) => _thumbnailCache[path];
   static String? getCachedAudioTrack(String path) => _audioTrackCache[path];
 
-  static int bucketTimestampMs(int timestampMs, {int bucketSizeMs = 300}) {
+  static int bucketTimestampMs(int timestampMs, {int bucketSizeMs = 1000}) {
     if (timestampMs <= 0) return 0;
     return (timestampMs ~/ bucketSizeMs) * bucketSizeMs;
   }
@@ -60,15 +82,15 @@ class VideoMetadataService {
       }
 
       final seekSec = (bucket / 1000.0).toStringAsFixed(3);
-      final res = await Process.run(ffmpeg, [
+      final res = await _withFfmpegSlot(() => Process.run(ffmpeg, [
         '-y',
         '-ss', seekSec,
         '-i', videoPath,
         '-vframes', '1',
-        '-vf', 'scale=128:-1',
-        '-q:v', '5',
+        '-vf', 'scale=96:-1',
+        '-q:v', '8',
         framePath,
-      ]);
+      ]));
 
       if (res.exitCode == 0 && frameFile.existsSync() && frameFile.lengthSync() > 0) {
         _filmstripCache[key] = framePath;
@@ -181,15 +203,15 @@ class VideoMetadataService {
         return thumbPath;
       }
 
-      final res = await Process.run(ffmpeg, [
+      final res = await _withFfmpegSlot(() => Process.run(ffmpeg, [
         '-y',
-        '-ss', '00:00:00.25',
+        '-ss', '00:00:00.10',
         '-i', videoPath,
         '-vframes', '1',
-        '-vf', 'scale=640:-1',
-        '-q:v', '3',
+        '-vf', 'scale=160:-1',
+        '-q:v', '8',
         thumbPath,
-      ]);
+      ]));
 
       if (res.exitCode == 0 && thumbFile.existsSync()) {
         _thumbnailCache[videoPath] = thumbPath;

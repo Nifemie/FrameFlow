@@ -208,7 +208,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
             ),
           );
 
-    if (VideoPlaybackEngine.isTestEnvironment) {
+    if (VideoPlaybackEngine.isTestEnvironment || !VideoPlaybackEngine.isAvailable) {
       return fallbackWidget;
     }
 
