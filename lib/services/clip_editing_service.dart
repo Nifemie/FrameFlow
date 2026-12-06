@@ -363,6 +363,7 @@ class ClipEditingService {
     required List<({int startMs, int endMs})> timestamps,
     required int startRowIndex,
     required int audioEndMs,
+    bool continuousEndingScope = true,
     int? voiceOverDurationMs,
   }) {
     final target = images.where((i) => i.id == clipId).firstOrNull;
@@ -393,8 +394,9 @@ class ClipEditingService {
         final rowIdx = startRowIndex + offset;
         if (rowIdx < timestamps.length) {
           final ts = timestamps[rowIdx];
-          // Continuous ending-timestamp scope: next starts where previous ended (no gaps).
-          final s = prevEndMs ?? (rowIdx == 0 ? 0 : ts.startMs);
+          final s = continuousEndingScope
+              ? (prevEndMs ?? (rowIdx == 0 ? 0 : ts.startMs))
+              : ts.startMs;
           final e = ts.endMs > s + 200 ? ts.endMs : s + 200;
           prevEndMs = e;
           replacements[c.id] = c.copyWith(

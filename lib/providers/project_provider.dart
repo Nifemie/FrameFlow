@@ -820,6 +820,7 @@ class ProjectNotifier extends StateNotifier<Project> {
     required String clipId,
     required List<({int startMs, int endMs})> timestamps,
     required int startRowIndex,
+    bool continuousEndingScope = true,
   }) {
     _undoRedo.recordSnapshot(state);
     final clips = state.effectiveAudioClips;
@@ -833,6 +834,7 @@ class ProjectNotifier extends StateNotifier<Project> {
         timestamps: timestamps,
         startRowIndex: startRowIndex,
         audioEndMs: lastAudioEnd,
+        continuousEndingScope: continuousEndingScope,
         voiceOverDurationMs: state.voiceOver?.durationMs,
       ),
     );

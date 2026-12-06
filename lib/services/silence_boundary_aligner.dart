@@ -68,8 +68,8 @@ class SilenceBoundaryAligner {
 
     // Onset threshold to enter speech, lower hangover threshold to preserve
     // soft trailing consonants before silence.
-    final onsetThresh = max(noiseFloor * 2.8, max(120.0, speech95 * 0.055));
-    final hangoverThresh = max(noiseFloor * 2.0, onsetThresh * 0.62);
+    final onsetThresh = max(noiseFloor * 2.5, max(100.0, speech95 * 0.045));
+    final hangoverThresh = max(noiseFloor * 1.8, onsetThresh * 0.65);
 
     final isSpeech = List<bool>.filled(winCount, false);
     bool inSpeech = false;
@@ -194,8 +194,8 @@ class SilenceBoundaryAligner {
   static List<GeneratedTimestampRow> snapRowsToSilences(
     List<GeneratedTimestampRow> rows,
     List<SilenceInterval> silences, {
-    int endSnapWindowMs = 450,
-    int startSnapWindowMs = 260,
+    int endSnapWindowMs = 650,
+    int startSnapWindowMs = 400,
   }) {
     if (rows.isEmpty || silences.isEmpty) return rows;
 
