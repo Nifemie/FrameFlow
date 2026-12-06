@@ -268,6 +268,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         const SizedBox(height: 6),
         DropdownButtonFormField<EmojiScaleMode>(
           initialValue: item.emojiScaleMode,
+          isExpanded: true,
           dropdownColor: Theme.of(context).cardColor,
           decoration: const InputDecoration(
             labelText: 'Emoji Size',
@@ -312,7 +313,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: FontLoaderService.presetFontFamilies.contains(item.fontFamily) || FontLoaderService.isFontLoaded(item.fontFamily) ? item.fontFamily : 'Roboto',
-                dropdownColor: Theme.of(context).cardColor,
+                isExpanded: true,
+          dropdownColor: Theme.of(context).cardColor,
                 decoration: const InputDecoration(labelText: 'Font', contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
                 items: [
                   ...FontLoaderService.presetFontFamilies.map((f) => DropdownMenuItem(value: f, child: Text(f, style: TextStyle(fontFamily: f, fontSize: 11)))),
@@ -349,6 +351,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         const SizedBox(height: 6),
         DropdownButtonFormField<int>(
           initialValue: const [300, 400, 500, 600, 700, 800, 900].contains(item.fontWeightValue) ? item.fontWeightValue : 700,
+          isExpanded: true,
           dropdownColor: Theme.of(context).cardColor,
           decoration: const InputDecoration(labelText: 'Font Weight', contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
           items: const [
@@ -369,6 +372,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         const SizedBox(height: 4),
         DropdownButtonFormField<CaptionEffectMode>(
           initialValue: item.effectMode,
+          isExpanded: true,
           dropdownColor: Theme.of(context).cardColor,
           decoration: const InputDecoration(labelText: 'Caption Style Effect', contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
           items: CaptionEffectMode.values.map((m) => DropdownMenuItem(value: m, child: Text(m.label, style: const TextStyle(fontSize: 11)))).toList(),
@@ -384,7 +388,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             initialValue: FontLoaderService.presetFontFamilies.contains(item.accentFontFamily)
                 ? item.accentFontFamily
                 : null,
-            dropdownColor: Theme.of(context).cardColor,
+            isExpanded: true,
+          dropdownColor: Theme.of(context).cardColor,
             decoration: const InputDecoration(
               labelText: 'Action Word Font',
               contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -427,7 +432,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           ),
           DropdownButtonFormField<TextAnimationType>(
             initialValue: item.accentAnimationType,
-            dropdownColor: Theme.of(context).cardColor,
+            isExpanded: true,
+          dropdownColor: Theme.of(context).cardColor,
             decoration: const InputDecoration(
               labelText: 'Action Word Animation',
               contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -442,7 +448,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           const SizedBox(height: 4),
           DropdownButtonFormField<KeyframeEasing>(
             initialValue: item.accentEasing,
-            dropdownColor: Theme.of(context).cardColor,
+            isExpanded: true,
+          dropdownColor: Theme.of(context).cardColor,
             decoration: const InputDecoration(
               labelText: 'Action Word Interpolation',
               contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -687,6 +694,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         const SizedBox(height: 6),
         DropdownButtonFormField<KeyframeEasing>(
           initialValue: item.easing,
+          isExpanded: true,
           dropdownColor: Theme.of(context).cardColor,
           decoration: const InputDecoration(
             labelText: 'Interpolation',
@@ -806,7 +814,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             ),
           DropdownButtonFormField<String?>(
             initialValue: _spanFont,
-            dropdownColor: Theme.of(context).cardColor,
+            isExpanded: true,
+          dropdownColor: Theme.of(context).cardColor,
             decoration: const InputDecoration(
               labelText: 'Selection Font',
               isDense: true,

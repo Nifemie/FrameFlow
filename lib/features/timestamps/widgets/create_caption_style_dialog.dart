@@ -401,6 +401,7 @@ class _CreateCaptionStyleDialogState
                 initialValue: FontLoaderService.presetFontFamilies.contains(_fontFamily)
                     ? _fontFamily
                     : FontLoaderService.presetFontFamilies.first,
+                isExpanded: true,
                 dropdownColor: Theme.of(context).cardColor,
                 decoration: const InputDecoration(labelText: 'Sentence Font', isDense: true, border: OutlineInputBorder()),
                 items: FontLoaderService.presetFontFamilies
@@ -413,6 +414,7 @@ class _CreateCaptionStyleDialogState
             Expanded(
               child: DropdownButtonFormField<int>(
                 initialValue: _fontWeightValue,
+                isExpanded: true,
                 dropdownColor: Theme.of(context).cardColor,
                 decoration: const InputDecoration(labelText: 'Weight', isDense: true, border: OutlineInputBorder()),
                 items: const [300, 400, 500, 600, 700, 800, 900]
@@ -486,6 +488,7 @@ class _CreateCaptionStyleDialogState
             Expanded(
               child: DropdownButtonFormField<EmojiScaleMode>(
                 initialValue: _emojiScaleMode,
+                isExpanded: true,
                 dropdownColor: Theme.of(context).cardColor,
                 decoration: const InputDecoration(
                   labelText: 'Emoji Size Mode',
@@ -624,6 +627,7 @@ class _CreateCaptionStyleDialogState
             Expanded(
               child: DropdownButtonFormField<String?>(
                 initialValue: FontLoaderService.presetFontFamilies.contains(_accentFontFamily) ? _accentFontFamily : null,
+                isExpanded: true,
                 dropdownColor: Theme.of(context).cardColor,
                 decoration: const InputDecoration(labelText: 'Action Word Font', isDense: true, border: OutlineInputBorder()),
                 items: [
@@ -638,6 +642,7 @@ class _CreateCaptionStyleDialogState
             Expanded(
               child: DropdownButtonFormField<int?>(
                 initialValue: _accentFontWeightValue,
+                isExpanded: true,
                 dropdownColor: Theme.of(context).cardColor,
                 decoration: const InputDecoration(labelText: 'Action Weight', isDense: true, border: OutlineInputBorder()),
                 items: [

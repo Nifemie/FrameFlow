@@ -12,6 +12,19 @@ import 'services/caption_presets_library.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return Container(
+      color: const Color(0xFF141820),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(8),
+      child: Text(
+        details.exceptionAsString(),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: Colors.white54, fontSize: 11),
+      ),
+    );
+  };
   await CaptionPresetsLibrary.ensureCustomLoaded();
   try {
     await Supabase.initialize(

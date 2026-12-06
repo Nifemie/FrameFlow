@@ -775,9 +775,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
             // Left Column: Source + Model + Options + Progress
             Expanded(
               flex: 4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(right: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                   const Text('AUDIO / VIDEO SOURCE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
                   const SizedBox(height: 5),
                   Builder(
@@ -1015,7 +1017,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     const SizedBox(height: 6),
                     Text(_error!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
                   ],
-                  const Spacer(),
+                  const SizedBox(height: 8),
                   if (_result != null)
                     Container(
                       padding: const EdgeInsets.all(8),
@@ -1071,6 +1073,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                       ),
                     ),
                 ],
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -1083,31 +1086,34 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      ChoiceChip(
-                        label: const Text('100 Caption Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                        selected: _rightTab == 0,
-                        selectedColor: theme.buttonColor,
-                        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                        labelStyle: TextStyle(color: _rightTab == 0 ? Colors.white : AppColors.textSecondary),
-                        onSelected: (_) => setState(() => _rightTab = 0),
-                      ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text(
-                          _result == null
-                              ? 'Generated Output'
-                              : 'Generated Output (${_visibleLines.length} ${_sendMode == 'word' ? 'Words' : _sendMode == 'caption' ? 'Captions' : 'Lines'})',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ChoiceChip(
+                          label: const Text('100 Caption Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          selected: _rightTab == 0,
+                          selectedColor: theme.buttonColor,
+                          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                          labelStyle: TextStyle(color: _rightTab == 0 ? Colors.white : AppColors.textSecondary),
+                          onSelected: (_) => setState(() => _rightTab = 0),
                         ),
-                        selected: _rightTab == 1,
-                        selectedColor: theme.rangeColor,
-                        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                        labelStyle: TextStyle(color: _rightTab == 1 ? Colors.white : AppColors.textSecondary),
-                        onSelected: (_) => setState(() => _rightTab = 1),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: Text(
+                            _result == null
+                                ? 'Generated Output'
+                                : 'Generated Output (${_visibleLines.length} ${_sendMode == 'word' ? 'Words' : _sendMode == 'caption' ? 'Captions' : 'Lines'})',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
+                          selected: _rightTab == 1,
+                          selectedColor: theme.rangeColor,
+                          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                          labelStyle: TextStyle(color: _rightTab == 1 ? Colors.white : AppColors.textSecondary),
+                          onSelected: (_) => setState(() => _rightTab = 1),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 8),
 
@@ -1221,7 +1227,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           crossAxisCount: 2,
                           crossAxisSpacing: 6,
                           mainAxisSpacing: 6,
-                          childAspectRatio: 3.2,
+                          childAspectRatio: 2.7,
                         ),
                         itemCount: filteredPresets.length,
                         itemBuilder: (_, idx) {

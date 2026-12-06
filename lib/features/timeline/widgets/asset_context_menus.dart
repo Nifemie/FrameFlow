@@ -1117,7 +1117,10 @@ class AssetContextMenus {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ChoiceChip(
                         label: const Text('This Caption Only', style: TextStyle(fontSize: 11)),
@@ -1125,14 +1128,12 @@ class AssetContextMenus {
                         selectedColor: primary,
                         onSelected: (_) => setDialogState(() => allCaptions = false),
                       ),
-                      const SizedBox(width: 8),
                       ChoiceChip(
                         label: Text('All Captions ($totalCount)', style: const TextStyle(fontSize: 11)),
                         selected: allCaptions,
                         selectedColor: primary,
                         onSelected: (_) => setDialogState(() => allCaptions = true),
                       ),
-                      const Spacer(),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: primary,
@@ -1151,7 +1152,6 @@ class AssetContextMenus {
                           }
                         },
                       ),
-                      const SizedBox(width: 6),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: primary,
@@ -1225,7 +1225,7 @@ class AssetContextMenus {
                         crossAxisCount: 2,
                         crossAxisSpacing: 8,
                         mainAxisSpacing: 8,
-                        childAspectRatio: 3.3,
+                        childAspectRatio: 2.7,
                       ),
                       itemCount: filtered.length,
                       itemBuilder: (_, idx) {
