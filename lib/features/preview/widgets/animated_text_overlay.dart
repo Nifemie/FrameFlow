@@ -7,6 +7,7 @@ import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../services/caption_timing_helper.dart';
 import '../../../services/emoji_text_helper.dart';
 
 class AnimatedTextOverlay extends ConsumerStatefulWidget {
@@ -152,10 +153,15 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     final isSelected = ref.watch(selectedTextOverlayIdProvider) == item.id;
     final elapsed = playheadMs - item.startMs;
     final remaining = item.endMs - playheadMs;
-    final inMs = max(50, item.animationDurationMs);
-    final outMs = max(50, item.animationOutDurationMs);
-    final rawIn = (elapsed / inMs).clamp(0.0, 1.0);
-    final rawOut = (remaining / outMs).clamp(0.0, 1.0);
+    final scaledDur = CaptionTimingHelper.resolveRelativeAnimDurations(
+      animInMs: item.animationDurationMs,
+      animOutMs: item.animationOutDurationMs,
+      actualDurationMs: item.durationMs,
+    );
+    final inMs = max(1, scaledDur.inMs);
+    final outMs = max(1, scaledDur.outMs);
+    final rawIn = scaledDur.inMs <= 0 ? 1.0 : (elapsed / inMs).clamp(0.0, 1.0);
+    final rawOut = scaledDur.outMs <= 0 ? 1.0 : (remaining / outMs).clamp(0.0, 1.0);
     final pIn = item.easing.curve.transform(rawIn);
     final pOut = item.easing.curve.transform(rawOut);
 
@@ -415,18 +421,6 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     );
   }
 
-  int _activeWordIndex(TextOverlayItem item, List<String> words, int elapsedMs, double progress) {
-    if (words.isEmpty) return 0;
-    if (item.wordTimings.isNotEmpty) {
-      final absMs = item.startMs + elapsedMs;
-      for (int i = 0; i < item.wordTimings.length && i < words.length; i++) {
-        if (absMs <= item.wordTimings[i].endMs) return i;
-      }
-      return min(words.length - 1, item.wordTimings.length - 1);
-    }
-    return (progress * words.length).floor().clamp(0, words.length - 1);
-  }
-
   FontWeight _weightFromInt(int v) {
     switch (v) {
       case 100: return FontWeight.w100;
@@ -604,14 +598,18 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     final matches = RegExp(r'\S+').allMatches(displayText).toList();
     if (item.layoutMode == CaptionLayoutMode.singleWord && matches.isNotEmpty) {
       final words = matches.map((m) => m.group(0)!).toList();
-      final activeIdx = _activeWordIndex(item, words, elapsedMs, progress);
-      final wordProgress = ((progress * words.length) - activeIdx).clamp(0.0, 1.0);
+      final wordTiming = CaptionTimingHelper.resolveActiveWordTiming(
+        item: item,
+        wordCount: words.length,
+        elapsedMs: elapsedMs,
+      );
+      final activeIdx = wordTiming.activeIdx;
       final isAccentMode = item.effectMode == CaptionEffectMode.activeWordColor ||
           item.effectMode == CaptionEffectMode.activeWordBox ||
           item.effectMode == CaptionEffectMode.wordChips;
       final wordOp = (isAccentMode ? item.accentOpacity : item.textOpacity).clamp(0.0, 1.0);
-      final wordDurationMs = max(120, item.durationMs ~/ max(1, words.length));
-      final wordElapsedMs = (wordProgress * wordDurationMs).round();
+      final wordDurationMs = wordTiming.wordDurationMs;
+      final wordElapsedMs = wordTiming.wordElapsedMs;
       return _wrapActionWordAnim(
         isActive: true,
         animType: item.accentAnimationType,
@@ -671,10 +669,14 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       case CaptionEffectMode.wordChips:
         if (matches.isEmpty) return _buildPlainOrOutlined(item, displayText, style, opacityFactor: item.textOpacity);
         final words = matches.map((m) => m.group(0)!).toList();
-        final activeIdx = _activeWordIndex(item, words, elapsedMs, progress);
-        final wordProgress = ((progress * words.length) - activeIdx).clamp(0.0, 1.0);
-        final wordDurationMs = max(120, item.durationMs ~/ max(1, words.length));
-        final wordElapsedMs = (wordProgress * wordDurationMs).round();
+        final wordTiming = CaptionTimingHelper.resolveActiveWordTiming(
+          item: item,
+          wordCount: words.length,
+          elapsedMs: elapsedMs,
+        );
+        final activeIdx = wordTiming.activeIdx;
+        final wordDurationMs = wordTiming.wordDurationMs;
+        final wordElapsedMs = wordTiming.wordElapsedMs;
         Widget buildWord(int i) {
           final isAct = i == activeIdx;
           final wordOp = (isAct ? item.accentOpacity : item.textOpacity).clamp(0.0, 1.0);
@@ -916,21 +918,33 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     required Widget child,
   }) {
     if (!isActive || animType == TextAnimationType.none) return child;
-    final inMs = max(30, animInMs);
-    final outMs = max(30, animOutMs);
+    final scaled = CaptionTimingHelper.resolveRelativeAnimDurations(
+      animInMs: animInMs,
+      animOutMs: animOutMs,
+      actualDurationMs: wordDurationMs,
+      maxBudgetRatio: 0.70,
+    );
+    final inMs = max(1, scaled.inMs);
+    final outMs = max(1, scaled.outMs);
     final remainingMs = max(0, wordDurationMs - wordElapsedMs);
-    final rawIn = (wordElapsedMs / inMs).clamp(0.0, 1.0);
-    final rawOut = (remainingMs / outMs).clamp(0.0, 1.0);
+    final rawIn = scaled.inMs <= 0 ? 1.0 : (wordElapsedMs / inMs).clamp(0.0, 1.0);
+    final rawOut = scaled.outMs <= 0 ? 1.0 : (remainingMs / outMs).clamp(0.0, 1.0);
     final pIn = easing.curve.transform(rawIn);
     final pOut = easing.curve.transform(rawOut);
+    // Keep active spoken words visible immediately so they never leave black gaps.
+    final safeInOp = (0.35 + 0.65 * pIn).clamp(0.0, 1.0);
+    final safeOutOp = (0.35 + 0.65 * pOut).clamp(0.0, 1.0);
 
     switch (animType) {
       case TextAnimationType.fadeIn:
-        return Opacity(opacity: pIn.clamp(0.0, 1.0), child: child);
+        return Opacity(opacity: safeInOp, child: child);
       case TextAnimationType.fadeOut:
-        return Opacity(opacity: pOut.clamp(0.0, 1.0), child: child);
+        return Opacity(opacity: safeOutOp, child: child);
       case TextAnimationType.fadeBoth:
-        return Opacity(opacity: (wordElapsedMs < inMs ? pIn : pOut).clamp(0.0, 1.0), child: child);
+        return Opacity(
+          opacity: wordElapsedMs < inMs ? safeInOp : (remainingMs < outMs ? safeOutOp : 1.0),
+          child: child,
+        );
       case TextAnimationType.slideUp:
         final dy = wordElapsedMs < inMs ? (1.0 - pIn) * 14 : (remainingMs < outMs ? -(1.0 - pOut) * 14 : 0.0);
         return Transform.translate(offset: Offset(0, dy), child: child);
@@ -967,8 +981,8 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       case TextAnimationType.flipX:
       case TextAnimationType.flipY:
       case TextAnimationType.expandWidth:
-        final op = wordElapsedMs < inMs ? pIn : (remainingMs < outMs ? pOut : 1.0);
-        return Opacity(opacity: op.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(0, -sin(rawIn * pi) * 4), child: child));
+        final op = wordElapsedMs < inMs ? safeInOp : (remainingMs < outMs ? safeOutOp : 1.0);
+        return Opacity(opacity: op, child: Transform.translate(offset: Offset(0, -sin(rawIn * pi) * 4), child: child));
       case TextAnimationType.typewriter:
       case TextAnimationType.wipeReveal:
       case TextAnimationType.none:

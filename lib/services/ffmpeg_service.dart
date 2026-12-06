@@ -11,6 +11,7 @@ import '../models/text_overlay_item.dart';
 import '../models/timeline_track_item.dart';
 import 'audio_probe_service.dart';
 import 'caption_png_renderer.dart';
+import 'caption_timing_helper.dart';
 import 'ffmpeg_animation_filter_builder.dart';
 import 'project_slice_service.dart';
 
@@ -585,7 +586,14 @@ class FFmpegService {
             final next = (i == opsBatch.length - 1) ? 'vout' : 'v${i + 1}';
             final s = ((op.startMs as int) / 1000.0).toStringAsFixed(3);
             final e = ((op.endMs as int) / 1000.0).toStringAsFixed(3);
-            final inS = ((op.animInMs as int) / 1000.0).clamp(0.04, 1.5).toStringAsFixed(3);
+            final opDurMs = max(60, (op.endMs as int) - (op.startMs as int));
+            final scaledOpAnim = CaptionTimingHelper.resolveRelativeAnimDurations(
+              animInMs: op.animInMs as int,
+              animOutMs: 0,
+              actualDurationMs: opDurMs,
+              maxBudgetRatio: 0.75,
+            );
+            final inS = (max(30, scaledOpAnim.inMs) / 1000.0).toStringAsFixed(3);
             String xExpr = '${op.x}';
             String yExpr = '${op.y}';
             switch (op.animType as TextAnimationType) {

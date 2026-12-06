@@ -17,6 +17,7 @@ import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
+import '../../../services/caption_timing_helper.dart';
 import '../../../services/emoji_text_helper.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
@@ -1891,10 +1892,15 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
               builder: (_, _) {
                 final elapsed = (_ctrl.value * _cycleMs).round();
                 final remaining = _cycleMs - elapsed;
-                final inMs = p.animInMs.clamp(60, 800);
-                final outMs = p.animOutMs.clamp(60, 800);
-                final rawIn = (elapsed / inMs).clamp(0.0, 1.0);
-                final rawOut = (remaining / outMs).clamp(0.0, 1.0);
+                final scaled = CaptionTimingHelper.resolveRelativeAnimDurations(
+                  animInMs: p.animInMs,
+                  animOutMs: p.animOutMs,
+                  actualDurationMs: _cycleMs,
+                );
+                final inMs = math.max(1, scaled.inMs);
+                final outMs = math.max(1, scaled.outMs);
+                final rawIn = scaled.inMs <= 0 ? 1.0 : (elapsed / inMs).clamp(0.0, 1.0);
+                final rawOut = scaled.outMs <= 0 ? 1.0 : (remaining / outMs).clamp(0.0, 1.0);
                 final pIn = p.easing.curve.transform(rawIn);
                 final pOut = p.easing.curve.transform(rawOut);
 
@@ -2469,21 +2475,32 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
     required Widget child,
   }) {
     if (!isActive || animType == TextAnimationType.none) return child;
-    final inMs = math.max(30, animInMs);
-    final outMs = math.max(30, animOutMs);
+    final scaled = CaptionTimingHelper.resolveRelativeAnimDurations(
+      animInMs: animInMs,
+      animOutMs: animOutMs,
+      actualDurationMs: wordDurationMs,
+      maxBudgetRatio: 0.70,
+    );
+    final inMs = math.max(1, scaled.inMs);
+    final outMs = math.max(1, scaled.outMs);
     final remainingMs = math.max(0, wordDurationMs - wordElapsedMs);
-    final rawIn = (wordElapsedMs / inMs).clamp(0.0, 1.0);
-    final rawOut = (remainingMs / outMs).clamp(0.0, 1.0);
+    final rawIn = scaled.inMs <= 0 ? 1.0 : (wordElapsedMs / inMs).clamp(0.0, 1.0);
+    final rawOut = scaled.outMs <= 0 ? 1.0 : (remainingMs / outMs).clamp(0.0, 1.0);
     final pIn = easing.curve.transform(rawIn);
     final pOut = easing.curve.transform(rawOut);
+    final safeInOp = (0.35 + 0.65 * pIn).clamp(0.0, 1.0);
+    final safeOutOp = (0.35 + 0.65 * pOut).clamp(0.0, 1.0);
 
     switch (animType) {
       case TextAnimationType.fadeIn:
-        return Opacity(opacity: pIn.clamp(0.0, 1.0), child: child);
+        return Opacity(opacity: safeInOp, child: child);
       case TextAnimationType.fadeOut:
-        return Opacity(opacity: pOut.clamp(0.0, 1.0), child: child);
+        return Opacity(opacity: safeOutOp, child: child);
       case TextAnimationType.fadeBoth:
-        return Opacity(opacity: (wordElapsedMs < inMs ? pIn : pOut).clamp(0.0, 1.0), child: child);
+        return Opacity(
+          opacity: wordElapsedMs < inMs ? safeInOp : (remainingMs < outMs ? safeOutOp : 1.0),
+          child: child,
+        );
       case TextAnimationType.slideUp:
         final dy = wordElapsedMs < inMs ? (1.0 - pIn) * 10 : (remainingMs < outMs ? -(1.0 - pOut) * 10 : 0.0);
         return Transform.translate(offset: Offset(0, dy), child: child);
@@ -2520,8 +2537,8 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
       case TextAnimationType.flipX:
       case TextAnimationType.flipY:
       case TextAnimationType.expandWidth:
-        final op = wordElapsedMs < inMs ? pIn : (remainingMs < outMs ? pOut : 1.0);
-        return Opacity(opacity: op.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(0, -math.sin(rawIn * math.pi) * 3), child: child));
+        final op = wordElapsedMs < inMs ? safeInOp : (remainingMs < outMs ? safeOutOp : 1.0);
+        return Opacity(opacity: op, child: Transform.translate(offset: Offset(0, -math.sin(rawIn * math.pi) * 3), child: child));
       case TextAnimationType.typewriter:
       case TextAnimationType.wipeReveal:
       case TextAnimationType.none:
