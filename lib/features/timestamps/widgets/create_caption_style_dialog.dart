@@ -94,16 +94,23 @@ class _CreateCaptionStyleDialogState
 
   int _tabIndex = 0; // 0 = Sentence, 1 = Action Word
   String? _activeColorTarget;
+  String? _editingPresetId;
 
   @override
   void initState() {
     super.initState();
     final p = widget.initialPreset;
+    _editingPresetId =
+        p?.category == CaptionPresetsLibrary.customCategory ? p!.id : null;
     _nameCtrl = TextEditingController(
       text: p != null
           ? (p.category == CaptionPresetsLibrary.customCategory ? p.name : '${p.name} Custom')
           : 'My Custom Style',
     );
+    _applyPresetFields(p);
+  }
+
+  void _applyPresetFields(CaptionPreset? p) {
     _fontFamily = p?.fontFamily ?? 'Montserrat';
     _fontSize = p?.fontSize ?? 40.0;
     _fontWeightValue = p?.fontWeightValue ?? 800;
@@ -180,9 +187,7 @@ class _CreateCaptionStyleDialogState
   }
 
   CaptionPreset _buildPreset() => CaptionPreset(
-        id: widget.initialPreset?.category == CaptionPresetsLibrary.customCategory
-            ? widget.initialPreset!.id
-            : 'custom_${DateTime.now().millisecondsSinceEpoch}',
+        id: _editingPresetId ?? 'custom_${DateTime.now().millisecondsSinceEpoch}',
         name: _nameCtrl.text.trim().isEmpty ? 'Custom Style' : _nameCtrl.text.trim(),
         category: CaptionPresetsLibrary.customCategory,
         fontFamily: _fontFamily,
@@ -328,6 +333,24 @@ class _CreateCaptionStyleDialogState
         ),
       ),
       actions: [
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: primary,
+            side: BorderSide(color: primary.withValues(alpha: 0.6)),
+          ),
+          icon: const Icon(Icons.download_for_offline_outlined, size: 15),
+          label: const Text('Import'),
+          onPressed: () async {
+            final imported = await showImportCaptionStyleDialog(context);
+            if (imported != null && mounted) {
+              setState(() {
+                _editingPresetId = imported.id;
+                _nameCtrl.text = imported.name;
+                _applyPresetFields(imported);
+              });
+            }
+          },
+        ),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             foregroundColor: primary,
