@@ -63,6 +63,126 @@ class ClipEditingService {
     );
   }
 
+  /// Finds the active video clip at [playheadMs] (strictly >100ms inside its edges).
+  /// Prefers [preferredClipId] when provided and matching.
+  static ImageItem? findActiveVideoClipAt(
+    List<ImageItem> images,
+    int playheadMs, {
+    String? preferredClipId,
+  }) {
+    bool isInsideVideo(ImageItem img) =>
+        img.isVideo && playheadMs > img.startMs + 100 && playheadMs < img.endMs - 100;
+
+    if (preferredClipId != null) {
+      for (final img in images) {
+        if (img.id == preferredClipId && isInsideVideo(img)) return img;
+      }
+    }
+    for (final img in images) {
+      if (isInsideVideo(img)) return img;
+    }
+    return null;
+  }
+
+  /// Splits the active video clip at [playheadMs] into:
+  ///   1) Video before [playheadMs]
+  ///   2) A [snapshotDurationMs] (default 5s) image from [snapshotPath]
+  ///   3) Video after [playheadMs] (resuming from the exact split frame)
+  /// Shifts any subsequent clips on the same track by +[snapshotDurationMs].
+  static ({List<ImageItem> images, String snapshotId})? snapshotAndSplitVideoAt({
+    required List<ImageItem> images,
+    required int playheadMs,
+    required String snapshotPath,
+    String? preferredClipId,
+    int snapshotDurationMs = 5000,
+    int? voiceOverDurationMs,
+  }) {
+    if (images.isEmpty) return null;
+    final target = findActiveVideoClipAt(
+      images,
+      playheadMs,
+      preferredClipId: preferredClipId,
+    );
+    if (target == null) return null;
+
+    final activeIdx = images.indexWhere((img) => img.id == target.id);
+    if (activeIdx < 0) return null;
+
+    final splitOffsetMs = playheadMs - target.startMs;
+    final splitTimeStr = TimeParser.formatDetailed(playheadMs);
+    final snapEndMs = playheadMs + snapshotDurationMs;
+    final snapEndStr = TimeParser.formatDetailed(snapEndMs);
+    final partBEndMs = target.endMs + snapshotDurationMs;
+    final partBEndStr = TimeParser.formatDetailed(partBEndMs);
+    final sourceFrameMs = target.sourceStartOffsetMs + splitOffsetMs;
+
+    final partA = target.copyWith(
+      displayName: _cleanPartName(target.displayName, 1),
+      userStartTimestampInput: target.userStartTimestampInput ?? TimeParser.formatDetailed(target.startMs),
+      userEndTimestampInput: splitTimeStr,
+    );
+
+    final snapshotId = _uuid.v4();
+    final dotIdx = target.displayName.lastIndexOf('.');
+    final baseName = dotIdx > 0 ? target.displayName.substring(0, dotIdx) : target.displayName;
+    final snapshotItem = ImageItem(
+      id: snapshotId,
+      filePath: snapshotPath,
+      displayName: '$baseName (Frame ${(sourceFrameMs / 1000).toStringAsFixed(1)}s)',
+      orderIndex: target.orderIndex + 1,
+      userStartTimestampInput: splitTimeStr,
+      userEndTimestampInput: snapEndStr,
+      fitMode: target.fitMode,
+      trackId: target.trackId,
+      mediaWidth: target.mediaWidth,
+      mediaHeight: target.mediaHeight,
+      transform: target.transform,
+    );
+
+    final partB = ImageItem(
+      id: _uuid.v4(),
+      filePath: target.filePath,
+      displayName: _cleanPartName(target.displayName, 2),
+      orderIndex: target.orderIndex + 2,
+      userStartTimestampInput: snapEndStr,
+      userEndTimestampInput: partBEndStr,
+      fitMode: target.fitMode,
+      trackId: target.trackId,
+      backgroundColorValue: target.backgroundColorValue,
+      sourceStartOffsetMs: sourceFrameMs,
+      sourceDurationMs: target.sourceDurationMs,
+      mediaWidth: target.mediaWidth,
+      mediaHeight: target.mediaHeight,
+      transform: target.transform,
+      animations: target.animations,
+      isMuted: target.isMuted,
+    );
+
+    final updated = <ImageItem>[];
+    for (int i = 0; i < images.length; i++) {
+      final img = images[i];
+      if (i == activeIdx) {
+        updated.add(partA);
+        updated.add(snapshotItem);
+        updated.add(partB);
+      } else if (img.trackId == target.trackId && img.startMs >= target.endMs) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: TimeParser.formatDetailed(img.startMs + snapshotDurationMs),
+          userEndTimestampInput: TimeParser.formatDetailed(img.endMs + snapshotDurationMs),
+        ));
+      } else {
+        updated.add(img);
+      }
+    }
+
+    final recalculated = TimingEngine.calculateSequence(
+      images: updated,
+      voiceOverDurationMs: voiceOverDurationMs,
+      snapFinalImageToAudio: false,
+    );
+    return (images: recalculated, snapshotId: snapshotId);
+  }
+
   /// Duplicates a clip and inserts it immediately after the original.
   static List<ImageItem> duplicateClip({
     required List<ImageItem> images,

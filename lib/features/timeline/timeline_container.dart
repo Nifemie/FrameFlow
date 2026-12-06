@@ -17,8 +17,10 @@ import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/audio_probe_service.dart';
+import '../../../services/clip_editing_service.dart';
 import '../../../services/playback_controller.dart';
 import '../../../services/timeline_arrangement_service.dart';
+import '../../../services/video_metadata_service.dart';
 import '../media/widgets/folder_import_dialog.dart';
 import 'services/timeline_zoom_controller.dart';
 import 'widgets/audio_waveform_strip.dart';
@@ -40,6 +42,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
   final ScrollController _tracksVerticalController = ScrollController();
   final ScrollController _headersVerticalController = ScrollController();
   bool _isSyncingScroll = false;
+  bool _isSnapshottingFrame = false;
 
   double? _dragStartX, _dragStartScroll;
   double _dragCurrentPlayheadX = 0;
@@ -404,6 +407,46 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     final fitZoom = TimelineZoomController.calculateFitZoom(totalDurationMs: totalMs, viewportWidth: viewportW);
     ref.read(timelineZoomProvider.notifier).state = fitZoom;
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
+  Future<void> _snapshotVideoAtPlayhead(ImageItem videoClip, int playheadMs) async {
+    if (_isSnapshottingFrame) return;
+    setState(() => _isSnapshottingFrame = true);
+    try {
+      if (ref.read(isPlayingProvider)) {
+        ref.read(playbackControllerProvider).pause();
+      }
+      final sourceMs = videoClip.sourceStartOffsetMs + (playheadMs - videoClip.startMs);
+      final snapPath = await VideoMetadataService.extractFrameAtMs(
+        videoClip.filePath,
+        sourceMs,
+      );
+      if (!mounted) return;
+      if (snapPath == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not extract frame from video at this position.')),
+        );
+        return;
+      }
+
+      final newId = ref.read(projectProvider.notifier).snapshotAndSplitVideoAtPlayhead(
+            playheadMs: playheadMs,
+            snapshotPath: snapPath,
+            preferredClipId: videoClip.id,
+          );
+      if (newId != null) {
+        SelectionHelper.selectImage(ref, newId);
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 2),
+            content: Text('📸 Snapshot created (5.0s image) & video split'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSnapshottingFrame = false);
+    }
   }
 
   @override
@@ -1334,14 +1377,63 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                       builder: (context, ref, _) {
                                         final curPlayheadMs = ref.watch(playheadPositionProvider);
                                         final playheadColor = ref.watch(themeProvider.select((t) => t.playheadColor));
+                                        final images = ref.watch(projectProvider.select((p) => p.images));
+                                        final selectedId = ref.watch(selectedImageIdProvider);
+                                        final activeVideo = ClipEditingService.findActiveVideoClipAt(
+                                          images,
+                                          curPlayheadMs,
+                                          preferredClipId: selectedId,
+                                        );
                                         final curPlayheadX = (curPlayheadMs / 1000) * pxPerSec;
-                                        return PlayheadNeedle(
-                                          positionX: curPlayheadX,
-                                          height: constraints.maxHeight,
-                                          color: playheadColor,
-                                          onDragStart: (d) => _handleNeedleDragStart(d, curPlayheadMs, pxPerSec),
-                                          onDragUpdate: (d) => _handleNeedleDragUpdate(d, pxPerSec, totalDurationMs),
-                                          onDragEnd: _handleNeedleDragEnd,
+                                        return Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            PlayheadNeedle(
+                                              positionX: curPlayheadX,
+                                              height: constraints.maxHeight,
+                                              color: playheadColor,
+                                              onDragStart: (d) => _handleNeedleDragStart(d, curPlayheadMs, pxPerSec),
+                                              onDragUpdate: (d) => _handleNeedleDragUpdate(d, pxPerSec, totalDurationMs),
+                                              onDragEnd: _handleNeedleDragEnd,
+                                            ),
+                                            if (activeVideo != null)
+                                              Positioned(
+                                                left: (curPlayheadX + 8).clamp(4.0, max(4.0, contentWidth - 32)),
+                                                top: 22,
+                                                child: Tooltip(
+                                                  message: 'Snapshot Frame & Split Video (5s Image)',
+                                                  child: Material(
+                                                    color: Colors.transparent,
+                                                    child: InkWell(
+                                                      onTap: _isSnapshottingFrame
+                                                          ? null
+                                                          : () => _snapshotVideoAtPlayhead(activeVideo, curPlayheadMs),
+                                                      borderRadius: BorderRadius.circular(13),
+                                                      child: Container(
+                                                        width: 26,
+                                                        height: 26,
+                                                        decoration: BoxDecoration(
+                                                          color: Theme.of(context).cardColor.withValues(alpha: 0.95),
+                                                          shape: BoxShape.circle,
+                                                          border: Border.all(color: playheadColor, width: 1.3),
+                                                          boxShadow: const [
+                                                            BoxShadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 2)),
+                                                          ],
+                                                        ),
+                                                        alignment: Alignment.center,
+                                                        child: _isSnapshottingFrame
+                                                            ? SizedBox(
+                                                                width: 12,
+                                                                height: 12,
+                                                                child: CircularProgressIndicator(strokeWidth: 1.8, color: playheadColor),
+                                                              )
+                                                            : Icon(Icons.add_a_photo_outlined, size: 13, color: playheadColor),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
                                         );
                                       },
                                     ),

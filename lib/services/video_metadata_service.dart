@@ -201,4 +201,40 @@ class VideoMetadataService {
     }
     return null;
   }
+
+  /// Extracts a full-resolution PNG frame from [videoPath] at exact [timestampMs]
+  /// into the user's documents directory so it persists as a normal project image.
+  static Future<String?> extractFrameAtMs(String videoPath, int timestampMs) async {
+    try {
+      final ffmpeg = await FFmpegService.findFFmpeg();
+      if (ffmpeg == null) return null;
+
+      final docsDir = await getApplicationDocumentsDirectory();
+      final snapDir = Directory('${docsDir.path}${Platform.pathSeparator}frameflow_snapshots');
+      if (!snapDir.existsSync()) {
+        snapDir.createSync(recursive: true);
+      }
+
+      final safeName = p.basenameWithoutExtension(videoPath).replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      final outPath = '${snapDir.path}${Platform.pathSeparator}snap_${safeName}_${timestampMs}_$stamp.png';
+      final secStr = (timestampMs < 0 ? 0 : timestampMs / 1000.0).toStringAsFixed(3);
+
+      final res = await Process.run(ffmpeg, [
+        '-y',
+        '-ss', secStr,
+        '-i', videoPath,
+        '-frames:v', '1',
+        outPath,
+      ]);
+
+      final outFile = File(outPath);
+      if (res.exitCode == 0 && outFile.existsSync() && outFile.lengthSync() > 0) {
+        return outPath;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
 }

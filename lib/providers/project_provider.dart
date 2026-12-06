@@ -930,6 +930,28 @@ class ProjectNotifier extends StateNotifier<Project> {
     return true;
   }
 
+  /// Splits the active video at [playheadMs], inserts a 5s image from
+  /// [snapshotPath], and returns the new image clip's ID.
+  String? snapshotAndSplitVideoAtPlayhead({
+    required int playheadMs,
+    required String snapshotPath,
+    String? preferredClipId,
+    int snapshotDurationMs = 5000,
+  }) {
+    final res = ClipEditingService.snapshotAndSplitVideoAt(
+      images: state.images,
+      playheadMs: playheadMs,
+      snapshotPath: snapshotPath,
+      preferredClipId: preferredClipId,
+      snapshotDurationMs: snapshotDurationMs,
+      voiceOverDurationMs: state.voiceOver?.durationMs,
+    );
+    if (res == null) return null;
+    _undoRedo.recordSnapshot(state);
+    state = state.copyWith(images: res.images);
+    return res.snapshotId;
+  }
+
   void duplicateImage(String imageId) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: ClipEditingService.duplicateClip(images: state.images, clipId: imageId, voiceOverDurationMs: state.voiceOver?.durationMs)); }
   void updateFitMode(String imageId, ImageFitMode mode) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: state.images.map((img) => img.id == imageId ? img.copyWith(fitMode: mode) : img).toList()); }
 
