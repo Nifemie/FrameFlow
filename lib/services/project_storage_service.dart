@@ -11,6 +11,7 @@ import '../models/text_overlay_item.dart';
 import '../models/timeline_gap.dart';
 import '../models/timeline_marker.dart';
 import '../models/voice_over.dart';
+import 'text_editing_service.dart';
 import 'timing_engine.dart';
 
 class ProjectStorageService {
@@ -164,7 +165,7 @@ class ProjectStorageService {
       images: calculated,
       voiceOver: voiceOver,
       audioClips: audioClips,
-      textOverlays: textOverlays,
+      textOverlays: TextEditingService.resolveNoOverlap(textOverlays),
       markers: markers,
       explicitGaps: explicitGaps,
       scriptText: map['scriptText'] as String?,

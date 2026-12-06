@@ -14,6 +14,7 @@ class TextTimelineItem extends ConsumerStatefulWidget {
   final TextOverlayItem item;
   final double pxPerSec;
   final bool isSelected;
+  final int? nextItemStartMs;
   final List<int> boundaries;
 
   const TextTimelineItem({
@@ -21,6 +22,7 @@ class TextTimelineItem extends ConsumerStatefulWidget {
     required this.item,
     required this.pxPerSec,
     required this.isSelected,
+    this.nextItemStartMs,
     required this.boundaries,
   });
 
@@ -98,7 +100,14 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final left = (item.startMs / 1000) * widget.pxPerSec;
-    final width = max(40.0, (item.durationMs / 1000) * widget.pxPerSec);
+    final rawWidth = (item.durationMs / 1000) * widget.pxPerSec;
+    double width = max(40.0, rawWidth);
+    if (widget.nextItemStartMs != null) {
+      final maxAllowedWidth = ((widget.nextItemStartMs! - item.startMs) / 1000) * widget.pxPerSec;
+      if (maxAllowedWidth > 0) {
+        width = min(width, max(6.0, maxAllowedWidth));
+      }
+    }
     final isSelected = widget.isSelected;
     final theme = ref.watch(themeProvider);
     final textCol = theme.textTrackColor;

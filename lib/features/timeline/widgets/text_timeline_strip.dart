@@ -104,18 +104,23 @@ class TextTimelineStrip extends ConsumerWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            for (final item in overlays)
+            for (final item in overlays) ...[
               TextTimelineItem(
                 key: ValueKey(item.id),
                 item: item,
                 pxPerSec: pxPerSec,
                 isSelected: item.id == selectedId || selectedIds.contains(item.id),
+                nextItemStartMs: overlays
+                    .where((other) => other.id != item.id && other.startMs >= item.startMs)
+                    .map((other) => other.startMs)
+                    .fold<int?>(null, (best, s) => best == null || s < best ? s : best),
                 boundaries: [
                   ...sharedBoundaries,
                   for (final other in overlays)
                     if (other.id != item.id) ...[other.startMs, other.endMs],
                 ],
               ),
+            ],
             Consumer(
               builder: (context, ref, _) {
                 if (ref.watch(isPlayingProvider)) return const SizedBox.shrink();
