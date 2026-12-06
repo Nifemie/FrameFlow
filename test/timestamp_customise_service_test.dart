@@ -126,5 +126,43 @@ void main() {
         equals(['Hello', 'friend', 'Welcome', 'FrameFlow']),
       );
     });
+
+    test('regroupByPattern applies custom per-line word counts like [5, 3]', () {
+      final words = [
+        for (int i = 0; i < 10; i++)
+          AudioWordCue(text: 'w$i', startMs: i * 100, endMs: (i + 1) * 100),
+      ];
+      final grouped = TimestampCustomiseService.regroupByPattern(
+        [CustomTimestampLine(words: words)],
+        [5, 3],
+      );
+      expect(grouped.length, equals(3));
+      expect(grouped[0].words.length, equals(5));
+      expect(grouped[1].words.length, equals(3));
+      expect(grouped[2].words.length, equals(2));
+    });
+
+    test('insertWordAsNewLine creates a new line between existing lines', () {
+      final line1 = CustomTimestampLine(words: [
+        for (final (i, w) in ['I', 'am', 'very', 'happy', 'to'].indexed)
+          AudioWordCue(text: w, startMs: i * 200, endMs: (i + 1) * 200),
+      ]);
+      final line2 = CustomTimestampLine(words: [
+        for (final (i, w) in ['I', 'would', 'love', 'to', 'eat', 'rice'].indexed)
+          AudioWordCue(text: w, startMs: 1200 + i * 200, endMs: 1400 + i * 200),
+      ]);
+
+      final updated = TimestampCustomiseService.insertWordAsNewLine(
+        [line1, line2],
+        fromLineIdx: 1,
+        wordIdx: 1, // "would"
+        insertBeforeLineIdx: 1, // between line 1 and line 2
+      );
+
+      expect(updated.length, equals(3));
+      expect(updated[0].text, equals('I am very happy to'));
+      expect(updated[1].text, equals('I would'));
+      expect(updated[2].text, equals('love to eat rice'));
+    });
   });
 }

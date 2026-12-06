@@ -109,15 +109,107 @@ class TimestampCustomiseService {
     List<CustomTimestampLine> lines,
     int wordsPerLine,
   ) {
-    final n = wordsPerLine.clamp(1, 50);
+    return regroupByPattern(lines, [wordsPerLine]);
+  }
+
+  /// Regroups all words across [lines] using a per-line [pattern] of word counts
+  /// (e.g. `[5, 3, 4]` makes line 1 have 5 words, line 2 have 3 words, line 3 have 4 words,
+  /// repeating the last count for any remaining words).
+  static List<CustomTimestampLine> regroupByPattern(
+    List<CustomTimestampLine> lines,
+    List<int> pattern,
+  ) {
+    final cleanPattern = pattern.map((n) => n.clamp(1, 50)).toList();
+    if (cleanPattern.isEmpty) return lines;
     final allWords = [for (final l in lines) ...l.words];
     if (allWords.isEmpty) return const [];
 
     final result = <CustomTimestampLine>[];
-    for (int i = 0; i < allWords.length; i += n) {
-      final end = (i + n < allWords.length) ? i + n : allWords.length;
-      result.add(CustomTimestampLine(words: allWords.sublist(i, end)));
+    int cursor = 0;
+    int patIdx = 0;
+    while (cursor < allWords.length) {
+      final count = cleanPattern[patIdx < cleanPattern.length ? patIdx : cleanPattern.length - 1];
+      final end = (cursor + count < allWords.length) ? cursor + count : allWords.length;
+      result.add(CustomTimestampLine(words: allWords.sublist(cursor, end)));
+      cursor = end;
+      patIdx++;
     }
+    return result;
+  }
+
+  /// Inserts a dragged word block ([fromLineIdx], [wordIdx]) into the gap
+  /// before [insertBeforeLineIdx] as a brand-new line, preserving chronological
+  /// word order:
+  /// - If [insertBeforeLineIdx] <= [fromLineIdx] (dragging up/above):
+  ///   moves `0..wordIdx` from [fromLineIdx] (and any intermediate lines) into a new line before [insertBeforeLineIdx].
+  /// - If [insertBeforeLineIdx] > [fromLineIdx] (dragging down/below):
+  ///   moves `wordIdx..end` from [fromLineIdx] (and any intermediate lines) into a new line at [insertBeforeLineIdx].
+  static List<CustomTimestampLine> insertWordAsNewLine(
+    List<CustomTimestampLine> lines, {
+    required int fromLineIdx,
+    required int wordIdx,
+    required int insertBeforeLineIdx,
+  }) {
+    if (fromLineIdx < 0 ||
+        fromLineIdx >= lines.length ||
+        insertBeforeLineIdx < 0 ||
+        insertBeforeLineIdx > lines.length) {
+      return lines;
+    }
+    final fromLine = lines[fromLineIdx];
+    if (wordIdx < 0 || wordIdx >= fromLine.words.length) return lines;
+
+    final result = <CustomTimestampLine>[];
+
+    if (insertBeforeLineIdx <= fromLineIdx) {
+      final moved = <AudioWordCue>[
+        for (int k = insertBeforeLineIdx; k < fromLineIdx; k++) ...lines[k].words,
+        ...fromLine.words.sublist(0, wordIdx + 1),
+      ];
+      final keepOnFrom = fromLine.words.sublist(wordIdx + 1);
+      if (keepOnFrom.isEmpty && insertBeforeLineIdx == fromLineIdx) {
+        return lines;
+      }
+      for (int i = 0; i < lines.length; i++) {
+        if (i == insertBeforeLineIdx) {
+          result.add(CustomTimestampLine(words: moved));
+        }
+        if (i >= insertBeforeLineIdx && i < fromLineIdx) {
+          continue;
+        }
+        if (i == fromLineIdx) {
+          if (keepOnFrom.isNotEmpty) {
+            result.add(CustomTimestampLine(words: keepOnFrom));
+          }
+        } else {
+          result.add(lines[i]);
+        }
+      }
+    } else {
+      final keepOnFrom = fromLine.words.sublist(0, wordIdx);
+      final moved = <AudioWordCue>[
+        ...fromLine.words.sublist(wordIdx),
+        for (int k = fromLineIdx + 1; k < insertBeforeLineIdx; k++) ...lines[k].words,
+      ];
+      if (keepOnFrom.isEmpty && insertBeforeLineIdx == fromLineIdx + 1) {
+        return lines;
+      }
+      for (int i = 0; i < lines.length; i++) {
+        if (i == fromLineIdx) {
+          if (keepOnFrom.isNotEmpty) {
+            result.add(CustomTimestampLine(words: keepOnFrom));
+          }
+        } else if (i > fromLineIdx && i < insertBeforeLineIdx) {
+          continue;
+        } else {
+          result.add(lines[i]);
+        }
+        if (i == insertBeforeLineIdx - 1) {
+          result.add(CustomTimestampLine(words: moved));
+        }
+      }
+    }
+
     return result;
   }
 

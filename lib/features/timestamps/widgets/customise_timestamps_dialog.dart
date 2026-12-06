@@ -62,6 +62,88 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
     });
   }
 
+  void _applyPatternFromInput() {
+    final tokens = RegExp(r'\d+')
+        .allMatches(_customCountCtrl.text)
+        .map((m) => int.tryParse(m.group(0)!))
+        .whereType<int>()
+        .where((n) => n > 0)
+        .toList();
+    if (tokens.isEmpty) return;
+    setState(() {
+      _lines = TimestampCustomiseService.regroupByPattern(_lines, tokens);
+    });
+  }
+
+  void _promptSplitLineCustom(int lineIdx, int maxWords, StudioThemeColors theme) {
+    final ctrl = TextEditingController(text: '${(maxWords / 2).ceil().clamp(1, maxWords - 1)}');
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: theme.cardSurfaceColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: Text(
+          'Words in Line #${lineIdx + 1}',
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.textColor),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Enter how many words to keep in Line #${lineIdx + 1} (1 to ${maxWords - 1}). Remaining words will form a new line below.',
+              style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              style: TextStyle(fontSize: 13, color: theme.textColor),
+              decoration: InputDecoration(
+                isDense: true,
+                filled: true,
+                fillColor: theme.topPanelColor,
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (_) {
+                final n = int.tryParse(ctrl.text.trim());
+                Navigator.pop(ctx);
+                if (n != null && n >= 1 && n < maxWords) {
+                  setState(() {
+                    _lines = TimestampCustomiseService.splitLineAfterWord(_lines, lineIdx, n - 1);
+                  });
+                }
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: TextStyle(color: theme.secondaryTextColor)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.buttonColor,
+              foregroundColor: theme.buttonTextColor,
+            ),
+            onPressed: () {
+              final n = int.tryParse(ctrl.text.trim());
+              Navigator.pop(ctx);
+              if (n != null && n >= 1 && n < maxWords) {
+                setState(() {
+                  _lines = TimestampCustomiseService.splitLineAfterWord(_lines, lineIdx, n - 1);
+                });
+              }
+            },
+            child: const Text('Split Line'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _resetLines() {
     setState(() {
       _lines = TimestampCustomiseService.buildInitialLines(
@@ -112,7 +194,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
             ),
             const SizedBox(height: 4),
             Text(
-              'Click any word block to end that line there, or drag word blocks between lines to join previous/next lines.',
+              'Click a word to end that line there, drag onto a line to join it, or drag between lines to create a new line.',
               style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
             ),
             const SizedBox(height: 12),
@@ -163,27 +245,33 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      width: 48,
-                      height: 30,
-                      child: TextField(
-                        controller: _customCountCtrl,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 11.5, color: theme.textColor),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                          filled: true,
-                          fillColor: theme.topPanelColor,
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(5),
-                            borderSide: BorderSide(color: theme.borderColor),
+                    Tooltip(
+                      message: 'Enter a single count (e.g. 5) or line-by-line pattern (e.g. 5, 3, 4)',
+                      child: SizedBox(
+                        width: 82,
+                        height: 30,
+                        child: TextField(
+                          controller: _customCountCtrl,
+                          keyboardType: TextInputType.text,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 11.5, color: theme.textColor),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: '5, 3, 4',
+                            hintStyle: TextStyle(fontSize: 10, color: theme.secondaryTextColor.withValues(alpha: 0.6)),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                            filled: true,
+                            fillColor: theme.topPanelColor,
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(5),
+                              borderSide: BorderSide(color: theme.borderColor),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(5),
+                              borderSide: BorderSide(color: theme.buttonColor),
+                            ),
                           ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(5),
-                            borderSide: BorderSide(color: theme.buttonColor),
-                          ),
+                          onSubmitted: (_) => _applyPatternFromInput(),
                         ),
                       ),
                     ),
@@ -195,12 +283,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                         minimumSize: const Size(0, 30),
                       ),
-                      onPressed: () {
-                        final n = int.tryParse(_customCountCtrl.text.trim());
-                        if (n != null && n > 0) {
-                          _applyWordCountToAll(n);
-                        }
-                      },
+                      onPressed: _applyPatternFromInput,
                       child: const Text('Words / Line', style: TextStyle(fontSize: 11)),
                     ),
                   ],
@@ -223,12 +306,16 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: theme.borderColor),
                 ),
-                child: ListView.separated(
+                child: ListView.builder(
                   shrinkWrap: true,
                   padding: const EdgeInsets.all(8),
-                  itemCount: _lines.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (ctx, lineIdx) {
+                  itemCount: _lines.length * 2 + 1,
+                  itemBuilder: (ctx, slotIdx) {
+                    if (slotIdx.isEven) {
+                      final insertBeforeIdx = slotIdx ~/ 2;
+                      return _buildBetweenLineDropZone(insertBeforeIdx, theme);
+                    }
+                    final lineIdx = slotIdx ~/ 2;
                     final line = _lines[lineIdx];
                     final tsText = line.formatTimestamp(_formatMode);
 
@@ -331,6 +418,10 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                                         _lines = TimestampCustomiseService.splitLineAfterWord(_lines, lineIdx, 3);
                                       });
                                     }, theme),
+                                  ],
+                                  if (line.words.length > 1) ...[
+                                    const SizedBox(width: 4),
+                                    _splitChip('Split N...', () => _promptSplitLineCustom(lineIdx, line.words.length, theme), theme),
                                   ],
                                 ],
                               ),
@@ -491,6 +582,49 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildBetweenLineDropZone(int insertBeforeIdx, StudioThemeColors theme) {
+    return DragTarget<({int lineIdx, int wordIdx})>(
+      onWillAcceptWithDetails: (_) => true,
+      onAcceptWithDetails: (details) {
+        setState(() {
+          _lines = TimestampCustomiseService.insertWordAsNewLine(
+            _lines,
+            fromLineIdx: details.data.lineIdx,
+            wordIdx: details.data.wordIdx,
+            insertBeforeLineIdx: insertBeforeIdx,
+          );
+        });
+      },
+      builder: (context, candidateData, _) {
+        final hovered = candidateData.isNotEmpty;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: hovered ? 28 : 10,
+          margin: const EdgeInsets.symmetric(vertical: 1),
+          decoration: hovered
+              ? BoxDecoration(
+                  color: theme.buttonColor.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: theme.buttonColor, width: 1.4),
+                )
+              : null,
+          child: hovered
+              ? Center(
+                  child: Text(
+                    '+ Drop here to create new line',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      color: theme.buttonColor,
+                    ),
+                  ),
+                )
+              : null,
+        );
+      },
     );
   }
 
