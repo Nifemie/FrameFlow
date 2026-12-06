@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frameflow/models/audio_clip_item.dart';
+import 'package:frameflow/services/caption_presets_library.dart';
+import 'package:frameflow/services/offline_stt_service.dart';
 import 'package:frameflow/services/offline_timestamp_service.dart';
 import 'package:frameflow/services/timestamp_customise_service.dart';
 
@@ -207,6 +209,33 @@ void main() {
         ).map((w) => w.text).toList(),
         equals(['Hello', 'world', 'Frame', 'Flow']),
       );
+    });
+
+    test('OfflineSttService.buildResultFromWordCues builds segments and captions from saved words', () {
+      final cues = [
+        const AudioWordCue(text: 'Hello', startMs: 0, endMs: 200),
+        const AudioWordCue(text: 'world.', startMs: 220, endMs: 500),
+        const AudioWordCue(text: 'Next', startMs: 1100, endMs: 1300),
+        const AudioWordCue(text: 'line', startMs: 1320, endMs: 1600),
+      ];
+      final res = OfflineSttService.buildResultFromWordCues(
+        sourcePath: 'C:/audio/voice.mp3',
+        wordCues: cues,
+      );
+      expect(res.segments.length, equals(2));
+      expect(res.segments[0].text, equals('Hello world.'));
+      expect(res.segments[1].text, equals('Next line'));
+
+      final captions = OfflineSttService.buildCaptionsFromWords(
+        words: res.wordCues,
+        preset: CaptionPresetsLibrary.presets.first,
+        timelineOffsetMs: 0,
+        sourceStartOffsetMs: 0,
+        customWordsPerCaption: 2,
+      );
+      expect(captions.length, equals(2));
+      expect(captions[0].text, equals('HELLO WORLD.'));
+      expect(captions[1].text, equals('NEXT LINE'));
     });
   });
 }

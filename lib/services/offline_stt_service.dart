@@ -963,6 +963,50 @@ class OfflineSttService {
     }
     return captions;
   }
+
+  /// Reconstructs an [SttResult] from previously transcribed [wordCues] so
+  /// cached or project-saved audio transcripts can be loaded into Generated Output
+  /// and converted into styled captions without re-transcribing.
+  static SttResult buildResultFromWordCues({
+    required String sourcePath,
+    required List<AudioWordCue> wordCues,
+    String? transcript,
+    String modelName = 'Saved Transcript',
+  }) {
+    final segments = <SttLineSegment>[];
+    if (wordCues.isNotEmpty) {
+      final buf = <AudioWordCue>[];
+      for (int i = 0; i < wordCues.length; i++) {
+        final w = wordCues[i];
+        buf.add(w);
+        final endsSentence = RegExp(r'[.!?]$').hasMatch(w.text.trim());
+        final nextGapMs = (i + 1 < wordCues.length)
+            ? (wordCues[i + 1].startMs - w.endMs)
+            : 0;
+        if (endsSentence || nextGapMs >= 450 || buf.length >= 8 || i == wordCues.length - 1) {
+          segments.add(SttLineSegment(
+            startMs: buf.first.startMs,
+            endMs: buf.last.endMs,
+            text: buf.map((e) => e.text).join(' '),
+            words: List<AudioWordCue>.from(buf),
+          ));
+          buf.clear();
+        }
+      }
+    }
+    final resolvedTranscript = (transcript != null && transcript.trim().isNotEmpty)
+        ? transcript.trim()
+        : wordCues.map((w) => w.text).join(' ');
+    return SttResult(
+      sourcePath: sourcePath,
+      transcript: resolvedTranscript,
+      wordCues: wordCues,
+      segments: segments,
+      srtText: '',
+      modelName: modelName,
+      createdAt: DateTime.now(),
+    );
+  }
 }
 
 class _ChunkSttResult {

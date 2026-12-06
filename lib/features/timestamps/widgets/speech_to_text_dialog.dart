@@ -574,6 +574,73 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     }
   }
 
+  List<({String key, String label, SttResult result, String? clipId, String? assetBinId})> _availableTranscribedAudios() {
+    final proj = ref.read(projectProvider);
+    final binAssets = ref.read(assetBinProvider);
+    final cache = ref.read(audioTranscriptCacheProvider);
+    final lastStt = ref.read(lastGeneratedSttProvider);
+
+    final byKey = <String, ({String key, String label, SttResult result, String? clipId, String? assetBinId})>{};
+
+    ({String? clipId, String? assetBinId}) idsFor(String path) {
+      final lower = path.toLowerCase();
+      final clip = proj.effectiveAudioClips.where((c) => c.filePath.toLowerCase() == lower).firstOrNull;
+      final bin = binAssets.where((a) => a.filePath.toLowerCase() == lower).firstOrNull;
+      return (clipId: clip?.id, assetBinId: bin?.id);
+    }
+
+    if (lastStt != null && lastStt.wordCues.isNotEmpty && lastStt.sourcePath.isNotEmpty) {
+      final k = lastStt.sourcePath.toLowerCase();
+      final ids = idsFor(lastStt.sourcePath);
+      byKey[k] = (
+        key: k,
+        label: p.basename(lastStt.sourcePath),
+        result: lastStt,
+        clipId: ids.clipId,
+        assetBinId: ids.assetBinId,
+      );
+    }
+
+    for (final entry in cache.entries) {
+      if (entry.value.wordCues.isEmpty) continue;
+      if (byKey.containsKey(entry.key)) continue;
+      final clipMatch = proj.effectiveAudioClips.where((c) => c.filePath.toLowerCase() == entry.key).firstOrNull;
+      final sourcePath = clipMatch?.filePath ?? entry.key;
+      final ids = idsFor(sourcePath);
+      byKey[entry.key] = (
+        key: entry.key,
+        label: p.basename(sourcePath),
+        result: OfflineSttService.buildResultFromWordCues(
+          sourcePath: sourcePath,
+          wordCues: entry.value.wordCues,
+          transcript: entry.value.scriptText,
+        ),
+        clipId: ids.clipId,
+        assetBinId: ids.assetBinId,
+      );
+    }
+
+    for (final clip in proj.effectiveAudioClips) {
+      if (clip.wordCues.isEmpty) continue;
+      final k = clip.filePath.toLowerCase();
+      if (byKey.containsKey(k)) continue;
+      final ids = idsFor(clip.filePath);
+      byKey[k] = (
+        key: k,
+        label: clip.fileName.isNotEmpty ? clip.fileName : p.basename(clip.filePath),
+        result: OfflineSttService.buildResultFromWordCues(
+          sourcePath: clip.filePath,
+          wordCues: clip.wordCues,
+          transcript: clip.transcriptScript,
+        ),
+        clipId: clip.id,
+        assetBinId: ids.assetBinId,
+      );
+    }
+
+    return byKey.values.toList();
+  }
+
   void _applyCaptionsToTimeline({required bool fromWords}) {
     final res = _result;
     if (res == null) return;
@@ -1312,7 +1379,98 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                       ),
                     ),
                   ] else ...[
-                    // Generated Output (Editable Line-by-Line + End & Range Copy + Send to Timestamps)
+                    // Generated Output (Pick Already-Transcribed Audio + Editable Line-by-Line + Convert to Captions)
+                    Builder(
+                      builder: (context) {
+                        final savedAudios = _availableTranscribedAudios();
+                        if (savedAudios.isEmpty) return const SizedBox.shrink();
+                        final currentKey = _result?.sourcePath.toLowerCase();
+                        final selectedKey = savedAudios.any((a) => a.key == currentKey)
+                            ? currentKey
+                            : savedAudios.first.key;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).scaffoldBackgroundColor,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: theme.borderColor),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.library_music_outlined, size: 15, color: theme.buttonColor),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: selectedKey,
+                                  isExpanded: true,
+                                  dropdownColor: Theme.of(context).cardColor,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Transcribed Audio',
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  items: savedAudios
+                                      .map((a) => DropdownMenuItem<String>(
+                                            value: a.key,
+                                            child: Text(
+                                              '${a.label} (${a.result.wordCues.length} words • ${a.result.segments.length} lines)',
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(fontSize: 11),
+                                            ),
+                                          ))
+                                      .toList(),
+                                  onChanged: (k) {
+                                    if (k == null) return;
+                                    final picked = savedAudios.where((a) => a.key == k).firstOrNull;
+                                    if (picked == null) return;
+                                    setState(() {
+                                      if (picked.clipId != null) {
+                                        _sourceMode = 'timeline';
+                                        _selectedTimelineId = picked.clipId;
+                                      } else if (picked.assetBinId != null) {
+                                        _sourceMode = 'assets';
+                                        _selectedAssetBinId = picked.assetBinId;
+                                      }
+                                      _loadResult(picked.result);
+                                      ref.read(lastGeneratedSttProvider.notifier).state = picked.result;
+                                    });
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: theme.buttonColor,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                ),
+                                icon: const Icon(Icons.subtitles, size: 14),
+                                label: const Text('Convert to Captions', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                onPressed: () {
+                                  final target = _result ??
+                                      savedAudios.where((a) => a.key == selectedKey).firstOrNull?.result;
+                                  if (target == null) return;
+                                  if (_result == null) {
+                                    final picked = savedAudios.where((a) => a.key == selectedKey).first;
+                                    if (picked.clipId != null) {
+                                      _sourceMode = 'timeline';
+                                      _selectedTimelineId = picked.clipId;
+                                    } else if (picked.assetBinId != null) {
+                                      _sourceMode = 'assets';
+                                      _selectedAssetBinId = picked.assetBinId;
+                                    }
+                                    _loadResult(picked.result);
+                                  }
+                                  _applyCaptionsToTimeline(fromWords: _sendMode != 'sentence');
+                                },
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                     if (_result == null || _result!.segments.isEmpty)
                       const Expanded(
                         child: Center(
