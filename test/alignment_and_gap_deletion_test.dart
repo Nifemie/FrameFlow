@@ -219,4 +219,57 @@ void main() {
       expect(res[2].endMs, equals(9000));
     });
   });
+
+  group('Match to Timestamp (Switch & Align All After) Tests', () {
+    test('matchClipSwitchTimestamp swaps positions with asset on target timestamp', () {
+      const c1 = ImageItem(id: 'c1', filePath: '1.png', displayName: '1', orderIndex: 0, startMs: 0, endMs: 2000, durationMs: 2000, trackId: 'track_v1');
+      const c2 = ImageItem(id: 'c2', filePath: '2.png', displayName: '2', orderIndex: 1, startMs: 2000, endMs: 5000, durationMs: 3000, trackId: 'track_v1');
+      const c3 = ImageItem(id: 'c3', filePath: '3.png', displayName: '3', orderIndex: 2, startMs: 5000, endMs: 8000, durationMs: 3000, trackId: 'track_v1');
+
+      final res = ClipEditingService.matchClipSwitchTimestamp(
+        images: [c1, c2, c3],
+        clipId: 'c1',
+        targetStartMs: 5000,
+        targetEndMs: 8000,
+      );
+
+      final outC1 = res.firstWhere((c) => c.id == 'c1');
+      final outC3 = res.firstWhere((c) => c.id == 'c3');
+      expect(outC1.startMs, equals(5000));
+      expect(outC1.endMs, equals(8000));
+      expect(outC3.startMs, equals(0));
+      expect(outC3.endMs, equals(2000));
+    });
+
+    test('matchClipAlignAllAfter aligns clip and following clips and pushes excess past audio', () {
+      const c1 = ImageItem(id: 'c1', filePath: '1.png', displayName: '1', orderIndex: 0, startMs: 0, endMs: 1000, durationMs: 1000, trackId: 'track_v1');
+      const c2 = ImageItem(id: 'c2', filePath: '2.png', displayName: '2', orderIndex: 1, startMs: 1000, endMs: 2500, durationMs: 1500, trackId: 'track_v1');
+      const c3 = ImageItem(id: 'c3', filePath: '3.png', displayName: '3', orderIndex: 2, startMs: 2500, endMs: 4000, durationMs: 1500, trackId: 'track_v1');
+      const c4 = ImageItem(id: 'c4', filePath: '4.png', displayName: '4', orderIndex: 3, startMs: 4000, endMs: 6000, durationMs: 2000, trackId: 'track_v1');
+
+      final timestamps = [
+        (startMs: 0, endMs: 1000),
+        (startMs: 1500, endMs: 3000),
+        (startMs: 3000, endMs: 5000),
+      ];
+
+      final res = ClipEditingService.matchClipAlignAllAfter(
+        images: [c1, c2, c3, c4],
+        clipId: 'c2',
+        timestamps: timestamps,
+        startRowIndex: 1,
+        audioEndMs: 6000,
+      );
+
+      expect(res[0].startMs, equals(0));
+      expect(res[0].endMs, equals(1000));
+      expect(res[1].startMs, equals(1500));
+      expect(res[1].endMs, equals(3000));
+      expect(res[2].startMs, equals(3000));
+      expect(res[2].endMs, equals(5000));
+      // Excess c4 pushed outside audio range (starts at 6000ms)
+      expect(res[3].startMs, equals(6000));
+      expect(res[3].endMs, equals(8000));
+    });
+  });
 }

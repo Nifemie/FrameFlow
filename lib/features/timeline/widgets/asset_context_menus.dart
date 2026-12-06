@@ -26,6 +26,7 @@ import '../../../services/video_playback_engine.dart';
 import '../../properties/widgets/audio_range_dialog.dart';
 import '../../properties/widgets/video_range_dialog.dart';
 import '../../shell/widgets/advanced_color_picker_dialog.dart';
+import '../../timestamps/widgets/match_to_timestamp_dialog.dart';
 import '../../timestamps/widgets/bulk_timestamp_dialog.dart';
 import '../../timestamps/widgets/generate_timestamps_dialog.dart';
 import '../../timestamps/widgets/create_caption_style_dialog.dart';
@@ -58,6 +59,10 @@ class AssetContextMenus {
         const PopupMenuItem(
           value: 'edit_time',
           child: Row(children: [Icon(Icons.schedule, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Change Start / End Time...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+        ),
+        PopupMenuItem(
+          value: 'match_timestamp',
+          child: Row(children: [Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Match to Timestamp...', style: TextStyle(fontSize: 12, color: Colors.white))]),
         ),
         PopupMenuItem(
           value: 'copy_timing',
@@ -135,6 +140,12 @@ class AssetContextMenus {
     switch (selected) {
       case 'edit_time':
         _showEditClipTimeDialog(context, ref, item);
+        break;
+      case 'match_timestamp':
+        showDialog<void>(
+          context: context,
+          builder: (_) => MatchToTimestampDialog(item: item),
+        );
         break;
       case 'copy_timing':
         final timing = '${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)}';

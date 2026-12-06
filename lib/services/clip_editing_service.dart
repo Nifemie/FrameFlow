@@ -290,4 +290,132 @@ class ClipEditingService {
     final base = original.replaceAll(RegExp(r'\s*\(Part\s*\d+\)$'), '');
     return '$base (Part $partNum)';
   }
+
+  /// Switches [clipId] onto `[targetStartMs, targetEndMs]`. If another clip on
+  /// the same track already occupies that slot, that clip moves to [clipId]'s
+  /// previous `[startMs, endMs]` slot.
+  static List<ImageItem> matchClipSwitchTimestamp({
+    required List<ImageItem> images,
+    required String clipId,
+    required int targetStartMs,
+    required int targetEndMs,
+    int? voiceOverDurationMs,
+  }) {
+    final idx = images.indexWhere((img) => img.id == clipId);
+    if (idx < 0 || targetEndMs <= targetStartMs) return images;
+
+    final target = images[idx];
+    String? swapId;
+    int bestOverlap = 0;
+    for (final other in images) {
+      if (other.id == target.id || other.trackId != target.trackId) continue;
+      final ovStart = other.startMs > targetStartMs ? other.startMs : targetStartMs;
+      final ovEnd = other.endMs < targetEndMs ? other.endMs : targetEndMs;
+      final overlap = ovEnd - ovStart;
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap;
+        swapId = other.id;
+      }
+    }
+
+    final updated = <ImageItem>[];
+    for (final img in images) {
+      if (img.id == target.id) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: (targetStartMs / 1000.0).toStringAsFixed(2),
+          userEndTimestampInput: (targetEndMs / 1000.0).toStringAsFixed(2),
+        ));
+      } else if (swapId != null && img.id == swapId) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: (target.startMs / 1000.0).toStringAsFixed(2),
+          userEndTimestampInput: (target.endMs / 1000.0).toStringAsFixed(2),
+        ));
+      } else if (img.trackId == target.trackId) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: img.userStartTimestampInput ?? (img.startMs / 1000.0).toStringAsFixed(2),
+          userEndTimestampInput: img.userEndTimestampInput ?? (img.endMs / 1000.0).toStringAsFixed(2),
+        ));
+      } else {
+        updated.add(img);
+      }
+    }
+
+    updated.sort((a, b) {
+      if (a.trackId != b.trackId) return a.trackId.compareTo(b.trackId);
+      final sa = TimeParser.parseToMs(a.userStartTimestampInput ?? '') ?? a.startMs;
+      final sb = TimeParser.parseToMs(b.userStartTimestampInput ?? '') ?? b.startMs;
+      return sa.compareTo(sb);
+    });
+
+    return TimingEngine.calculateSequence(
+      images: updated,
+      voiceOverDurationMs: voiceOverDurationMs,
+      snapFinalImageToAudio: false,
+    );
+  }
+
+  /// Aligns [clipId] to `timestamps[startRowIndex]` and aligns every
+  /// subsequent clip on the same track to the following timestamps. Any excess
+  /// clips beyond `timestamps.length` are placed sequentially after [audioEndMs].
+  static List<ImageItem> matchClipAlignAllAfter({
+    required List<ImageItem> images,
+    required String clipId,
+    required List<({int startMs, int endMs})> timestamps,
+    required int startRowIndex,
+    required int audioEndMs,
+    int? voiceOverDurationMs,
+  }) {
+    final target = images.where((i) => i.id == clipId).firstOrNull;
+    if (target == null || startRowIndex < 0 || startRowIndex >= timestamps.length) {
+      return images;
+    }
+
+    final trackClips = images.where((i) => i.trackId == target.trackId).toList()
+      ..sort((a, b) => a.startMs.compareTo(b.startMs));
+    final clipIdx = trackClips.indexWhere((i) => i.id == clipId);
+    if (clipIdx < 0) return images;
+
+    final lastTsEnd = timestamps.isNotEmpty ? timestamps.last.endMs : 0;
+    int excessCursor = audioEndMs > lastTsEnd ? audioEndMs : lastTsEnd;
+
+    final replacements = <String, ImageItem>{};
+    for (int i = 0; i < trackClips.length; i++) {
+      final c = trackClips[i];
+      if (i < clipIdx) {
+        replacements[c.id] = c.copyWith(
+          userStartTimestampInput: c.userStartTimestampInput ?? (c.startMs / 1000.0).toStringAsFixed(2),
+          userEndTimestampInput: c.userEndTimestampInput ?? (c.endMs / 1000.0).toStringAsFixed(2),
+        );
+      } else {
+        final offset = i - clipIdx;
+        final rowIdx = startRowIndex + offset;
+        if (rowIdx < timestamps.length) {
+          final ts = timestamps[rowIdx];
+          replacements[c.id] = c.copyWith(
+            userStartTimestampInput: (ts.startMs / 1000.0).toStringAsFixed(2),
+            userEndTimestampInput: (ts.endMs / 1000.0).toStringAsFixed(2),
+          );
+        } else {
+          final dur = c.durationMs > 0 ? c.durationMs : 3000;
+          final s = excessCursor;
+          final e = s + dur;
+          excessCursor = e;
+          replacements[c.id] = c.copyWith(
+            userStartTimestampInput: (s / 1000.0).toStringAsFixed(2),
+            userEndTimestampInput: (e / 1000.0).toStringAsFixed(2),
+          );
+        }
+      }
+    }
+
+    final updated = <ImageItem>[
+      for (final img in images) replacements[img.id] ?? img,
+    ];
+
+    return TimingEngine.calculateSequence(
+      images: updated,
+      voiceOverDurationMs: voiceOverDurationMs,
+      snapFinalImageToAudio: false,
+    );
+  }
 }

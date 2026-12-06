@@ -799,6 +799,45 @@ class ProjectNotifier extends StateNotifier<Project> {
     );
   }
 
+  void matchClipSwitchTimestamp({
+    required String clipId,
+    required int targetStartMs,
+    required int targetEndMs,
+  }) {
+    _undoRedo.recordSnapshot(state);
+    state = state.copyWith(
+      images: ClipEditingService.matchClipSwitchTimestamp(
+        images: state.images,
+        clipId: clipId,
+        targetStartMs: targetStartMs,
+        targetEndMs: targetEndMs,
+        voiceOverDurationMs: state.voiceOver?.durationMs,
+      ),
+    );
+  }
+
+  void matchClipAlignAllAfter({
+    required String clipId,
+    required List<({int startMs, int endMs})> timestamps,
+    required int startRowIndex,
+  }) {
+    _undoRedo.recordSnapshot(state);
+    final clips = state.effectiveAudioClips;
+    final lastAudioEnd = clips.isNotEmpty
+        ? clips.map((c) => c.endTimelineMs).reduce((a, b) => a > b ? a : b)
+        : (state.voiceOver?.durationMs ?? 0);
+    state = state.copyWith(
+      images: ClipEditingService.matchClipAlignAllAfter(
+        images: state.images,
+        clipId: clipId,
+        timestamps: timestamps,
+        startRowIndex: startRowIndex,
+        audioEndMs: lastAudioEnd,
+        voiceOverDurationMs: state.voiceOver?.durationMs,
+      ),
+    );
+  }
+
   void autoArrangeFromLeft({String? trackId}) {
     _undoRedo.recordSnapshot(state);
     if (trackId != null) {

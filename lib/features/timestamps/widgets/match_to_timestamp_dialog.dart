@@ -1,0 +1,422 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/utils/time_parser.dart';
+import '../../../models/image_item.dart';
+import '../../../providers/project_provider.dart';
+import '../../../providers/theme_provider.dart';
+import '../../../services/offline_timestamp_service.dart';
+import 'highlighted_search_text.dart';
+
+class MatchToTimestampDialog extends ConsumerStatefulWidget {
+  final ImageItem item;
+
+  const MatchToTimestampDialog({super.key, required this.item});
+
+  @override
+  ConsumerState<MatchToTimestampDialog> createState() => _MatchToTimestampDialogState();
+}
+
+class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog> {
+  final ScrollController _scrollCtrl = ScrollController();
+  final GlobalKey _currentMatchKey = GlobalKey();
+  final TextEditingController _searchCtrl = TextEditingController();
+  bool _showSearch = false;
+  String _searchQuery = '';
+
+  late List<GeneratedTimestampRow> _rows;
+  late TimestampFormatMode _formatMode;
+  int? _firstMatchingRowIdx;
+
+  @override
+  void initState() {
+    super.initState();
+    final last = ref.read(lastGeneratedTimestampsProvider);
+    if (last != null && last.rows.isNotEmpty) {
+      _rows = last.rows;
+      _formatMode = last.formatMode;
+    } else {
+      _formatMode = TimestampFormatMode.both;
+      _rows = _buildFallbackRowsFromAudioCues();
+    }
+
+    for (int i = 0; i < _rows.length; i++) {
+      final r = _rows[i];
+      if (r.startMs < widget.item.endMs && r.endMs > widget.item.startMs) {
+        _firstMatchingRowIdx = i;
+        break;
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _currentMatchKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.35,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  List<GeneratedTimestampRow> _buildFallbackRowsFromAudioCues() {
+    final clips = ref.read(projectProvider).effectiveAudioClips;
+    final cues = clips.expand((c) => c.wordCues).toList();
+    if (cues.isEmpty) return const [];
+    final rows = <GeneratedTimestampRow>[];
+    var buf = <dynamic>[];
+    for (final w in cues) {
+      if (buf.isNotEmpty) {
+        final pause = w.startMs - (buf.last.endMs as int);
+        if (RegExp(r'[.!?]$').hasMatch(buf.last.text as String) || pause >= 400 || buf.length >= 10) {
+          rows.add(GeneratedTimestampRow(
+            index: rows.length + 1,
+            startMs: buf.first.startMs as int,
+            endMs: buf.last.endMs as int,
+            text: buf.map((e) => e.text).join(' ').replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1').trim(),
+          ));
+          buf = [];
+        }
+      }
+      buf.add(w);
+    }
+    if (buf.isNotEmpty) {
+      rows.add(GeneratedTimestampRow(
+        index: rows.length + 1,
+        startMs: buf.first.startMs as int,
+        endMs: buf.last.endMs as int,
+        text: buf.map((e) => e.text).join(' ').replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1').trim(),
+      ));
+    }
+    return rows;
+  }
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  bool _rowMatchesClip(GeneratedTimestampRow r) {
+    return r.startMs < widget.item.endMs && r.endMs > widget.item.startMs;
+  }
+
+  Future<void> _onRowTapped(int rowIdx, GeneratedTimestampRow row) async {
+    final theme = ref.read(themeProvider);
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: theme.cardSurfaceColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: Text(
+          'Match "${widget.item.displayName}" to #${row.index}',
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.textColor),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: theme.topPanelColor,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: theme.borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${TimeParser.formatStandard(row.startMs)} - ${TimeParser.formatStandard(row.endMs)}',
+                    style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: theme.buttonColor),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(row.text, style: TextStyle(fontSize: 12, color: theme.textColor)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              dense: true,
+              leading: Icon(Icons.swap_horiz, color: theme.buttonColor, size: 20),
+              title: Text('Switch Places', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.textColor)),
+              subtitle: Text(
+                'Move this asset to #${row.index} and switch with any asset currently on that timestamp.',
+                style: TextStyle(fontSize: 10.5, color: theme.secondaryTextColor),
+              ),
+              onTap: () => Navigator.pop(ctx, 'switch'),
+            ),
+            ListTile(
+              dense: true,
+              leading: Icon(Icons.playlist_play_rounded, color: theme.rangeColor, size: 20),
+              title: Text('Align All After', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.textColor)),
+              subtitle: Text(
+                'Align this asset to #${row.index} and every following asset to the timestamps after it (excess assets pushed past audio).',
+                style: TextStyle(fontSize: 10.5, color: theme.secondaryTextColor),
+              ),
+              onTap: () => Navigator.pop(ctx, 'align_after'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: TextStyle(color: theme.secondaryTextColor)),
+          ),
+        ],
+      ),
+    );
+
+    if (action == null || !mounted) return;
+    final notifier = ref.read(projectProvider.notifier);
+
+    if (action == 'switch') {
+      notifier.matchClipSwitchTimestamp(
+        clipId: widget.item.id,
+        targetStartMs: row.startMs,
+        targetEndMs: row.endMs,
+      );
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Switched "${widget.item.displayName}" to #${row.index}')),
+      );
+    } else if (action == 'align_after') {
+      notifier.matchClipAlignAllAfter(
+        clipId: widget.item.id,
+        timestamps: [for (final r in _rows) (startMs: r.startMs, endMs: r.endMs)],
+        startRowIndex: rowIdx,
+      );
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Aligned "${widget.item.displayName}" and following assets from #${row.index}')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ref.watch(themeProvider);
+
+    return Dialog(
+      backgroundColor: theme.cardSurfaceColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      child: Container(
+        width: 680,
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.vertical_align_center, size: 18, color: theme.buttonColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Match "${widget.item.displayName}" to Timestamp',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.textColor),
+                      ),
+                      Text(
+                        'Current: ${TimeParser.formatStandard(widget.item.startMs)} - ${TimeParser.formatStandard(widget.item.endMs)} • Highlighted row shows where this asset sits',
+                        style: TextStyle(fontSize: 10.5, color: theme.secondaryTextColor),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_rows.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Search timestamps or words',
+                    icon: Icon(
+                      Icons.search,
+                      size: 18,
+                      color: _showSearch || _searchQuery.isNotEmpty ? theme.buttonColor : theme.secondaryTextColor,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _showSearch = !_showSearch;
+                        if (!_showSearch) {
+                          _searchCtrl.clear();
+                          _searchQuery = '';
+                        }
+                      });
+                    },
+                  ),
+                IconButton(
+                  icon: Icon(Icons.close, size: 18, color: theme.secondaryTextColor),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            if (_showSearch) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 32,
+                child: TextField(
+                  controller: _searchCtrl,
+                  autofocus: true,
+                  onChanged: (v) => setState(() => _searchQuery = v),
+                  style: TextStyle(fontSize: 12, color: theme.textColor),
+                  decoration: InputDecoration(
+                    hintText: 'Search sentences, words, or timestamps...',
+                    hintStyle: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
+                    prefixIcon: Icon(Icons.search, size: 15, color: theme.buttonColor),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(Icons.clear, size: 14, color: theme.secondaryTextColor),
+                            onPressed: () => setState(() {
+                              _searchCtrl.clear();
+                              _searchQuery = '';
+                            }),
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    filled: true,
+                    fillColor: theme.topPanelColor,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            if (_rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 28),
+                child: Center(
+                  child: Text(
+                    'No generated timestamps found yet.\nRun "Generate Timestamps" or "Auto-Captions" first.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: theme.secondaryTextColor),
+                  ),
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 420),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: theme.viewportColor,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: theme.borderColor),
+                  ),
+                  child: SingleChildScrollView(
+                    controller: _scrollCtrl,
+                    padding: const EdgeInsets.all(6),
+                    child: Column(
+                      children: [
+                        for (int i = 0; i < _rows.length; i++)
+                          if (matchesTimestampSearch(_rows[i].text, _rows[i].formatTimestamp(_formatMode), _searchQuery))
+                            _buildRowTile(i, _rows[i], theme),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text('Close', style: TextStyle(color: theme.secondaryTextColor)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRowTile(int idx, GeneratedTimestampRow row, StudioThemeColors theme) {
+    final isCurrent = _rowMatchesClip(row);
+    final isFirstCurrent = idx == _firstMatchingRowIdx;
+    final tsText = '${TimeParser.formatStandard(row.startMs)} - ${TimeParser.formatStandard(row.endMs)}';
+
+    return Container(
+      key: isFirstCurrent ? _currentMatchKey : null,
+      margin: const EdgeInsets.symmetric(vertical: 2.5),
+      decoration: BoxDecoration(
+        color: isCurrent ? theme.buttonColor.withValues(alpha: 0.20) : theme.cardSurfaceColor,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isCurrent ? theme.buttonColor : theme.borderColor,
+          width: isCurrent ? 1.5 : 0.8,
+        ),
+      ),
+      child: InkWell(
+        onTap: () => _onRowTapped(idx, row),
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 30,
+                child: Text(
+                  '#${row.index}',
+                  style: TextStyle(
+                    fontFamily: 'Consolas',
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: isCurrent ? theme.buttonColor : theme.secondaryTextColor,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: theme.topPanelColor,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: isCurrent ? theme.buttonColor.withValues(alpha: 0.6) : theme.borderColor),
+                ),
+                child: Text(
+                  tsText,
+                  style: TextStyle(
+                    fontFamily: 'Consolas',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: theme.textColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HighlightedSearchText(
+                  text: row.text,
+                  query: _searchQuery,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+                    color: theme.textColor,
+                  ),
+                  highlightBackground: theme.buttonColor,
+                  highlightForeground: theme.buttonTextColor,
+                ),
+              ),
+              if (isCurrent) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: theme.buttonColor,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    'CURRENT',
+                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: theme.buttonTextColor),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
