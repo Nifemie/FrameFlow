@@ -22,11 +22,11 @@ void main() {
       orderIndex: 0,
       durationMs: 3000,
       transform: const AssetTransform(
-        scaleX: 0.6,
-        scaleY: 0.6,
-        positionX: 0.1,
-        positionY: -0.1,
-        rotation: 0.0,
+        scaleX: 0.49,
+        scaleY: 0.49,
+        positionX: 0.0,
+        positionY: 0.0,
+        rotation: -0.2094,
       ),
       animations: [anim],
     );
@@ -61,22 +61,20 @@ void main() {
     expect(clipFinder, findsOneWidget);
 
     final clipBox = tester.renderObject<RenderBox>(clipFinder);
-    final topLeft = clipBox.localToGlobal(Offset.zero);
-    final bottomRight = clipBox.localToGlobal(Offset(clipBox.size.width, clipBox.size.height));
-    final clipRect = Rect.fromPoints(topLeft, bottomRight);
+    final clipCenter = clipBox.localToGlobal(Offset(clipBox.size.width / 2, clipBox.size.height / 2));
 
     final gizmoFinder = find.byType(TransformGizmo);
     expect(gizmoFinder, findsOneWidget);
     final gizmoBox = tester.renderObject<RenderBox>(gizmoFinder);
-    final gTopLeft = gizmoBox.localToGlobal(const Offset(36, 36));
-    final gBottomRight = gizmoBox.localToGlobal(
-      Offset(gizmoBox.size.width - 36, gizmoBox.size.height - 36),
-    );
-    final gizmoRect = Rect.fromPoints(gTopLeft, gBottomRight);
+    final gizmoCenter = gizmoBox.localToGlobal(Offset(gizmoBox.size.width / 2, gizmoBox.size.height / 2));
 
-    expect(clipRect.left, closeTo(gizmoRect.left, 2.0));
-    expect(clipRect.top, closeTo(gizmoRect.top, 2.0));
-    expect(clipRect.width, closeTo(gizmoRect.width, 2.0));
-    expect(clipRect.height, closeTo(gizmoRect.height, 2.0));
+    expect(clipCenter.dx, closeTo(gizmoCenter.dx, 2.0));
+    expect(clipCenter.dy, closeTo(gizmoCenter.dy, 2.0));
+    expect(clipBox.size.width, closeTo(gizmoBox.size.width - 72.0, 2.0));
+    expect(clipBox.size.height, closeTo(gizmoBox.size.height - 72.0, 2.0));
+    // Verify rotation is actually applied to the ClipRect transform matrix.
+    final cTopLeft = clipBox.localToGlobal(Offset.zero);
+    final cTopRight = clipBox.localToGlobal(Offset(clipBox.size.width, 0));
+    expect(cTopRight.dy, lessThan(cTopLeft.dy - 10.0));
   });
 }
