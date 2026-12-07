@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
 import '../models/asset_animation.dart';
@@ -190,7 +191,23 @@ class ProjectStorageService {
     _fileAssociationRegistered = true;
     try {
       final exePath = Platform.resolvedExecutable;
-      final iconValue = '$exePath,0';
+      String iconValue = '$exePath,0';
+      try {
+        final localAppData = Platform.environment['LOCALAPPDATA'];
+        if (localAppData != null && localAppData.isNotEmpty) {
+          final icoDir = Directory('$localAppData\\FrameFlow');
+          if (!icoDir.existsSync()) icoDir.createSync(recursive: true);
+          final icoFile = File('${icoDir.path}\\frameflow_file.ico');
+          final data = await rootBundle.load('assets/images/app_icon.ico');
+          await icoFile.writeAsBytes(
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+            flush: true,
+          );
+          if (icoFile.existsSync()) {
+            iconValue = icoFile.path;
+          }
+        }
+      } catch (_) {}
       await Future.wait([
         Process.run('reg', [
           'add',
