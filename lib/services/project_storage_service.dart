@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart' show Color, Colors, Offset, Paint, PaintingStyle, Rect, RRect, Radius, Size, BoxFit, applyBoxFit, Alignment, FilterQuality;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
@@ -14,6 +16,7 @@ import '../models/timeline_gap.dart';
 import '../models/timeline_marker.dart';
 import '../models/voice_over.dart';
 import 'text_editing_service.dart';
+import 'video_metadata_service.dart';
 import 'timing_engine.dart';
 
 class ProjectStorageService {
@@ -208,7 +211,68 @@ class ProjectStorageService {
           }
         }
       } catch (_) {}
+      String? thumbDllPath;
+      try {
+        final localAppData = Platform.environment['LOCALAPPDATA'];
+        if (localAppData != null && localAppData.isNotEmpty) {
+          final icoDir = Directory('$localAppData\\FrameFlow');
+          if (!icoDir.existsSync()) icoDir.createSync(recursive: true);
+          final dllFile = File('${icoDir.path}\\frameflow_thumb.dll');
+          final dllData = await rootBundle.load('assets/bin/frameflow_thumb.dll');
+          await dllFile.writeAsBytes(
+            dllData.buffer.asUint8List(dllData.offsetInBytes, dllData.lengthInBytes),
+            flush: true,
+          );
+          if (dllFile.existsSync()) thumbDllPath = dllFile.path;
+        }
+      } catch (_) {}
+
+      const thumbClsid = '{9B4E7C12-5A3D-4F8B-91E2-6C7D8A0F1234}';
+      const thumbShellEx = '{e357fccd-a995-4576-b01f-234630154e96}';
       await Future.wait([
+        if (thumbDllPath != null) ...[
+          Process.run('reg', [
+            'add',
+            'HKCU\\Software\\Classes\\CLSID\\$thumbClsid',
+            '/ve',
+            '/d',
+            'FrameFlow Project Thumbnail Provider',
+            '/f',
+          ]),
+          Process.run('reg', [
+            'add',
+            'HKCU\\Software\\Classes\\CLSID\\$thumbClsid\\InprocServer32',
+            '/ve',
+            '/d',
+            thumbDllPath,
+            '/f',
+          ]),
+          Process.run('reg', [
+            'add',
+            'HKCU\\Software\\Classes\\CLSID\\$thumbClsid\\InprocServer32',
+            '/v',
+            'ThreadingModel',
+            '/d',
+            'Both',
+            '/f',
+          ]),
+          Process.run('reg', [
+            'add',
+            'HKCU\\Software\\Classes\\.frameflow\\ShellEx\\$thumbShellEx',
+            '/ve',
+            '/d',
+            thumbClsid,
+            '/f',
+          ]),
+          Process.run('reg', [
+            'add',
+            'HKCU\\Software\\Classes\\FrameFlow.Project\\ShellEx\\$thumbShellEx',
+            '/ve',
+            '/d',
+            thumbClsid,
+            '/f',
+          ]),
+        ],
         Process.run('reg', [
           'add',
           r'HKCU\Software\Classes\.frameflow',
@@ -247,12 +311,158 @@ class ProjectStorageService {
     } catch (_) {}
   }
 
+  static String _thumbPathForProjectFile(String validPath) {
+    final localAppData = Platform.environment['LOCALAPPDATA'] ?? '';
+    var hash = 0x811c9dc5;
+    for (final code in validPath.toLowerCase().codeUnits) {
+      hash ^= code;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return '$localAppData\\FrameFlow\\thumbs\\thumb_${hash.toRadixString(16)}.png';
+  }
+
+  /// Renders a 256x256 square thumbnail of the first frame of [project]
+  /// with the FrameFlow logo badge at the bottom-right corner.
+  static Future<String?> _generateProjectThumbnailPng(
+    Project project,
+    String validPath,
+  ) async {
+    if (!Platform.isWindows || Platform.environment.containsKey('FLUTTER_TEST')) {
+      return null;
+    }
+    final localAppData = Platform.environment['LOCALAPPDATA'];
+    if (localAppData == null || localAppData.isEmpty) return null;
+
+    ui.Image? frameImg;
+    ui.Image? logoImg;
+    try {
+      const int size = 256;
+      const canvasSize = Size(256, 256);
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder, const Rect.fromLTWH(0, 0, 256, 256));
+
+      // Dark studio backdrop
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 256, 256),
+        Paint()..color = const Color(0xFF141418),
+      );
+
+      // Find first visible clip (lowest startMs, or first in project.images)
+      ImageItem? firstClip;
+      final visible = project.images
+          .where((img) => project.isTrackVisible(img.trackId))
+          .toList()
+        ..sort((a, b) => a.startMs.compareTo(b.startMs));
+      if (visible.isNotEmpty) {
+        firstClip = visible.first;
+      }
+
+      if (firstClip != null) {
+        if (firstClip.isColorBackground) {
+          canvas.drawRect(
+            const Rect.fromLTWH(0, 0, 256, 256),
+            Paint()..color = Color(firstClip.backgroundColorValue ?? 0xFF000000),
+          );
+        } else {
+          String? imgPath;
+          if (firstClip.isVideo) {
+            imgPath = VideoMetadataService.getCachedThumbnail(firstClip.filePath) ??
+                await VideoMetadataService.getThumbnailPath(firstClip.filePath);
+          } else {
+            imgPath = firstClip.filePath;
+          }
+          if (imgPath != null && File(imgPath).existsSync()) {
+            final bytes = await File(imgPath).readAsBytes();
+            final codec = await ui.instantiateImageCodec(bytes, targetWidth: 512);
+            final frame = await codec.getNextFrame();
+            frameImg = frame.image;
+            codec.dispose();
+
+            final srcSize = Size(frameImg.width.toDouble(), frameImg.height.toDouble());
+            final fitted = applyBoxFit(BoxFit.cover, srcSize, canvasSize);
+            final srcSub = Alignment.center.inscribe(fitted.source, Offset.zero & srcSize);
+            final dstSub = Alignment.center.inscribe(fitted.destination, Offset.zero & canvasSize);
+            canvas.drawImageRect(
+              frameImg,
+              srcSub,
+              dstSub,
+              Paint()..filterQuality = FilterQuality.high,
+            );
+          }
+        }
+      }
+
+      // Draw FrameFlow logo badge at bottom-right corner
+      try {
+        final logoData = await rootBundle.load('assets/images/app_logo.jpg');
+        final logoCodec = await ui.instantiateImageCodec(
+          logoData.buffer.asUint8List(logoData.offsetInBytes, logoData.lengthInBytes),
+          targetWidth: 128,
+        );
+        final logoFrame = await logoCodec.getNextFrame();
+        logoImg = logoFrame.image;
+        logoCodec.dispose();
+
+        const double badgeSize = 76.0;
+        const double margin = 10.0;
+        final badgeRect = const Rect.fromLTWH(
+          size - badgeSize - margin,
+          size - badgeSize - margin,
+          badgeSize,
+          badgeSize,
+        );
+        final badgeRRect = RRect.fromRectAndRadius(badgeRect, const Radius.circular(12));
+        canvas.save();
+        canvas.clipRRect(badgeRRect);
+        canvas.drawImageRect(
+          logoImg,
+          Rect.fromLTWH(0, 0, logoImg.width.toDouble(), logoImg.height.toDouble()),
+          badgeRect,
+          Paint()..filterQuality = FilterQuality.high,
+        );
+        canvas.restore();
+        canvas.drawRRect(
+          badgeRRect,
+          Paint()
+            ..color = Colors.black.withValues(alpha: 0.65)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0,
+        );
+      } catch (_) {}
+
+      final pic = recorder.endRecording();
+      final outImg = await pic.toImage(size, size);
+      pic.dispose();
+      final bd = await outImg.toByteData(format: ui.ImageByteFormat.png);
+      outImg.dispose();
+      if (bd == null) return null;
+
+      final thumbPath = _thumbPathForProjectFile(validPath);
+      final thumbFile = File(thumbPath);
+      if (!thumbFile.parent.existsSync()) {
+        thumbFile.parent.createSync(recursive: true);
+      }
+      await thumbFile.writeAsBytes(bd.buffer.asUint8List(), flush: true);
+      return thumbPath;
+    } catch (_) {
+      return null;
+    } finally {
+      frameImg?.dispose();
+      logoImg?.dispose();
+    }
+  }
+
   /// Saves a project to a `.frameflow` file.
   static Future<void> saveProject(Project project, String filePath) async {
     await ensureWindowsFileAssociation();
     final validPath = filePath.endsWith('.frameflow') ? filePath : '$filePath.frameflow';
+    final thumbPath = await _generateProjectThumbnailPng(project, validPath);
+    final map = <String, dynamic>{
+      'thumbnailPngPath': ?thumbPath,
+      ...projectToMap(project),
+    };
     final file = File(validPath);
-    final jsonStr = const JsonEncoder.withIndent('  ').convert(projectToMap(project));
+    final jsonStr = const JsonEncoder.withIndent('  ').convert(map);
     await file.writeAsString(jsonStr);
   }
 
@@ -261,7 +471,11 @@ class ProjectStorageService {
   static Future<void> saveProjectBackground(Project project, String filePath) async {
     try {
       final validPath = filePath.endsWith('.frameflow') ? filePath : '$filePath.frameflow';
-      final map = projectToMap(project);
+      final existingThumb = _thumbPathForProjectFile(validPath);
+      final map = <String, dynamic>{
+        if (File(existingThumb).existsSync()) 'thumbnailPngPath': existingThumb,
+        ...projectToMap(project),
+      };
       await Isolate.run(() async {
         final jsonStr = jsonEncode(map);
         await File(validPath).writeAsString(jsonStr);
