@@ -291,6 +291,39 @@ class FFmpegService {
           } else if (File(img.filePath).existsSync()) {
             final hasAudio = await AudioProbeService.hasAudioStream(img.filePath);
             final startSec = (img.sourceStartOffsetMs / 1000.0).toStringAsFixed(3);
+            bool renderedExact = false;
+            if (img.animations.isNotEmpty) {
+              renderedExact = await ImageClipRenderer.renderAnimatedVideoClip(
+                ffmpegPath: ffmpegPath,
+                item: img,
+                width: width,
+                height: height,
+                fps: config.fps,
+                transparentBg: upper,
+                hasAudio: hasAudio,
+                isMuted: isMuted,
+                outputPath: target.path,
+                onProgress: (r) => emitClipPoolProgress(i, r),
+                isCancelled: () => _isCancelled,
+                onProcessStarted: (p) => _activeWorkerProcesses.add(p),
+              );
+              if (renderedExact && upper && hasAudio && !isMuted) {
+                final upperWav = File('${tempDir.path}\\upper_vid_audio_$i.wav');
+                final aRes = await Process.run(ffmpegPath, [
+                  '-y',
+                  '-ss', startSec, '-t', durSec.toStringAsFixed(3),
+                  '-i', img.filePath,
+                  '-vn', '-ar', '44100', '-ac', '2',
+                  upperWav.path,
+                ]);
+                if (aRes.exitCode == 0 && upperWav.existsSync()) {
+                  upperVideoAudioPaths.add((path: upperWav.path, startMs: img.startMs));
+                }
+              }
+            }
+            if (renderedExact && target.existsSync()) {
+              normPaths[i] = target.path.replaceAll(r'\', '/');
+            } else if (!_isCancelled) {
             final List<String> cmdArgs;
             if (!upper && hasAudio && !isMuted) {
               cmdArgs = [
@@ -360,6 +393,7 @@ class FFmpegService {
               );
             }
             if (target.existsSync()) normPaths[i] = target.path.replaceAll(r'\', '/');
+            }
           }
           completedCount++;
           emitClipPoolProgress(i, 1.0);

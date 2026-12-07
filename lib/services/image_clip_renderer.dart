@@ -207,6 +207,191 @@ class ImageClipRenderer {
     }
   }
 
+  /// Renders an animated video [ImageItem] using the exact same
+  /// [AnimationTransformEvaluator] math and bounding-box clipping as the
+  /// viewport [PreviewCanvas].
+  static Future<bool> renderAnimatedVideoClip({
+    required String ffmpegPath,
+    required ImageItem item,
+    required int width,
+    required int height,
+    required int fps,
+    required bool transparentBg,
+    required bool hasAudio,
+    required bool isMuted,
+    required String outputPath,
+    required void Function(double ratio) onProgress,
+    bool Function()? isCancelled,
+    void Function(Process proc)? onProcessStarted,
+    String videoCodec = 'libx264',
+    String preset = 'ultrafast',
+    int crf = 14,
+  }) async {
+    final evenW = width & ~1;
+    final evenH = height & ~1;
+    final durSec = max(0.2, item.durationMs / 1000.0);
+    final durStr = durSec.toStringAsFixed(3);
+    final startSec = (item.sourceStartOffsetMs / 1000.0).toStringAsFixed(3);
+    final totalFrames = max(1, (durSec * fps).round());
+    final frameByteLen = evenW * evenH * 4;
+
+    final String decodeScaleFilter;
+    if (item.fitMode == ImageFitMode.fill) {
+      decodeScaleFilter =
+          'scale=$evenW:$evenH:force_original_aspect_ratio=increase,crop=$evenW:$evenH,setsar=1,format=rgba';
+    } else {
+      decodeScaleFilter =
+          'scale=$evenW:$evenH:force_original_aspect_ratio=decrease,pad=$evenW:$evenH:(ow-iw)/2:(oh-ih)/2:color=black@0.0,setsar=1,format=rgba';
+    }
+
+    final decodeProc = await Process.start(ffmpegPath, [
+      '-y',
+      '-ss', startSec,
+      '-t', durStr,
+      '-i', item.filePath,
+      '-vf', decodeScaleFilter,
+      '-r', '$fps',
+      '-f', 'rawvideo',
+      '-pix_fmt', 'rgba',
+      'pipe:1',
+    ]);
+    onProcessStarted?.call(decodeProc);
+    decodeProc.stderr.drain<void>().catchError((_) {});
+
+    final useSourceAudio = !transparentBg && hasAudio && !isMuted;
+    final encodeArgs = <String>[
+      '-y',
+      '-f', 'rawvideo',
+      '-pix_fmt', 'rgba',
+      '-s', '${evenW}x$evenH',
+      '-r', '$fps',
+      '-i', 'pipe:0',
+      if (useSourceAudio) ...[
+        '-ss', startSec,
+        '-t', durStr,
+        '-i', item.filePath,
+      ] else if (!transparentBg) ...[
+        '-f', 'lavfi',
+        '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+      ],
+      '-t', durStr,
+      if (transparentBg) ...[
+        '-an',
+        '-c:v', 'qtrle',
+        '-pix_fmt', 'argb',
+      ] else ...[
+        '-map', '0:v',
+        '-map', '1:a',
+        '-c:v', videoCodec,
+        if (videoCodec == 'libx264' || videoCodec == 'libx265') ...[
+          '-preset', preset,
+          '-crf', '$crf',
+        ],
+        '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+        if (useSourceAudio)
+          '-af', 'apad=whole_dur=$durStr,aresample=async=1000',
+      ],
+      outputPath,
+    ];
+
+    final encodeProc = await Process.start(ffmpegPath, encodeArgs);
+    onProcessStarted?.call(encodeProc);
+    encodeProc.stdout.drain<void>().catchError((_) {});
+    encodeProc.stderr.drain<void>().catchError((_) {});
+
+    bool encodeBroken = false;
+    encodeProc.exitCode.then((_) => encodeBroken = true);
+
+    ui.Image? lastFrameImg;
+    final builder = BytesBuilder(copy: false);
+    int frameIdx = 0;
+
+    Future<ui.Image> decodeRgbaImage(Uint8List rgba) {
+      final c = Completer<ui.Image>();
+      ui.decodeImageFromPixels(
+        rgba,
+        evenW,
+        evenH,
+        ui.PixelFormat.rgba8888,
+        c.complete,
+      );
+      return c.future;
+    }
+
+    try {
+      await for (final chunk in decodeProc.stdout) {
+        if (isCancelled?.call() == true || encodeBroken) break;
+        builder.add(chunk);
+        while (builder.length >= frameByteLen && frameIdx < totalFrames) {
+          if (isCancelled?.call() == true || encodeBroken) break;
+          final all = builder.takeBytes();
+          final frameBytes = Uint8List.sublistView(all, 0, frameByteLen);
+          if (all.length > frameByteLen) {
+            builder.add(Uint8List.sublistView(all, frameByteLen));
+          }
+          final decoded = await decodeRgbaImage(frameBytes);
+          lastFrameImg?.dispose();
+          lastFrameImg = decoded;
+
+          final elapsedMs = ((frameIdx * 1000.0) / fps).round().clamp(0, item.durationMs);
+          final outRgba = await _renderFrameRgba(
+            item: item,
+            srcImage: decoded,
+            blurredBgImage: null,
+            width: evenW,
+            height: evenH,
+            elapsedMs: elapsedMs,
+            transparentBg: transparentBg,
+          );
+          if (outRgba != null && !encodeBroken) {
+            encodeProc.stdin.add(outRgba);
+            if (frameIdx % 10 == 9) {
+              await encodeProc.stdin.flush();
+            }
+          }
+          frameIdx++;
+          if (frameIdx % 4 == 0 || frameIdx == totalFrames) {
+            onProgress((frameIdx / totalFrames).clamp(0.0, 0.99));
+          }
+        }
+      }
+
+      // Pad remaining frames if decoder ended slightly early.
+      while (frameIdx < totalFrames &&
+          lastFrameImg != null &&
+          isCancelled?.call() != true &&
+          !encodeBroken) {
+        final elapsedMs = ((frameIdx * 1000.0) / fps).round().clamp(0, item.durationMs);
+        final outRgba = await _renderFrameRgba(
+          item: item,
+          srcImage: lastFrameImg,
+          blurredBgImage: null,
+          width: evenW,
+          height: evenH,
+          elapsedMs: elapsedMs,
+          transparentBg: transparentBg,
+        );
+        if (outRgba != null && !encodeBroken) {
+          encodeProc.stdin.add(outRgba);
+        }
+        frameIdx++;
+      }
+
+      try {
+        await encodeProc.stdin.flush();
+        await encodeProc.stdin.close();
+      } catch (_) {}
+
+      await decodeProc.exitCode;
+      final exitCode = await encodeProc.exitCode;
+      onProgress(1.0);
+      return exitCode == 0 && File(outputPath).existsSync();
+    } finally {
+      lastFrameImg?.dispose();
+    }
+  }
+
   static Future<ui.Image> _renderBlurredBackground(
     ui.Image src,
     int width,
