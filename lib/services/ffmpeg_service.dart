@@ -789,6 +789,243 @@ class FFmpegService {
 
       if (canDirectCopySingle) {
         await File(normPaths[0]!).copy(config.outputPath);
+      } else if (targetDurationMs >= 4000 && textFilter.isEmpty) {
+        // Parallel chunked final render: split timeline into frame-aligned
+        // chunks, composite+encode each chunk directly at target CRF/codec
+        // across CPU cores, then stitch with `-c:v copy` (zero quality loss).
+        final totalFrames = max(1, ((totalSec * config.fps).round()));
+        final maxChunksByDuration = max(1, targetDurationMs ~/ 2000);
+        final chunkCount = min(
+          Platform.numberOfProcessors.clamp(2, 4),
+          maxChunksByDuration,
+        );
+
+        final chunkPaths = List<String?>.filled(chunkCount, null);
+        final chunkRatios = List<double>.filled(chunkCount, 0.0);
+
+        void emitChunkProgress(int cIdx, double ratio) {
+          chunkRatios[cIdx] = ratio.clamp(0.0, 1.0);
+          final avg = chunkRatios.reduce((a, b) => a + b) / chunkCount;
+          final pct = 0.40 + avg * 0.52;
+          onProgress(
+            pct.clamp(0.40, 0.92),
+            'Rendering 4K/HD chunks in parallel (${(avg * 100).round()}%)...',
+          );
+        }
+
+        Future<void> renderChunk(int c) async {
+          if (_isCancelled) return;
+          final startFrame = (c * totalFrames) ~/ chunkCount;
+          final endFrame = ((c + 1) * totalFrames) ~/ chunkCount;
+          final frameCount = endFrame - startFrame;
+          if (frameCount <= 0) return;
+
+          final chunkStartSec = startFrame / config.fps;
+          final chunkDurSec = frameCount / config.fps;
+          final chunkStartMs = (chunkStartSec * 1000.0).round();
+          final chunkEndMs = ((endFrame / config.fps) * 1000.0).round();
+
+          final chunkOps = overlayOps
+              .where((op) => op.endMs > chunkStartMs && op.startMs < chunkEndMs)
+              .toList();
+
+          // If this chunk exceeds overlay batch limit, fall back cleanly later.
+          if (chunkOps.length > maxOverlaysPerPass) {
+            throw StateError('Chunk $c exceeds overlay batch limit');
+          }
+
+          final chunkOut = '${tempDir.path}\\final_chunk_$c.mp4';
+          final args = <String>[
+            '-y',
+            '-ss', chunkStartSec.toStringAsFixed(6),
+            '-t', chunkDurSec.toStringAsFixed(6),
+            '-f', 'concat', '-safe', '0', '-i', concatFile.path,
+          ];
+
+          int nextIn = 1;
+          if (chunkOps.isNotEmpty) {
+            final fc = StringBuffer();
+            fc.write('[0:v]setsar=1,format=yuv420p[v0];');
+            String prev = 'v0';
+            for (int i = 0; i < chunkOps.length; i++) {
+              final op = chunkOps[i];
+              final relStartMs = op.startMs - chunkStartMs;
+              final visStartSec = (max(0, relStartMs) / 1000.0).toStringAsFixed(3);
+              final visEndSec =
+                  (min(chunkEndMs - chunkStartMs, op.endMs - chunkStartMs) / 1000.0)
+                      .toStringAsFixed(3);
+
+              if (op.isVideoClip) {
+                final seekInOpSec =
+                    (max(0, chunkStartMs - op.startMs) / 1000.0).toStringAsFixed(3);
+                args.addAll(['-ss', seekInOpSec, '-i', op.path]);
+              } else {
+                args.addAll(['-i', op.path]);
+              }
+              final inIdx = nextIn++;
+              final next = (i == chunkOps.length - 1) ? 'vout' : 'v${i + 1}';
+              final opDurMs = max(60, op.endMs - op.startMs);
+              final scaledOpAnim = CaptionTimingHelper.resolveRelativeAnimDurations(
+                animInMs: op.animInMs,
+                animOutMs: 0,
+                actualDurationMs: opDurMs,
+                maxBudgetRatio: 0.75,
+              );
+              final inS = (max(30, scaledOpAnim.inMs) / 1000.0).toStringAsFixed(3);
+              final sOrig = (relStartMs / 1000.0).toStringAsFixed(3);
+
+              String xExpr = '${op.x}';
+              String yExpr = '${op.y}';
+              switch (op.animType) {
+                case TextAnimationType.slideUp:
+                  yExpr = "'${op.y}+if(lt(t,$sOrig+$inS),(1-(t-$sOrig)/$inS)*36,0)'";
+                  break;
+                case TextAnimationType.slideDown:
+                  yExpr = "'${op.y}-if(lt(t,$sOrig+$inS),(1-(t-$sOrig)/$inS)*36,0)'";
+                  break;
+                case TextAnimationType.slideLeft:
+                  xExpr = "'${op.x}+if(lt(t,$sOrig+$inS),(1-(t-$sOrig)/$inS)*50,0)'";
+                  break;
+                case TextAnimationType.slideRight:
+                case TextAnimationType.skewSlide:
+                  xExpr = "'${op.x}-if(lt(t,$sOrig+$inS),(1-(t-$sOrig)/$inS)*50,0)'";
+                  break;
+                case TextAnimationType.bounce:
+                case TextAnimationType.dropBounce:
+                  yExpr = "'${op.y}-if(lt(t,$sOrig+$inS),abs(sin((t-$sOrig)/$inS*PI*2))*(1-(t-$sOrig)/$inS)*28,0)'";
+                  break;
+                case TextAnimationType.float:
+                  yExpr = "'${op.y}+sin((t-$sOrig)*4)*6'";
+                  break;
+                case TextAnimationType.shake:
+                  xExpr = "'${op.x}+if(lt(t,$sOrig+$inS),sin((t-$sOrig)*35)*10*(1-(t-$sOrig)/$inS),0)'";
+                  break;
+                default:
+                  break;
+              }
+              if (op.isVideoClip) {
+                final ovLbl = 'ov$i';
+                fc.write('[$inIdx:v]setpts=PTS-STARTPTS+$visStartSec/TB[$ovLbl];');
+                fc.write(
+                    "[$prev][$ovLbl]overlay=x=$xExpr:y=$yExpr:eof_action=pass:enable='between(t,$visStartSec,$visEndSec)'[$next];");
+              } else {
+                fc.write(
+                    "[$prev][$inIdx:v]overlay=x=$xExpr:y=$yExpr:eof_action=repeat:enable='between(t,$visStartSec,$visEndSec)'[$next];");
+              }
+              prev = next;
+            }
+            var fcStr = fc.toString();
+            if (fcStr.endsWith(';')) fcStr = fcStr.substring(0, fcStr.length - 1);
+            args.addAll(['-filter_complex', fcStr, '-map', '[vout]']);
+          } else {
+            args.addAll(['-map', '0:v', '-vf', 'setsar=1,format=yuv420p']);
+          }
+
+          args.addAll([
+            '-an',
+            '-r', '${config.fps}', '-fps_mode', 'cfr',
+            '-g', '${config.fps}',
+            '-c:v', config.codec.ffmpegCodec,
+            '-crf', '${config.quality.crf}',
+            '-preset', 'fast',
+            '-t', chunkDurSec.toStringAsFixed(6),
+            chunkOut,
+          ]);
+
+          final code = await _runFFmpegWithProgress(
+            ffmpegPath,
+            args,
+            chunkDurSec,
+            (r) => emitChunkProgress(c, r),
+          );
+          if (code != 0 || !File(chunkOut).existsSync()) {
+            throw Exception('Chunk $c failed with exit code $code');
+          }
+          chunkPaths[c] = chunkOut.replaceAll(r'\', '/');
+          emitChunkProgress(c, 1.0);
+        }
+
+        bool chunkedOk = false;
+        try {
+          await Future.wait(List.generate(chunkCount, (c) => renderChunk(c)));
+          if (!_isCancelled && chunkPaths.every((p) => p != null)) {
+            onProgress(0.93, 'Stitching chunks losslessly (-c:v copy)...');
+            final chunkConcat = File('${tempDir.path}\\chunks_concat.txt');
+            final cBuf = StringBuffer()..writeln('ffconcat version 1.0');
+            for (final p in chunkPaths) {
+              cBuf.writeln("file '${p!.replaceAll("'", r"'\''")}'");
+            }
+            await chunkConcat.writeAsString(cBuf.toString());
+
+            final stitchArgs = <String>[
+              '-y',
+              '-f', 'concat', '-safe', '0', '-i', chunkConcat.path,
+              '-f', 'concat', '-safe', '0', '-i', concatFile.path,
+              if (mixedAudioPath != null) ...['-i', mixedAudioPath],
+              '-map', '0:v',
+              if (mixedAudioPath != null) ...[
+                '-filter_complex',
+                '[1:a][2:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000[aout]',
+                '-map', '[aout]',
+              ] else ...[
+                '-map', '1:a',
+                '-af', 'apad=whole_dur=${totalSec.toStringAsFixed(3)},aresample=async=1000',
+              ],
+              '-c:v', 'copy',
+              '-c:a', 'aac', '-b:a', '192k', '-ar', '44100',
+              '-t', totalSec.toStringAsFixed(3),
+              config.outputPath,
+            ];
+            final stitchRes = await Process.run(ffmpegPath, stitchArgs);
+            chunkedOk = stitchRes.exitCode == 0 && File(config.outputPath).existsSync();
+          }
+        } catch (_) {
+          chunkedOk = false;
+        }
+
+        if (!chunkedOk && !_isCancelled) {
+          // Clean fallback to standard composite if chunked path hits an edge case.
+          if (overlayOps.length <= maxOverlaysPerPass) {
+            await runSingleCompositePass(
+              baseInputPath: concatFile.path,
+              baseIsConcat: true,
+              extraAudioPath: mixedAudioPath,
+              opsBatch: overlayOps,
+              outPath: config.outputPath,
+              isFinalPass: true,
+              fallbackDrawText: textFilter,
+            );
+          } else {
+            String currentVideo = concatFile.path;
+            bool currentIsConcat = true;
+            String? pendingAudio = mixedAudioPath;
+            final totalBatches = (overlayOps.length / maxOverlaysPerPass).ceil();
+            for (int b = 0; b < totalBatches; b++) {
+              if (_isCancelled) {
+                _cleanup(config.outputPath);
+                return false;
+              }
+              final start = b * maxOverlaysPerPass;
+              final end = min(overlayOps.length, start + maxOverlaysPerPass);
+              final batch = overlayOps.sublist(start, end);
+              final isFinal = b == totalBatches - 1;
+              final batchOut = isFinal
+                  ? config.outputPath
+                  : '${tempDir.path}\\pass_$b.mp4';
+              await runSingleCompositePass(
+                baseInputPath: currentVideo,
+                baseIsConcat: currentIsConcat,
+                extraAudioPath: pendingAudio,
+                opsBatch: batch,
+                outPath: batchOut,
+                isFinalPass: isFinal,
+              );
+              currentVideo = batchOut;
+              currentIsConcat = false;
+              pendingAudio = null;
+            }
+          }
+        }
       } else if (overlayOps.length <= maxOverlaysPerPass) {
         await runSingleCompositePass(
           baseInputPath: concatFile.path,
