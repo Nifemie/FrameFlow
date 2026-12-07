@@ -197,8 +197,8 @@ class ProjectStorageService {
         if (localAppData != null && localAppData.isNotEmpty) {
           final icoDir = Directory('$localAppData\\FrameFlow');
           if (!icoDir.existsSync()) icoDir.createSync(recursive: true);
-          final icoFile = File('${icoDir.path}\\frameflow_file.ico');
           final data = await rootBundle.load('assets/images/app_icon.ico');
+          final icoFile = File('${icoDir.path}\\frameflow_file_${data.lengthInBytes}.ico');
           await icoFile.writeAsBytes(
             data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
             flush: true,
