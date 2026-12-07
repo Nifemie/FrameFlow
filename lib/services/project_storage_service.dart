@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart' show Color, Colors, Offset, Paint, PaintingStyle, Rect, RRect, Radius, Size, BoxFit, applyBoxFit, Alignment, FilterQuality;
+import 'package:flutter/material.dart' show Color, Offset, Paint, Rect, Size, BoxFit, applyBoxFit, Alignment, FilterQuality;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
@@ -334,7 +334,6 @@ class ProjectStorageService {
     if (localAppData == null || localAppData.isEmpty) return null;
 
     ui.Image? frameImg;
-    ui.Image? logoImg;
     try {
       const int size = 256;
       const canvasSize = Size(256, 256);
@@ -392,44 +391,6 @@ class ProjectStorageService {
         }
       }
 
-      // Draw FrameFlow logo badge at bottom-right corner
-      try {
-        final logoData = await rootBundle.load('assets/images/app_logo.jpg');
-        final logoCodec = await ui.instantiateImageCodec(
-          logoData.buffer.asUint8List(logoData.offsetInBytes, logoData.lengthInBytes),
-          targetWidth: 128,
-        );
-        final logoFrame = await logoCodec.getNextFrame();
-        logoImg = logoFrame.image;
-        logoCodec.dispose();
-
-        const double badgeSize = 76.0;
-        const double margin = 10.0;
-        final badgeRect = const Rect.fromLTWH(
-          size - badgeSize - margin,
-          size - badgeSize - margin,
-          badgeSize,
-          badgeSize,
-        );
-        final badgeRRect = RRect.fromRectAndRadius(badgeRect, const Radius.circular(12));
-        canvas.save();
-        canvas.clipRRect(badgeRRect);
-        canvas.drawImageRect(
-          logoImg,
-          Rect.fromLTWH(0, 0, logoImg.width.toDouble(), logoImg.height.toDouble()),
-          badgeRect,
-          Paint()..filterQuality = FilterQuality.high,
-        );
-        canvas.restore();
-        canvas.drawRRect(
-          badgeRRect,
-          Paint()
-            ..color = Colors.black.withValues(alpha: 0.65)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.0,
-        );
-      } catch (_) {}
-
       final pic = recorder.endRecording();
       final outImg = await pic.toImage(size, size);
       pic.dispose();
@@ -448,7 +409,6 @@ class ProjectStorageService {
       return null;
     } finally {
       frameImg?.dispose();
-      logoImg?.dispose();
     }
   }
 
