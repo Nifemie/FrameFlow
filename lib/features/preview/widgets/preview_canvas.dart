@@ -380,8 +380,8 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
         child: Transform.rotate(
           angle: animT.rotation,
           child: Transform.scale(
-            scaleX: animT.scaleX,
-            scaleY: animT.scaleY,
+            scaleX: animT.scaleX.clamp(0.001, 10.0),
+            scaleY: animT.scaleY.clamp(0.001, 10.0),
             child: Opacity(
               opacity: (baseT.opacity * animT.opacity).clamp(0.0, 1.0),
               child: content,
