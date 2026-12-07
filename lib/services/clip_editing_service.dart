@@ -406,6 +406,88 @@ class ClipEditingService {
     );
   }
 
+  /// Trims ONLY [clipId] so everything before [playheadMs] is deleted,
+  /// leaving all other clips on the track at their exact positions.
+  static List<ImageItem>? trimSingleClipBeforePlayhead({
+    required List<ImageItem> images,
+    required String clipId,
+    required int playheadMs,
+    int? voiceOverDurationMs,
+  }) {
+    final idx = images.indexWhere((img) => img.id == clipId);
+    if (idx < 0) return null;
+    final target = images[idx];
+    if (playheadMs <= target.startMs + 100 || playheadMs >= target.endMs - 100) {
+      return null;
+    }
+
+    final cutDelta = playheadMs - target.startMs;
+    final updated = <ImageItem>[];
+    for (int i = 0; i < images.length; i++) {
+      final img = images[i];
+      if (i == idx) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: TimeParser.formatDetailed(playheadMs),
+          userEndTimestampInput: TimeParser.formatDetailed(target.endMs),
+          sourceStartOffsetMs: img.isVideo ? (img.sourceStartOffsetMs + cutDelta) : img.sourceStartOffsetMs,
+        ));
+      } else if (img.trackId == target.trackId) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: img.userStartTimestampInput ?? TimeParser.formatDetailed(img.startMs),
+          userEndTimestampInput: img.userEndTimestampInput ?? TimeParser.formatDetailed(img.endMs),
+        ));
+      } else {
+        updated.add(img);
+      }
+    }
+
+    return TimingEngine.calculateSequence(
+      images: updated,
+      voiceOverDurationMs: voiceOverDurationMs,
+      snapFinalImageToAudio: false,
+    );
+  }
+
+  /// Cuts and deletes everything after [playheadMs] on ONLY [clipId],
+  /// leaving all other clips on the track at their exact positions.
+  static List<ImageItem>? trimSingleClipAfterPlayhead({
+    required List<ImageItem> images,
+    required String clipId,
+    required int playheadMs,
+    int? voiceOverDurationMs,
+  }) {
+    final idx = images.indexWhere((img) => img.id == clipId);
+    if (idx < 0) return null;
+    final target = images[idx];
+    if (playheadMs <= target.startMs + 100 || playheadMs >= target.endMs - 100) {
+      return null;
+    }
+
+    final updated = <ImageItem>[];
+    for (int i = 0; i < images.length; i++) {
+      final img = images[i];
+      if (i == idx) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: img.userStartTimestampInput ?? TimeParser.formatDetailed(target.startMs),
+          userEndTimestampInput: TimeParser.formatDetailed(playheadMs),
+        ));
+      } else if (img.trackId == target.trackId) {
+        updated.add(img.copyWith(
+          userStartTimestampInput: img.userStartTimestampInput ?? TimeParser.formatDetailed(img.startMs),
+          userEndTimestampInput: img.userEndTimestampInput ?? TimeParser.formatDetailed(img.endMs),
+        ));
+      } else {
+        updated.add(img);
+      }
+    }
+
+    return TimingEngine.calculateSequence(
+      images: updated,
+      voiceOverDurationMs: voiceOverDurationMs,
+      snapFinalImageToAudio: false,
+    );
+  }
+
   static String _cleanPartName(String original, int partNum) {
     final base = original.replaceAll(RegExp(r'\s*\(Part\s*\d+\)$'), '');
     return '$base (Part $partNum)';

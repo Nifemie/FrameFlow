@@ -213,6 +213,50 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       ref.read(exportRangeProvider.notifier).setOutPoint(ms, totalDurationMs: totalMs);
       return true;
     }
+    if (event.logicalKey == LogicalKeyboardKey.bracketLeft) {
+      final ms = ref.read(playheadPositionProvider);
+      final selImg = ref.read(selectedImageIdProvider);
+      final selAud = ref.read(selectedAudioClipIdProvider);
+      final ok = notifier.trimSingleAssetBeforePlayhead(
+        ms,
+        selectedImageId: selImg,
+        selectedAudioId: selAud,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(milliseconds: 1000),
+            content: Text(ok
+                ? '✂️ Deleted before ${TimeParser.formatDetailed(ms)} on active asset'
+                : 'Place playhead inside an asset (>100ms from edges) to trim start'),
+          ),
+        );
+      }
+      return true;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.bracketRight) {
+      final ms = ref.read(playheadPositionProvider);
+      final selImg = ref.read(selectedImageIdProvider);
+      final selAud = ref.read(selectedAudioClipIdProvider);
+      final ok = notifier.trimSingleAssetAfterPlayhead(
+        ms,
+        selectedImageId: selImg,
+        selectedAudioId: selAud,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(milliseconds: 1000),
+            content: Text(ok
+                ? '✂️ Cut & deleted after ${TimeParser.formatDetailed(ms)} on active asset'
+                : 'Place playhead inside an asset (>100ms from edges) to trim end'),
+          ),
+        );
+      }
+      return true;
+    }
     if (HardwareKeyboard.instance.isAltPressed && event.logicalKey == LogicalKeyboardKey.keyX) {
       ref.read(exportRangeProvider.notifier).clearRange();
       return true;

@@ -845,6 +845,90 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: 'Delete before playhead in active asset ([)',
+                          child: InkWell(
+                            onTap: () {
+                              final ms = ref.read(playheadPositionProvider);
+                              final selImg = ref.read(selectedImageIdProvider);
+                              final selAud = ref.read(selectedAudioClipIdProvider);
+                              final ok = ref.read(projectProvider.notifier).trimSingleAssetBeforePlayhead(
+                                    ms,
+                                    selectedImageId: selImg,
+                                    selectedAudioId: selAud,
+                                  );
+                              if (!ok && context.mounted) {
+                                ScaffoldMessenger.of(context).clearSnackBars();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    duration: Duration(milliseconds: 1200),
+                                    content: Text('Place playhead inside a single asset (>100ms from edges) to trim start'),
+                                  ),
+                                );
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(4),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: theme.cardSurfaceColor,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: theme.borderColor),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.first_page, size: 11, color: theme.buttonColor),
+                                  const SizedBox(width: 3),
+                                  Text('Trim Start ([)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Tooltip(
+                          message: 'Cut & delete after playhead in active asset (])',
+                          child: InkWell(
+                            onTap: () {
+                              final ms = ref.read(playheadPositionProvider);
+                              final selImg = ref.read(selectedImageIdProvider);
+                              final selAud = ref.read(selectedAudioClipIdProvider);
+                              final ok = ref.read(projectProvider.notifier).trimSingleAssetAfterPlayhead(
+                                    ms,
+                                    selectedImageId: selImg,
+                                    selectedAudioId: selAud,
+                                  );
+                              if (!ok && context.mounted) {
+                                ScaffoldMessenger.of(context).clearSnackBars();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    duration: Duration(milliseconds: 1200),
+                                    content: Text('Place playhead inside a single asset (>100ms from edges) to trim end'),
+                                  ),
+                                );
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(4),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: theme.cardSurfaceColor,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: theme.borderColor),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.last_page, size: 11, color: theme.buttonColor),
+                                  const SizedBox(width: 3),
+                                  Text('Trim End (])', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                         if (rangeState.savedRanges.isNotEmpty || rangeState.hasRange) ...[
                           const SizedBox(width: 4),
                           Builder(

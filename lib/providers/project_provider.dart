@@ -1092,6 +1092,101 @@ class ProjectNotifier extends StateNotifier<Project> {
     return false;
   }
 
+  /// Resolves the single active clip (image/video OR audio) under [playheadMs]
+  /// and deletes everything BEFORE [playheadMs] in that single asset only (`[`).
+  bool trimSingleAssetBeforePlayhead(
+    int playheadMs, {
+    String? selectedImageId,
+    String? selectedAudioId,
+  }) {
+    final targetImage = _resolveSingleImageAtPlayhead(playheadMs, selectedImageId);
+    if (targetImage != null) {
+      final res = ClipEditingService.trimSingleClipBeforePlayhead(
+        images: state.images,
+        clipId: targetImage.id,
+        playheadMs: playheadMs,
+        voiceOverDurationMs: state.voiceOver?.durationMs,
+      );
+      if (res == null) return false;
+      _undoRedo.recordSnapshot(state);
+      state = state.copyWith(images: res);
+      return true;
+    }
+
+    final targetAudio = _resolveSingleAudioAtPlayhead(playheadMs, selectedAudioId);
+    if (targetAudio != null) {
+      trimAudioClipStart(targetAudio.id, playheadMs);
+      return true;
+    }
+    return false;
+  }
+
+  /// Resolves the single active clip (image/video OR audio) under [playheadMs]
+  /// and cuts & deletes everything AFTER [playheadMs] in that single asset only (`]`).
+  bool trimSingleAssetAfterPlayhead(
+    int playheadMs, {
+    String? selectedImageId,
+    String? selectedAudioId,
+  }) {
+    final targetImage = _resolveSingleImageAtPlayhead(playheadMs, selectedImageId);
+    if (targetImage != null) {
+      final res = ClipEditingService.trimSingleClipAfterPlayhead(
+        images: state.images,
+        clipId: targetImage.id,
+        playheadMs: playheadMs,
+        voiceOverDurationMs: state.voiceOver?.durationMs,
+      );
+      if (res == null) return false;
+      _undoRedo.recordSnapshot(state);
+      state = state.copyWith(images: res);
+      return true;
+    }
+
+    final targetAudio = _resolveSingleAudioAtPlayhead(playheadMs, selectedAudioId);
+    if (targetAudio != null) {
+      final newDur = playheadMs - targetAudio.startTimelineMs;
+      if (newDur < 200) return false;
+      trimAudioClipEnd(targetAudio.id, newDur);
+      return true;
+    }
+    return false;
+  }
+
+  ImageItem? _resolveSingleImageAtPlayhead(int playheadMs, String? selectedImageId) {
+    bool inside(ImageItem img) =>
+        state.isTrackVisible(img.trackId) &&
+        playheadMs > img.startMs + 100 &&
+        playheadMs < img.endMs - 100;
+
+    if (selectedImageId != null) {
+      for (final img in state.images) {
+        if (img.id == selectedImageId && inside(img)) return img;
+      }
+    }
+    for (final img in state.images) {
+      if (inside(img)) return img;
+    }
+    return null;
+  }
+
+  AudioClipItem? _resolveSingleAudioAtPlayhead(int playheadMs, String? selectedAudioId) {
+    final clips = state.audioClips.isNotEmpty ? state.audioClips : state.effectiveAudioClips;
+    bool inside(AudioClipItem c) =>
+        state.isTrackVisible(c.trackId) &&
+        playheadMs > c.startTimelineMs + 100 &&
+        playheadMs < c.endTimelineMs - 100;
+
+    if (selectedAudioId != null) {
+      for (final c in clips) {
+        if (c.id == selectedAudioId && inside(c)) return c;
+      }
+    }
+    for (final c in clips) {
+      if (inside(c)) return c;
+    }
+    return null;
+  }
+
   void deleteAudioClip(String clipId) {
     _undoRedo.recordSnapshot(state);
     final clips = state.audioClips.isNotEmpty ? state.audioClips : state.effectiveAudioClips;
