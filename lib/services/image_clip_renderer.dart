@@ -330,48 +330,37 @@ class ImageClipRenderer {
         ? Size(srcImage.width.toDouble(), srcImage.height.toDouble())
         : null;
 
-    if (item.animations.isNotEmpty &&
-        AnimationTransformEvaluator.hasInPlaceZoom(item.animations)) {
-      final outerAnims = item.animations
-          .where((a) => !AnimationTransformEvaluator.inPlaceZoomPresets.contains(a.presetId))
-          .toList();
-      final innerAnims = item.animations
-          .where((a) => AnimationTransformEvaluator.inPlaceZoomPresets.contains(a.presetId))
-          .toList();
-
-      final outerT = outerAnims.isEmpty
-          ? item.transform
-          : AnimationTransformEvaluator.evaluate(
-              baseTransform: item.transform,
-              animations: outerAnims,
-              clipElapsedMs: elapsedMs,
-              clipDurationMs: item.durationMs,
-            );
-      final innerT = AnimationTransformEvaluator.evaluate(
+    if (item.animations.isNotEmpty) {
+      final animT = AnimationTransformEvaluator.evaluate(
         baseTransform: AssetTransform.identity,
-        animations: innerAnims,
+        animations: item.animations,
         clipElapsedMs: elapsedMs,
         clipDurationMs: item.durationMs,
       );
 
+      final baseT = item.transform;
       final baseSize = _computeBaseSize(canvasSize, natSize, item.fitMode);
       final cx = canvasSize.width * 0.5;
       final cy = canvasSize.height * 0.5;
 
       canvas.save();
-      canvas.translate(cx + outerT.positionX * cx, cy + outerT.positionY * cy);
-      canvas.rotate(outerT.rotation);
-      canvas.scale(outerT.scaleX, outerT.scaleY);
+      canvas.translate(cx + baseT.positionX * cx, cy + baseT.positionY * cy);
+      canvas.rotate(baseT.rotation);
+      canvas.scale(baseT.scaleX, baseT.scaleY);
 
-      // Clip to the asset's base bounding box so in-place zoom/pan stays in bounds.
+      // Clip to the asset's base bounding box so all animations & directions stay in bounds.
       canvas.clipRect(Rect.fromCenter(
         center: Offset.zero,
         width: baseSize.width,
         height: baseSize.height,
       ));
 
-      canvas.translate(innerT.positionX * cx, innerT.positionY * cy);
-      canvas.scale(innerT.scaleX, innerT.scaleY);
+      canvas.translate(
+        animT.positionX * baseSize.width * 0.5,
+        animT.positionY * baseSize.height * 0.5,
+      );
+      canvas.rotate(animT.rotation);
+      canvas.scale(animT.scaleX, animT.scaleY);
       canvas.translate(-cx, -cy);
 
       _drawAssetContent(
@@ -380,18 +369,11 @@ class ImageClipRenderer {
         srcImage: srcImage,
         blurredBgImage: blurredBgImage,
         canvasSize: canvasSize,
-        opacity: (outerT.opacity * innerT.opacity).clamp(0.0, 1.0),
+        opacity: (baseT.opacity * animT.opacity).clamp(0.0, 1.0),
       );
       canvas.restore();
     } else {
-      final evalT = item.animations.isEmpty
-          ? item.transform
-          : AnimationTransformEvaluator.evaluate(
-              baseTransform: item.transform,
-              animations: item.animations,
-              clipElapsedMs: elapsedMs,
-              clipDurationMs: item.durationMs,
-            );
+      final evalT = item.transform;
 
       final cx = canvasSize.width * 0.5;
       final cy = canvasSize.height * 0.5;
