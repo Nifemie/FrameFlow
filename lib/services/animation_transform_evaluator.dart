@@ -4,6 +4,21 @@ import '../models/asset_transform.dart';
 import '../models/keyframe_item.dart';
 
 class AnimationTransformEvaluator {
+  /// Presets that zoom/pan inside the asset's own frame rather than moving/scaling
+  /// the asset's outer bounding box when scaled down.
+  static const Set<String> inPlaceZoomPresets = {
+    'zoomOutEntrance',
+    'slowZoomIn',
+    'slowZoomOut',
+    'kenBurnsPanZoom',
+    'pulseZoom',
+    'heartbeat',
+    'drift',
+  };
+
+  static bool hasInPlaceZoom(List<AssetAnimation> animations) =>
+      animations.any((a) => inPlaceZoomPresets.contains(a.presetId));
+
   static AssetTransform evaluate({
     required AssetTransform baseTransform,
     required List<AssetAnimation> animations,
@@ -22,6 +37,61 @@ class AnimationTransformEvaluator {
     double rotation = baseTransform.rotation;
     double opacity = baseTransform.opacity;
 
+    const pureSlidePresets = {
+      'slideInLeft',
+      'slideInRight',
+      'slideInTop',
+      'slideInBottom',
+      'slideOutLeft',
+      'slideOutRight',
+      'slideOutTop',
+      'slideOutBottom',
+    };
+    const pureMovePresets = {
+      'moveLeft',
+      'moveRight',
+      'moveUp',
+      'moveDown',
+    };
+    const continuousPresets = {
+      'moveLeft',
+      'moveRight',
+      'moveUp',
+      'moveDown',
+      'drift',
+      'shake',
+      'wobble',
+      'slowZoomIn',
+      'slowZoomOut',
+      'pulseZoom',
+      'rotateClockwise',
+      'rotateCounterClockwise',
+      'continuousRotation',
+      'rocking',
+      'fadePulse',
+      'flickerOpacity',
+      'kenBurnsPanZoom',
+      'floatBob',
+      'smoothSway',
+      'heartbeat',
+      'jiggle',
+    };
+
+    void applyDirectionalSlide(String dir, double easeIn, double easeOut, bool hasIn, bool hasOut, int aDur, double intensity) {
+      if (hasIn && elapsed < aDur) {
+        if (dir == 'left') posX += (-1.0 + easeIn) * 0.8 * intensity;
+        if (dir == 'right') posX += (1.0 - easeIn) * 0.8 * intensity;
+        if (dir == 'top') posY += (-1.0 + easeIn) * 0.8 * intensity;
+        if (dir == 'bottom') posY += (1.0 - easeIn) * 0.8 * intensity;
+      }
+      if (hasOut && remaining < aDur) {
+        if (dir == 'left') posX += (1.0 - easeOut) * -0.8 * intensity;
+        if (dir == 'right') posX += (1.0 - easeOut) * 0.8 * intensity;
+        if (dir == 'top') posY += (1.0 - easeOut) * -0.8 * intensity;
+        if (dir == 'bottom') posY += (1.0 - easeOut) * 0.8 * intensity;
+      }
+    }
+
     for (final anim in animations) {
       final aDur = max(50, anim.durationMs);
       final pIn = (elapsed / aDur).clamp(0.0, 1.0);
@@ -33,23 +103,26 @@ class AnimationTransformEvaluator {
       final hasIn = anim.isEntrance;
       final hasOut = anim.isExit;
 
-      // Directional override
-      if (anim.direction != 'center') {
-        if (hasIn && elapsed < aDur) {
-          if (anim.direction == 'left') posX += (-1.0 + easeIn) * 0.8 * anim.intensity;
-          if (anim.direction == 'right') posX += (1.0 - easeIn) * 0.8 * anim.intensity;
-          if (anim.direction == 'top') posY += (-1.0 + easeIn) * 0.8 * anim.intensity;
-          if (anim.direction == 'bottom') posY += (1.0 - easeIn) * 0.8 * anim.intensity;
-          opacity *= easeIn;
+      // Apply directional motion when direction != 'center':
+      // - For pure slide/move presets, direction overrides the preset's axis.
+      // - For all other presets (zoomIn, bounceIn, popIn, fadeIn, rotateIn, etc.),
+      //   direction adds directional motion IN ADDITION to the preset effect.
+      final hasDirOverride = anim.direction != 'center';
+      if (hasDirOverride) {
+        if (pureMovePresets.contains(anim.presetId) || continuousPresets.contains(anim.presetId)) {
+          if (anim.direction == 'left') posX -= 0.15 * easedT * anim.intensity;
+          if (anim.direction == 'right') posX += 0.15 * easedT * anim.intensity;
+          if (anim.direction == 'top') posY -= 0.15 * easedT * anim.intensity;
+          if (anim.direction == 'bottom') posY += 0.15 * easedT * anim.intensity;
+          if (pureMovePresets.contains(anim.presetId)) continue;
+        } else {
+          applyDirectionalSlide(anim.direction, easeIn, easeOut, hasIn, hasOut, aDur, anim.intensity);
+          if (pureSlidePresets.contains(anim.presetId)) {
+            if (hasIn && elapsed < aDur) opacity *= easeIn;
+            if (hasOut && remaining < aDur) opacity *= easeOut;
+            continue;
+          }
         }
-        if (hasOut && remaining < aDur) {
-          if (anim.direction == 'left') posX += (1.0 - easeOut) * -0.8 * anim.intensity;
-          if (anim.direction == 'right') posX += (1.0 - easeOut) * 0.8 * anim.intensity;
-          if (anim.direction == 'top') posY += (1.0 - easeOut) * -0.8 * anim.intensity;
-          if (anim.direction == 'bottom') posY += (1.0 - easeOut) * 0.8 * anim.intensity;
-          opacity *= easeOut;
-        }
-        continue;
       }
 
       switch (anim.presetId) {
@@ -69,23 +142,27 @@ class AnimationTransformEvaluator {
           break;
         case 'slideInLeft':
         case 'slideOutLeft':
-          if (hasIn && elapsed < aDur) { posX += (-1.0 + easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
-          if (hasOut && remaining < aDur) { posX += (-1.0 + easeOut) * -0.8 * anim.intensity; opacity *= easeOut; }
+          applyDirectionalSlide('left', easeIn, easeOut, hasIn, hasOut, aDur, anim.intensity);
+          if (hasIn && elapsed < aDur) opacity *= easeIn;
+          if (hasOut && remaining < aDur) opacity *= easeOut;
           break;
         case 'slideInRight':
         case 'slideOutRight':
-          if (hasIn && elapsed < aDur) { posX += (1.0 - easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
-          if (hasOut && remaining < aDur) { posX += (1.0 - easeOut) * 0.8 * anim.intensity; opacity *= easeOut; }
+          applyDirectionalSlide('right', easeIn, easeOut, hasIn, hasOut, aDur, anim.intensity);
+          if (hasIn && elapsed < aDur) opacity *= easeIn;
+          if (hasOut && remaining < aDur) opacity *= easeOut;
           break;
         case 'slideInTop':
         case 'slideOutTop':
-          if (hasIn && elapsed < aDur) { posY += (-1.0 + easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
-          if (hasOut && remaining < aDur) { posY += (-1.0 + easeOut) * -0.8 * anim.intensity; opacity *= easeOut; }
+          applyDirectionalSlide('top', easeIn, easeOut, hasIn, hasOut, aDur, anim.intensity);
+          if (hasIn && elapsed < aDur) opacity *= easeIn;
+          if (hasOut && remaining < aDur) opacity *= easeOut;
           break;
         case 'slideInBottom':
         case 'slideOutBottom':
-          if (hasIn && elapsed < aDur) { posY += (1.0 - easeIn) * 0.8 * anim.intensity; opacity *= easeIn; }
-          if (hasOut && remaining < aDur) { posY += (1.0 - easeOut) * 0.8 * anim.intensity; opacity *= easeOut; }
+          applyDirectionalSlide('bottom', easeIn, easeOut, hasIn, hasOut, aDur, anim.intensity);
+          if (hasIn && elapsed < aDur) opacity *= easeIn;
+          if (hasOut && remaining < aDur) opacity *= easeOut;
           break;
         case 'popIn':
           if (hasIn && elapsed < aDur) { final s = (0.2 + 0.8 * easeIn); scaleX *= s; scaleY *= s; opacity *= easeIn; }

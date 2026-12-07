@@ -348,16 +348,89 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
   }
 
   Widget _buildTransformedLayer(ImageItem item, BoxConstraints constraints, String? selectedId) {
+    final isSelected = selectedId == item.id;
+    final baseT = (isSelected && _ephemeralId == item.id && _ephemeralTransform != null)
+        ? _ephemeralTransform!
+        : item.transform;
+    final canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
+
+    if (item.animations.isNotEmpty &&
+        AnimationTransformEvaluator.hasInPlaceZoom(item.animations)) {
+      final outerAnims = item.animations
+          .where((a) => !AnimationTransformEvaluator.inPlaceZoomPresets.contains(a.presetId))
+          .toList();
+      final innerAnims = item.animations
+          .where((a) => AnimationTransformEvaluator.inPlaceZoomPresets.contains(a.presetId))
+          .toList();
+
+      final elapsed = widget.playheadMs - item.startMs;
+      final outerT = outerAnims.isEmpty
+          ? baseT
+          : AnimationTransformEvaluator.evaluate(
+              baseTransform: baseT,
+              animations: outerAnims,
+              clipElapsedMs: elapsed,
+              clipDurationMs: item.durationMs,
+            );
+      final innerT = AnimationTransformEvaluator.evaluate(
+        baseTransform: AssetTransform.identity,
+        animations: innerAnims,
+        clipElapsedMs: elapsed,
+        clipDurationMs: item.durationMs,
+      );
+
+      final outerOffsetX = outerT.positionX * canvasSize.width * 0.5;
+      final outerOffsetY = outerT.positionY * canvasSize.height * 0.5;
+      final innerOffsetX = innerT.positionX * canvasSize.width * 0.5;
+      final innerOffsetY = innerT.positionY * canvasSize.height * 0.5;
+      final baseSize = TransformGizmo.computeBaseSize(
+        canvasSize,
+        ImageDimensionService.getSize(item.filePath),
+        item.fitMode,
+      );
+
+      return Transform.translate(
+        offset: Offset(outerOffsetX, outerOffsetY),
+        child: Transform.rotate(
+          angle: outerT.rotation,
+          child: Transform.scale(
+            scaleX: outerT.scaleX,
+            scaleY: outerT.scaleY,
+            child: Center(
+              child: SizedBox(
+                width: baseSize.width,
+                height: baseSize.height,
+                child: ClipRect(
+                  child: Transform.translate(
+                    offset: Offset(innerOffsetX, innerOffsetY),
+                    child: Transform.scale(
+                      scaleX: innerT.scaleX,
+                      scaleY: innerT.scaleY,
+                      child: Opacity(
+                        opacity: (outerT.opacity * innerT.opacity).clamp(0.0, 1.0),
+                        child: _buildImageContent(item),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final evalT = _evaluatedTransform(item, selectedId);
-    final offsetX = evalT.positionX * constraints.maxWidth * 0.5;
-    final offsetY = evalT.positionY * constraints.maxHeight * 0.5;
+    final offsetX = evalT.positionX * canvasSize.width * 0.5;
+    final offsetY = evalT.positionY * canvasSize.height * 0.5;
 
     return Transform.translate(
       offset: Offset(offsetX, offsetY),
       child: Transform.rotate(
         angle: evalT.rotation,
         child: Transform.scale(
-          scale: evalT.scaleX,
+          scaleX: evalT.scaleX,
+          scaleY: evalT.scaleY,
           child: Opacity(opacity: evalT.opacity.clamp(0.0, 1.0), child: _buildImageContent(item)),
         ),
       ),

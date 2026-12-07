@@ -13,6 +13,7 @@ import 'audio_probe_service.dart';
 import 'caption_png_renderer.dart';
 import 'caption_timing_helper.dart';
 import 'ffmpeg_animation_filter_builder.dart';
+import 'image_clip_renderer.dart';
 import 'project_slice_service.dart';
 
 class FFmpegService {
@@ -259,101 +260,60 @@ class FFmpegService {
               img.isMuted ||
               activeProject.isTrackMuted(img.trackId);
 
-          if (img.isColorBackground) {
-            final hex = (img.backgroundColorValue ?? 0xFF000000)
-                .toRadixString(16)
-                .padLeft(8, '0')
-                .substring(2);
-            final colorCmd = [
-              '-y',
-              '-f', 'lavfi', '-i', 'color=c=0x$hex:s=${width}x$height:d=$durSec:r=${config.fps}',
-              if (!upper) ...['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'],
-              if (clipVf.isNotEmpty) ...['-vf', clipVf],
-              if (upper) ...['-c:v', 'png', '-pix_fmt', 'rgba']
-              else ...[
-                '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-                '-c:a', 'aac', '-ar', '44100', '-ac', '2',
-              ],
-              '-t', durSec.toStringAsFixed(3),
-              target.path,
-            ];
-            final res = await Process.run(ffmpegPath, colorCmd);
-            if (res.exitCode != 0 || !target.existsSync()) {
-              final safeVf = FFmpegAnimationFilterBuilder.buildSafeBaseFilter(
-                item: img,
-                width: width,
-                height: height,
-                transparentBg: upper,
-              );
-              await Process.run(ffmpegPath, [
-                '-y',
-                '-f', 'lavfi', '-i', 'color=c=0x$hex:s=${width}x$height:d=$durSec:r=${config.fps}',
-                if (!upper) ...['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'],
-                '-vf', safeVf,
-                if (upper) ...['-c:v', 'png', '-pix_fmt', 'rgba']
-                else ...[
-                  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-                  '-c:a', 'aac', '-ar', '44100', '-ac', '2',
-                ],
-                '-t', durSec.toStringAsFixed(3),
-                target.path,
-              ]);
+          if (!img.isVideo) {
+            final isSingleDirect = allClips.length == 1 &&
+                upperClips.isEmpty &&
+                !upper &&
+                img.startMs == 0 &&
+                targetDurationMs <= img.endMs + 50 &&
+                activeProject.effectiveAudioClips.isEmpty &&
+                activeProject.textOverlays.isEmpty;
+            final ok = await ImageClipRenderer.renderClip(
+              ffmpegPath: ffmpegPath,
+              item: img,
+              width: width,
+              height: height,
+              fps: config.fps,
+              transparentBg: upper,
+              outputPath: target.path,
+              tempDir: tempDir,
+              clipIndex: i,
+              onProgress: (r) => emitClipPoolProgress(i, r),
+              isCancelled: () => _isCancelled,
+              onProcessStarted: (p) => _activeWorkerProcesses.add(p),
+              videoCodec: isSingleDirect ? config.codec.ffmpegCodec : 'libx264',
+              preset: isSingleDirect
+                  ? ((config.quality == QualityPreset.high || config.quality == QualityPreset.veryHigh) ? 'fast' : 'veryfast')
+                  : 'ultrafast',
+              crf: isSingleDirect ? config.quality.crf : null,
+            );
+            if (ok && target.existsSync()) {
+              normPaths[i] = target.path.replaceAll(r'\', '/');
             }
-            if (target.existsSync()) normPaths[i] = target.path.replaceAll(r'\', '/');
           } else if (File(img.filePath).existsSync()) {
-            final hasAudio = img.isVideo ? await AudioProbeService.hasAudioStream(img.filePath) : false;
+            final hasAudio = await AudioProbeService.hasAudioStream(img.filePath);
             final startSec = (img.sourceStartOffsetMs / 1000.0).toStringAsFixed(3);
             final List<String> cmdArgs;
-            if (img.isVideo) {
-              if (!upper && hasAudio && !isMuted) {
-                cmdArgs = [
-                  '-y',
-                  '-ss', startSec, '-t', durSec.toStringAsFixed(3),
-                  '-i', img.filePath,
-                  '-vf', clipVf, '-r', '${config.fps}',
-                  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-                  '-c:a', 'aac', '-ar', '44100', '-ac', '2',
-                  '-af', 'apad=whole_dur=${durSec.toStringAsFixed(3)},aresample=async=1000',
-                  '-t', durSec.toStringAsFixed(3),
-                  target.path,
-                ];
-              } else {
-                cmdArgs = [
-                  '-y',
-                  '-ss', startSec, '-t', durSec.toStringAsFixed(3),
-                  '-i', img.filePath,
-                  if (!upper) ...['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'],
-                  '-vf', clipVf, '-r', '${config.fps}',
-                  if (upper) ...['-an', '-c:v', 'png', '-pix_fmt', 'rgba']
-                  else ...[
-                    '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-                    '-c:a', 'aac', '-ar', '44100', '-ac', '2',
-                  ],
-                  '-t', durSec.toStringAsFixed(3),
-                  target.path,
-                ];
-                if (upper && hasAudio && !isMuted) {
-                  final upperWav = File('${tempDir.path}\\upper_vid_audio_$i.wav');
-                  final aRes = await Process.run(ffmpegPath, [
-                    '-y',
-                    '-ss', startSec, '-t', durSec.toStringAsFixed(3),
-                    '-i', img.filePath,
-                    '-vn', '-ar', '44100', '-ac', '2',
-                    upperWav.path,
-                  ]);
-                  if (aRes.exitCode == 0 && upperWav.existsSync()) {
-                    upperVideoAudioPaths.add((path: upperWav.path, startMs: img.startMs));
-                  }
-                }
-              }
+            if (!upper && hasAudio && !isMuted) {
+              cmdArgs = [
+                '-y',
+                '-ss', startSec, '-t', durSec.toStringAsFixed(3),
+                '-i', img.filePath,
+                '-vf', clipVf, '-r', '${config.fps}',
+                '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+                '-c:a', 'aac', '-ar', '44100', '-ac', '2',
+                '-af', 'apad=whole_dur=${durSec.toStringAsFixed(3)},aresample=async=1000',
+                '-t', durSec.toStringAsFixed(3),
+                target.path,
+              ];
             } else {
               cmdArgs = [
                 '-y',
-                '-loop', '1', '-t', durSec.toStringAsFixed(3),
+                '-ss', startSec, '-t', durSec.toStringAsFixed(3),
                 '-i', img.filePath,
                 if (!upper) ...['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'],
                 '-vf', clipVf, '-r', '${config.fps}',
-                if (upper) ...['-c:v', 'png', '-pix_fmt', 'rgba']
+                if (upper) ...['-an', '-c:v', 'qtrle', '-pix_fmt', 'argb']
                 else ...[
                   '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
                   '-c:a', 'aac', '-ar', '44100', '-ac', '2',
@@ -361,6 +321,19 @@ class FFmpegService {
                 '-t', durSec.toStringAsFixed(3),
                 target.path,
               ];
+              if (upper && hasAudio && !isMuted) {
+                final upperWav = File('${tempDir.path}\\upper_vid_audio_$i.wav');
+                final aRes = await Process.run(ffmpegPath, [
+                  '-y',
+                  '-ss', startSec, '-t', durSec.toStringAsFixed(3),
+                  '-i', img.filePath,
+                  '-vn', '-ar', '44100', '-ac', '2',
+                  upperWav.path,
+                ]);
+                if (aRes.exitCode == 0 && upperWav.existsSync()) {
+                  upperVideoAudioPaths.add((path: upperWav.path, startMs: img.startMs));
+                }
+              }
             }
             final exitCode = await _runFFmpegWithProgress(
               ffmpegPath,
@@ -733,11 +706,12 @@ class FFmpegService {
           ]);
         }
 
+        final finalPreset = (config.quality == QualityPreset.high || config.quality == QualityPreset.veryHigh) ? 'fast' : 'veryfast';
         args.addAll([
           '-r', '${config.fps}', '-fps_mode', 'cfr',
           '-c:v', isFinalPass ? config.codec.ffmpegCodec : 'libx264',
           '-crf', '${isFinalPass ? config.quality.crf : 14}',
-          '-preset', isFinalPass ? 'fast' : 'ultrafast',
+          '-preset', isFinalPass ? finalPreset : 'ultrafast',
           '-c:a', 'aac', '-b:a', '192k', '-ar', '44100',
           '-t', totalSec.toStringAsFixed(3),
           outPath,
@@ -770,7 +744,21 @@ class FFmpegService {
       }
 
       onProgress(0.40, 'Finalizing video stream with ${config.codec.label}...');
-      if (overlayOps.length <= maxOverlaysPerPass) {
+      final canDirectCopySingle = baseClips.length == 1 &&
+          !baseClips.first.isVideo &&
+          upperClips.isEmpty &&
+          overlayOps.isEmpty &&
+          !hasExtraAudio &&
+          textFilter.isEmpty &&
+          baseClips.first.startMs == 0 &&
+          targetDurationMs <= baseClips.first.endMs + 50 &&
+          normPaths.isNotEmpty &&
+          normPaths[0] != null &&
+          File(normPaths[0]!).existsSync();
+
+      if (canDirectCopySingle) {
+        await File(normPaths[0]!).copy(config.outputPath);
+      } else if (overlayOps.length <= maxOverlaysPerPass) {
         await runSingleCompositePass(
           baseInputPath: concatFile.path,
           baseIsConcat: true,

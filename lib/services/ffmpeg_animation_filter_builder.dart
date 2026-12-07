@@ -15,8 +15,8 @@ class FFmpegAnimationFilterBuilder {
     final sH = ((evenH * t.scaleY).round().clamp(16, evenH * 5)) & ~1;
     final offX = (t.positionX * evenW * 0.5).round();
     final offY = (t.positionY * evenH * 0.5).round();
-    final xExpr = offX != 0 ? '(ow-iw)/2+$offX' : '(ow-iw)/2';
-    final yExpr = offY != 0 ? '(oh-ih)/2+$offY' : '(oh-ih)/2';
+    final xExpr = offX != 0 ? 'max(0,min(ow-iw,(ow-iw)/2+$offX))' : '(ow-iw)/2';
+    final yExpr = offY != 0 ? 'max(0,min(oh-ih,(oh-ih)/2+$offY))' : '(oh-ih)/2';
     final padColor = transparentBg ? 'black@0.0' : 'black';
     final pixFmt = transparentBg ? 'yuva420p' : 'yuv420p';
     final filters = <String>[
@@ -78,7 +78,78 @@ class FFmpegAnimationFilterBuilder {
       final stOutStr = stOut.toStringAsFixed(3);
       final durStr = durSec.toStringAsFixed(3);
 
-      switch (anim.presetId) {
+      // Resolve effective preset when direction != 'center'.
+      String effectivePreset = anim.presetId;
+      if (anim.direction != 'center') {
+        const dirCap = {'left': 'Left', 'right': 'Right', 'top': 'Top', 'bottom': 'Bottom'};
+        final cap = dirCap[anim.direction];
+        if (cap != null) {
+          if (anim.presetId.startsWith('slideIn')) {
+            effectivePreset = 'slideIn$cap';
+          } else if (anim.presetId.startsWith('slideOut')) {
+            effectivePreset = 'slideOut$cap';
+          } else if (anim.presetId.startsWith('move')) {
+            effectivePreset = anim.direction == 'top'
+                ? 'moveUp'
+                : (anim.direction == 'bottom' ? 'moveDown' : 'move$cap');
+          } else {
+            // Directional pan/slide combined with the preset animation
+            final slidePreset = anim.isExit && !anim.isEntrance ? 'slideOut$cap' : 'slideIn$cap';
+            switch (slidePreset) {
+              case 'slideInLeft':
+                addZoomOrCrop(
+                  imageZoompan: "zoompan=z=1.12:x='(iw-iw/zoom)*(min(1.0,on/($fps*$aSecStr)))':y='(ih-ih/zoom)/2':d=1:s=${evenW}x$evenH:fps=$fps",
+                  videoScaleCrop: "scale=trunc(iw*1.12/2)*2:trunc(ih*1.12/2)*2,crop=$evenW:$evenH:x='(iw-$evenW)*(1.0-min(1,t/$aSecStr))':y='(ih-$evenH)/2'",
+                );
+                break;
+              case 'slideInRight':
+                addZoomOrCrop(
+                  imageZoompan: "zoompan=z=1.12:x='(iw-iw/zoom)*(1.0-min(1.0,on/($fps*$aSecStr)))':y='(ih-ih/zoom)/2':d=1:s=${evenW}x$evenH:fps=$fps",
+                  videoScaleCrop: "scale=trunc(iw*1.12/2)*2:trunc(ih*1.12/2)*2,crop=$evenW:$evenH:x='(iw-$evenW)*min(1,t/$aSecStr)':y='(ih-$evenH)/2'",
+                );
+                break;
+              case 'slideInTop':
+                addZoomOrCrop(
+                  imageZoompan: "zoompan=z=1.12:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)*(min(1.0,on/($fps*$aSecStr)))':d=1:s=${evenW}x$evenH:fps=$fps",
+                  videoScaleCrop: "scale=trunc(iw*1.12/2)*2:trunc(ih*1.12/2)*2,crop=$evenW:$evenH:x='(iw-$evenW)/2':y='(ih-$evenH)*(1.0-min(1,t/$aSecStr))'",
+                );
+                break;
+              case 'slideInBottom':
+                addZoomOrCrop(
+                  imageZoompan: "zoompan=z=1.12:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)*(1.0-min(1.0,on/($fps*$aSecStr)))':d=1:s=${evenW}x$evenH:fps=$fps",
+                  videoScaleCrop: "scale=trunc(iw*1.12/2)*2:trunc(ih*1.12/2)*2,crop=$evenW:$evenH:x='(iw-$evenW)/2':y='(ih-$evenH)*min(1,t/$aSecStr)'",
+                );
+                break;
+              case 'slideOutLeft':
+                addZoomOrCrop(
+                  imageZoompan: "zoompan=z=1.12:x='if(gte(on,$fps*$stOutStr),(iw-iw/zoom)*(1.0-(on-$fps*$stOutStr)/($fps*$aSecStr)),(iw-iw/zoom)/2)':y='(ih-ih/zoom)/2':d=1:s=${evenW}x$evenH:fps=$fps",
+                  videoScaleCrop: "scale=trunc(iw*1.12/2)*2:trunc(ih*1.12/2)*2,crop=$evenW:$evenH:x='if(gte(t,$stOutStr),(iw-$evenW)*min(1,(t-$stOutStr)/$aSecStr),(iw-$evenW)/2)':y='(ih-$evenH)/2'",
+                );
+                break;
+              case 'slideOutRight':
+                addZoomOrCrop(
+                  imageZoompan: "zoompan=z=1.12:x='if(gte(on,$fps*$stOutStr),(iw-iw/zoom)*((on-$fps*$stOutStr)/($fps*$aSecStr)),(iw-iw/zoom)/2)':y='(ih-ih/zoom)/2':d=1:s=${evenW}x$evenH:fps=$fps",
+                  videoScaleCrop: "scale=trunc(iw*1.12/2)*2:trunc(ih*1.12/2)*2,crop=$evenW:$evenH:x='if(gte(t,$stOutStr),(iw-$evenW)*(1.0-min(1,(t-$stOutStr)/$aSecStr)),(iw-$evenW)/2)':y='(ih-$evenH)/2'",
+                );
+                break;
+              case 'slideOutTop':
+                addZoomOrCrop(
+                  imageZoompan: "zoompan=z=1.12:x='(iw-iw/zoom)/2':y='if(gte(on,$fps*$stOutStr),(ih-ih/zoom)*(1.0-(on-$fps*$stOutStr)/($fps*$aSecStr)),(ih-ih/zoom)/2)':d=1:s=${evenW}x$evenH:fps=$fps",
+                  videoScaleCrop: "scale=trunc(iw*1.12/2)*2:trunc(ih*1.12/2)*2,crop=$evenW:$evenH:x='(iw-$evenW)/2':y='if(gte(t,$stOutStr),(ih-$evenH)*min(1,(t-$stOutStr)/$aSecStr),(ih-$evenH)/2)'",
+                );
+                break;
+              case 'slideOutBottom':
+                addZoomOrCrop(
+                  imageZoompan: "zoompan=z=1.12:x='(iw-iw/zoom)/2':y='if(gte(on,$fps*$stOutStr),(ih-ih/zoom)*((on-$fps*$stOutStr)/($fps*$aSecStr)),(ih-ih/zoom)/2)':d=1:s=${evenW}x$evenH:fps=$fps",
+                  videoScaleCrop: "scale=trunc(iw*1.12/2)*2:trunc(ih*1.12/2)*2,crop=$evenW:$evenH:x='(iw-$evenW)/2':y='if(gte(t,$stOutStr),(ih-$evenH)*(1.0-min(1,(t-$stOutStr)/$aSecStr)),(ih-$evenH)/2)'",
+                );
+                break;
+            }
+          }
+        }
+      }
+
+      switch (effectivePreset) {
         case 'fadeIn':
         case 'softFadeInOut':
           if (anim.isEntrance) filters.add('fade=t=in:st=0:d=$aSecStr');

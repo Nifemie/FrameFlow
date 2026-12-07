@@ -146,5 +146,59 @@ void main() {
       expect(filter, contains('pad=1920:1080'));
       expect(filter, contains('fade=t=in'));
     });
+
+    test('Directional override combines with ZoomIn without skipping zoom', () {
+      final anim = AnimationLibrary.findById('zoomIn')!.toAssetAnimation(
+        durationMs: 800,
+        direction: 'left',
+      );
+      final atMid = AnimationTransformEvaluator.evaluate(
+        baseTransform: AssetTransform.identity,
+        animations: [anim],
+        clipElapsedMs: 200,
+        clipDurationMs: 4000,
+      );
+      expect(atMid.positionX, lessThan(-0.1));
+      expect(atMid.scaleX, lessThan(0.9));
+      expect(atMid.scaleX, greaterThan(0.0));
+    });
+
+    test('SlideOutLeft exits towards negative X', () {
+      final anim = AnimationLibrary.findById('slideOutLeft')!.toAssetAnimation(
+        durationMs: 600,
+        isEntrance: false,
+        isExit: true,
+      );
+      final atEnd = AnimationTransformEvaluator.evaluate(
+        baseTransform: AssetTransform.identity,
+        animations: [anim],
+        clipElapsedMs: 4000,
+        clipDurationMs: 4000,
+      );
+      expect(atEnd.positionX, lessThan(-0.5));
+      expect(atEnd.opacity, closeTo(0.0, 0.01));
+    });
+
+    test('FFmpegAnimationFilterBuilder honors direction override on video clips', () {
+      final anim = AnimationLibrary.findById('zoomIn')!.toAssetAnimation(
+        durationMs: 800,
+        direction: 'bottom',
+      );
+      final item = ImageItem(
+        id: '2',
+        filePath: 'clip.mp4',
+        displayName: 'clip.mp4',
+        orderIndex: 0,
+        durationMs: 3000,
+        animations: [anim],
+      );
+      final filter = FFmpegAnimationFilterBuilder.buildClipFilter(
+        item: item,
+        width: 1920,
+        height: 1080,
+      );
+      expect(filter, contains('crop=1920:1080'));
+      expect(filter, contains('fade=t=in'));
+    });
   });
 }
