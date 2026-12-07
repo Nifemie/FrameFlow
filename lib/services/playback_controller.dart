@@ -127,7 +127,7 @@ class PlaybackController {
   void _startClock() {
     _timer?.cancel();
     _lastClockTick = DateTime.now();
-    _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) async {
+    _timer = Timer.periodic(const Duration(milliseconds: 16), (timer) async {
       if (_isTicking || !_ref.read(isPlayingProvider) || _isTransitioning) return;
       _isTicking = true;
       try {
