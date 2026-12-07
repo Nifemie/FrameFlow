@@ -29,6 +29,7 @@ class FFmpegAnimationFilterBuilder {
     if (t.rotation != 0) {
       filters.add('rotate=${t.rotation}:ow=$evenW:oh=$evenH:c=$padColor');
     }
+
     return filters.join(',');
   }
 
@@ -41,14 +42,25 @@ class FFmpegAnimationFilterBuilder {
   }) {
     final evenW = width & ~1;
     final evenH = height & ~1;
+    final t = item.transform;
+    final isScaledDownVideo = item.isVideo && (t.scaleX < 0.99 || t.scaleY < 0.99);
+    final cropW = isScaledDownVideo ? (((evenW * t.scaleX).round().clamp(16, evenW)) & ~1) : evenW;
+    final cropH = isScaledDownVideo ? (((evenH * t.scaleY).round().clamp(16, evenH)) & ~1) : evenH;
     final rotColor = transparentBg ? 'black@0.0' : 'black';
+    final pixFmt = transparentBg ? 'yuva420p' : 'yuv420p';
     final filters = <String>[
-      buildSafeBaseFilter(
-        item: item,
-        width: evenW,
-        height: evenH,
-        transparentBg: transparentBg,
-      ),
+      if (isScaledDownVideo) ...[
+        'scale=$cropW:$cropH:force_original_aspect_ratio=decrease',
+        'pad=$cropW:$cropH:(ow-iw)/2:(oh-ih)/2:color=$rotColor',
+        'setsar=1',
+        'format=$pixFmt',
+      ] else
+        buildSafeBaseFilter(
+          item: item,
+          width: evenW,
+          height: evenH,
+          transparentBg: transparentBg,
+        ),
     ];
 
     final durSec = max(0.2, item.durationMs / 1000.0);
@@ -65,7 +77,13 @@ class FFmpegAnimationFilterBuilder {
       if (item.isVideo || item.isColorBackground) {
         // Video and color streams use fast scale+crop with `t` instead
         // of zoompan (zoompan with d=1 on live streams is slow and error-prone).
-        filters.add(videoScaleCrop);
+        filters.add(
+          isScaledDownVideo
+              ? videoScaleCrop
+                  .replaceAll('$evenW', '$cropW')
+                  .replaceAll('$evenH', '$cropH')
+              : videoScaleCrop,
+        );
       } else {
         filters.add(imageZoompan);
       }
@@ -341,6 +359,17 @@ class FFmpegAnimationFilterBuilder {
         case 'flickerOpacity':
           filters.add('fade=t=in:st=0:d=0.250');
           break;
+      }
+    }
+
+    if (isScaledDownVideo) {
+      final offX = (t.positionX * evenW * 0.5).round();
+      final offY = (t.positionY * evenH * 0.5).round();
+      final xExpr = offX != 0 ? 'max(0,min(ow-iw,(ow-iw)/2+$offX))' : '(ow-iw)/2';
+      final yExpr = offY != 0 ? 'max(0,min(oh-ih,(oh-ih)/2+$offY))' : '(oh-ih)/2';
+      filters.add('pad=$evenW:$evenH:$xExpr:$yExpr:color=$rotColor');
+      if (t.rotation != 0) {
+        filters.add('rotate=${t.rotation}:ow=$evenW:oh=$evenH:c=$rotColor');
       }
     }
 

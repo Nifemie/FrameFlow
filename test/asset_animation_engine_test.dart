@@ -200,5 +200,29 @@ void main() {
       expect(filter, contains('crop=1920:1080'));
       expect(filter, contains('fade=t=in'));
     });
+
+    test('FFmpegAnimationFilterBuilder keeps scaled-down video clip inside its bounds', () {
+      final anim = AnimationLibrary.findById('zoomIn')!.toAssetAnimation(
+        durationMs: 800,
+        direction: 'left',
+      );
+      final item = ImageItem(
+        id: '3',
+        filePath: 'clip.mp4',
+        displayName: 'clip.mp4',
+        orderIndex: 0,
+        durationMs: 3000,
+        transform: const AssetTransform(scaleX: 0.65, scaleY: 0.65, rotation: -0.2),
+        animations: [anim],
+      );
+      final filter = FFmpegAnimationFilterBuilder.buildClipFilter(
+        item: item,
+        width: 1920,
+        height: 1080,
+      );
+      expect(filter, contains('crop=1248:702'));
+      expect(filter, contains('pad=1920:1080'));
+      expect(filter, contains('rotate=-0.2:ow=1920:oh=1080'));
+    });
   });
 }
