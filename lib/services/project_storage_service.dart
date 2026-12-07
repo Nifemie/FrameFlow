@@ -242,6 +242,7 @@ class ProjectStorageService {
           '/f',
         ]),
       ]);
+      await Process.run('ie4uinit.exe', ['-ClearIconCache']).catchError((_) => ProcessResult(0, 0, '', ''));
       await Process.run('ie4uinit.exe', ['-show']).catchError((_) => ProcessResult(0, 0, '', ''));
     } catch (_) {}
   }
