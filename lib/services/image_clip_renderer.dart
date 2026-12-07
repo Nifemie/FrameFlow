@@ -110,7 +110,7 @@ class ImageClipRenderer {
             if (videoCodec == 'libx264' || videoCodec == 'libx265') ...[
               '-preset', preset,
               if (videoCodec == 'libx264') '-tune', 'stillimage',
-              if (crf != null) ...['-crf', '$crf'],
+              '-crf', '${crf ?? 14}',
             ],
             '-pix_fmt', 'yuv420p',
             '-c:a', 'aac', '-ar', '44100', '-ac', '2',
@@ -148,7 +148,7 @@ class ImageClipRenderer {
           '-c:v', videoCodec,
           if (videoCodec == 'libx264' || videoCodec == 'libx265') ...[
             '-preset', preset,
-            if (crf != null) ...['-crf', '$crf'],
+            '-crf', '${crf ?? 14}',
           ],
           '-pix_fmt', 'yuv420p',
           '-c:a', 'aac', '-ar', '44100', '-ac', '2',
@@ -278,7 +278,7 @@ class ImageClipRenderer {
     if (srcImage == null) return;
 
     final paint = Paint()
-      ..filterQuality = FilterQuality.medium
+      ..filterQuality = FilterQuality.high
       ..color = Color.fromRGBO(255, 255, 255, opacity.clamp(0.0, 1.0));
     final srcSize = Size(srcImage.width.toDouble(), srcImage.height.toDouble());
 

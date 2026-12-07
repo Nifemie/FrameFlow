@@ -282,10 +282,8 @@ class FFmpegService {
               isCancelled: () => _isCancelled,
               onProcessStarted: (p) => _activeWorkerProcesses.add(p),
               videoCodec: isSingleDirect ? config.codec.ffmpegCodec : 'libx264',
-              preset: isSingleDirect
-                  ? ((config.quality == QualityPreset.high || config.quality == QualityPreset.veryHigh) ? 'fast' : 'veryfast')
-                  : 'ultrafast',
-              crf: isSingleDirect ? config.quality.crf : null,
+              preset: isSingleDirect ? 'fast' : 'ultrafast',
+              crf: isSingleDirect ? config.quality.crf : 14,
             );
             if (ok && target.existsSync()) {
               normPaths[i] = target.path.replaceAll(r'\', '/');
@@ -300,7 +298,7 @@ class FFmpegService {
                 '-ss', startSec, '-t', durSec.toStringAsFixed(3),
                 '-i', img.filePath,
                 '-vf', clipVf, '-r', '${config.fps}',
-                '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+                '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '14', '-pix_fmt', 'yuv420p',
                 '-c:a', 'aac', '-ar', '44100', '-ac', '2',
                 '-af', 'apad=whole_dur=${durSec.toStringAsFixed(3)},aresample=async=1000',
                 '-t', durSec.toStringAsFixed(3),
@@ -315,7 +313,7 @@ class FFmpegService {
                 '-vf', clipVf, '-r', '${config.fps}',
                 if (upper) ...['-an', '-c:v', 'qtrle', '-pix_fmt', 'argb']
                 else ...[
-                  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+                  '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '14', '-pix_fmt', 'yuv420p',
                   '-c:a', 'aac', '-ar', '44100', '-ac', '2',
                 ],
                 '-t', durSec.toStringAsFixed(3),
@@ -706,12 +704,11 @@ class FFmpegService {
           ]);
         }
 
-        final finalPreset = (config.quality == QualityPreset.high || config.quality == QualityPreset.veryHigh) ? 'fast' : 'veryfast';
         args.addAll([
           '-r', '${config.fps}', '-fps_mode', 'cfr',
           '-c:v', isFinalPass ? config.codec.ffmpegCodec : 'libx264',
           '-crf', '${isFinalPass ? config.quality.crf : 14}',
-          '-preset', isFinalPass ? finalPreset : 'ultrafast',
+          '-preset', isFinalPass ? 'fast' : 'ultrafast',
           '-c:a', 'aac', '-b:a', '192k', '-ar', '44100',
           '-t', totalSec.toStringAsFixed(3),
           outPath,
