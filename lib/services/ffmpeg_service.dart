@@ -17,6 +17,7 @@ import 'project_slice_service.dart';
 
 class FFmpegService {
   Process? _activeProcess;
+  final Set<Process> _activeWorkerProcesses = {};
   bool _isCancelled = false;
 
   static String? _cachedFFmpegPath;
@@ -61,7 +62,48 @@ class FFmpegService {
     return null;
   }
 
-  void cancel() { _isCancelled = true; _activeProcess?.kill(); _activeProcess = null; }
+  void cancel() {
+    _isCancelled = true;
+    _activeProcess?.kill();
+    _activeProcess = null;
+    for (final p in _activeWorkerProcesses.toList()) {
+      try {
+        p.kill();
+      } catch (_) {}
+    }
+    _activeWorkerProcesses.clear();
+  }
+
+  Future<int> _runFFmpegWithProgress(
+    String ffmpegPath,
+    List<String> args,
+    double expectedDurSec,
+    void Function(double ratio) onClipProgress,
+  ) async {
+    final proc = await Process.start(ffmpegPath, args);
+    _activeWorkerProcesses.add(proc);
+    proc.stdout.drain<void>().catchError((_) {});
+    final timeRegex = RegExp(r'time=(\d{2}:\d{2}:\d{2}\.\d+)');
+    final sub = proc.stderr
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen((line) {
+      if (expectedDurSec > 0) {
+        final match = timeRegex.firstMatch(line);
+        if (match != null) {
+          final curMs = TimeParser.parseToMs(match.group(1)!) ?? 0;
+          final ratio = ((curMs / 1000.0) / expectedDurSec).clamp(0.0, 0.99);
+          onClipProgress(ratio);
+        }
+      }
+    });
+    try {
+      return await proc.exitCode;
+    } finally {
+      await sub.cancel();
+      _activeWorkerProcesses.remove(proc);
+    }
+  }
 
   /// Extracts audio from [videoPath] into [outputPath] (WAV PCM 16-bit 44.1kHz stereo),
   /// optionally trimmed to [startMs] and [durationMs]. Returns `true` on success.
@@ -178,6 +220,25 @@ class FFmpegService {
       final poolSize = Platform.numberOfProcessors.clamp(2, 6);
       int nextIdx = 0;
       int completedCount = 0;
+      final clipRatios = List<double>.filled(allClips.length, 0.0);
+
+      void emitClipPoolProgress(int clipIndex, double ratio) {
+        clipRatios[clipIndex] = ratio.clamp(0.0, 1.0);
+        double sum = 0.0;
+        for (final r in clipRatios) {
+          sum += r;
+        }
+        final avg = allClips.isEmpty ? 1.0 : (sum / allClips.length);
+        final pct = 0.02 + avg * 0.36;
+        onProgress(
+          pct.clamp(0.02, 0.38),
+          'Processing clip ${min(completedCount + 1, allClips.length)} / ${allClips.length} (${(avg * 100).round()}%)...',
+        );
+      }
+
+      if (allClips.isNotEmpty) {
+        onProgress(0.01, 'Preparing ${allClips.length} clip(s)...');
+      }
 
       Future<void> worker() async {
         while (!_isCancelled) {
@@ -301,8 +362,14 @@ class FFmpegService {
                 target.path,
               ];
             }
-            final res = await Process.run(ffmpegPath, cmdArgs);
-            if (res.exitCode != 0 || !target.existsSync()) {
+            final exitCode = await _runFFmpegWithProgress(
+              ffmpegPath,
+              cmdArgs,
+              durSec,
+              (r) => emitClipPoolProgress(i, r),
+            );
+            if (_isCancelled) break;
+            if (exitCode != 0 || !target.existsSync()) {
               final safeVf = FFmpegAnimationFilterBuilder.buildSafeBaseFilter(
                 item: img,
                 width: width,
@@ -314,16 +381,17 @@ class FFmpegService {
               if (vfIdx >= 0 && vfIdx + 1 < fallbackArgs.length) {
                 fallbackArgs[vfIdx + 1] = safeVf;
               }
-              await Process.run(ffmpegPath, fallbackArgs);
+              await _runFFmpegWithProgress(
+                ffmpegPath,
+                fallbackArgs,
+                durSec,
+                (r) => emitClipPoolProgress(i, r),
+              );
             }
             if (target.existsSync()) normPaths[i] = target.path.replaceAll(r'\', '/');
           }
           completedCount++;
-          final pct = 0.02 + (completedCount / max(1, allClips.length)) * 0.36;
-          onProgress(
-            pct,
-            'Processing clip $completedCount / ${allClips.length} (${(pct * 100).toStringAsFixed(0)}%)...',
-          );
+          emitClipPoolProgress(i, 1.0);
         }
       }
 
@@ -388,6 +456,7 @@ class FFmpegService {
           .toList()
         ..sort((a, b) => a.startTimelineMs.compareTo(b.startTimelineMs));
 
+      onProgress(0.39, 'Building timeline & audio tracks...');
       final audioLanesByTrack = <String, List<AudioClipItem>>{};
       for (final c in validAudioClips) {
         audioLanesByTrack.putIfAbsent(c.trackId, () => []).add(c);
@@ -494,6 +563,7 @@ class FFmpegService {
 
       List<RenderedCaptionSlice> captionSlices = const [];
       if (isTextVisible && activeProject.textOverlays.isNotEmpty) {
+        onProgress(0.40, 'Rendering ${activeProject.textOverlays.length} caption(s)...');
         try {
           captionSlices = await CaptionPngRenderer.renderAll(
             overlays: activeProject.textOverlays,
@@ -674,6 +744,7 @@ class FFmpegService {
         ]);
 
         _activeProcess = await Process.start(ffmpegPath, args);
+        _activeProcess!.stdout.drain<void>().catchError((_) {});
         final errorLines = <String>[];
         _activeProcess!.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
           if (errorLines.length > 20) errorLines.removeAt(0);
