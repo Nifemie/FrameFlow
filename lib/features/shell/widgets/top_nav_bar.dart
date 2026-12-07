@@ -24,10 +24,10 @@ import 'theme_customizer_dialog.dart';
 class TopNavBar extends ConsumerWidget {
   const TopNavBar({super.key});
 
-  Future<void> _save(BuildContext context, WidgetRef ref) async {
+  Future<void> _save(BuildContext context, WidgetRef ref, {bool saveAs = false}) async {
     final project = ref.read(projectProvider);
     final existingPath = ref.read(savedProjectPathProvider);
-    if (existingPath != null) {
+    if (!saveAs && existingPath != null) {
       await ProjectStorageService.saveProject(project, existingPath);
       if (context.mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
@@ -39,7 +39,10 @@ class TopNavBar extends ConsumerWidget {
     }
     final fileName = '${project.name.toLowerCase().replaceAll(' ', '_')}.frameflow';
     final savePath = await FilePicker.platform.saveFile(
-      dialogTitle: 'Save Project', fileName: fileName, type: FileType.custom, allowedExtensions: ['frameflow'],
+      dialogTitle: saveAs ? 'Save Project As' : 'Save Project',
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: ['frameflow'],
     );
     if (savePath != null) {
       final validPath = savePath.endsWith('.frameflow') ? savePath : '$savePath.frameflow';
@@ -124,7 +127,36 @@ class TopNavBar extends ConsumerWidget {
               // File actions
               IconButton(icon: Icon(Icons.note_add_outlined, size: 17, color: theme.iconColor('newProject', theme.textColor)), tooltip: 'New (Ctrl+N)', splashRadius: 16, onPressed: () { notifier.newProject(); ref.read(savedProjectPathProvider.notifier).state = null; }),
               IconButton(icon: Icon(Icons.folder_open_outlined, size: 17, color: theme.iconColor('openProject', theme.textColor)), tooltip: 'Open (Ctrl+O)', splashRadius: 16, onPressed: () => _open(context, ref)),
-              IconButton(icon: Icon(Icons.save_outlined, size: 17, color: theme.iconColor('saveProject', theme.textColor)), tooltip: 'Save (Ctrl+S)', splashRadius: 16, onPressed: () => _save(context, ref)),
+              PopupMenuButton<String>(
+                tooltip: 'Save / Save As',
+                padding: EdgeInsets.zero,
+                offset: const Offset(0, 36),
+                color: AppColors.cardSurface,
+                icon: Icon(Icons.save_outlined, size: 17, color: theme.iconColor('saveProject', theme.textColor)),
+                onSelected: (val) => _save(context, ref, saveAs: val == 'save_as'),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'save',
+                    child: Row(
+                      children: [
+                        Icon(Icons.save_outlined, size: 15, color: theme.iconColor('saveProject', theme.textColor)),
+                        const SizedBox(width: 8),
+                        Text('Save (Ctrl+S)', style: TextStyle(fontSize: 12, color: theme.textColor)),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'save_as',
+                    child: Row(
+                      children: [
+                        Icon(Icons.save_as_outlined, size: 15, color: theme.iconColor('saveProject', theme.textColor)),
+                        const SizedBox(width: 8),
+                        Text('Save As...', style: TextStyle(fontSize: 12, color: theme.textColor)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
 
               const SizedBox(width: 2),
               IconButton(
