@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -353,7 +354,17 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
         ? _ephemeralTransform!
         : item.transform;
     final canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
+    final baseSize = TransformGizmo.computeBaseSize(
+      canvasSize,
+      ImageDimensionService.getSize(item.filePath),
+      item.fitMode,
+    );
+    final boxW = math.max(24.0, baseSize.width * baseT.scaleX);
+    final boxH = math.max(24.0, baseSize.height * baseT.scaleY);
+    final centerX = (canvasSize.width * 0.5) + (baseT.positionX * canvasSize.width * 0.5);
+    final centerY = (canvasSize.height * 0.5) + (baseT.positionY * canvasSize.height * 0.5);
 
+    Widget content = _buildImageContent(item);
     if (item.animations.isNotEmpty) {
       final elapsed = widget.playheadMs - item.startMs;
       final animT = AnimationTransformEvaluator.evaluate(
@@ -362,62 +373,35 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
         clipElapsedMs: elapsed,
         clipDurationMs: item.durationMs,
       );
-
-      final outerOffsetX = baseT.positionX * canvasSize.width * 0.5;
-      final outerOffsetY = baseT.positionY * canvasSize.height * 0.5;
-      final baseSize = TransformGizmo.computeBaseSize(
-        canvasSize,
-        ImageDimensionService.getSize(item.filePath),
-        item.fitMode,
-      );
-      final innerOffsetX = animT.positionX * baseSize.width * 0.5;
-      final innerOffsetY = animT.positionY * baseSize.height * 0.5;
-
-      return Transform.translate(
-        offset: Offset(outerOffsetX, outerOffsetY),
+      final innerOffsetX = animT.positionX * boxW * 0.5;
+      final innerOffsetY = animT.positionY * boxH * 0.5;
+      content = Transform.translate(
+        offset: Offset(innerOffsetX, innerOffsetY),
         child: Transform.rotate(
-          angle: baseT.rotation,
+          angle: animT.rotation,
           child: Transform.scale(
-            scaleX: baseT.scaleX,
-            scaleY: baseT.scaleY,
-            child: Center(
-              child: SizedBox(
-                width: baseSize.width,
-                height: baseSize.height,
-                child: ClipRect(
-                  child: Transform.translate(
-                    offset: Offset(innerOffsetX, innerOffsetY),
-                    child: Transform.rotate(
-                      angle: animT.rotation,
-                      child: Transform.scale(
-                        scaleX: animT.scaleX,
-                        scaleY: animT.scaleY,
-                        child: Opacity(
-                          opacity: (baseT.opacity * animT.opacity).clamp(0.0, 1.0),
-                          child: _buildImageContent(item),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            scaleX: animT.scaleX,
+            scaleY: animT.scaleY,
+            child: Opacity(
+              opacity: (baseT.opacity * animT.opacity).clamp(0.0, 1.0),
+              child: content,
             ),
           ),
         ),
       );
+    } else {
+      content = Opacity(opacity: baseT.opacity.clamp(0.0, 1.0), child: content);
     }
 
-    final offsetX = baseT.positionX * canvasSize.width * 0.5;
-    final offsetY = baseT.positionY * canvasSize.height * 0.5;
-
-    return Transform.translate(
-      offset: Offset(offsetX, offsetY),
+    return Positioned(
+      left: centerX - (boxW * 0.5),
+      top: centerY - (boxH * 0.5),
+      width: boxW,
+      height: boxH,
       child: Transform.rotate(
         angle: baseT.rotation,
-        child: Transform.scale(
-          scaleX: baseT.scaleX,
-          scaleY: baseT.scaleY,
-          child: Opacity(opacity: baseT.opacity.clamp(0.0, 1.0), child: _buildImageContent(item)),
+        child: ClipRect(
+          child: content,
         ),
       ),
     );
