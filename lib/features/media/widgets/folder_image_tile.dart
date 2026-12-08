@@ -65,7 +65,7 @@ class FolderImageTile extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                   decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(3)),
-                  child: Text('#${index + 1}', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.white)),
+                  child: Text('#${index + 1}', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
               if (timestamp != null)
@@ -74,7 +74,7 @@ class FolderImageTile extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                     decoration: BoxDecoration(color: AppColors.exportGreen, borderRadius: BorderRadius.circular(3)),
-                    child: Text(timestamp!, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.black)),
+                    child: Text(timestamp!, style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: AppColors.on(AppColors.exportGreen))),
                   ),
                 ),
               Positioned(
@@ -85,14 +85,14 @@ class FolderImageTile extends StatelessWidget {
                   child: Row(
                     children: [
                       if (index > 0)
-                        InkWell(onTap: () => onMove(index, index - 1), child: const Icon(Icons.chevron_left, size: 11, color: Colors.white70)),
+                        InkWell(onTap: () => onMove(index, index - 1), child: Icon(Icons.chevron_left, size: 11, color: Colors.white.withValues(alpha: 0.7))),
                       Expanded(
                         child: Text(p.basename(path), maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 7.5, color: Colors.white), textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 7.5, color: Colors.white), textAlign: TextAlign.center,
                         ),
                       ),
                       if (!isLast)
-                        InkWell(onTap: () => onMove(index, index + 1), child: const Icon(Icons.chevron_right, size: 11, color: Colors.white70)),
+                        InkWell(onTap: () => onMove(index, index + 1), child: Icon(Icons.chevron_right, size: 11, color: Colors.white.withValues(alpha: 0.7))),
                     ],
                   ),
                 ),

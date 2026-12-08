@@ -50,10 +50,10 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
               Expanded(
                 child: Text(
                   'Emoji Library (${supportedAll.length} Emojis)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -68,7 +68,7 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
                 TextField(
                   autofocus: true,
                   onChanged: (v) => setDialogState(() => query = v),
-                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                  style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                   decoration: const InputDecoration(
                     hintText: 'Search emojis (e.g. fire, laugh, money, rocket)...',
                     prefixIcon: Icon(Icons.search, size: 16),
@@ -88,7 +88,7 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
                           cat,
                           style: TextStyle(
                             fontSize: 10.5,
-                            color: selectedCategory == cat ? Colors.white : AppColors.textSecondary,
+                            color: selectedCategory == cat ? AppColors.textPrimary : AppColors.textSecondary,
                           ),
                         ),
                         selected: selectedCategory == cat,
@@ -103,7 +103,7 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
                 const SizedBox(height: 10),
                 Expanded(
                   child: filtered.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text(
                             'No matching emojis found',
                             style: TextStyle(fontSize: 12, color: AppColors.textMuted),

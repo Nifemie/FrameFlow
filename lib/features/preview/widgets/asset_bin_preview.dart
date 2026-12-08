@@ -261,7 +261,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                     ref.read(previewedAssetBinIdProvider.notifier).state = null;
                     ref.read(selectedAssetBinIdsProvider.notifier).state = {};
                   },
-                  child: const Icon(Icons.close, size: 15, color: AppColors.textSecondary),
+                  child: Icon(Icons.close, size: 15, color: AppColors.textSecondary),
                 ),
               ),
             ],
@@ -301,7 +301,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                                 fit: BoxFit.contain,
                                 width: w,
                                 height: h,
-                                errorBuilder: (_, _, _) => const Center(
+                                errorBuilder: (_, _, _) => Center(
                                   child: Icon(Icons.broken_image, size: 36, color: AppColors.textMuted),
                                 ),
                               )),
@@ -348,9 +348,9 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                       tooltip: 'Start time (MM:SS.ms or seconds, Up/Down arrows step)',
                       onSubmit: _commitStart,
                     ),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text('→', style: TextStyle(fontSize: 11, color: Colors.white70)),
+                      child: Text('→', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
                     ),
                     _buildTimeField(
                       controller: _endCtrl,
@@ -486,17 +486,17 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                   item.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 _isPlaying ? 'Playing Audio Range (Click to Pause)' : 'Audio Asset (Click to Play Range)',
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -509,7 +509,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
     final thumbPath = VideoMetadataService.getCachedThumbnail(item.filePath);
     final fallback = (thumbPath != null && File(thumbPath).existsSync())
         ? Image.file(File(thumbPath), fit: BoxFit.contain)
-        : const Center(
+        : Center(
             child: Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted),
           );
 
@@ -562,7 +562,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
             controller: controller,
             focusNode: focusNode,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: Colors.white),
+            style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: AppColors.textPrimary),
             decoration: InputDecoration(
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),

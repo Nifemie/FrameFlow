@@ -42,7 +42,7 @@ class _ProjectRenameDialogState extends State<ProjectRenameDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: Theme.of(context).cardColor,
-      title: const Text('Rename Project', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+      title: Text('Rename Project', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -54,7 +54,7 @@ class _ProjectRenameDialogState extends State<ProjectRenameDialog> {
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue),
           onPressed: _submit,
-          child: const Text('Save', style: TextStyle(color: Colors.white)),
+          child: Text('Save', style: TextStyle(color: AppColors.textPrimary)),
         ),
       ],
     );

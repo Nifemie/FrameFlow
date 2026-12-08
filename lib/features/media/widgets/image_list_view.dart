@@ -80,7 +80,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: Icon(Icons.palette_outlined, size: 16, color: theme.iconColor('addColorMatte', Colors.purpleAccent)),
+                    icon: Icon(Icons.palette_outlined, size: 16, color: theme.iconColor('addColorMatte', AppColors.matte)),
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                     tooltip: 'Add Color Matte to ${_targetTrack == "track_bg" ? "Underlay Track" : "Selected Track"}', splashRadius: 14,
@@ -149,7 +149,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                       children: [
                         Icon(Icons.photo_library_outlined, size: 28, color: AppColors.textMuted.withValues(alpha: 0.5)),
                         const SizedBox(height: 6),
-                        Text(_targetTrack == 'track_bg' ? 'No Underlay Clips' : 'No Clips in Selected Track', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                        Text(_targetTrack == 'track_bg' ? 'No Underlay Clips' : 'No Clips in Selected Track', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
                         const SizedBox(height: 8),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
@@ -224,7 +224,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                                     children: [
                                       Icon(item.isVideo ? Icons.videocam_rounded : Icons.image_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
                                       const SizedBox(width: 6),
-                                      Text(item.displayName, style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+                                      Text(item.displayName, style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
                                     ],
                                   ),
                                 ),
@@ -270,7 +270,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isSelected ? accentColor : Theme.of(context).dividerColor, width: isSelected ? 1.0 : 0.6),
         ),
-        child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? Colors.white : AppColors.textMuted)),
+        child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? AppColors.textPrimary : AppColors.textMuted)),
       ),
     );
   }

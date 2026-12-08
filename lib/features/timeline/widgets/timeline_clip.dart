@@ -151,7 +151,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Container(
               color: Theme.of(context).dividerColor,
-              child: const Icon(Icons.image, size: 20, color: AppColors.textMuted),
+              child: Icon(Icons.image, size: 20, color: AppColors.textMuted),
             ),
           ),
         ),
@@ -178,9 +178,10 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
       width: width, height: 64, margin: const EdgeInsets.only(right: 1),
       decoration: BoxDecoration(
         color: item.isColorBackground ? (item.backgroundColor ?? Theme.of(context).colorScheme.surfaceContainerHighest) : Theme.of(context).colorScheme.surfaceContainerHighest,
+        gradient: item.isColorBackground ? item.backgroundGradient?.toGradient() : null,
         borderRadius: BorderRadius.circular(3),
         border: Border.all(
-          color: isSwap ? theme.exportColor : (widget.isSelected ? theme.buttonColor : (item.isColorBackground ? Colors.purpleAccent : theme.borderColor)),
+          color: isSwap ? theme.exportColor : (widget.isSelected ? theme.buttonColor : (item.isColorBackground ? AppColors.matte : theme.borderColor)),
           width: (widget.isSelected || isSwap) ? 2.0 : 1.0,
         ),
         boxShadow: [if (widget.isSelected || isSwap) BoxShadow(color: (isSwap ? theme.exportColor : theme.buttonColor).withValues(alpha: 0.5), blurRadius: 6)],
@@ -202,7 +203,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
             else
               ClipRRect(
                 borderRadius: BorderRadius.circular(2),
-                child: Container(decoration: BoxDecoration(color: item.backgroundColor?.withValues(alpha: 0.85) ?? Colors.black), child: const Center(child: Icon(Icons.palette_outlined, size: 18, color: Colors.white54))),
+                child: Container(decoration: BoxDecoration(color: item.backgroundColor?.withValues(alpha: 0.85) ?? Colors.black, gradient: item.backgroundGradient?.withOpacity(0.85).toGradient()), child: const Center(child: Icon(Icons.palette_outlined, size: 18, color: Colors.white54))),
               ),
             if (width >= 34)
               Padding(
@@ -219,19 +220,19 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                           decoration: BoxDecoration(
                             color: item.isVideo
                                 ? theme.buttonColor
-                                : (item.isColorBackground ? Colors.purpleAccent : theme.clipColor),
+                                : (item.isColorBackground ? AppColors.matte : theme.clipColor),
                             borderRadius: BorderRadius.circular(2),
                           ),
-                          child: Text('#${item.orderIndex + 1}', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                          child: Text('#${item.orderIndex + 1}', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
                         ),
                         if (isHoveredOrSelected && width >= 75) ...[
                           const SizedBox(width: 2),
-                          InkWell(onTap: () => _swapWith(item.orderIndex - 1), child: const Icon(Icons.chevron_left, size: 14, color: Colors.white70)),
-                          InkWell(onTap: () => _swapWith(item.orderIndex + 1), child: const Icon(Icons.chevron_right, size: 14, color: Colors.white70)),
+                          InkWell(onTap: () => _swapWith(item.orderIndex - 1), child: Icon(Icons.chevron_left, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                          InkWell(onTap: () => _swapWith(item.orderIndex + 1), child: Icon(Icons.chevron_right, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7))),
                         ],
                         if (width >= 85) ...[
                           const SizedBox(width: 4),
-                          Expanded(child: Text(item.isColorBackground ? 'Color BG' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white))),
+                          Expanded(child: Text(item.isColorBackground ? 'Color BG' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                         ],
                       ],
                     ),
@@ -240,15 +241,15 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           if (item.isMarked)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.only(right: 4),
-                              child: Icon(Icons.bookmark, size: 12, color: Colors.amber),
+                              child: Icon(Icons.bookmark, size: 12, color: AppColors.warningYellow),
                             ),
                           Container(
                             constraints: const BoxConstraints(maxWidth: 36),
                             padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 1),
                             decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(2)),
-                            child: FittedBox(fit: BoxFit.scaleDown, child: Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
+                            child: FittedBox(fit: BoxFit.scaleDown, child: Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white))),
                           ),
                         ],
                       ),
@@ -268,12 +269,12 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                     color: theme.exportColor.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.swap_horiz, size: 12, color: Colors.white),
+                      Icon(Icons.swap_horiz, size: 12, color: AppColors.textPrimary),
                       SizedBox(width: 3),
-                      Text('Swap Content', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                      Text('Swap Content', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
                     ],
                   ),
                 ),
@@ -360,7 +361,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: item.isColorBackground
-                          ? Container(color: item.backgroundColor ?? Colors.purpleAccent, child: const Icon(Icons.palette_outlined, size: 24, color: Colors.white70))
+                          ? Container(decoration: BoxDecoration(color: item.backgroundColor ?? Colors.purpleAccent, gradient: item.backgroundGradient?.toGradient()), child: const Icon(Icons.palette_outlined, size: 24, color: Colors.white70))
                           : _buildMediaThumbnail(item),
                     ),
                     if (dragClips.length > 1)
@@ -374,7 +375,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                           ),
                           child: Text(
                             'Moving ${dragClips.length} clips',
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
                           ),
                         ),
                       ),

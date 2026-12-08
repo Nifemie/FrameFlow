@@ -488,7 +488,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               children: [
                 Icon(Icons.vertical_align_center, size: 18, color: Theme.of(context).colorScheme.primary),
                 SizedBox(width: 8),
-                Text('Align Timestamp to Asset', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+                Text('Align Timestamp to Asset', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
               ],
             ),
             content: SizedBox(
@@ -518,7 +518,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                   ),
                   const SizedBox(height: 12),
                   if (trackAssets.isEmpty)
-                    const Text('No assets on this track.', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted))
+                    Text('No assets on this track.', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted))
                   else
                     DropdownButtonFormField<String>(
                       initialValue: selectedAssetId,
@@ -541,7 +541,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             actions: [
               TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.onAccent),
                 onPressed: selectedAssetId == null
                     ? null
                     : () {
@@ -658,18 +658,18 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             children: [
               Icon(Icons.record_voice_over_outlined, color: Theme.of(context).colorScheme.primary, size: 20),
               const SizedBox(width: 8),
-              const Expanded(
-                child: Text('Generate Offline Timestamps', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+              Expanded(
+                child: Text('Generate Offline Timestamps', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
               ),
               IconButton(
-                icon: const Icon(Icons.close, size: 18, color: AppColors.textMuted),
+                icon: Icon(Icons.close, size: 18, color: AppColors.textMuted),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),
           const SizedBox(height: 12),
 
-          const Text('1. Choose Audio / Video Source', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+          Text('1. Choose Audio / Video Source', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -723,7 +723,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                   child: Text(
                     _uploadedAudioPath != null ? p.basename(_uploadedAudioPath!) : 'No audio or video selected',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                   ),
                 ),
               ],
@@ -744,14 +744,14 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.memory, size: 14, color: AppColors.warningYellow),
+                    Icon(Icons.memory, size: 14, color: AppColors.warningYellow),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         wordCount > 0
                             ? 'Cached memory found ($wordCount words) for this audio'
                             : 'Cached memory found for this audio',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                       ),
                     ),
                     TextButton.icon(
@@ -775,7 +775,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('2. Script (Every Spoken Word)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text('2. Script (Every Spoken Word)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
               TextButton.icon(
                 onPressed: _pickScriptFile,
                 icon: Icon(Icons.upload_file, size: 14, color: Theme.of(context).colorScheme.primary),
@@ -786,7 +786,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           TextField(
             controller: _scriptCtrl,
             maxLines: 5,
-            style: const TextStyle(fontSize: 12, color: Colors.white),
+            style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
             decoration: const InputDecoration(
               hintText: 'Paste or upload the exact script spoken in the audio...',
               border: OutlineInputBorder(),
@@ -794,7 +794,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           ),
 
           const SizedBox(height: 12),
-          const Text('3. Timestamp Options', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+          Text('3. Timestamp Options', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -847,7 +847,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
 
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: const TextStyle(fontSize: 11.5, color: AppColors.errorRed)),
+            Text(_error!, style: TextStyle(fontSize: 11.5, color: AppColors.errorRed)),
           ],
           if (_isGenerating) ...[
             const SizedBox(height: 12),
@@ -873,7 +873,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.onAccent),
                 onPressed: _isGenerating ? null : _runGeneration,
                 icon: const Icon(Icons.auto_awesome, size: 15),
                 label: const Text('Generate Timestamps', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -903,7 +903,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             Expanded(
               child: Text(
                 'Generated Timestamps (${rows.length})',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
               ),
             ),
             IconButton(
@@ -949,14 +949,14 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               controller: _searchCtrl,
               autofocus: true,
               onChanged: (v) => setState(() => _searchQuery = v),
-              style: const TextStyle(fontSize: 12, color: Colors.white),
+              style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
               decoration: InputDecoration(
                 hintText: 'Search words or timestamps...',
-                hintStyle: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                hintStyle: TextStyle(fontSize: 11, color: AppColors.textMuted),
                 prefixIcon: Icon(Icons.search, size: 15, color: Theme.of(context).colorScheme.primary),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear, size: 14, color: AppColors.textMuted),
+                        icon: Icon(Icons.clear, size: 14, color: AppColors.textMuted),
                         onPressed: () => setState(() {
                           _searchCtrl.clear();
                           _searchQuery = '';
@@ -984,12 +984,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           ),
           child: Row(
             children: [
-              const SizedBox(width: 32, child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
-              SizedBox(width: tsColWidth, child: const Text('Timestamp', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
+              SizedBox(width: 32, child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
+              SizedBox(width: tsColWidth, child: Text('Timestamp', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
               const SizedBox(width: 10),
-              const Expanded(child: Text('Word / Sentence', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
+              Expanded(child: Text('Word / Sentence', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
               const SizedBox(width: 10),
-              const SizedBox(width: 80, child: Text('Audio', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
+              SizedBox(width: 80, child: Text('Audio', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
             ],
           ),
         ),
@@ -1010,7 +1010,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               shrinkWrap: true,
               padding: const EdgeInsets.symmetric(vertical: 4),
               itemCount: filteredRows.length,
-              separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.surfaceBorderSubtle),
+              separatorBuilder: (_, _) => Divider(height: 1, color: AppColors.surfaceBorderSubtle),
               itemBuilder: (ctx, idx) {
                 final r = filteredRows[idx];
                 final isPlayingThis = _playingRowIndex == r.index;
@@ -1027,7 +1027,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                         child: TextFormField(
                           key: ValueKey('ts_${r.index}_${r.startMs}_${r.endMs}_${_formatMode.name}'),
                           initialValue: r.formatTimestamp(_formatMode),
-                          style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                          style: TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: AppColors.textPrimary),
                           decoration: InputDecoration(
                             isDense: true,
                             filled: true,
@@ -1058,7 +1058,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                       Tooltip(
                         message: 'Copy this timestamp',
                         child: IconButton(
-                          icon: const Icon(Icons.content_copy, size: 14, color: AppColors.textSecondary),
+                          icon: Icon(Icons.content_copy, size: 14, color: AppColors.textSecondary),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                           splashRadius: 14,
@@ -1087,7 +1087,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                                 child: HighlightedSearchText(
                                   text: r.text,
                                   query: _searchQuery,
-                                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                                  style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                                   highlightBackground: Theme.of(context).colorScheme.primary,
                                   highlightForeground: Theme.of(context).colorScheme.onPrimary,
                                 ),
@@ -1095,7 +1095,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                             : TextFormField(
                                 key: ValueKey('txt_${r.index}_${r.text}'),
                                 initialValue: r.text,
-                                style: const TextStyle(fontSize: 12, color: Colors.white),
+                                style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   filled: true,
@@ -1113,12 +1113,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                           onPressed: () => _playAudioSlice(r),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: isPlayingThis ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppColors.onAccent,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
                           ),
-                          icon: Icon(isPlayingThis ? Icons.stop : Icons.play_arrow, size: 14, color: isPlayingThis ? Colors.white : Theme.of(context).colorScheme.primary),
+                          icon: Icon(isPlayingThis ? Icons.stop : Icons.play_arrow, size: 14, color: isPlayingThis ? AppColors.textPrimary : Theme.of(context).colorScheme.primary),
                           label: Text(isPlayingThis ? 'Stop' : 'Play', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                         ),
                       ),
@@ -1136,7 +1136,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             OutlinedButton.icon(
               onPressed: _copyTimestamps,
               icon: Icon(Icons.copy, size: 14, color: Theme.of(context).colorScheme.primary),
-              label: const Text('Copy Timestamps', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+              label: Text('Copy Timestamps', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1151,7 +1151,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             ),
             const SizedBox(width: 10),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.exportGreen, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.exportGreen, foregroundColor: AppColors.onAccent),
               onPressed: _applyToTimeline,
               icon: const Icon(Icons.check, size: 15),
               label: const Text('Apply to Timeline', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../utils/time_parser.dart';
+import '../theme/app_theme.dart';
 
 /// Wraps any numeric or timestamp [TextField] so pressing Arrow Up / Arrow Down
 /// increments or decrements its value by 1 (or 10 when holding Shift).
@@ -356,11 +357,11 @@ class _SliderNumericInputState extends State<SliderNumericInput> {
                 signed: true,
               ),
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Consolas',
                 fontSize: 10.5,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
               decoration: InputDecoration(
                 isDense: true,
@@ -419,7 +420,7 @@ class _SliderNumericInputState extends State<SliderNumericInput> {
               style: TextStyle(
                 fontFamily: 'Consolas',
                 fontSize: 10,
-                color: _hovered ? Colors.white : Colors.white70,
+                color: _hovered ? AppColors.textPrimary : AppColors.textPrimary.withValues(alpha: 0.7),
               ),
             ),
           ),

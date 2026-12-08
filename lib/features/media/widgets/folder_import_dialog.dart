@@ -91,12 +91,12 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [
-          const Icon(Icons.folder_special, color: AppColors.clipBlueLight, size: 20),
+          Icon(Icons.folder_special, color: AppColors.clipBlueLight, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text('Import Folder: $folderName',
               maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             ),
           ),
         ],
@@ -116,11 +116,11 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
                     _scanDirectory();
                   },
                 ),
-                const Text('Include subfolders', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                Text('Include subfolders', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 const Spacer(),
                 if (!_isScanning)
                   Text('${_foundImagePaths.length} images found',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
                   ),
               ],
             ),
@@ -128,9 +128,9 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
             const SizedBox(height: 6),
             Expanded(
               child: _isScanning
-                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.clipBlue))
+                  ? Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.clipBlue))
                   : _foundImagePaths.isEmpty
-                      ? const Center(child: Text('No supported images found.', style: TextStyle(color: AppColors.textMuted)))
+                      ? Center(child: Text('No supported images found.', style: TextStyle(color: AppColors.textMuted)))
                       : GridView.builder(
                           itemCount: _foundImagePaths.length,
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -164,7 +164,7 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
             TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
             const SizedBox(width: 8),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue, foregroundColor: AppColors.onAccent),
               onPressed: (_isScanning || _foundImagePaths.isEmpty)
                   ? null
                   : () {

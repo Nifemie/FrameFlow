@@ -92,11 +92,11 @@ class TimelineGapItem extends ConsumerWidget {
                 color: Theme.of(context).cardColor,
                 position: RelativeRect.fromLTRB(details.globalPosition.dx, details.globalPosition.dy, details.globalPosition.dx, details.globalPosition.dy),
                 items: [
-                  PopupMenuItem(value: 'seek', child: Row(children: [const Icon(Icons.play_arrow, size: 14, color: Colors.white70), const SizedBox(width: 8), Text('Seek to $durationSec s', style: const TextStyle(fontSize: 11, color: Colors.white))])),
-                  PopupMenuItem(value: 'color', child: Row(children: [const Icon(Icons.palette_outlined, size: 14, color: Colors.purpleAccent), const SizedBox(width: 8), Text('Fill Empty Space with Color ($durationSec s)', style: const TextStyle(fontSize: 11, color: Colors.white))])),
-                  PopupMenuItem(value: 'image', child: Row(children: [const Icon(Icons.add_photo_alternate, size: 14, color: AppColors.clipBlue), const SizedBox(width: 8), Text('Fill Empty Space with Image ($durationSec s)', style: const TextStyle(fontSize: 11, color: Colors.white))])),
+                  PopupMenuItem(value: 'seek', child: Row(children: [Icon(Icons.play_arrow, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7)), const SizedBox(width: 8), Text('Seek to $durationSec s', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))])),
+                  PopupMenuItem(value: 'color', child: Row(children: [Icon(Icons.palette_outlined, size: 14, color: AppColors.matte), const SizedBox(width: 8), Text('Fill Empty Space with Color ($durationSec s)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))])),
+                  PopupMenuItem(value: 'image', child: Row(children: [Icon(Icons.add_photo_alternate, size: 14, color: AppColors.clipBlue), const SizedBox(width: 8), Text('Fill Empty Space with Image ($durationSec s)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))])),
                   if (gapId != null)
-                    const PopupMenuItem(value: 'delete_gap', child: Row(children: [Icon(Icons.delete_outline, size: 14, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete Blank (Close Gap)', style: TextStyle(fontSize: 11, color: AppColors.errorRed))])),
+                    PopupMenuItem(value: 'delete_gap', child: Row(children: [Icon(Icons.delete_outline, size: 14, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete Blank (Close Gap)', style: TextStyle(fontSize: 11, color: AppColors.errorRed))])),
                 ],
               );
               if (val == 'image') _pickImageToFill(ref);
@@ -112,7 +112,7 @@ class TimelineGapItem extends ConsumerWidget {
                 color: isTargeted ? AppColors.clipBlue.withValues(alpha: 0.28) : Colors.transparent,
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(
-                  color: isTargeted ? AppColors.clipBlueLight : Colors.white12,
+                  color: isTargeted ? AppColors.clipBlueLight : AppColors.textPrimary.withValues(alpha: 0.12),
                   width: isTargeted ? 1.5 : 0.8,
                 ),
               ),
@@ -122,7 +122,7 @@ class TimelineGapItem extends ConsumerWidget {
                         isTargeted ? 'Drop Here' : '${durationSec}s',
                         style: TextStyle(
                           fontSize: 8.5,
-                          color: isTargeted ? Colors.white : Colors.white30,
+                          color: isTargeted ? AppColors.textPrimary : AppColors.textPrimary.withValues(alpha: 0.3),
                           fontWeight: FontWeight.w500,
                         ),
                       )

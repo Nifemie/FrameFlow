@@ -51,7 +51,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
           Expanded(
             child: Text(
               widget.clip.fileName,
-              style: const TextStyle(fontSize: 14, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 14, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -66,7 +66,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Volume Level', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                Text('Volume Level', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 Text('${(_volume * 100).round()}%',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
               ],
@@ -85,13 +85,13 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
               },
             ),
             Divider(color: Theme.of(context).dividerColor, height: 16),
-            const Text('Trim Duration', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            Text('Trim Duration', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 6),
             Row(
               children: [
                 Text(
                   '${TimeParser.formatStandard(_durationMs)} (${(_durationMs / 1000).toStringAsFixed(1)}s)',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white70),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary.withValues(alpha: 0.7)),
                 ),
                 const Spacer(),
                 _trimBtn('-1s', () => _adjustTrim(-1000)),
@@ -141,7 +141,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done', style: TextStyle(color: Colors.white)),
+          child: Text('Done', style: TextStyle(color: AppColors.textPrimary)),
         ),
       ],
     );
@@ -158,7 +158,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: Theme.of(context).dividerColor),
         ),
-        child: Text(label, style: const TextStyle(fontSize: 10, color: Colors.white70)),
+        child: Text(label, style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7))),
       ),
     );
   }

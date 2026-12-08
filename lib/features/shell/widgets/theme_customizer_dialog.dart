@@ -16,11 +16,11 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: const Text('Save Custom Theme', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+        title: Text('Save Custom Theme', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          style: const TextStyle(fontSize: 13, color: Colors.white),
+          style: TextStyle(fontSize: 13, color: AppColors.textPrimary),
           decoration: const InputDecoration(
             labelText: 'Theme Name',
             hintText: 'e.g. Midnight Blue, Neon Studio',
@@ -71,6 +71,12 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       (key: 'buttonText', label: 'Button & Export Text', color: theme.buttonTextColor),
       (key: 'error', label: 'Error & Delete Colour', color: theme.errorColor),
       (key: 'underlay', label: 'Underlay / Matte Colour', color: theme.underlayColor),
+      (key: 'accent', label: 'Accent / Highlight Colour', color: theme.accentColor),
+      (key: 'mutedText', label: 'Muted / Hint Text Colour', color: theme.mutedTextColor),
+      (key: 'dialog', label: 'Dialogs & Popup Windows', color: theme.dialogColor),
+      (key: 'hover', label: 'Hover / Raised Surface', color: theme.hoverColor),
+      (key: 'success', label: 'Success Colour', color: theme.successColor),
+      (key: 'warning', label: 'Warning / Lock Colour', color: theme.warningColor),
     ];
 
     return AlertDialog(
@@ -344,7 +350,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+                      Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
                     ],
                   ),
                 ),

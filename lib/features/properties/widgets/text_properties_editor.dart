@@ -15,6 +15,7 @@ import '../../../services/font_loader_service.dart';
 import '../../../services/timing_engine.dart';
 import '../../timestamps/widgets/emoji_picker_dialog.dart';
 import 'inline_color_picker.dart';
+import '../../../models/gradient_spec.dart';
 
 class TextPropertiesEditor extends ConsumerStatefulWidget {
   final TextOverlayItem item;
@@ -66,8 +67,38 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('⏱ Snapped text duration to "${t.displayName}"!')));
   }
 
+  /// Gradient currently set for a colour target that supports gradients.
+  GradientSpec? _gradientFor(String target) {
+    switch (target) {
+      case 'text':
+        return widget.item.textGradient;
+      case 'bg':
+        return widget.item.backgroundGradient;
+      default:
+        return null;
+    }
+  }
+
+  void _setGradient(String target, GradientSpec? g) {
+    final n = ref.read(projectProvider.notifier);
+    if (target == 'text') {
+      n.updateTextOverlay(
+        g == null ? widget.item.copyWith(clearTextGradient: true) : widget.item.copyWith(textGradient: g),
+        recordUndo: false,
+      );
+    }
+    if (target == 'bg') {
+      n.updateTextOverlay(
+        g == null ? widget.item.copyWith(clearBackgroundGradient: true) : widget.item.copyWith(backgroundGradient: g),
+        recordUndo: false,
+      );
+    }
+  }
+
   Widget _buildColorButton(String target, String label, Color color, Color accent) {
     final open = _activeColorTarget == target;
+    final supportsGradient = target == 'text' || target == 'bg';
+    final gradient = _gradientFor(target);
     return TapRegion(
       enabled: open,
       onTapOutside: (_) {
@@ -83,7 +114,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                  child: Text(label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
                 ),
                 GestureDetector(
                   onTap: () => setState(() => _activeColorTarget = open ? null : target),
@@ -91,10 +122,11 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                     width: 60,
                     height: 22,
                     decoration: BoxDecoration(
-                      color: color,
+                      color: gradient == null ? color : null,
+                      gradient: gradient?.toGradient(),
                       borderRadius: BorderRadius.circular(5),
                       border: Border.all(
-                        color: open ? accent : Colors.white30,
+                        color: open ? accent : AppColors.textPrimary.withValues(alpha: 0.3),
                         width: open ? 1.5 : 1,
                       ),
                     ),
@@ -104,7 +136,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                       style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.bold,
-                        color: color.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+                        color: (gradient?.primaryColor ?? color).computeLuminance() > 0.5 ? Colors.black : Colors.white,
                       ),
                     ),
                   ),
@@ -116,6 +148,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             const SizedBox(height: 6),
             InlineColorPicker(
               title: label, currentColor: color,
+              currentGradient: gradient,
+              onGradientChanged: supportsGradient ? (g) => _setGradient(target, g) : null,
               onColorChanged: (c) {
                 final n = ref.read(projectProvider.notifier);
                 if (target == 'text') n.updateTextOverlay(widget.item.copyWith(textColor: c), recordUndo: false);
@@ -182,7 +216,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
-                        color: isExpanded ? Colors.white : AppColors.textSecondary,
+                        color: isExpanded ? AppColors.textPrimary : AppColors.textSecondary,
                       ),
                     ),
                   ),
@@ -225,7 +259,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 style: TextStyle(
                   fontSize: subtle ? 10.5 : 11,
                   fontWeight: subtle ? FontWeight.normal : FontWeight.w500,
-                  color: subtle ? Colors.white70 : Colors.white,
+                  color: subtle ? AppColors.textPrimary.withValues(alpha: 0.7) : AppColors.textPrimary,
                 ),
               ),
             ),
@@ -269,7 +303,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10.5, color: Colors.white70),
+              style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)),
             ),
           ),
           Expanded(
@@ -318,7 +352,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             fontSize: 11,
             fontWeight: bold ? FontWeight.bold : FontWeight.w600,
             fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-            color: active ? activeFg : Colors.white70,
+            color: active ? activeFg : AppColors.textPrimary.withValues(alpha: 0.7),
           ),
         ),
       ),
@@ -340,7 +374,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: active ? accent : Theme.of(context).dividerColor),
         ),
-        child: Icon(icon, size: 13, color: active ? activeFg : Colors.white70),
+        child: Icon(icon, size: 13, color: active ? activeFg : AppColors.textPrimary.withValues(alpha: 0.7)),
       ),
     );
   }
@@ -369,14 +403,14 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 child: Icon(Icons.title, color: accent, size: 15),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Text Inspector',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.errorRed),
+                icon: Icon(Icons.delete_outline, size: 18, color: AppColors.errorRed),
                 tooltip: 'Delete text overlay',
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
@@ -397,12 +431,12 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             TextField(
               controller: TextEditingController(text: item.text)
                 ..selection = TextSelection.collapsed(offset: item.text.length),
-              style: const TextStyle(fontSize: 12, color: Colors.white),
+              style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
               maxLines: 3,
               minLines: 1,
               decoration: InputDecoration(
                 labelText: 'Text Content',
-                labelStyle: const TextStyle(color: Colors.white70, fontSize: 11),
+                labelStyle: TextStyle(color: AppColors.textPrimary.withValues(alpha: 0.7), fontSize: 11),
                 filled: true,
                 fillColor: Theme.of(context).cardColor,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -615,7 +649,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Text('Size Scope', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
+                  Text('Size Scope', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7))),
                   const Spacer(),
                   ChoiceChip(
                     label: const Text('This One', style: TextStyle(fontSize: 10)),
@@ -723,7 +757,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Text('Layout', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
+                Text('Layout', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7))),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Wrap(
@@ -1126,7 +1160,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
       const Color(0xFFFF4D6D),
       const Color(0xFF22C55E),
       const Color(0xFFA855F7),
-      Colors.white,
+      AppColors.textPrimary,
     ];
 
     return _buildSection(
@@ -1141,7 +1175,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               onPressed: () => notifier.updateTextOverlay(item.copyWith(spanStyles: const [])),
-              child: const Text('Clear', style: TextStyle(fontSize: 10, color: AppColors.errorRed)),
+              child: Text('Clear', style: TextStyle(fontSize: 10, color: AppColors.errorRed)),
             )
           : null,
       children: [
@@ -1160,9 +1194,9 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                   decoration: BoxDecoration(
                     color: isMatch ? accent.withValues(alpha: 0.25) : Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: isMatch ? accent : Colors.white12),
+                    border: Border.all(color: isMatch ? accent : AppColors.textPrimary.withValues(alpha: 0.12)),
                   ),
-                  child: Text(m.group(0)!, style: const TextStyle(fontSize: 10.5, color: Colors.white)),
+                  child: Text(m.group(0)!, style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary)),
                 ),
               );
             }).toList(),
@@ -1170,7 +1204,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           const SizedBox(height: 6),
           Row(
             children: [
-              Text('Chars $safeStart..$safeEnd: ', style: const TextStyle(fontSize: 10, color: Colors.white70)),
+              Text('Chars $safeStart..$safeEnd: ', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7))),
               Expanded(
                 child: Text(
                   '"$selectedSnippet"',
@@ -1227,7 +1261,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                       decoration: BoxDecoration(
                         color: c,
                         shape: BoxShape.circle,
-                        border: Border.all(color: sel ? accent : Colors.white24, width: sel ? 2 : 1),
+                        border: Border.all(color: sel ? accent : AppColors.textPrimary.withValues(alpha: 0.24), width: sel ? 2 : 1),
                       ),
                     ),
                   ),

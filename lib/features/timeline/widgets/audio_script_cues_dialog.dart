@@ -132,7 +132,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
           SizedBox(width: 8),
           Text(
             'Show Spoken Words Above Audio',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
           ),
         ],
       ),
@@ -146,10 +146,10 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
               widget.clip.fileName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Paste the script for this audio. Words will be aligned offline and shown right above the waveform so you have a visual cue as you edit or zoom out.',
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
@@ -160,10 +160,10 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
               minLines: 5,
               enabled: !_isGenerating,
               onChanged: (_) => setState(() => _error = null),
-              style: const TextStyle(fontSize: 12, color: Colors.white, height: 1.4),
+              style: TextStyle(fontSize: 12, color: AppColors.textPrimary, height: 1.4),
               decoration: InputDecoration(
                 hintText: 'Paste spoken script here...',
-                hintStyle: const TextStyle(color: AppColors.textMuted),
+                hintStyle: TextStyle(color: AppColors.textMuted),
                 filled: true,
                 fillColor: Theme.of(context).scaffoldBackgroundColor,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
@@ -177,7 +177,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: _forceRealign,
                 activeColor: Theme.of(context).colorScheme.primary,
-                title: const Text(
+                title: Text(
                   'Re-run full Whisper alignment (unchecked = Instant word sync)',
                   style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                 ),
@@ -185,7 +185,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
               ),
             Row(
               children: [
-                const Text('Alignment Mode:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                Text('Alignment Mode:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                 const SizedBox(width: 8),
                 ChoiceChip(
                   label: const Text('Fast', style: TextStyle(fontSize: 11)),
@@ -218,7 +218,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
             ],
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+              Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
             ],
           ],
         ),
@@ -231,7 +231,7 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.black,
+            foregroundColor: AppColors.onAccent,
           ),
           onPressed: _isGenerating ? null : _generate,
           icon: const Icon(Icons.auto_awesome, size: 15),

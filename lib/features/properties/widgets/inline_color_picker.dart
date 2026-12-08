@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/arrow_step_wrapper.dart';
+import '../../../core/widgets/gradient_editor.dart';
+import '../../../models/gradient_spec.dart';
 import '../../../providers/theme_provider.dart';
 
 class InlineColorPicker extends ConsumerStatefulWidget {
@@ -11,11 +13,20 @@ class InlineColorPicker extends ConsumerStatefulWidget {
   final ValueChanged<Color> onColorChanged;
   final String title;
 
+  /// Current gradient, or null for a solid colour.
+  final GradientSpec? currentGradient;
+
+  /// When set, the picker offers a Solid / Gradient switch. Receives the new
+  /// gradient, or null when the user switches back to a solid colour.
+  final ValueChanged<GradientSpec?>? onGradientChanged;
+
   const InlineColorPicker({
     super.key,
     required this.currentColor,
     required this.onColorChanged,
     required this.title,
+    this.currentGradient,
+    this.onGradientChanged,
   });
 
   @override
@@ -26,20 +37,62 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
   late Color _color;
   late final TextEditingController _hexController;
   int _mode = 0; // 0: Wheel, 1: HSL, 2: RGB
+  GradientSpec? _gradient;
+  int _stop = 0;
+
+  bool get _gradientEnabled => widget.onGradientChanged != null;
 
   @override
   void initState() {
     super.initState();
-    _color = widget.currentColor;
+    _gradient = _gradientEnabled ? widget.currentGradient : null;
+    _color = _gradient?.stops.first.color ?? widget.currentColor;
     _hexController = TextEditingController(text: _toHex(_color));
   }
 
   @override
   void didUpdateWidget(covariant InlineColorPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.currentColor.toARGB32() != widget.currentColor.toARGB32()) {
+    if (_gradientEnabled && oldWidget.currentGradient != widget.currentGradient && widget.currentGradient != _gradient) {
+      _gradient = widget.currentGradient;
+      _stop = _gradient == null ? 0 : _stop.clamp(0, _gradient!.stops.length - 1);
+      _color = _gradient?.stops[_stop].color ?? widget.currentColor;
+      _hexController.text = _toHex(_color);
+    } else if (_gradient == null && oldWidget.currentColor.toARGB32() != widget.currentColor.toARGB32()) {
       _color = widget.currentColor;
       _hexController.text = _toHex(_color);
+    }
+  }
+
+  void _emitGradient(GradientSpec g) {
+    setState(() {
+      _gradient = g;
+      _stop = _stop.clamp(0, g.stops.length - 1);
+      _color = g.stops[_stop].color;
+      _hexController.text = _toHex(_color);
+    });
+    widget.onGradientChanged?.call(g);
+  }
+
+  void _selectStop(int i) {
+    final g = _gradient;
+    if (g == null) return;
+    setState(() {
+      _stop = i.clamp(0, g.stops.length - 1);
+      _color = g.stops[_stop].color;
+      _hexController.text = _toHex(_color);
+    });
+  }
+
+  void _setFillMode(bool gradient) {
+    if (gradient == (_gradient != null)) return;
+    if (gradient) {
+      _stop = 0;
+      _emitGradient(GradientSpec.fromColor(_color));
+    } else {
+      setState(() => _gradient = null);
+      widget.onGradientChanged?.call(null);
+      widget.onColorChanged(_color);
     }
   }
 
@@ -60,6 +113,13 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
         _hexController.text = _toHex(preserved);
       }
     });
+    final g = _gradient;
+    if (g != null) {
+      final stops = List<GradientStop>.from(g.stops);
+      stops[_stop] = stops[_stop].copyWith(color: preserved);
+      _emitGradient(g.copyWith(stops: stops));
+      return;
+    }
     widget.onColorChanged(preserved);
   }
 
@@ -85,6 +145,28 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_gradientEnabled) ...[
+            Row(
+              children: [
+                _modeTabRaw('Solid', _gradient == null, () => _setFillMode(false)),
+                const SizedBox(width: 4),
+                _modeTabRaw('Gradient', _gradient != null, () => _setFillMode(true)),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (_gradient != null) ...[
+            GradientEditor(
+              gradient: _gradient!,
+              selectedStop: _stop,
+              onSelectStop: _selectStop,
+              onChanged: _emitGradient,
+              compact: true,
+            ),
+            const SizedBox(height: 8),
+            Text('Selected Stop Colour', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+            const SizedBox(height: 6),
+          ],
           Row(
             children: [
               Container(
@@ -93,7 +175,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                 decoration: BoxDecoration(
                   color: _color,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: Colors.white38),
+                  border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.38)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -102,7 +184,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                   height: 28,
                   child: TextField(
                     controller: _hexController,
-                    style: const TextStyle(fontSize: 10.5, color: Colors.white, fontFamily: 'Consolas'),
+                    style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary, fontFamily: 'Consolas'),
                     decoration: InputDecoration(
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
@@ -215,7 +297,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Recommended',
                 style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
               ),
@@ -250,7 +332,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                         color: c,
                         borderRadius: BorderRadius.circular(5),
                         border: Border.all(
-                          color: selected ? Colors.white : Theme.of(context).dividerColor,
+                          color: selected ? AppColors.textPrimary : Theme.of(context).dividerColor,
                           width: selected ? 2.0 : 1,
                         ),
                       ),
@@ -269,7 +351,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                           shape: BoxShape.circle,
                           border: Border.all(color: Theme.of(context).dividerColor, width: 0.7),
                         ),
-                        child: const Icon(Icons.close, size: 8, color: Colors.white70),
+                        child: Icon(Icons.close, size: 8, color: AppColors.textSecondary),
                       ),
                     ),
                   ),
@@ -282,11 +364,13 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
     );
   }
 
-  Widget _modeTab(int idx, String label) {
-    final active = _mode == idx;
+  Widget _modeTab(int idx, String label) =>
+      _modeTabRaw(label, _mode == idx, () => setState(() => _mode = idx));
+
+  Widget _modeTabRaw(String label, bool active, VoidCallback onTap) {
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _mode = idx),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(4),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -335,8 +419,8 @@ class _InlineSlider extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: const TextStyle(fontSize: 9.5, color: AppColors.textSecondary)),
-            Text(valueText, style: const TextStyle(fontFamily: 'Consolas', fontSize: 9.5, color: Colors.white)),
+            Text(label, style: TextStyle(fontSize: 9.5, color: AppColors.textSecondary)),
+            Text(valueText, style: TextStyle(fontFamily: 'Consolas', fontSize: 9.5, color: AppColors.textPrimary)),
           ],
         ),
         SizedBox(
@@ -347,7 +431,7 @@ class _InlineSlider extends StatelessWidget {
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
               activeTrackColor: activeColor,
-              thumbColor: Colors.white,
+              thumbColor: AppColors.textPrimary,
               inactiveTrackColor: Theme.of(context).dividerColor,
             ),
             child: ArrowStepSlider(

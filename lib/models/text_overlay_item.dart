@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'audio_clip_item.dart';
 import 'keyframe_item.dart';
+import 'gradient_spec.dart';
 
 enum TextAnimationType {
   none, fadeIn, fadeOut, fadeBoth, slideUp, slideDown, slideLeft, slideRight, zoomIn, zoomOut, bounce, typewriter, rotateIn, popScale, blurIn, flipX, flipY, skewSlide, dropBounce, swingIn, pulse, shake, float, wipeReveal, expandWidth
@@ -97,6 +98,9 @@ class TextOverlayItem {
   final String fontFamily;
   final double fontSize;
   final Color textColor;
+
+  /// Optional gradient fill for the caption text. Overrides [textColor] when set.
+  final GradientSpec? textGradient;
   final bool hasShadow;
   final Color shadowColor;
   final double shadowBlur;
@@ -107,6 +111,9 @@ class TextOverlayItem {
   final double outlineWidth;
   final bool hasBackground;
   final Color backgroundColor;
+
+  /// Optional gradient for the background box. Overrides [backgroundColor] when set.
+  final GradientSpec? backgroundGradient;
   final double backgroundOpacity;
   final double backgroundRadius;
   final double backgroundPaddingX;
@@ -180,6 +187,7 @@ class TextOverlayItem {
     this.fontFamily = 'Roboto',
     this.fontSize = 36.0,
     this.textColor = Colors.white,
+    this.textGradient,
     this.hasShadow = true,
     this.shadowColor = Colors.black87,
     this.shadowBlur = 6.0,
@@ -190,6 +198,7 @@ class TextOverlayItem {
     this.outlineWidth = 2.0,
     this.hasBackground = false,
     this.backgroundColor = Colors.black,
+    this.backgroundGradient,
     this.backgroundOpacity = 0.75,
     this.backgroundRadius = 8.0,
     this.backgroundPaddingX = 14.0,
@@ -284,6 +293,8 @@ class TextOverlayItem {
     String? fontFamily,
     double? fontSize,
     Color? textColor,
+    GradientSpec? textGradient,
+    bool clearTextGradient = false,
     bool? hasShadow,
     Color? shadowColor,
     double? shadowBlur,
@@ -294,6 +305,8 @@ class TextOverlayItem {
     double? outlineWidth,
     bool? hasBackground,
     Color? backgroundColor,
+    GradientSpec? backgroundGradient,
+    bool clearBackgroundGradient = false,
     double? backgroundOpacity,
     double? backgroundRadius,
     double? backgroundPaddingX,
@@ -368,6 +381,7 @@ class TextOverlayItem {
       fontFamily: fontFamily ?? this.fontFamily,
       fontSize: fontSize ?? this.fontSize,
       textColor: textColor ?? this.textColor,
+      textGradient: clearTextGradient ? null : (textGradient ?? this.textGradient),
       hasShadow: hasShadow ?? this.hasShadow,
       shadowColor: shadowColor ?? this.shadowColor,
       shadowBlur: shadowBlur ?? this.shadowBlur,
@@ -378,6 +392,7 @@ class TextOverlayItem {
       outlineWidth: outlineWidth ?? this.outlineWidth,
       hasBackground: hasBackground ?? this.hasBackground,
       backgroundColor: backgroundColor ?? this.backgroundColor,
+      backgroundGradient: clearBackgroundGradient ? null : (backgroundGradient ?? this.backgroundGradient),
       backgroundOpacity: backgroundOpacity ?? this.backgroundOpacity,
       backgroundRadius: backgroundRadius ?? this.backgroundRadius,
       backgroundPaddingX: backgroundPaddingX ?? this.backgroundPaddingX,
@@ -453,6 +468,7 @@ class TextOverlayItem {
     'fontFamily': fontFamily,
     'fontSize': fontSize,
     'textColor': textColor.toARGB32(),
+    if (textGradient != null) 'textGradient': textGradient!.toJson(),
     'hasShadow': hasShadow,
     'shadowColor': shadowColor.toARGB32(),
     'shadowBlur': shadowBlur,
@@ -463,6 +479,7 @@ class TextOverlayItem {
     'outlineWidth': outlineWidth,
     'hasBackground': hasBackground,
     'backgroundColor': backgroundColor.toARGB32(),
+    if (backgroundGradient != null) 'backgroundGradient': backgroundGradient!.toJson(),
     'backgroundOpacity': backgroundOpacity,
     'backgroundRadius': backgroundRadius,
     'backgroundPaddingX': backgroundPaddingX,
@@ -537,6 +554,7 @@ class TextOverlayItem {
     fontFamily: json['fontFamily'] as String? ?? 'Roboto',
     fontSize: (json['fontSize'] as num?)?.toDouble() ?? 36.0,
     textColor: json['textColor'] != null ? Color(json['textColor'] as int) : Colors.white,
+    textGradient: GradientSpec.fromJson(json['textGradient']),
     hasShadow: json['hasShadow'] as bool? ?? true,
     shadowColor: json['shadowColor'] != null ? Color(json['shadowColor'] as int) : Colors.black87,
     shadowBlur: (json['shadowBlur'] as num?)?.toDouble() ?? 6.0,
@@ -547,6 +565,7 @@ class TextOverlayItem {
     outlineWidth: (json['outlineWidth'] as num?)?.toDouble() ?? 2.0,
     hasBackground: json['hasBackground'] as bool? ?? false,
     backgroundColor: json['backgroundColor'] != null ? Color(json['backgroundColor'] as int) : Colors.black,
+    backgroundGradient: GradientSpec.fromJson(json['backgroundGradient']),
     backgroundOpacity: (json['backgroundOpacity'] as num?)?.toDouble() ?? 0.75,
     backgroundRadius: (json['backgroundRadius'] as num?)?.toDouble() ?? 8.0,
     backgroundPaddingX: (json['backgroundPaddingX'] as num?)?.toDouble() ?? 14.0,

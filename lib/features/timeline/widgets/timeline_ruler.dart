@@ -93,7 +93,7 @@ class _RulerPainter extends CustomPainter {
             ? 5
             : 10;
 
-    final textStyle = const TextStyle(
+    final textStyle = TextStyle(
       color: AppColors.textMuted,
       fontSize: 9,
       fontFamily: 'Consolas',

@@ -37,10 +37,10 @@ Future<void> showShareCaptionStyleDialog(
                 'Share Caption Style · ${preset.name}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -54,7 +54,7 @@ Future<void> showShareCaptionStyleDialog(
             children: [
               AnimatedCaptionPreview(preset: preset, borderColor: primary),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Share this code with another FrameFlow user, or export a .ffstyle file they can import.',
                 style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
               ),
@@ -66,15 +66,15 @@ Future<void> showShareCaptionStyleDialog(
                 decoration: BoxDecoration(
                   color: Theme.of(ctx).scaffoldBackgroundColor,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.white12),
+                  border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.12)),
                 ),
                 child: SingleChildScrollView(
                   child: SelectableText(
                     shareCode,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontFamily: 'monospace',
-                      color: Colors.white70,
+                      color: AppColors.textPrimary.withValues(alpha: 0.7),
                     ),
                   ),
                 ),
@@ -116,7 +116,7 @@ Future<void> showShareCaptionStyleDialog(
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onAccent,
             ),
             icon: const Icon(Icons.copy, size: 15),
             label: const Text('Copy Share Code'),
@@ -179,13 +179,13 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
             children: [
               Icon(Icons.download_for_offline_outlined, size: 18, color: primary),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Import Shared Caption Style',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -199,7 +199,7 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Paste a FrameFlow share code (FFSTYLE1:...) or load a .ffstyle file.',
                         style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
@@ -236,10 +236,10 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
                   minLines: 3,
                   maxLines: 5,
                   onChanged: (_) => parseInput(setDialogState),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontFamily: 'monospace',
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Paste FFSTYLE1:... share code or JSON here',
@@ -256,7 +256,7 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
                       parseInput(setDialogState);
                     }
                   },
-                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                  style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Style Name (optional)',
                     isDense: true,
@@ -281,7 +281,7 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: primary,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onAccent,
               ),
               icon: const Icon(Icons.save_alt, size: 15),
               label: const Text('Import & Save'),

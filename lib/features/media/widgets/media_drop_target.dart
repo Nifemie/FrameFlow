@@ -42,7 +42,7 @@ class _MediaDropTargetState extends State<MediaDropTarget> {
                   border: Border.all(color: AppColors.clipBlue, width: 2),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Center(
+                child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

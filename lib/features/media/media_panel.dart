@@ -76,7 +76,7 @@ class MediaPanel extends ConsumerWidget {
           backgroundColor: AppColors.errorRed,
           content: Text(
             '⚠️ ${unsupportedFiles.length} unsupported file(s) skipped: ${unsupportedFiles.take(3).join(", ")}${unsupportedFiles.length > 3 ? "..." : ""}',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
           ),
         ),
       );

@@ -453,6 +453,11 @@ class ImageClipRenderer {
   }) {
     final rect = Offset.zero & canvasSize;
     if (item.isColorBackground) {
+      final gradient = item.backgroundGradient;
+      if (gradient != null) {
+        canvas.drawRect(rect, Paint()..shader = gradient.withOpacity(opacity.clamp(0.0, 1.0)).createShader(rect));
+        return;
+      }
       final baseColor = item.backgroundColor ?? const Color(0xFF000000);
       canvas.drawRect(
         rect,

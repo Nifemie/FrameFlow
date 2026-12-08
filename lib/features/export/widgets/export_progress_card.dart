@@ -50,7 +50,7 @@ class ExportProgressCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               isCompleted ? 'Video Export Complete!' : 'Exporting Video ($pct%)',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             ),
           ],
         ),
@@ -72,7 +72,7 @@ class ExportProgressCard extends StatelessWidget {
 
         Text(
           statusText,
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 11, color: AppColors.textMuted),
         ),
         const SizedBox(height: 20),
 
@@ -94,7 +94,7 @@ class ExportProgressCard extends StatelessWidget {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.exportGreen,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onAccent,
                 ),
                 onPressed: _openVideo,
                 icon: const Icon(Icons.play_arrow, size: 16),
@@ -110,7 +110,7 @@ class ExportProgressCard extends StatelessWidget {
             children: [
               TextButton(
                 onPressed: onCancel,
-                child: const Text('Cancel Export', style: TextStyle(color: AppColors.errorRed)),
+                child: Text('Cancel Export', style: TextStyle(color: AppColors.errorRed)),
               ),
             ],
           ),

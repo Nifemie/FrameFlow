@@ -76,7 +76,7 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
         children: [
           Icon(Icons.graphic_eq, size: 18, color: Theme.of(context).colorScheme.primary),
           SizedBox(width: 8),
-          Text('Set Audio Source Range', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+          Text('Set Audio Source Range', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
         ],
       ),
       content: SizedBox(
@@ -89,13 +89,13 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
               widget.clip.fileName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
             ),
             if (totalSource != null && totalSource > 0) ...[
               const SizedBox(height: 4),
               Text(
                 'Total audio length: ${TimeParser.formatStandard(totalSource)}',
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
               ),
             ],
             const SizedBox(height: 14),
@@ -109,10 +109,10 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
                     child: TextField(
                       controller: _startCtrl,
                       onChanged: (_) => setState(() => _error = null),
-                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
+                      style: TextStyle(fontFamily: 'Consolas', fontSize: 13, color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         labelText: 'Start (In)',
-                        labelStyle: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                         hintText: '05:00',
                         filled: true,
                         fillColor: Theme.of(context).scaffoldBackgroundColor,
@@ -122,7 +122,7 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
                     ),
                   ),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 8),
                   child: Icon(Icons.arrow_forward, size: 16, color: AppColors.textMuted),
                 ),
@@ -134,10 +134,10 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
                     child: TextField(
                       controller: _endCtrl,
                       onChanged: (_) => setState(() => _error = null),
-                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 13, color: Colors.white),
+                      style: TextStyle(fontFamily: 'Consolas', fontSize: 13, color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         labelText: 'End (Out)',
-                        labelStyle: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        labelStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                         hintText: '08:00',
                         filled: true,
                         fillColor: Theme.of(context).scaffoldBackgroundColor,
@@ -171,7 +171,7 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
               ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+              Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
             ],
           ],
         ),
@@ -179,7 +179,7 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.onAccent),
           onPressed: _apply,
           child: const Text('Apply Range'),
         ),

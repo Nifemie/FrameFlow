@@ -45,6 +45,7 @@ class ClipEditingService {
       fitMode: target.fitMode,
       trackId: target.trackId,
       backgroundColorValue: target.backgroundColorValue,
+      backgroundGradient: target.backgroundGradient,
       sourceStartOffsetMs: target.sourceStartOffsetMs + splitOffsetMs,
       sourceDurationMs: target.sourceDurationMs,
       mediaWidth: target.mediaWidth,
@@ -149,6 +150,7 @@ class ClipEditingService {
       fitMode: target.fitMode,
       trackId: target.trackId,
       backgroundColorValue: target.backgroundColorValue,
+      backgroundGradient: target.backgroundGradient,
       sourceStartOffsetMs: sourceFrameMs,
       sourceDurationMs: target.sourceDurationMs,
       mediaWidth: target.mediaWidth,
@@ -202,6 +204,7 @@ class ClipEditingService {
       fitMode: original.fitMode,
       trackId: original.trackId,
       backgroundColorValue: original.backgroundColorValue,
+      backgroundGradient: original.backgroundGradient,
     );
 
     final updated = List<ImageItem>.from(images);

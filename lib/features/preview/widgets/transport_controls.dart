@@ -68,7 +68,7 @@ class TransportControls extends ConsumerWidget {
                           icon: Icon(
                             isPlaying ? Icons.pause : Icons.play_arrow,
                             size: 20,
-                            color: theme.iconColor('playPause', Colors.white),
+                            color: theme.iconColor('playPause', AppColors.textPrimary),
                           ),
                           padding: const EdgeInsets.all(7),
                           constraints: const BoxConstraints(),
@@ -170,7 +170,7 @@ class TransportControls extends ConsumerWidget {
                       value: project.aspectRatio,
                       dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       icon: Icon(Icons.aspect_ratio, size: 15, color: theme.iconColor('aspectRatio', AppColors.textSecondary)),
-                      style: const TextStyle(fontSize: 11, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 11, color: AppColors.textPrimary),
                       items: VideoAspectRatio.values.map((ratio) {
                         return DropdownMenuItem(
                           value: ratio,

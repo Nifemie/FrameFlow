@@ -170,7 +170,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
         children: [
           Icon(Icons.playlist_add_check_circle_outlined, size: 20, color: theme.buttonColor),
           const SizedBox(width: 8),
-          const Text('Manual Timelines (Save & Reuse)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+          Text('Manual Timelines (Save & Reuse)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
         ],
       ),
       content: SizedBox(
@@ -187,7 +187,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                 children: [
                   Row(
                     children: [
-                      const Text('SAVED TIMELINES', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7)),
+                      Text('SAVED TIMELINES', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7)),
                       const Spacer(),
                       if (tracks.isNotEmpty)
                         SizedBox(
@@ -219,7 +219,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(color: Theme.of(context).dividerColor),
                             ),
-                            child: const Text(
+                            child: Text(
                               'No saved manual timelines yet.\nCreate one on the right or capture from an existing track.',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
@@ -245,11 +245,11 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(p.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                                          Text(p.name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
                                           const SizedBox(height: 2),
                                           Text(
                                             '${p.slots.length} slot(s) • Total ${TimeParser.formatStandard(p.totalDurationMs)}',
-                                            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                                            style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
                                           ),
                                         ],
                                       ),
@@ -257,14 +257,14 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                                     Tooltip(
                                       message: 'Apply to selected timeline track',
                                       child: IconButton(
-                                        icon: const Icon(Icons.play_for_work, size: 17, color: AppColors.exportGreen),
+                                        icon: Icon(Icons.play_for_work, size: 17, color: AppColors.exportGreen),
                                         onPressed: () => _applyPreset(p),
                                       ),
                                     ),
                                     Tooltip(
                                       message: 'Edit manual timeline',
                                       child: IconButton(
-                                        icon: const Icon(Icons.edit_outlined, size: 15, color: Colors.white70),
+                                        icon: Icon(Icons.edit_outlined, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
                                         onPressed: () {
                                           setState(() {
                                             _editingId = p.id;
@@ -278,7 +278,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                                     Tooltip(
                                       message: 'Delete manual timeline',
                                       child: IconButton(
-                                        icon: const Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed),
+                                        icon: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed),
                                         onPressed: () => ref.read(manualTimelinesProvider.notifier).deletePreset(p.id),
                                       ),
                                     ),
@@ -305,7 +305,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                     children: [
                       Text(
                         _editingId == null ? 'CREATE MANUAL TIMELINE' : 'EDIT MANUAL TIMELINE',
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7),
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7),
                       ),
                       const Spacer(),
                       Tooltip(
@@ -322,7 +322,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                   TextField(
                     controller: _nameCtrl,
                     onChanged: (_) => setState(() => _error = null),
-                    style: const TextStyle(fontSize: 12.5, color: Colors.white),
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary),
                     decoration: InputDecoration(
                       labelText: 'Timeline Name',
                       hintText: 'e.g. YouTube Intro Pace',
@@ -366,7 +366,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                             isTimestamp: true,
                             child: TextField(
                               controller: _quickStartCtrl,
-                              style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                              style: TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: AppColors.textPrimary),
                               decoration: InputDecoration(
                                 labelText: 'Start',
                                 hintText: '00:00:00',
@@ -377,7 +377,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                             ),
                           ),
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 4),
                           child: Text('-', style: TextStyle(color: AppColors.textMuted)),
                         ),
@@ -388,7 +388,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                           isTimestamp: true,
                           child: TextField(
                             controller: _quickEndCtrl,
-                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Colors.white),
+                            style: TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: AppColors.textPrimary),
                             decoration: InputDecoration(
                               labelText: _isRangeMode ? 'End' : 'End Timestamp',
                               hintText: _isRangeMode ? '00:05:00' : '00:15:00',
@@ -404,7 +404,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _isRangeMode ? theme.rangeColor : AppColors.warningYellow,
-                          foregroundColor: _isRangeMode ? Colors.white : Colors.black,
+                          foregroundColor: AppColors.on(_isRangeMode ? theme.rangeColor : AppColors.warningYellow),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                           minimumSize: const Size(0, 32),
                         ),
@@ -421,7 +421,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                       expands: true,
                       textAlignVertical: TextAlignVertical.top,
                       onChanged: (_) => setState(() => _error = null),
-                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white, height: 1.45),
+                      style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary, height: 1.45),
                       decoration: InputDecoration(
                         labelText: _isRangeMode
                             ? 'Ranges (e.g. 00:00:00 - 00:05:00)'
@@ -430,7 +430,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                         hintText: _isRangeMode
                             ? '00:00:00 - 00:05:00\n00:05:00 - 00:10:00\n00:10:00 - 00:15:00'
                             : '00:05:00\n00:10:00\n00:15:00',
-                        hintStyle: const TextStyle(color: AppColors.textMuted),
+                        hintStyle: TextStyle(color: AppColors.textMuted),
                         filled: true,
                         fillColor: Theme.of(context).scaffoldBackgroundColor,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
@@ -439,7 +439,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 6),
-                    Text(_error!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                    Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
                   ],
                   const SizedBox(height: 10),
                   Row(
@@ -459,7 +459,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                         ),
                       const SizedBox(width: 8),
                       ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: AppColors.onAccent),
                         onPressed: _savePreset,
                         icon: const Icon(Icons.save_outlined, size: 15),
                         label: Text(_editingId == null ? 'Save Timeline' : 'Update Timeline', style: const TextStyle(fontWeight: FontWeight.bold)),

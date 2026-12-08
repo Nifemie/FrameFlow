@@ -26,7 +26,7 @@ class AssetAnimationEditor extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('TRANSFORM & MOTION', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
+            Text('TRANSFORM & MOTION', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
             TextButton(onPressed: () => _updateT(ref, AssetTransform.identity), child: Text('Reset', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary))),
           ],
         ),
@@ -44,9 +44,9 @@ class AssetAnimationEditor extends ConsumerWidget {
         ]),
         const SizedBox(height: 6),
         Row(children: [
-          const Text('Opacity', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+          Text('Opacity', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
           Expanded(child: ArrowStepSlider(value: t.opacity, min: 0.0, max: 1.0, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => _updateT(ref, t.copyWith(opacity: v)))),
-          Text('${(t.opacity * 100).round()}%', style: const TextStyle(fontSize: 10, color: Colors.white)),
+          Text('${(t.opacity * 100).round()}%', style: TextStyle(fontSize: 10, color: AppColors.textPrimary)),
         ]),
         const SizedBox(height: 8),
         Divider(height: 1, color: Theme.of(context).dividerColor),
@@ -54,17 +54,17 @@ class AssetAnimationEditor extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('ANIMATIONS (${item.animations.length})', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
+            Text('ANIMATIONS (${item.animations.length})', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
             PopupMenuButton<AnimationPreset>(
               tooltip: 'Add Animation', icon: Icon(Icons.add_circle_outline, size: 16, color: Theme.of(context).colorScheme.primary),
               padding: EdgeInsets.zero, color: AppColors.cardSurface,
               onSelected: (p) => ref.read(projectProvider.notifier).addImageAnimation(item.id, p.toAssetAnimation()),
-              itemBuilder: (_) => AnimationLibrary.presets.map((p) => PopupMenuItem(value: p, child: Row(children: [Icon(p.icon, size: 14, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text(p.name, style: const TextStyle(fontSize: 11, color: Colors.white))]))).toList(),
+              itemBuilder: (_) => AnimationLibrary.presets.map((p) => PopupMenuItem(value: p, child: Row(children: [Icon(p.icon, size: 14, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text(p.name, style: TextStyle(fontSize: 11, color: AppColors.textPrimary))]))).toList(),
             ),
           ],
         ),
         if (item.animations.isEmpty)
-          const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No animation applied. Use + or Randomise.', style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontStyle: FontStyle.italic)))
+          Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No animation applied. Use + or Randomise.', style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontStyle: FontStyle.italic)))
         else
           ...item.animations.map((a) => _buildAnimationRow(ref, a)),
       ],
@@ -84,10 +84,10 @@ class AssetAnimationEditor extends ConsumerWidget {
           Row(children: [
             Icon(preset?.icon ?? Icons.movie_filter, size: 14, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 6),
-            Expanded(child: Text(name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white))),
+            Expanded(child: Text(name, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
             IconButton(iconSize: 14, padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: Icon(a.isLocked ? Icons.lock : Icons.lock_open, color: a.isLocked ? AppColors.warningYellow : AppColors.textMuted), onPressed: () => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(isLocked: !a.isLocked))),
             const SizedBox(width: 6),
-            IconButton(iconSize: 14, padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: const Icon(Icons.close, color: AppColors.errorRed), onPressed: () => ref.read(projectProvider.notifier).removeImageAnimation(item.id, a.id)),
+            IconButton(iconSize: 14, padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: Icon(Icons.close, color: AppColors.errorRed), onPressed: () => ref.read(projectProvider.notifier).removeImageAnimation(item.id, a.id)),
           ]),
           const SizedBox(height: 6),
           Row(children: [
@@ -103,7 +103,7 @@ class AssetAnimationEditor extends ConsumerWidget {
           ]),
           const SizedBox(height: 4),
           Row(children: [
-            Text('${a.durationMs}ms', style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
+            Text('${a.durationMs}ms', style: TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
             Expanded(child: ArrowStepSlider(value: a.durationMs.toDouble().clamp(100.0, 3000.0), min: 100.0, max: 3000.0, divisions: 29, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(durationMs: v.round())))),
           ]),
           const SizedBox(height: 2),
@@ -112,7 +112,7 @@ class AssetAnimationEditor extends ConsumerWidget {
               initialValue: a.easing,
               isDense: true,
               dropdownColor: Theme.of(context).cardColor,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Interpolation',
                 labelStyle: TextStyle(fontSize: 10, color: AppColors.textMuted),
                 isDense: true,
@@ -120,7 +120,7 @@ class AssetAnimationEditor extends ConsumerWidget {
                 border: OutlineInputBorder(),
               ),
               items: KeyframeEasing.values
-                  .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: const TextStyle(fontSize: 11, color: Colors.white))))
+                  .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary))))
                   .toList(),
               onChanged: (val) {
                 if (val != null) {
@@ -148,7 +148,7 @@ class AssetAnimationEditor extends ConsumerWidget {
         builder: (context) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(3)),
-          child: Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: active ? Colors.white : AppColors.textMuted)),
+          child: Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: active ? AppColors.textPrimary : AppColors.textMuted)),
         ),
       ),
     );
@@ -276,7 +276,7 @@ class _EditableNumFieldState extends State<_EditableNumField> {
                 padding: const EdgeInsets.only(right: 4),
                 child: Text(
                   widget.label,
-                  style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 9.5, color: AppColors.textMuted),
                 ),
               ),
             ),
@@ -292,7 +292,7 @@ class _EditableNumFieldState extends State<_EditableNumField> {
                 focusNode: _focus,
                 textAlign: TextAlign.right,
                 keyboardType: const TextInputType.numberWithOptions(signed: true),
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                 decoration: const InputDecoration(
                   isDense: true,
                   contentPadding: EdgeInsets.zero,

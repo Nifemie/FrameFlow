@@ -28,9 +28,9 @@ class ClipInsertButton extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: const Text(
+        title: Text(
           'Insert Asset',
-          style: TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -38,19 +38,19 @@ class ClipInsertButton extends ConsumerWidget {
             ListTile(
               dense: true,
               leading: Icon(Icons.folder_open, color: primary, size: 18),
-              title: const Text('Pick from PC', style: TextStyle(fontSize: 12, color: Colors.white)),
-              subtitle: const Text('Select image(s) or video(s) from your computer', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+              title: Text('Pick from PC', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              subtitle: Text('Select image(s) or video(s) from your computer', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
               onTap: () => Navigator.pop(ctx, 'pc'),
             ),
             ListTile(
               dense: true,
-              leading: const Icon(Icons.inventory_2_outlined, color: AppColors.clipBlueLight, size: 18),
-              title: const Text('Pick from Assets Window', style: TextStyle(fontSize: 12, color: Colors.white)),
+              leading: Icon(Icons.inventory_2_outlined, color: AppColors.clipBlueLight, size: 18),
+              title: Text('Pick from Assets Window', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
               subtitle: Text(
                 mediaAssets.isEmpty
                     ? 'No media items in Assets Window yet'
                     : '${mediaAssets.length} media asset(s) available',
-                style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
               ),
               onTap: () => Navigator.pop(ctx, 'assets'),
             ),
@@ -104,9 +104,9 @@ class ClipInsertButton extends ConsumerWidget {
         builder: (ctx) => AlertDialog(
           backgroundColor: cardColor,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          title: const Text(
+          title: Text(
             'Pick Asset from Assets Window',
-            style: TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
           ),
           content: SizedBox(
             width: 360,
@@ -127,11 +127,11 @@ class ClipInsertButton extends ConsumerWidget {
                     asset.displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                    style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                   ),
                   subtitle: Text(
                     asset.isVideo ? 'Video' : 'Image',
-                    style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
                   ),
                   trailing: Icon(Icons.add_circle_outline, size: 16, color: primary),
                   onTap: () => Navigator.of(ctx).pop(asset),
@@ -186,17 +186,17 @@ class ClipInsertButton extends ConsumerWidget {
             children: [
               Icon(Icons.perm_media_outlined, size: 14, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
-              const Text('+ Insert Asset', style: TextStyle(fontSize: 11, color: Colors.white)),
+              Text('+ Insert Asset', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
             ],
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'color',
           child: Row(
             children: [
-              Icon(Icons.palette_outlined, size: 14, color: Colors.purpleAccent),
+              Icon(Icons.palette_outlined, size: 14, color: AppColors.matte),
               SizedBox(width: 8),
-              Text('+ Color Background / Matte', style: TextStyle(fontSize: 11, color: Colors.white)),
+              Text('+ Color Background / Matte', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
             ],
           ),
         ),
@@ -207,10 +207,10 @@ class ClipInsertButton extends ConsumerWidget {
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: AppColors.textPrimary, width: 1.5),
           boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))],
         ),
-        child: const Center(child: Icon(Icons.add, size: 13, color: Colors.white)),
+        child: Center(child: Icon(Icons.add, size: 13, color: AppColors.textPrimary)),
       ),
     );
   }

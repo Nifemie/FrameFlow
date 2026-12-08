@@ -23,6 +23,7 @@ import '../timeline/timeline_container.dart';
 import '../timeline/widgets/animation_randomisation_dialog.dart';
 import 'widgets/bottom_status_bar.dart';
 import 'widgets/top_nav_bar.dart';
+import '../../core/theme/app_theme.dart';
 
 class MainLayoutScreen extends ConsumerStatefulWidget {
   const MainLayoutScreen({super.key});
@@ -113,7 +114,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
               child: Text('Unsaved project — save & name your file to enable direct file autosave.'),
             ),
             IconButton(
-              icon: const Icon(Icons.close, size: 16, color: Colors.white70),
+              icon: Icon(Icons.close, size: 16, color: AppColors.textPrimary.withValues(alpha: 0.7)),
               tooltip: 'Dismiss temporarily',
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),

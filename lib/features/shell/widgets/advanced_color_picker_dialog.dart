@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/arrow_step_wrapper.dart';
+import '../../../core/widgets/gradient_editor.dart';
+import '../../../models/gradient_spec.dart';
 import '../../../providers/theme_provider.dart';
 
 class AdvancedColorPickerDialog extends ConsumerStatefulWidget {
@@ -11,11 +13,20 @@ class AdvancedColorPickerDialog extends ConsumerStatefulWidget {
   final Color initialColor;
   final ValueChanged<Color> onColorChanged;
 
+  /// Starting gradient, or null for a solid colour.
+  final GradientSpec? initialGradient;
+
+  /// When set, the dialog offers a Solid / Gradient switch. Receives the new
+  /// gradient, or null when the user switches back to a solid colour.
+  final ValueChanged<GradientSpec?>? onGradientChanged;
+
   const AdvancedColorPickerDialog({
     super.key,
     required this.title,
     required this.initialColor,
     required this.onColorChanged,
+    this.initialGradient,
+    this.onGradientChanged,
   });
 
   @override
@@ -26,12 +37,49 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
   late Color _color;
   late TextEditingController _hexCtrl;
   int _mode = 0; // 0: Wheel, 1: HSL, 2: RGB
+  GradientSpec? _gradient;
+  int _stop = 0;
+
+  bool get _gradientEnabled => widget.onGradientChanged != null;
 
   @override
   void initState() {
     super.initState();
-    _color = widget.initialColor;
+    _gradient = _gradientEnabled ? widget.initialGradient : null;
+    _color = _gradient?.stops.first.color ?? widget.initialColor;
     _hexCtrl = TextEditingController(text: _toHex(_color));
+  }
+
+  void _emitGradient(GradientSpec g) {
+    setState(() {
+      _gradient = g;
+      _stop = _stop.clamp(0, g.stops.length - 1);
+      _color = g.stops[_stop].color;
+      _hexCtrl.text = _toHex(_color);
+    });
+    widget.onGradientChanged?.call(g);
+  }
+
+  void _selectStop(int i) {
+    final g = _gradient;
+    if (g == null) return;
+    setState(() {
+      _stop = i.clamp(0, g.stops.length - 1);
+      _color = g.stops[_stop].color;
+      _hexCtrl.text = _toHex(_color);
+    });
+  }
+
+  void _setFillMode(bool gradient) {
+    if (gradient == (_gradient != null)) return;
+    if (gradient) {
+      _stop = 0;
+      _emitGradient(GradientSpec.fromColor(_color));
+    } else {
+      setState(() => _gradient = null);
+      widget.onGradientChanged?.call(null);
+      widget.onColorChanged(_color);
+    }
   }
 
   @override
@@ -43,6 +91,15 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
   String _toHex(Color c) => '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
 
   void _setColor(Color next, {bool updateHex = true}) {
+    final g = _gradient;
+    if (g != null) {
+      // Keep the stop's own opacity; it is edited with the stop opacity slider.
+      final c = next.withValues(alpha: g.stops[_stop].color.a);
+      final stops = List<GradientStop>.from(g.stops);
+      stops[_stop] = stops[_stop].copyWith(color: c);
+      _emitGradient(g.copyWith(stops: stops));
+      return;
+    }
     setState(() {
       _color = next;
       if (updateHex) {
@@ -73,7 +130,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
             decoration: BoxDecoration(
               color: _color,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.white54),
+              border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.54)),
             ),
           ),
           const SizedBox(width: 8),
@@ -83,12 +140,33 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
         ],
       ),
       content: SizedBox(
-        width: 360,
+        width: _gradientEnabled ? 400 : 360,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_gradientEnabled) ...[
+                Row(
+                  children: [
+                    _modeTabRaw('Solid Colour', _gradient == null, () => _setFillMode(false)),
+                    const SizedBox(width: 6),
+                    _modeTabRaw('Gradient', _gradient != null, () => _setFillMode(true)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (_gradient != null) ...[
+                GradientEditor(
+                  gradient: _gradient!,
+                  selectedStop: _stop,
+                  onSelectStop: _selectStop,
+                  onChanged: _emitGradient,
+                ),
+                const SizedBox(height: 12),
+                Text('Selected Stop Colour', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                const SizedBox(height: 8),
+              ],
               // Mode selector: Wheel | HSL | RGB
               Row(
                 children: [
@@ -173,7 +251,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
               const SizedBox(height: 10),
               TextField(
                 controller: _hexCtrl,
-                style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white),
+                style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Hex Color',
                   isDense: true,
@@ -206,7 +284,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Recommended Colors',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
                   ),
@@ -240,7 +318,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                             color: c,
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
-                              color: selected ? Colors.white : Theme.of(context).dividerColor,
+                              color: selected ? AppColors.textPrimary : Theme.of(context).dividerColor,
                               width: selected ? 2.2 : 1,
                             ),
                           ),
@@ -259,7 +337,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                               shape: BoxShape.circle,
                               border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
                             ),
-                            child: const Icon(Icons.close, size: 9, color: Colors.white70),
+                            child: Icon(Icons.close, size: 9, color: AppColors.textSecondary),
                           ),
                         ),
                       ),
@@ -284,11 +362,13 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
     );
   }
 
-  Widget _modeTab(int idx, String label) {
-    final active = _mode == idx;
+  Widget _modeTab(int idx, String label) =>
+      _modeTabRaw(label, _mode == idx, () => setState(() => _mode = idx));
+
+  Widget _modeTabRaw(String label, bool active, VoidCallback onTap) {
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _mode = idx),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(6),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -337,8 +417,8 @@ class _LabeledSlider extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-            Text(valueText, style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, color: Colors.white)),
+            Text(label, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            Text(valueText, style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: AppColors.textPrimary)),
           ],
         ),
         SliderTheme(
@@ -347,7 +427,7 @@ class _LabeledSlider extends StatelessWidget {
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
             activeTrackColor: activeColor,
-            thumbColor: Colors.white,
+            thumbColor: AppColors.textPrimary,
             inactiveTrackColor: Theme.of(context).dividerColor,
           ),
           child: ArrowStepSlider(

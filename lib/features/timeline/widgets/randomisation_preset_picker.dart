@@ -61,7 +61,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
               child: ChoiceChip(
                 label: Text(
                   'Animations (${widget.selectedIds.length}/${AnimationLibrary.presets.length})',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _tabIndex == 0 ? Colors.white : AppColors.textMuted),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _tabIndex == 0 ? AppColors.textPrimary : AppColors.textMuted),
                 ),
                 selected: _tabIndex == 0,
                 selectedColor: AppColors.accentBlue,
@@ -74,7 +74,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
               child: ChoiceChip(
                 label: Text(
                   'Interpolations (${widget.selectedEasings.length}/${KeyframeEasing.values.length})',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _tabIndex == 1 ? Colors.white : AppColors.textMuted),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _tabIndex == 1 ? AppColors.textPrimary : AppColors.textMuted),
                 ),
                 selected: _tabIndex == 1,
                 selectedColor: AppColors.accentPurple,
@@ -94,7 +94,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: ChoiceChip(
-                    label: Text('All (${AnimationLibrary.presets.length})', style: TextStyle(fontSize: 11, color: _currentCat == null ? Colors.white : AppColors.textMuted)),
+                    label: Text('All (${AnimationLibrary.presets.length})', style: TextStyle(fontSize: 11, color: _currentCat == null ? AppColors.textPrimary : AppColors.textMuted)),
                     selected: _currentCat == null,
                     selectedColor: AppColors.accentBlue,
                     backgroundColor: Theme.of(context).dividerColor,
@@ -106,7 +106,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(cat.label, style: TextStyle(fontSize: 11, color: isSel ? Colors.white : AppColors.textMuted)),
+                      label: Text(cat.label, style: TextStyle(fontSize: 11, color: isSel ? AppColors.textPrimary : AppColors.textMuted)),
                       selected: isSel,
                       selectedColor: AppColors.accentBlue,
                       backgroundColor: Theme.of(context).dividerColor,
@@ -121,11 +121,11 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('${widget.selectedIds.length} Selected', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentBlue)),
+              Text('${widget.selectedIds.length} Selected', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentBlue)),
               Row(
                 children: [
                   TextButton(onPressed: () => _toggleAllInCurrent(true), child: Text(_currentCat == null ? 'Select All' : 'Select Category', style: const TextStyle(fontSize: 11))),
-                  TextButton(onPressed: () => _toggleAllInCurrent(false), child: const Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                  TextButton(onPressed: () => _toggleAllInCurrent(false), child: Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
                 ],
               ),
             ],
@@ -153,12 +153,12 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                             preset.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: Colors.white),
+                            style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: AppColors.textPrimary),
                           ),
                         ),
                       ],
                     ),
-                    subtitle: Text(preset.description, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                    subtitle: Text(preset.description, style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
                     onChanged: (val) {
                       final updated = Set<String>.from(widget.selectedIds);
                       if (val == true) {
@@ -177,11 +177,11 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('${widget.selectedEasings.length} Interpolations Selected', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentPurple)),
+              Text('${widget.selectedEasings.length} Interpolations Selected', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentPurple)),
               Row(
                 children: [
                   TextButton(onPressed: () => _toggleAllEasings(true), child: const Text('Select All', style: TextStyle(fontSize: 11))),
-                  TextButton(onPressed: () => _toggleAllEasings(false), child: const Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                  TextButton(onPressed: () => _toggleAllEasings(false), child: Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
                 ],
               ),
             ],
@@ -202,7 +202,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                     activeColor: AppColors.accentPurple,
                     title: Text(
                       easing.label,
-                      style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: Colors.white),
+                      style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: AppColors.textPrimary),
                     ),
                     onChanged: (val) {
                       final updated = Set<KeyframeEasing>.from(widget.selectedEasings);

@@ -338,8 +338,11 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                               : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: (item.hasBackground || isSelected)
                               ? BoxDecoration(
-                                  color: item.hasBackground
+                                  color: item.hasBackground && item.backgroundGradient == null
                                       ? item.backgroundColor.withValues(alpha: item.backgroundOpacity.clamp(0.0, 1.0))
+                                      : null,
+                                  gradient: item.hasBackground
+                                      ? item.backgroundGradient?.withOpacity(item.backgroundOpacity.clamp(0.0, 1.0)).toGradient()
                                       : null,
                                   border: isSelected
                                       ? Border.all(color: selColor.withValues(alpha: 0.95), width: 1.6)
@@ -569,8 +572,35 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       return Text(text, textAlign: item.textAlign, style: s);
     }
 
+    // Gradient fill: only for words drawn in the regular text colour (accent
+    // words, contrast text and effect colours keep their own colours).
+    final fillColor = scaledStyle.color;
+    final grad = item.textGradient;
+    final useGradient = grad != null &&
+        item.effectMode != CaptionEffectMode.gradientText &&
+        fillColor != null &&
+        (fillColor.toARGB32() & 0x00FFFFFF) == (item.textColor.toARGB32() & 0x00FFFFFF);
+    Widget buildFill() {
+      if (!useGradient) return buildText(scaledStyle);
+      final g = grad.withOpacity(fillColor.a.clamp(0.0, 1.0));
+      final hasShadows = scaledStyle.shadows != null && scaledStyle.shadows!.isNotEmpty;
+      final gradientText = ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (bounds) => g.createShader(bounds),
+        child: buildText(scaledStyle.copyWith(color: Colors.white, shadows: const [])),
+      );
+      if (!hasShadows) return gradientText;
+      return Stack(
+        children: [
+          // Shadows/glow keep their own colours underneath the gradient fill.
+          buildText(scaledStyle.copyWith(color: Colors.transparent)),
+          gradientText,
+        ],
+      );
+    }
+
     if (!useOutline) {
-      return buildText(scaledStyle);
+      return buildFill();
     }
     final strokeStyle = scaledStyle.copyWith(
       color: null,
@@ -583,7 +613,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     return Stack(
       children: [
         buildText(strokeStyle, isStroke: true),
-        buildText(scaledStyle),
+        buildFill(),
       ],
     );
   }

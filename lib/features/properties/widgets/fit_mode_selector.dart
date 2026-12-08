@@ -60,7 +60,7 @@ class FitModeSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Image Fit Mode',
           style: TextStyle(
             fontSize: 12,

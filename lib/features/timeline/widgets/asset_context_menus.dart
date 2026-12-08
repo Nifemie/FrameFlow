@@ -53,84 +53,84 @@ class AssetContextMenus {
       color: Theme.of(context).cardColor,
       position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, globalPosition.dy),
       items: [
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'properties',
-          child: Row(children: [Icon(Icons.tune, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Show Properties', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.tune, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Show Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'edit_time',
-          child: Row(children: [Icon(Icons.schedule, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Change Start / End Time...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Change Start / End Time...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'match_timestamp',
-          child: Row(children: [Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Match to Timestamp...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Match to Timestamp...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'copy_timing',
-          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'animations',
-          child: Row(children: [Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Randomise / Edit Animations...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Randomise / Edit Animations...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         if (item.isVideo) ...[
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'stt_captions',
-            child: Row(children: [Icon(Icons.subtitles_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.subtitles_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
           PopupMenuItem(
             value: 'generate_timestamps',
-            child: Row(children: [Icon(Icons.record_voice_over_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Generate Timestamps (Offline)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.record_voice_over_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Generate Timestamps (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'extract_audio',
-            child: Row(children: [Icon(Icons.audiotrack_outlined, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Extract Audio to New Track', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.audiotrack_outlined, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Extract Audio to New Track', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
           PopupMenuItem(
             value: 'video_range',
-            child: Row(children: [Icon(Icons.movie_filter_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Set Video Range (In / Out)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.movie_filter_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Set Video Range (In / Out)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
           PopupMenuItem(
             value: 'toggle_mute',
             child: Row(children: [
               Icon(item.isMuted ? Icons.volume_up : Icons.volume_off, size: 15, color: item.isMuted ? AppColors.exportGreen : AppColors.errorRed),
               const SizedBox(width: 8),
-              Text(item.isMuted ? 'Unmute Video Audio' : 'Mute Video Audio', style: const TextStyle(fontSize: 12, color: Colors.white)),
+              Text(item.isMuted ? 'Unmute Video Audio' : 'Mute Video Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
             ]),
           ),
         ],
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'replace_assets',
-          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentPurple), SizedBox(width: 8), Text('Replace from Assets Window...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentPurple), SizedBox(width: 8), Text('Replace from Assets Window...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'replace_pc',
-          child: Row(children: [Icon(Icons.folder_open_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Replace from PC...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.folder_open_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Replace from PC...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'split',
-          child: Row(children: [Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Split at Playhead (S)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Split at Playhead (S)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'duplicate',
-          child: Row(children: [Icon(Icons.copy, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Duplicate Clip (Ctrl+D)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Duplicate Clip (Ctrl+D)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'mark',
           child: Row(children: [
-            Icon(item.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: Colors.amber),
+            Icon(item.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow),
             const SizedBox(width: 8),
-            Text(item.isMarked ? 'Unmark Asset' : 'Mark Asset', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            Text(item.isMarked ? 'Unmark Asset' : 'Mark Asset', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
           ]),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'delete_gap',
           child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete (Keep Blank Space)', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'delete_ripple',
           child: Row(children: [Icon(Icons.delete_sweep_outlined, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Ripple Delete (Close Gap)', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
         ),
@@ -285,46 +285,46 @@ class AssetContextMenus {
         if (multiCount > 1)
           PopupMenuItem(
             value: 'style_selected',
-            child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Change Style for Selected ($multiCount)...', style: const TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Change Style for Selected ($multiCount)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           )
         else
           PopupMenuItem(
             value: 'style_one',
-            child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Change Caption Style (This)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Change Caption Style (This)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         PopupMenuItem(
           value: 'style_all',
-          child: Row(children: [Icon(Icons.auto_awesome_mosaic_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), const Text('Change Style for All Captions...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.auto_awesome_mosaic_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Change Style for All Captions...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'properties',
-          child: Row(children: [Icon(Icons.tune, size: 15, color: Colors.amber), SizedBox(width: 8), Text('Show Text Properties', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.tune, size: 15, color: AppColors.warningYellow), SizedBox(width: 8), Text('Show Text Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'edit_time',
-          child: Row(children: [Icon(Icons.schedule, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Change Start / Duration...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Change Start / Duration...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'copy_timing',
-          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Colors.amber), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.content_copy, size: 15, color: AppColors.warningYellow), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'duplicate',
-          child: Row(children: [Icon(Icons.copy, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Duplicate Text', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Duplicate Text', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'mark',
           child: Row(children: [
-            Icon(item.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: Colors.amber),
+            Icon(item.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow),
             const SizedBox(width: 8),
-            Text(item.isMarked ? 'Unmark Text' : 'Mark Text', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            Text(item.isMarked ? 'Unmark Text' : 'Mark Text', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
           ]),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'delete',
-          child: Row(children: [const Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), const SizedBox(width: 8), Text(multiCount > 1 ? 'Delete Selected Captions ($multiCount)' : 'Delete Text', style: const TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+          child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), const SizedBox(width: 8), Text(multiCount > 1 ? 'Delete Selected Captions ($multiCount)' : 'Delete Text', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
         ),
       ],
     );
@@ -392,7 +392,7 @@ class AssetContextMenus {
       items: [
         PopupMenuItem(
           value: 'properties',
-          child: Row(children: [Icon(Icons.tune, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Show Audio Properties', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.tune, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Show Audio Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         if (hasWordCues) ...[
           PopupMenuItem(
@@ -400,7 +400,7 @@ class AssetContextMenus {
             child: Row(children: [
               Icon(showWordCues ? Icons.subtitles_off_outlined : Icons.subtitles_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
-              Text(showWordCues ? 'Hide Spoken Words Above Audio' : 'Show Spoken Words Above Audio', style: const TextStyle(fontSize: 12, color: Colors.white)),
+              Text(showWordCues ? 'Hide Spoken Words Above Audio' : 'Show Spoken Words Above Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
             ]),
           ),
           for (final mode in AudioWordCueDisplayMode.values)
@@ -420,7 +420,7 @@ class AssetContextMenus {
                     'Wave Words: ${mode.label}',
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: wordCueMode == mode ? Colors.white : AppColors.textSecondary,
+                      color: wordCueMode == mode ? AppColors.textPrimary : AppColors.textSecondary,
                       fontWeight: wordCueMode == mode ? FontWeight.w600 : FontWeight.normal,
                     ),
                   ),
@@ -434,47 +434,47 @@ class AssetContextMenus {
           child: Row(children: [
             Icon(hasWordCues ? Icons.edit_note : Icons.subtitles_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
-            Text(hasWordCues ? 'Edit Script for Spoken Words...' : 'Paste Script (Show Spoken Words)...', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            Text(hasWordCues ? 'Edit Script for Spoken Words...' : 'Paste Script (Show Spoken Words)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
           ]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'stt_captions',
           child: Row(children: [
             Icon(Icons.mic_none_outlined, size: 15, color: AppColors.accentBlue),
             SizedBox(width: 8),
-            Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: Colors.white)),
+            Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
           ]),
         ),
         PopupMenuItem(
           value: 'audio_range',
-          child: Row(children: [Icon(Icons.graphic_eq, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Set Audio Range (In / Out)...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.graphic_eq, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Set Audio Range (In / Out)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'copy_timing',
-          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'volume',
-          child: Row(children: [Icon(Icons.volume_up, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.volume_up, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'replace_audio_pc',
-          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Replace Audio from PC...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Replace Audio from PC...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'split',
-          child: Row(children: [Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Split Audio at Playhead (S)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Split Audio at Playhead (S)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'mark',
           child: Row(children: [
-            Icon(clip.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: Colors.amber),
+            Icon(clip.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow),
             const SizedBox(width: 8),
-            Text(clip.isMarked ? 'Unmark Audio' : 'Mark Audio', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            Text(clip.isMarked ? 'Unmark Audio' : 'Mark Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
           ]),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'delete',
           child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete Audio Clip', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
         ),
@@ -574,13 +574,13 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: const Text('Change Clip Timing', style: TextStyle(fontSize: 14, color: Colors.white)),
+        title: Text('Change Clip Timing', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ArrowStepWrapper(controller: startCtrl, isTimestamp: true, child: TextField(controller: startCtrl, decoration: const InputDecoration(labelText: 'Start Time (e.g. 00:05)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white))),
+            ArrowStepWrapper(controller: startCtrl, isTimestamp: true, child: TextField(controller: startCtrl, decoration: const InputDecoration(labelText: 'Start Time (e.g. 00:05)'), style: TextStyle(fontFamily: 'Consolas', color: AppColors.textPrimary))),
             const SizedBox(height: 10),
-            ArrowStepWrapper(controller: endCtrl, isTimestamp: true, child: TextField(controller: endCtrl, decoration: const InputDecoration(labelText: 'End Time (e.g. 00:12)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white))),
+            ArrowStepWrapper(controller: endCtrl, isTimestamp: true, child: TextField(controller: endCtrl, decoration: const InputDecoration(labelText: 'End Time (e.g. 00:12)'), style: TextStyle(fontFamily: 'Consolas', color: AppColors.textPrimary))),
           ],
         ),
         actions: [
@@ -606,13 +606,13 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: const Text('Change Text Timing', style: TextStyle(fontSize: 14, color: Colors.white)),
+        title: Text('Change Text Timing', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ArrowStepWrapper(controller: startCtrl, isTimestamp: true, child: TextField(controller: startCtrl, decoration: const InputDecoration(labelText: 'Start Time (e.g. 00:05)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white))),
+            ArrowStepWrapper(controller: startCtrl, isTimestamp: true, child: TextField(controller: startCtrl, decoration: const InputDecoration(labelText: 'Start Time (e.g. 00:05)'), style: TextStyle(fontFamily: 'Consolas', color: AppColors.textPrimary))),
             const SizedBox(height: 10),
-            ArrowStepWrapper(controller: durCtrl, isDecimal: true, minValue: 0.2, child: TextField(controller: durCtrl, decoration: const InputDecoration(labelText: 'Duration (seconds, e.g. 3.5)'), style: const TextStyle(fontFamily: 'Consolas', color: Colors.white))),
+            ArrowStepWrapper(controller: durCtrl, isDecimal: true, minValue: 0.2, child: TextField(controller: durCtrl, decoration: const InputDecoration(labelText: 'Duration (seconds, e.g. 3.5)'), style: TextStyle(fontFamily: 'Consolas', color: AppColors.textPrimary))),
           ],
         ),
         actions: [
@@ -673,105 +673,105 @@ class AssetContextMenus {
         if (isText && hasEmptyRange && onFillEmptyWithText != null)
           PopupMenuItem(
             value: 'fill_empty_text',
-            child: Row(children: [Icon(Icons.title, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Text', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+            child: Row(children: [Icon(Icons.title, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Text', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isText && onAddText != null)
           PopupMenuItem(
             value: 'add_text_here',
-            child: Row(children: [Icon(Icons.add, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Add Text at ${TimeParser.formatStandard(targetMs)}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+            child: Row(children: [Icon(Icons.add, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Add Text at ${TimeParser.formatStandard(targetMs)}', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isText && (onFillEmptyWithText != null || onAddText != null)) const PopupMenuDivider(),
         if (hasEmptyRange && onFillEmptyFromAssets != null)
           PopupMenuItem(
             value: 'fill_empty_assets',
-            child: Row(children: [Icon(Icons.inventory_2_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) from Assets Window...', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+            child: Row(children: [Icon(Icons.inventory_2_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) from Assets Window...', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (hasEmptyRange && onFillEmptyWithMedia != null)
           PopupMenuItem(
             value: 'fill_empty_media',
-            child: Row(children: [const Icon(Icons.add_photo_alternate, size: 15, color: AppColors.clipBlueLight), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) from PC...', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+            child: Row(children: [Icon(Icons.add_photo_alternate, size: 15, color: AppColors.clipBlueLight), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) from PC...', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (hasEmptyRange && onFillEmptyWithColor != null)
           PopupMenuItem(
             value: 'fill_empty_color',
-            child: Row(children: [const Icon(Icons.palette, size: 15, color: Colors.purpleAccent), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Background', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white)))]),
+            child: Row(children: [Icon(Icons.palette, size: 15, color: AppColors.matte), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Background', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isMedia && hasEmptyRange && (onFillEmptyFromAssets != null || onFillEmptyWithMedia != null || onFillEmptyWithColor != null)) const PopupMenuDivider(),
         if (isMedia && onAddMedia != null)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'add_media',
-            child: Row(children: [Icon(Icons.add_photo_alternate_outlined, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Add Videos / Images...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.add_photo_alternate_outlined, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Add Videos / Images...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         if (isMedia && onAddFolder != null)
           PopupMenuItem(
             value: 'add_folder',
-            child: Row(children: [Icon(Icons.folder_open, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Import Folder of Media...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.folder_open, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Import Folder of Media...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         if (isMedia && onAddBg != null)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'add_bg',
-            child: Row(children: [Icon(Icons.palette_outlined, size: 15, color: Colors.purpleAccent), SizedBox(width: 8), Text('Add Solid Color Background', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.palette_outlined, size: 15, color: AppColors.matte), SizedBox(width: 8), Text('Add Solid Color Background', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         if (isMedia)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'create_blank',
-            child: Row(children: [Icon(Icons.space_bar, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Create Blank Space at Playhead...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.space_bar, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Create Blank Space at Playhead...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         if (isMedia) const PopupMenuDivider(),
         if (isMedia)
           PopupMenuItem(
             value: 'randomize_anim',
-            child: Row(children: [Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Randomize Animations...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Randomize Animations...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         if (isMedia || track.type == TrackType.audio)
           PopupMenuItem(
             value: 'bulk_timestamps',
-            child: Row(children: [Icon(Icons.access_time, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Bulk Set / Import Timestamps...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.access_time, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Bulk Set / Import Timestamps...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         if (isMedia || track.type == TrackType.text)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'pack_left',
-            child: Row(children: [Icon(Icons.format_align_left, size: 15, color: Colors.cyanAccent), SizedBox(width: 8), Text('Auto-Rearrange from Left (Pack)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.format_align_left, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Auto-Rearrange from Left (Pack)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         if (isMedia || track.type == TrackType.audio) const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'set_export_in',
-          child: Row(children: [Icon(Icons.first_page, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Set Export In Point (I)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.first_page, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Set Export In Point (I)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'set_export_out',
-          child: Row(children: [Icon(Icons.last_page, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Set Export Out Point (O)', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.last_page, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Set Export Out Point (O)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         if (hitSavedIdx >= 0)
           PopupMenuItem(
             value: 'delete_saved_range',
-            child: Row(children: [const Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), const SizedBox(width: 8), Text('Delete Range #${hitSavedIdx + 1}', style: const TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+            child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), const SizedBox(width: 8), Text('Delete Range #${hitSavedIdx + 1}', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
           ),
         if (rangeState.inMs != null || rangeState.outMs != null)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'clear_export_range',
-            child: Row(children: [Icon(Icons.clear_all, size: 15, color: Colors.white70), SizedBox(width: 8), Text('Delete Active Range', style: TextStyle(fontSize: 12, color: Colors.white))]),
+            child: Row(children: [Icon(Icons.clear_all, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Delete Active Range', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
           ),
         if (rangeState.savedRanges.isNotEmpty)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'clear_all_ranges',
             child: Row(children: [Icon(Icons.layers_clear, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete All Ranges', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
           ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'timeline_color',
-          child: Row(children: [Icon(Icons.color_lens_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Change Timeline Color...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.color_lens_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Change Timeline Color...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'rename_track',
-          child: Row(children: [Icon(Icons.edit, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Rename Timeline...', style: TextStyle(fontSize: 12, color: Colors.white))]),
+          child: Row(children: [Icon(Icons.edit, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Rename Timeline...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
         ),
         PopupMenuItem(
           value: 'toggle_vis',
           child: Row(children: [
-            Icon(track.isVisible ? Icons.visibility_off : Icons.visibility, size: 15, color: Colors.white70),
+            Icon(track.isVisible ? Icons.visibility_off : Icons.visibility, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
             const SizedBox(width: 8),
-            Text(track.isVisible ? 'Hide Timeline' : 'Show Timeline', style: const TextStyle(fontSize: 12, color: Colors.white)),
+            Text(track.isVisible ? 'Hide Timeline' : 'Show Timeline', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
           ]),
         ),
         if (track.canMute)
@@ -780,11 +780,11 @@ class AssetContextMenus {
             child: Row(children: [
               Icon(track.isMuted ? Icons.volume_up : Icons.volume_off, size: 15, color: track.isMuted ? AppColors.exportGreen : AppColors.errorRed),
               const SizedBox(width: 8),
-              Text(track.isMuted ? 'Unmute Timeline Audio' : 'Mute Timeline Audio', style: const TextStyle(fontSize: 12, color: Colors.white)),
+              Text(track.isMuted ? 'Unmute Timeline Audio' : 'Mute Timeline Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
             ]),
           ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'delete_track',
           child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete / Clear Timeline', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
         ),
@@ -897,14 +897,14 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: const Text('Create Blank Space', style: TextStyle(fontSize: 14, color: Colors.white)),
+        title: Text('Create Blank Space', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Insert blank space at ${TimeParser.formatStandard(playheadMs)}',
-              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 10),
             ArrowStepWrapper(
@@ -915,7 +915,7 @@ class AssetContextMenus {
                 controller: durCtrl,
                 autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(fontFamily: 'Consolas', color: Colors.white),
+                style: TextStyle(fontFamily: 'Consolas', color: AppColors.textPrimary),
                 decoration: const InputDecoration(
                   labelText: 'Duration (seconds)',
                   hintText: '3.0',
@@ -959,11 +959,11 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: const Text('Rename Timeline', style: TextStyle(fontSize: 14, color: Colors.white)),
+        title: Text('Rename Timeline', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          style: const TextStyle(fontSize: 13, color: Colors.white),
+          style: TextStyle(fontSize: 13, color: AppColors.textPrimary),
           decoration: const InputDecoration(
             labelText: 'Timeline Name',
             hintText: 'e.g. Assets 1, B-Roll, Background',
@@ -987,18 +987,18 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.swap_horiz, size: 18, color: AppColors.accentPurple),
             SizedBox(width: 8),
-            Text('Replace from Assets Window', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+            Text('Replace from Assets Window', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
           ],
         ),
         content: SizedBox(
           width: 380,
           height: 320,
           child: binAssets.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
                     'Assets Window is empty.\nAdd images or videos to the Assets tab first.',
                     textAlign: TextAlign.center,
@@ -1048,7 +1048,7 @@ class AssetContextMenus {
                                       File(a.filePath),
                                       fit: BoxFit.cover,
                                       cacheWidth: 96,
-                                      errorBuilder: (_, _, _) => const Icon(Icons.image, size: 16, color: AppColors.textMuted),
+                                      errorBuilder: (_, _, _) => Icon(Icons.image, size: 16, color: AppColors.textMuted),
                                     ),
                             ),
                             const SizedBox(width: 8),
@@ -1057,10 +1057,10 @@ class AssetContextMenus {
                                 '#${a.orderIndex + 1} ${a.displayName}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: Colors.white),
+                                style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                               ),
                             ),
-                            const Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),
+                            Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),
                           ],
                         ),
                       ),
@@ -1111,7 +1111,7 @@ class AssetContextMenus {
                     allCaptions
                         ? 'Change Style for All Captions ($totalCount)'
                         : 'Change Caption Style',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                   ),
                 ),
               ],
@@ -1198,7 +1198,7 @@ class AssetContextMenus {
                               cat,
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: sel ? Colors.white : AppColors.textSecondary,
+                                color: sel ? AppColors.textPrimary : AppColors.textSecondary,
                               ),
                             ),
                             selected: sel,
@@ -1214,7 +1214,7 @@ class AssetContextMenus {
                   const SizedBox(height: 8),
                   TextField(
                     onChanged: (v) => setDialogState(() => searchQuery = v),
-                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                    style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                     decoration: const InputDecoration(
                       hintText: 'Search Captions.ai / CapCut styles...',
                       prefixIcon: Icon(Icons.search, size: 16),
@@ -1256,7 +1256,7 @@ class AssetContextMenus {
                                   : Theme.of(ctx).scaffoldBackgroundColor,
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(
-                                color: isSel ? primary : Colors.white12,
+                                color: isSel ? primary : AppColors.textPrimary.withValues(alpha: 0.12),
                                 width: isSel ? 1.5 : 1.0,
                               ),
                             ),
@@ -1296,17 +1296,17 @@ class AssetContextMenus {
                                         preset.name,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.white,
+                                          color: AppColors.textPrimary,
                                         ),
                                       ),
                                       Text(
                                         '${preset.category} · ${preset.effectMode.label}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 9.5,
                                           color: AppColors.textMuted,
                                         ),
@@ -1353,7 +1353,7 @@ class AssetContextMenus {
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: AppColors.onAccent),
                 onPressed: () {
                   final notifier = ref.read(projectProvider.notifier);
                   if (allCaptions) {

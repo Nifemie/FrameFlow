@@ -19,7 +19,7 @@ class ShortcutsDialog extends ConsumerWidget {
       context: context,
       builder: (_) => SimpleDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: Text('Choose Key for $title', style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.bold)),
+        title: Text('Choose Key for $title', style: TextStyle(fontSize: 14, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
         children: _availableKeys.map((k) {
           final label = ref.read(shortcutProvider).keyLabel(k);
           final isSelected = k == current;
@@ -28,8 +28,8 @@ class ShortcutsDialog extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(label, style: TextStyle(fontSize: 12, color: isSelected ? AppColors.clipBlueLight : Colors.white70, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                if (isSelected) const Icon(Icons.check, size: 14, color: AppColors.clipBlueLight),
+                Text(label, style: TextStyle(fontSize: 12, color: isSelected ? AppColors.clipBlueLight : AppColors.textPrimary.withValues(alpha: 0.7), fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+                if (isSelected) Icon(Icons.check, size: 14, color: AppColors.clipBlueLight),
               ],
             ),
           );
@@ -65,8 +65,8 @@ class ShortcutsDialog extends ConsumerWidget {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Row(children: [Icon(Icons.keyboard, color: AppColors.clipBlueLight, size: 20), SizedBox(width: 8), Text('Keyboard Shortcuts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary))]),
-          TextButton(onPressed: notifier.resetDefaults, child: const Text('Reset Defaults', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
+          Row(children: [Icon(Icons.keyboard, color: AppColors.clipBlueLight, size: 20), SizedBox(width: 8), Text('Keyboard Shortcuts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary))]),
+          TextButton(onPressed: notifier.resetDefaults, child: Text('Reset Defaults', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
         ],
       ),
       content: SizedBox(
@@ -80,7 +80,7 @@ class ShortcutsDialog extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
               child: Row(
                 children: [
-                  Expanded(child: Text(action, style: const TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+                  Expanded(child: Text(action, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(2)),
@@ -99,8 +99,8 @@ class ShortcutsDialog extends ConsumerWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(keyCombo, style: const TextStyle(fontSize: 11, fontFamily: 'Consolas', fontWeight: FontWeight.bold, color: AppColors.clipBlueLight)),
-                          if (onEdit != null) ...[const SizedBox(width: 4), const Icon(Icons.edit, size: 10, color: AppColors.clipBlueLight)],
+                          Text(keyCombo, style: TextStyle(fontSize: 11, fontFamily: 'Consolas', fontWeight: FontWeight.bold, color: AppColors.clipBlueLight)),
+                          if (onEdit != null) ...[const SizedBox(width: 4), Icon(Icons.edit, size: 10, color: AppColors.clipBlueLight)],
                         ],
                       ),
                     ),
@@ -115,7 +115,7 @@ class ShortcutsDialog extends ConsumerWidget {
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done', style: TextStyle(color: Colors.white, fontSize: 12)),
+          child: Text('Done', style: TextStyle(color: AppColors.textPrimary, fontSize: 12)),
         ),
       ],
     );

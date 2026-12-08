@@ -63,7 +63,7 @@ class ImageCard extends ConsumerWidget {
               Container(
                 width: 22, height: 22, alignment: Alignment.center,
                 decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(4)),
-                child: Text('${item.orderIndex + 1}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                child: Text('${item.orderIndex + 1}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
               ),
               const SizedBox(width: 8),
               ClipRRect(
@@ -71,10 +71,10 @@ class ImageCard extends ConsumerWidget {
                 child: SizedBox(
                   width: 48, height: 36,
                   child: item.isColorBackground
-                      ? Container(color: item.backgroundColor ?? Colors.black, child: const Icon(Icons.palette_outlined, size: 18, color: Colors.white70))
+                      ? Container(decoration: BoxDecoration(color: item.backgroundColor ?? Colors.black, gradient: item.backgroundGradient?.toGradient()), child: const Icon(Icons.palette_outlined, size: 18, color: Colors.white70))
                       : (item.isVideo
                           ? _buildVideoThumbnail(context)
-                          : Image.file(File(item.filePath), cacheWidth: 100, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: Theme.of(context).scaffoldBackgroundColor, child: const Icon(Icons.broken_image, size: 18, color: AppColors.textMuted)))),
+                          : Image.file(File(item.filePath), cacheWidth: 100, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: Theme.of(context).scaffoldBackgroundColor, child: Icon(Icons.broken_image, size: 18, color: AppColors.textMuted)))),
                 ),
               ),
               const SizedBox(width: 8),

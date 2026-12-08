@@ -38,7 +38,7 @@ class TrackHeaderColumn extends ConsumerWidget {
     final notifier = ref.read(projectProvider.notifier);
     final tracks = project.effectiveTracks;
     final theme = ref.watch(themeProvider);
-    final headerBg = Color.lerp(theme.timelineColor, Colors.white, 0.03) ?? theme.timelineColor;
+    final headerBg = Color.lerp(theme.timelineColor, AppColors.textPrimary, 0.03) ?? theme.timelineColor;
 
     return Container(
       width: 148,
@@ -78,14 +78,14 @@ class TrackHeaderColumn extends ConsumerWidget {
                       },
                       itemBuilder: (_) => [
                         if (!tracks.any((t) => t.type == TrackType.mainVideo))
-                          const PopupMenuItem(value: 'main', child: Text('+ Assets 1 Track', style: TextStyle(fontSize: 11, color: Colors.white))),
+                          PopupMenuItem(value: 'main', child: Text('+ Assets 1 Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
                         if (!tracks.any((t) => t.type == TrackType.audio))
-                          const PopupMenuItem(value: 'audio', child: Text('+ Audio / Music Track', style: TextStyle(fontSize: 11, color: Colors.white))),
+                          PopupMenuItem(value: 'audio', child: Text('+ Audio / Music Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
                         if (!tracks.any((t) => t.type == TrackType.text))
-                          const PopupMenuItem(value: 'text', child: Text('+ Text / Titles Track', style: TextStyle(fontSize: 11, color: Colors.white))),
+                          PopupMenuItem(value: 'text', child: Text('+ Text / Titles Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
                         if (!tracks.any((t) => t.type == TrackType.backgroundUnderlay))
-                          const PopupMenuItem(value: 'underlay', child: Text('+ Background Underlay Track', style: TextStyle(fontSize: 11, color: Colors.white))),
-                        const PopupMenuItem(value: 'overlay', child: Text('+ Assets Track (Videos & Images)', style: TextStyle(fontSize: 11, color: Colors.white))),
+                          PopupMenuItem(value: 'underlay', child: Text('+ Background Underlay Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
+                        PopupMenuItem(value: 'overlay', child: Text('+ Assets Track (Videos & Images)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
                       ],
                     ),
                   ],
@@ -257,7 +257,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Auto-Rearrange from Left (Pack)',
-                  icon: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', Colors.cyanAccent)),
+                  icon: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', AppColors.accentBlue)),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onAutoArrange,
@@ -300,7 +300,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 ],
                 if (onAutoArrange != null) ...[
                   const SizedBox(width: 6),
-                  IconButton(tooltip: 'Auto-Rearrange from Left (Pack)', icon: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', Colors.cyanAccent)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAutoArrange),
+                  IconButton(tooltip: 'Auto-Rearrange from Left (Pack)', icon: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', AppColors.accentBlue)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAutoArrange),
                 ],
                 if (hasWordCues && onToggleWordCues != null) ...[
                   const SizedBox(width: 6),

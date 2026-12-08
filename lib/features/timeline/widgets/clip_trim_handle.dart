@@ -7,6 +7,7 @@ import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/timeline_arrangement_service.dart';
 import '../services/timeline_zoom_controller.dart';
+import '../../../core/theme/app_theme.dart';
 
 class ClipTrimHandle extends ConsumerStatefulWidget {
   final ImageItem item;
@@ -108,7 +109,7 @@ class _ClipTrimHandleState extends ConsumerState<ClipTrimHandle> {
                 width: 3,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   borderRadius: BorderRadius.circular(1.5),
                   boxShadow: const [
                     BoxShadow(color: Colors.black54, blurRadius: 2),

@@ -29,6 +29,7 @@ import '../services/timeline_arrangement_service.dart';
 import '../services/timing_engine.dart';
 import '../services/undo_redo_manager.dart';
 import '../services/video_metadata_service.dart';
+import '../models/gradient_spec.dart';
 
 class ProjectNotifier extends StateNotifier<Project> {
   static const _uuid = Uuid();
@@ -318,6 +319,21 @@ class ProjectNotifier extends StateNotifier<Project> {
   void updateImageColor(String imageId, Color color, {bool recordUndo = true}) {
     if (recordUndo) _undoRedo.recordSnapshot(state);
     final updated = state.images.map((img) => img.id == imageId ? img.copyWith(backgroundColorValue: color.toARGB32()) : img).toList();
+    state = state.copyWith(images: updated);
+  }
+
+  /// Sets (or clears, when [gradient] is null) the gradient fill of a colour matte.
+  void updateImageGradient(String imageId, GradientSpec? gradient, {bool recordUndo = true}) {
+    if (recordUndo) _undoRedo.recordSnapshot(state);
+    final updated = state.images.map((img) {
+      if (img.id != imageId) return img;
+      return gradient == null
+          ? img.copyWith(clearBackgroundGradient: true)
+          : img.copyWith(
+              backgroundGradient: gradient,
+              backgroundColorValue: img.backgroundColorValue ?? gradient.primaryColor.toARGB32(),
+            );
+    }).toList();
     state = state.copyWith(images: updated);
   }
 

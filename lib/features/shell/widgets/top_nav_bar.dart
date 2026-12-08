@@ -461,41 +461,41 @@ class TopNavBar extends ConsumerWidget {
             children: [
               Text(
                 name,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
               ),
               const SizedBox(height: 2),
               Text(
                 user?.email ?? '',
-                style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.greenAccent.withValues(alpha: 0.15),
+                  color: AppColors.exportGreen.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.4), width: 0.8),
+                  border: Border.all(color: AppColors.exportGreen.withValues(alpha: 0.4), width: 0.8),
                 ),
-                child: const Text(
+                child: Text(
                   'Plan: Free Early Access (Active)',
-                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.greenAccent),
+                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
                 ),
               ),
             ],
           ),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'refresh',
           child: Row(
             children: [
-              Icon(Icons.sync, size: 14, color: Colors.white70),
+              Icon(Icons.sync, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7)),
               SizedBox(width: 8),
-              Text('Sync / Refresh License', style: TextStyle(fontSize: 11, color: Colors.white)),
+              Text('Sync / Refresh License', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
             ],
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'sign_out',
           child: Row(
             children: [
@@ -529,12 +529,12 @@ class TopNavBar extends ConsumerWidget {
               constraints: BoxConstraints(maxWidth: isCompact ? 60 : 90),
               child: Text(
                 name,
-                style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(Icons.arrow_drop_down, size: 14, color: AppColors.textSecondary),
+            Icon(Icons.arrow_drop_down, size: 14, color: AppColors.textSecondary),
           ],
         ),
       ),

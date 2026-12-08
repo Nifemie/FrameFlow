@@ -46,9 +46,9 @@ class _ImportTimestampDialogState extends State<ImportTimestampDialog> {
         children: [
           Icon(Icons.timer, color: Theme.of(context).colorScheme.primary, size: 20),
           const SizedBox(width: 8),
-          const Text('Paste Folder Timestamps', style: TextStyle(fontSize: 15, color: Colors.white, fontWeight: FontWeight.bold)),
+          Text('Paste Folder Timestamps', style: TextStyle(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
           const Spacer(),
-          Text('${_parsed.length}/${widget.imageCount} set', style: const TextStyle(fontSize: 11, color: AppColors.exportGreen)),
+          Text('${_parsed.length}/${widget.imageCount} set', style: TextStyle(fontSize: 11, color: AppColors.exportGreen)),
         ],
       ),
       content: SizedBox(
@@ -56,17 +56,17 @@ class _ImportTimestampDialogState extends State<ImportTimestampDialog> {
         height: 260,
         child: Column(
           children: [
-            const Text('Paste timestamps or ranges for blank gaps (e.g. 00:04, 00:10 - 00:15):', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            Text('Paste timestamps or ranges for blank gaps (e.g. 00:04, 00:10 - 00:15):', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
             const SizedBox(height: 8),
             Expanded(
               child: TextField(
                 controller: _controller,
                 maxLines: null,
                 expands: true,
-                style: const TextStyle(fontSize: 12, fontFamily: 'monospace', color: Colors.white),
+                style: TextStyle(fontSize: 12, fontFamily: 'monospace', color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   hintText: '00:03\n00:04\n00:10 - 00:15 (blank gap before)\n00:19...',
-                  hintStyle: const TextStyle(color: AppColors.textMuted),
+                  hintStyle: TextStyle(color: AppColors.textMuted),
                   filled: true,
                   fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide.none),
@@ -82,10 +82,10 @@ class _ImportTimestampDialogState extends State<ImportTimestampDialog> {
         if (_parsed.isNotEmpty)
           TextButton(
             onPressed: () => Navigator.of(context).pop(<String>[]),
-            child: const Text('Clear', style: TextStyle(color: AppColors.errorRed)),
+            child: Text('Clear', style: TextStyle(color: AppColors.errorRed)),
           ),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue, foregroundColor: AppColors.onAccent),
           onPressed: () => Navigator.of(context).pop(_parsed),
           child: Text('Apply ${_parsed.length} Timestamps'),
         ),

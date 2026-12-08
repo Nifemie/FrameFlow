@@ -4,7 +4,8 @@ import '../../../core/theme/app_theme.dart';
 class PlayheadNeedle extends StatelessWidget {
   final double positionX;
   final double height;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? AppColors.playheadNeedle;
   final GestureDragStartCallback? onDragStart;
   final GestureDragUpdateCallback onDragUpdate;
   final VoidCallback? onDragEnd;
@@ -13,11 +14,11 @@ class PlayheadNeedle extends StatelessWidget {
     super.key,
     required this.positionX,
     required this.height,
-    this.color = AppColors.playheadNeedle,
+    Color? color,
     this.onDragStart,
     required this.onDragUpdate,
     this.onDragEnd,
-  });
+  }) : _color = color;
 
   @override
   Widget build(BuildContext context) {

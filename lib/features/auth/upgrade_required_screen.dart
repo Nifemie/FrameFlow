@@ -26,7 +26,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
     final user = authState.user;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0D12),
+      backgroundColor: AppColors.background,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
@@ -50,12 +50,12 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Software Update & Upgrade Required',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -63,7 +63,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                 Text(
                   'Your free beta access period has concluded for account: ${user?.email ?? ""}.\nTo continue using FrameFlow Studio and export videos, please choose a plan or update your license.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     color: AppColors.textSecondary,
                     height: 1.4,
@@ -82,7 +82,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                         price: '\$0',
                         period: 'forever',
                         badge: 'LIMITED',
-                        badgeColor: Colors.grey,
+                        badgeColor: AppColors.textMuted,
                         features: const [
                           '720p Export Resolution',
                           'Standard Watermark',
@@ -127,7 +127,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                         price: '\$299',
                         period: 'one-time',
                         badge: 'BEST VALUE',
-                        badgeColor: const Color(0xFF7C3AED),
+                        badgeColor: AppColors.accentPurple,
                         features: const [
                           'Everything in Pro Creator',
                           'Pay once, keep forever',
@@ -150,15 +150,15 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                   children: [
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.onAccent,
                         side: BorderSide(color: Theme.of(context).dividerColor),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                       icon: _isChecking
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 14,
                               height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary),
                             )
                           : const Icon(Icons.refresh, size: 16),
                       label: const Text('Check Status Again', style: TextStyle(fontSize: 12)),
@@ -223,10 +223,10 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
               Container(
@@ -254,16 +254,16 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
             children: [
               Text(
                 price,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(width: 4),
               Text(
                 period,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   color: AppColors.textSecondary,
                 ),
@@ -281,13 +281,13 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                   Icon(
                     Icons.check_circle,
                     size: 14,
-                    color: isHighlighted ? Theme.of(context).colorScheme.primary : Colors.greenAccent,
+                    color: isHighlighted ? Theme.of(context).colorScheme.primary : AppColors.exportGreen,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       f,
-                      style: const TextStyle(fontSize: 11, color: Colors.white70),
+                      style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)),
                     ),
                   ),
                 ],
@@ -298,7 +298,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: isHighlighted ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onAccent,
               padding: const EdgeInsets.symmetric(vertical: 10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             ),

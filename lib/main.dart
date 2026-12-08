@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -51,9 +52,30 @@ Future<void> main() async {
 class FrameFlowApp extends ConsumerWidget {
   const FrameFlowApp({super.key});
 
+  /// Marks every element below [context] dirty so widgets that read
+  /// [AppColors] directly (and never call `Theme.of`) repaint with the new
+  /// theme. Keeps all widget state, unlike rebuilding with a new key.
+  static void _rebuildAll(BuildContext context) {
+    void visit(Element el) {
+      el.markNeedsBuild();
+      el.visitChildren(visit);
+    }
+
+    if (context is Element && context.mounted) context.visitChildren(visit);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<StudioThemeColors>(themeProvider, (_, next) {
+      AppColors.apply(next);
+      if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+        SchedulerBinding.instance.addPostFrameCallback((_) => _rebuildAll(context));
+      } else {
+        _rebuildAll(context);
+      }
+    });
     final studioTheme = ref.watch(themeProvider);
+    AppColors.apply(studioTheme);
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,

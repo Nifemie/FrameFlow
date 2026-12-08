@@ -104,7 +104,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                 top: 0,
                 bottom: 0,
                 width: 3,
-                child: Container(color: Colors.cyanAccent),
+                child: Container(color: AppColors.accentBlue),
               ),
               Positioned(
                 left: 6,
@@ -117,10 +117,10 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                   ),
                   child: Text(
                     'Drop @ $label',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),
@@ -219,7 +219,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: Text(
           'Fill Space ($rangeLabel) from Assets',
-          style: const TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
         ),
         content: SizedBox(
           width: 360,
@@ -252,11 +252,11 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                   asset.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                  style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                 ),
                 subtitle: Text(
                   asset.isVideo ? 'Video' : 'Image',
-                  style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
                 ),
                 trailing: Icon(Icons.add_circle_outline, size: 16, color: Theme.of(context).colorScheme.primary),
                 onTap: () => Navigator.of(ctx).pop(asset),

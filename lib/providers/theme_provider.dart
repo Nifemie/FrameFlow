@@ -107,6 +107,15 @@ class StudioThemeColors {
   final Color buttonTextColor;
   final Color errorColor;
   final Color underlayColor;
+  final Color successColor;
+  final Color warningColor;
+
+  /// Optional overrides. When null they are derived from other theme colours,
+  /// so every preset gets a matching value without listing it explicitly.
+  final Color? accentColorOverride;
+  final Color? mutedTextColorOverride;
+  final Color? dialogColorOverride;
+  final Color? hoverColorOverride;
   final Map<String, Color> iconColors;
 
   const StudioThemeColors({
@@ -132,10 +141,67 @@ class StudioThemeColors {
     this.buttonTextColor = const Color(0xFFFFFFFF),
     this.errorColor = const Color(0xFFEF4444),
     this.underlayColor = const Color(0xFFA855F7),
+    this.successColor = const Color(0xFF10B981),
+    this.warningColor = const Color(0xFFEAB308),
+    this.accentColorOverride,
+    this.mutedTextColorOverride,
+    this.dialogColorOverride,
+    this.hoverColorOverride,
     this.iconColors = const {},
   });
 
-  Color iconColor(String id, Color fallback) => iconColors[id] ?? fallback;
+  Color iconColor(String id, Color fallback) => iconColors[id] ?? themedDefault(fallback);
+
+  /// Maps the stock catalog colours onto this theme's matching roles so icons
+  /// that were never customised still follow the theme (e.g. stay readable on
+  /// a light theme). Any other colour is returned unchanged.
+  Color themedDefault(Color c) {
+    switch (c.toARGB32()) {
+      case 0xFFF3F4F6:
+        return textColor;
+      case 0xFF9CA3AF:
+        return secondaryTextColor;
+      case 0xFFFFFFFF:
+        return buttonTextColor;
+      case 0xFFFF6600:
+        return buttonColor;
+      case 0xFF8B5CF6:
+        return rangeColor;
+      case 0xFF2563EB:
+        return clipColor;
+      case 0xFF60A5FA:
+        return clipColor;
+      case 0xFFF59E0B:
+        return textTrackColor;
+      case 0xFFEF4444:
+        return errorColor;
+      case 0xFFEAB308:
+      case 0xFFFFC107: // Colors.amber
+        return warningColor;
+      case 0xFF6366F1:
+      case 0xFF818CF8:
+        return accentColor;
+      case 0xFFE040FB: // Colors.purpleAccent
+        return underlayColor;
+      case 0xFF18FFFF: // Colors.cyanAccent
+        return accentColor;
+      default:
+        return c;
+    }
+  }
+
+  /// Secondary highlight colour (selected chips, checkboxes, info icons, dialog accents).
+  Color get accentColor => accentColorOverride ?? selectionBorderColor;
+
+  /// Faint text for hints, captions and disabled labels.
+  Color get mutedTextColor =>
+      mutedTextColorOverride ?? (Color.lerp(secondaryTextColor, cardSurfaceColor, 0.35) ?? secondaryTextColor);
+
+  /// Background of dialogs, popup windows and menus.
+  Color get dialogColor => dialogColorOverride ?? cardSurfaceColor;
+
+  /// Raised surface used for hovered rows, inactive tabs and input wells.
+  Color get hoverColor => hoverColorOverride ?? (Color.lerp(cardSurfaceColor, textColor, 0.06) ?? cardSurfaceColor);
 
   static const StudioThemeColors defaultTheme = StudioThemeColors(
     presetName: 'default',
@@ -467,6 +533,12 @@ class StudioThemeColors {
     Color? buttonTextColor,
     Color? errorColor,
     Color? underlayColor,
+    Color? successColor,
+    Color? warningColor,
+    Color? accentColor,
+    Color? mutedTextColor,
+    Color? dialogColor,
+    Color? hoverColor,
     Map<String, Color>? iconColors,
   }) {
     return StudioThemeColors(
@@ -492,6 +564,12 @@ class StudioThemeColors {
       buttonTextColor: buttonTextColor ?? this.buttonTextColor,
       errorColor: errorColor ?? this.errorColor,
       underlayColor: underlayColor ?? this.underlayColor,
+      successColor: successColor ?? this.successColor,
+      warningColor: warningColor ?? this.warningColor,
+      accentColorOverride: accentColor ?? accentColorOverride,
+      mutedTextColorOverride: mutedTextColor ?? mutedTextColorOverride,
+      dialogColorOverride: dialogColor ?? dialogColorOverride,
+      hoverColorOverride: hoverColor ?? hoverColorOverride,
       iconColors: iconColors ?? this.iconColors,
     );
   }
@@ -519,6 +597,12 @@ class StudioThemeColors {
         'buttonTextColor': buttonTextColor.toARGB32(),
         'errorColor': errorColor.toARGB32(),
         'underlayColor': underlayColor.toARGB32(),
+        'successColor': successColor.toARGB32(),
+        'warningColor': warningColor.toARGB32(),
+        if (accentColorOverride != null) 'accentColor': accentColorOverride!.toARGB32(),
+        if (mutedTextColorOverride != null) 'mutedTextColor': mutedTextColorOverride!.toARGB32(),
+        if (dialogColorOverride != null) 'dialogColor': dialogColorOverride!.toARGB32(),
+        if (hoverColorOverride != null) 'hoverColor': hoverColorOverride!.toARGB32(),
         'iconColors': iconColors.map((k, v) => MapEntry(k, v.toARGB32())),
       };
 
@@ -526,6 +610,11 @@ class StudioThemeColors {
     Color c(String key, Color fallback) {
       final v = map[key];
       return v is int ? Color(v) : fallback;
+    }
+
+    Color? opt(String key) {
+      final v = map[key];
+      return v is int ? Color(v) : null;
     }
 
     final rawIcons = map['iconColors'] as Map<String, dynamic>? ?? const {};
@@ -559,6 +648,12 @@ class StudioThemeColors {
       buttonTextColor: c('buttonTextColor', defaultTheme.buttonTextColor),
       errorColor: c('errorColor', defaultTheme.errorColor),
       underlayColor: c('underlayColor', defaultTheme.underlayColor),
+      successColor: c('successColor', defaultTheme.successColor),
+      warningColor: c('warningColor', defaultTheme.warningColor),
+      accentColorOverride: opt('accentColor'),
+      mutedTextColorOverride: opt('mutedTextColor'),
+      dialogColorOverride: opt('dialogColor'),
+      hoverColorOverride: opt('hoverColor'),
       iconColors: parsedIcons,
     );
   }
@@ -719,6 +814,24 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
         break;
       case 'underlay':
         state = state.copyWith(presetName: 'custom', underlayColor: color);
+        break;
+      case 'success':
+        state = state.copyWith(presetName: 'custom', successColor: color);
+        break;
+      case 'warning':
+        state = state.copyWith(presetName: 'custom', warningColor: color);
+        break;
+      case 'accent':
+        state = state.copyWith(presetName: 'custom', accentColor: color);
+        break;
+      case 'mutedText':
+        state = state.copyWith(presetName: 'custom', mutedTextColor: color);
+        break;
+      case 'dialog':
+        state = state.copyWith(presetName: 'custom', dialogColor: color);
+        break;
+      case 'hover':
+        state = state.copyWith(presetName: 'custom', hoverColor: color);
         break;
     }
     _save();

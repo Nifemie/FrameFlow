@@ -6,6 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../shell/main_layout_screen.dart';
 import 'auth_screen.dart';
 import 'upgrade_required_screen.dart';
+import '../../core/theme/app_theme.dart';
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
@@ -18,7 +19,7 @@ class AuthGate extends ConsumerWidget {
     if (authState.isLoading) {
       final statusText = authState.loadingStatusText;
       return Scaffold(
-        backgroundColor: const Color(0xFF0D0F14),
+        backgroundColor: AppColors.background,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -38,22 +39,22 @@ class AuthGate extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 AppConstants.appName,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
               if (statusText != null) ...[
                 const SizedBox(height: 10),
                 Text(
                   statusText,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white70,
+                    color: AppColors.textPrimary.withValues(alpha: 0.7),
                   ),
                 ),
               ],

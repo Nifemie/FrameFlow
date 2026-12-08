@@ -298,7 +298,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(children: [
+                    Row(children: [
                       Icon(Icons.movie_creation, color: AppColors.exportGreen, size: 20),
                       SizedBox(width: 8),
                       Text('Export Video Settings', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
@@ -306,7 +306,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                     const SizedBox(height: 12),
 
                     // Export Scope Selector
-                    const Text('Export Scope', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                    Text('Export Scope', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
                     const SizedBox(height: 6),
                     Row(
                       children: [
@@ -335,7 +335,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                 Expanded(
                                   child: TextField(
                                     controller: _startCtrl,
-                                    style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white),
+                                    style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
                                     decoration: const InputDecoration(labelText: 'In (Start)', isDense: true),
                                     onChanged: (_) => setState(() {}),
                                   ),
@@ -344,7 +344,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                 Expanded(
                                   child: TextField(
                                     controller: _endCtrl,
-                                    style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white),
+                                    style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
                                     decoration: const InputDecoration(labelText: 'Out (End)', isDense: true),
                                     onChanged: (_) => setState(() {}),
                                   ),
@@ -353,10 +353,10 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    const Text('Duration', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                                    Text('Duration', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
                                     Text(
                                       TimeParser.formatStandard(rangeDurationMs),
-                                      style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
+                                      style: TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
                                     ),
                                   ],
                                 ),
@@ -364,7 +364,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                             ),
                             if (_rangeError != null) ...[
                               const SizedBox(height: 6),
-                              Text(_rangeError!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                              Text(_rangeError!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
                             ],
                           ],
                         ),
@@ -388,7 +388,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                               children: [
                                 Text(
                                   'Custom Export Ranges (${_multiEntries.length})',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
                                 ),
                                 ElevatedButton.icon(
                                   onPressed: () => _addEditableMultiRange(project.totalDurationMs),
@@ -406,7 +406,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                             ),
                             const SizedBox(height: 8),
                             if (_multiEntries.isEmpty)
-                              const Text('No ranges yet. Click "+ Add Range" to create an editable range.', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted))
+                              Text('No ranges yet. Click "+ Add Range" to create an editable range.', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted))
                             else
                               ConstrainedBox(
                                 constraints: const BoxConstraints(maxHeight: 190),
@@ -424,13 +424,13 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
-                                                child: Text('#${i + 1}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.exportGreen)),
+                                                child: Text('#${i + 1}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.exportGreen)),
                                               ),
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: TextField(
                                                   controller: _multiEntries[i].startCtrl,
-                                                  style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white),
+                                                  style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
                                                   decoration: const InputDecoration(labelText: 'In (Start)', isDense: true),
                                                   onChanged: (_) {
                                                     setState(() {});
@@ -442,7 +442,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                               Expanded(
                                                 child: TextField(
                                                   controller: _multiEntries[i].endCtrl,
-                                                  style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Colors.white),
+                                                  style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
                                                   decoration: const InputDecoration(labelText: 'Out (End)', isDense: true),
                                                   onChanged: (_) {
                                                     setState(() {});
@@ -457,12 +457,12 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                                 final d = (e - s).clamp(0, project.totalDurationMs);
                                                 return Text(
                                                   TimeParser.formatStandard(d),
-                                                  style: const TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
+                                                  style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
                                                 );
                                               }),
                                               const SizedBox(width: 4),
                                               IconButton(
-                                                icon: const Icon(Icons.close, size: 15, color: Colors.white70),
+                                                icon: Icon(Icons.close, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
                                                 padding: EdgeInsets.zero,
                                                 constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                                                 tooltip: 'Remove Range',
@@ -478,11 +478,11 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                             if (_multiEntries.isNotEmpty)
                               Text(
                                 '${_multiEntries.length} range(s) will export one after another (_range1, _range2, ...).',
-                                style: const TextStyle(fontSize: 10, color: AppColors.exportGreen),
+                                style: TextStyle(fontSize: 10, color: AppColors.exportGreen),
                               ),
                             if (_rangeError != null) ...[
                               const SizedBox(height: 6),
-                              Text(_rangeError!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                              Text(_rangeError!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
                             ],
                           ],
                         ),
@@ -530,7 +530,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                       ),
                     ]),
                     const SizedBox(height: 10),
-                    const Text('Resolution', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                    Text('Resolution', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 6,
@@ -547,7 +547,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                       _scope == ExportScope.entire
                           ? 'Aspect Ratio: ${project.aspectRatio.label} • Duration: ${TimeParser.formatStandard(project.totalDurationMs)} (${project.images.length} clips)'
                           : 'Aspect Ratio: ${project.aspectRatio.label} • Selective Range Export',
-                      style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 10, color: AppColors.textMuted),
                     ),
                     const SizedBox(height: 14),
                     Row(
@@ -556,7 +556,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
                         const SizedBox(width: 8),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.exportGreen, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.exportGreen, foregroundColor: AppColors.onAccent),
                           onPressed: _startExport,
                           icon: const Icon(Icons.file_upload_outlined, size: 16),
                           label: Text(_scope == ExportScope.entire ? 'Render Video' : 'Render Selected Range', style: const TextStyle(fontWeight: FontWeight.bold)),

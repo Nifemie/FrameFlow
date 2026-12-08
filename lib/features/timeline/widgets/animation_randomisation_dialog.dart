@@ -68,9 +68,9 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
               children: [
                 Icon(Icons.auto_awesome, color: AppColors.accentBlue, size: 22),
                 const SizedBox(width: 8),
-                const Text('Intelligent Animation Randomisation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                Text('Intelligent Animation Randomisation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
                 const Spacer(),
-                IconButton(icon: const Icon(Icons.close, size: 18, color: AppColors.textMuted), onPressed: () => Navigator.of(context).pop()),
+                IconButton(icon: Icon(Icons.close, size: 18, color: AppColors.textMuted), onPressed: () => Navigator.of(context).pop()),
               ],
             ),
             Divider(height: 20, color: Theme.of(context).dividerColor),
@@ -103,7 +103,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                       children: [
                         _buildControls(),
                         const SizedBox(height: 12),
-                        const Text('Proposed Assignments Preview', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                        Text('Proposed Assignments Preview', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
                         const SizedBox(height: 6),
                         Expanded(
                           child: RandomisationPreviewTable(
@@ -130,7 +130,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentBlue, foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentBlue, foregroundColor: AppColors.onAccent),
                   icon: const Icon(Icons.check, size: 16),
                   label: Text('Apply to ${_previewAssignments.where((a) => a.preset != null).length} of ${_previewAssignments.length} Assets'),
                   onPressed: _previewAssignments.isEmpty ? null : _applyAndClose,
@@ -178,7 +178,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
         const SizedBox(height: 6),
         Row(
           children: [
-            Text('Coverage: ${_config.percentage.round()}% (${_previewAssignments.where((a) => a.preset != null).length} of ${_previewAssignments.length} assets)', style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+            Text('Coverage: ${_config.percentage.round()}% (${_previewAssignments.where((a) => a.preset != null).length} of ${_previewAssignments.length} assets)', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
             Expanded(
               child: ArrowStepSlider(
                 value: _config.percentage, min: 0, max: 100, divisions: 20, activeColor: AppColors.accentBlue,

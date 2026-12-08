@@ -10,6 +10,7 @@ import '../../../services/font_loader_service.dart';
 import '../../properties/widgets/inline_color_picker.dart';
 import 'caption_style_share_dialog.dart';
 import 'speech_to_text_dialog.dart';
+import '../../../core/theme/app_theme.dart';
 
 class CreateCaptionStyleDialog extends ConsumerStatefulWidget {
   final CaptionPreset? initialPreset;
@@ -279,10 +280,10 @@ class _CreateCaptionStyleDialogState
         children: [
           Icon(Icons.auto_fix_high, size: 18, color: primary),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
               'Create & Save Custom Caption Style',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             ),
           ),
         ],
@@ -294,7 +295,7 @@ class _CreateCaptionStyleDialogState
           children: [
             TextField(
               controller: _nameCtrl,
-              style: const TextStyle(fontSize: 12.5, color: Colors.white),
+              style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary),
               decoration: const InputDecoration(
                 labelText: 'Style Name',
                 isDense: true,
@@ -374,7 +375,7 @@ class _CreateCaptionStyleDialogState
           child: const Text('Cancel'),
         ),
         ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: AppColors.onAccent),
           icon: const Icon(Icons.save_outlined, size: 16),
           label: const Text('Save Style'),
           onPressed: () async {
@@ -454,7 +455,7 @@ class _CreateCaptionStyleDialogState
         const SizedBox(height: 4),
         Row(
           children: [
-            const SizedBox(width: 128, child: Text('Caption Layout', style: TextStyle(fontSize: 11, color: Colors.white70))),
+            SizedBox(width: 128, child: Text('Caption Layout', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
             Expanded(
               child: Wrap(
                 spacing: 6,
@@ -527,13 +528,13 @@ class _CreateCaptionStyleDialogState
             (v) => setState(() => _emojiScale = v),
           ),
         _slider('Vertical Position', _positionY, 0.1, 0.9, _positionY.toStringAsFixed(2), primary, (v) => setState(() => _positionY = v)),
-        const Divider(color: Colors.white12),
+        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
         _colorPickerRow('text', 'Sentence Text Color', _textColor, primary, (c) => setState(() => _textColor = c)),
         _slider('Sentence Text Opacity', _textOpacity, 0.0, 1.0, '${(_textOpacity * 100).round()}%', primary, (v) => setState(() => _textOpacity = v)),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('Sentence Background Box (Auto-Expands)', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          title: Text('Sentence Background Box (Auto-Expands)', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
           value: _hasBackground,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _hasBackground = v),
@@ -548,7 +549,7 @@ class _CreateCaptionStyleDialogState
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('Outline Stroke', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          title: Text('Outline Stroke', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
           value: _hasOutline,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _hasOutline = v),
@@ -560,7 +561,7 @@ class _CreateCaptionStyleDialogState
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('Neon Glow', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          title: Text('Neon Glow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
           value: _hasGlow,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _hasGlow = v),
@@ -572,7 +573,7 @@ class _CreateCaptionStyleDialogState
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('Drop Shadow', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          title: Text('Drop Shadow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
           value: _hasShadow,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _hasShadow = v),
@@ -583,7 +584,7 @@ class _CreateCaptionStyleDialogState
           _slider('Shadow Offset X', _shadowOffsetX, -20, 20, '${_shadowOffsetX.round()}px', primary, (v) => setState(() => _shadowOffsetX = v)),
           _slider('Shadow Offset Y', _shadowOffsetY, -20, 20, '${_shadowOffsetY.round()}px', primary, (v) => setState(() => _shadowOffsetY = v)),
         ],
-        const Divider(color: Colors.white12),
+        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
         DropdownButtonFormField<TextAnimationType>(
           initialValue: _animationType,
           dropdownColor: Theme.of(context).cardColor,
@@ -666,11 +667,11 @@ class _CreateCaptionStyleDialogState
         _slider('Action Word Scale', _accentScale, 0.8, 1.8, '${(_accentScale * 100).round()}%', primary, (v) => setState(() => _accentScale = v)),
         _colorPickerRow('accent', 'Action Word Color', _accentColor, primary, (c) => setState(() => _accentColor = c)),
         _slider('Action Word Opacity', _accentOpacity, 0.0, 1.0, '${(_accentOpacity * 100).round()}%', primary, (v) => setState(() => _accentOpacity = v)),
-        const Divider(color: Colors.white12),
+        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('Action Word Background Only', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          title: Text('Action Word Background Only', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
           value: _accentHasBackground,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _accentHasBackground = v),
@@ -682,7 +683,7 @@ class _CreateCaptionStyleDialogState
           _slider('Action Bg Pad X', _accentBackgroundPaddingX, 0, 32, '${_accentBackgroundPaddingX.round()}px', primary, (v) => setState(() => _accentBackgroundPaddingX = v)),
           _slider('Action Bg Pad Y', _accentBackgroundPaddingY, 0, 20, '${_accentBackgroundPaddingY.round()}px', primary, (v) => setState(() => _accentBackgroundPaddingY = v)),
         ],
-        const Divider(color: Colors.white12),
+        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
         DropdownButtonFormField<TextAnimationType>(
           initialValue: _accentAnimationType,
           dropdownColor: Theme.of(context).cardColor,
@@ -704,11 +705,11 @@ class _CreateCaptionStyleDialogState
         ),
         _slider('Action Animate In', _accentAnimInMs.toDouble(), 40, 800, '${_accentAnimInMs}ms', primary, (v) => setState(() => _accentAnimInMs = v.round())),
         _slider('Action Animate Out', _accentAnimOutMs.toDouble(), 40, 800, '${_accentAnimOutMs}ms', primary, (v) => setState(() => _accentAnimOutMs = v.round())),
-        const Divider(color: Colors.white12),
+        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('Custom Action Word Stroke', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          title: Text('Custom Action Word Stroke', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
           value: _accentOverrideOutline,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _accentOverrideOutline = v),
@@ -717,7 +718,7 @@ class _CreateCaptionStyleDialogState
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: const Text('Enable Stroke on Action Word', style: TextStyle(fontSize: 11, color: Colors.white70)),
+            title: Text('Enable Stroke on Action Word', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
             value: _accentHasOutline,
             activeTrackColor: primary,
             onChanged: (v) => setState(() => _accentHasOutline = v),
@@ -730,7 +731,7 @@ class _CreateCaptionStyleDialogState
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: const Text('Custom Action Word Shadow', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+          title: Text('Custom Action Word Shadow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
           value: _accentOverrideShadow,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _accentOverrideShadow = v),
@@ -739,7 +740,7 @@ class _CreateCaptionStyleDialogState
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: const Text('Enable Shadow on Action Word', style: TextStyle(fontSize: 11, color: Colors.white70)),
+            title: Text('Enable Shadow on Action Word', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
             value: _accentHasShadow,
             activeTrackColor: primary,
             onChanged: (v) => setState(() => _accentHasShadow = v),
@@ -758,9 +759,9 @@ class _CreateCaptionStyleDialogState
   Widget _slider(String label, double val, double min, double max, String display, Color primary, ValueChanged<double> onChanged) {
     return Row(
       children: [
-        SizedBox(width: 128, child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70))),
+        SizedBox(width: 128, child: Text(label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
         Expanded(child: ArrowStepSlider(value: val.clamp(min, max), min: min, max: max, activeColor: primary, onChanged: onChanged)),
-        SizedBox(width: 58, child: Text(display, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10.5, color: Colors.white70))),
+        SizedBox(width: 58, child: Text(display, textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
       ],
     );
   }
@@ -781,7 +782,7 @@ class _CreateCaptionStyleDialogState
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                Expanded(child: Text(label, style: const TextStyle(fontSize: 11.5, color: Colors.white70))),
+                Expanded(child: Text(label, style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                 InkWell(
                   onTap: () => setState(() => _activeColorTarget = open ? null : id),
                   borderRadius: BorderRadius.circular(5),
@@ -790,7 +791,7 @@ class _CreateCaptionStyleDialogState
                     decoration: BoxDecoration(
                       color: current,
                       borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: open ? primary : Colors.white38, width: open ? 2 : 1),
+                      border: Border.all(color: open ? primary : AppColors.textPrimary.withValues(alpha: 0.38), width: open ? 2 : 1),
                     ),
                     child: Text(
                       open ? 'Close Picker' : 'Pick Color',

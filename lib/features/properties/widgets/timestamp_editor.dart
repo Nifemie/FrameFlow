@@ -64,7 +64,7 @@ class _TimestampEditorState extends State<TimestampEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
         const SizedBox(height: 4),
         ArrowStepWrapper(
           controller: ctrl,
@@ -72,12 +72,12 @@ class _TimestampEditorState extends State<TimestampEditor> {
           onStepApplied: (val) => onSubmit(val.trim()),
           child: TextField(
             controller: ctrl,
-            style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
+            style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
             decoration: InputDecoration(
               filled: true,
               fillColor: Theme.of(context).scaffoldBackgroundColor,
               hintText: '00:00',
-              hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+              hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11),
               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
               suffixIcon: IconButton(
@@ -121,10 +121,10 @@ class _TimestampEditorState extends State<TimestampEditor> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.errorRed),
+                    Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.errorRed),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(widget.item.validationError!, style: const TextStyle(fontSize: 10, color: AppColors.errorRed)),
+                      child: Text(widget.item.validationError!, style: TextStyle(fontSize: 10, color: AppColors.errorRed)),
                     ),
                   ],
                 ),

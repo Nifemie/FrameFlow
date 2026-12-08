@@ -829,7 +829,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
           Expanded(
             child: Text(
               'Offline Speech-to-Text & Auto-Captions (${CaptionPresetsLibrary.presets.length} Presets)',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             ),
           ),
         ],
@@ -848,7 +848,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                  const Text('AUDIO / VIDEO SOURCE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                  Text('AUDIO / VIDEO SOURCE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
                   const SizedBox(height: 5),
                   Builder(
                     builder: (context) {
@@ -917,11 +917,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               items: [
                                 ...tlAudio.map((c) => DropdownMenuItem(
                                       value: c.id,
-                                      child: Text('[Audio] ${c.fileName}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                      child: Text('[Audio] ${c.fileName}', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
                                     )),
                                 ...tlVideo.map((v) => DropdownMenuItem(
                                       value: v.id,
-                                      child: Text('[Video] ${v.displayName}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                      child: Text('[Video] ${v.displayName}', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
                                     )),
                               ],
                               onChanged: _isTranscribing ? null : (v) => setState(() => _selectedTimelineId = v),
@@ -938,7 +938,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               items: binMedia
                                   .map((a) => DropdownMenuItem(
                                         value: a.id,
-                                        child: Text('[${a.isAudio ? 'Audio' : 'Video'}] ${a.displayName}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                        child: Text('[${a.isAudio ? 'Audio' : 'Video'}] ${a.displayName}', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
                                       ))
                                   .toList(),
                               onChanged: _isTranscribing ? null : (v) => setState(() => _selectedAssetBinId = v),
@@ -956,7 +956,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                   child: Text(
                                     _importedMediaPath != null ? p.basename(_importedMediaPath!) : 'No file selected',
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                                    style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
                                   ),
                                 ),
                               ],
@@ -966,7 +966,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     },
                   ),
                   const SizedBox(height: 10),
-                  const Text('OFFLINE MODEL', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                  Text('OFFLINE MODEL', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<SttModelInfo>(
                     initialValue: _selectedModel,
@@ -987,7 +987,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                 m.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11, color: Colors.white),
+                                style: TextStyle(fontSize: 11, color: AppColors.textPrimary),
                               ),
                             ),
                           ],
@@ -1001,14 +1001,14 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           },
                   ),
                   const SizedBox(height: 4),
-                  Text(_selectedModel.description, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                  Text(_selectedModel.description, style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
                   if (!isInstalled) ...[
                     const SizedBox(height: 6),
                     if (_isDownloading)
                       LinearProgressIndicator(value: _downloadProgress, color: theme.buttonColor)
                     else
                       ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: AppColors.onAccent),
                         onPressed: _downloadSelectedModel,
                         icon: const Icon(Icons.download, size: 15),
                         label: Text('Download (${_selectedModel.sizeLabel})'),
@@ -1017,7 +1017,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: _vocabCtrl,
-                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                    style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                     decoration: const InputDecoration(
                       labelText: 'Optional Vocabulary / Names Hint',
                       hintText: 'e.g. FrameFlow, Hormozi, AI, custom names...',
@@ -1028,7 +1028,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Text('Words / Caption:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                      Text('Words / Caption:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                       const SizedBox(width: 8),
                       DropdownButton<int?>(
                         value: _wordsPerCaptionOverride,
@@ -1048,7 +1048,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     contentPadding: EdgeInsets.zero,
                     value: _alsoAttachWordCues,
                     activeColor: theme.buttonColor,
-                    title: const Text('Also show Spoken Words above audio', style: TextStyle(fontSize: 11, color: Colors.white)),
+                    title: Text('Also show Spoken Words above audio', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
                     onChanged: (v) => setState(() => _alsoAttachWordCues = v ?? true),
                   ),
                   CheckboxListTile(
@@ -1056,7 +1056,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     contentPadding: EdgeInsets.zero,
                     value: _autoAddEmojis,
                     activeColor: theme.buttonColor,
-                    title: const Text('Auto-add contextual emojis', style: TextStyle(fontSize: 11, color: Colors.white)),
+                    title: Text('Auto-add contextual emojis', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
                     onChanged: (v) => setState(() => _autoAddEmojis = v ?? false),
                   ),
                   CheckboxListTile(
@@ -1064,7 +1064,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     contentPadding: EdgeInsets.zero,
                     value: _replaceExistingCaptions,
                     activeColor: theme.buttonColor,
-                    title: const Text('Replace existing text overlays on track', style: TextStyle(fontSize: 11, color: Colors.white)),
+                    title: Text('Replace existing text overlays on track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
                     onChanged: (v) => setState(() => _replaceExistingCaptions = v ?? false),
                   ),
                   CheckboxListTile(
@@ -1072,18 +1072,18 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                     contentPadding: EdgeInsets.zero,
                     value: _forceRetranscribe,
                     activeColor: theme.buttonColor,
-                    title: const Text('Re-transcribe from scratch (ignore cache)', style: TextStyle(fontSize: 11, color: Colors.white)),
+                    title: Text('Re-transcribe from scratch (ignore cache)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
                     onChanged: (v) => setState(() => _forceRetranscribe = v ?? false),
                   ),
                   if (_isTranscribing) ...[
                     const SizedBox(height: 8),
                     LinearProgressIndicator(value: _transcribeProgress, color: theme.buttonColor),
                     const SizedBox(height: 4),
-                    Text(_statusText, style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+                    Text(_statusText, style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 6),
-                    Text(_error!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                    Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
                   ],
                   const SizedBox(height: 8),
                   if (_result != null)
@@ -1099,7 +1099,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                         children: [
                           Text(
                             'Last Output: ${_result!.segments.length} lines • ${_result!.wordCues.length} words',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                           ),
                           const SizedBox(height: 4),
                           Wrap(
@@ -1163,7 +1163,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           selected: _rightTab == 0,
                           selectedColor: theme.buttonColor,
                           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                          labelStyle: TextStyle(color: _rightTab == 0 ? Colors.white : AppColors.textSecondary),
+                          labelStyle: TextStyle(color: _rightTab == 0 ? AppColors.textPrimary : AppColors.textSecondary),
                           onSelected: (_) => setState(() => _rightTab = 0),
                         ),
                         const SizedBox(width: 8),
@@ -1177,7 +1177,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                           selected: _rightTab == 1,
                           selectedColor: theme.rangeColor,
                           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                          labelStyle: TextStyle(color: _rightTab == 1 ? Colors.white : AppColors.textSecondary),
+                          labelStyle: TextStyle(color: _rightTab == 1 ? AppColors.textPrimary : AppColors.textSecondary),
                           onSelected: (_) => setState(() => _rightTab = 1),
                         ),
                       ],
@@ -1204,12 +1204,12 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                 const SizedBox(width: 6),
                                 Text(
                                   'Category: $_selectedCategory (${CaptionPresetsLibrary.categories.length})',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                                 ),
                                 const Spacer(),
                                 Text(
                                   _categoriesExpanded ? 'Collapse' : 'Show All',
-                                  style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                                  style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
                                 ),
                                 const SizedBox(width: 2),
                                 Icon(
@@ -1228,7 +1228,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               children: CaptionPresetsLibrary.categories.map((cat) {
                                 final sel = cat == _selectedCategory;
                                 return ChoiceChip(
-                                  label: Text(cat, style: TextStyle(fontSize: 10.5, color: sel ? Colors.white : AppColors.textSecondary)),
+                                  label: Text(cat, style: TextStyle(fontSize: 10.5, color: sel ? AppColors.textPrimary : AppColors.textSecondary)),
                                   selected: sel,
                                   selectedColor: theme.buttonColor,
                                   backgroundColor: Theme.of(context).cardColor,
@@ -1247,7 +1247,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                         Expanded(
                           child: TextField(
                             onChanged: (v) => setState(() => _searchQuery = v),
-                            style: const TextStyle(fontSize: 11.5, color: Colors.white),
+                            style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary),
                             decoration: const InputDecoration(
                               hintText: 'Search presets...',
                               prefixIcon: Icon(Icons.search, size: 15),
@@ -1331,13 +1331,13 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: sel ? FontWeight.bold : FontWeight.w600,
-                                            color: Colors.white,
+                                            color: AppColors.textPrimary,
                                           ),
                                         ),
                                       ),
                                       InkWell(
                                         onTap: () => showShareCaptionStyleDialog(context, p),
-                                        child: const Tooltip(
+                                        child: Tooltip(
                                           message: 'Share Style',
                                           child: Padding(
                                             padding: EdgeInsets.only(left: 4),
@@ -1370,7 +1370,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                     '${p.category} • ${p.animationType.name} • ${p.easing.label}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
+                                    style: TextStyle(fontSize: 9, color: AppColors.textMuted),
                                   ),
                                 ],
                               ),
@@ -1444,7 +1444,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: theme.buttonColor,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: AppColors.onAccent,
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 ),
                                 icon: const Icon(Icons.subtitles, size: 14),
@@ -1473,7 +1473,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                       },
                     ),
                     if (_result == null || _result!.segments.isEmpty)
-                      const Expanded(
+                      Expanded(
                         child: Center(
                           child: Text(
                             'No transcription generated yet.\nClick "Transcribe Only" or "Transcribe & Add Captions" to generate.',
@@ -1502,7 +1502,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               selectedColor: theme.buttonColor,
                               backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
-                              labelStyle: TextStyle(color: _sendMode == 'sentence' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              labelStyle: TextStyle(color: _sendMode == 'sentence' ? AppColors.textPrimary : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() {
                                 _sendMode = 'sentence';
                                 _rebuildLineControllers();
@@ -1514,7 +1514,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               selectedColor: theme.buttonColor,
                               backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
-                              labelStyle: TextStyle(color: _sendMode == 'caption' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              labelStyle: TextStyle(color: _sendMode == 'caption' ? AppColors.textPrimary : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() {
                                 _sendMode = 'caption';
                                 _rebuildLineControllers();
@@ -1526,7 +1526,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               selectedColor: theme.buttonColor,
                               backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
-                              labelStyle: TextStyle(color: _sendMode == 'word' ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              labelStyle: TextStyle(color: _sendMode == 'word' ? AppColors.textPrimary : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() {
                                 _sendMode = 'word';
                                 _rebuildLineControllers();
@@ -1538,7 +1538,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               selectedColor: theme.rangeColor,
                               backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
-                              labelStyle: TextStyle(color: _sendUseRange ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              labelStyle: TextStyle(color: _sendUseRange ? AppColors.textPrimary : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() => _sendUseRange = true),
                             ),
                             ChoiceChip(
@@ -1547,7 +1547,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               selectedColor: AppColors.warningYellow,
                               backgroundColor: Theme.of(context).cardColor,
                               visualDensity: VisualDensity.compact,
-                              labelStyle: TextStyle(color: !_sendUseRange ? Colors.black : AppColors.textSecondary, fontWeight: FontWeight.bold),
+                              labelStyle: TextStyle(color: !_sendUseRange ? AppColors.on(AppColors.warningYellow) : AppColors.textSecondary, fontWeight: FontWeight.bold),
                               onSelected: (_) => setState(() => _sendUseRange = false),
                             ),
                             if (tracks.isNotEmpty)
@@ -1565,7 +1565,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: theme.rangeColor,
-                                foregroundColor: Colors.white,
+                                foregroundColor: AppColors.onAccent,
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 minimumSize: const Size(0, 28),
                               ),
@@ -1576,7 +1576,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: theme.buttonColor,
-                                foregroundColor: Colors.white,
+                                foregroundColor: AppColors.onAccent,
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 minimumSize: const Size(0, 28),
                               ),
@@ -1616,14 +1616,14 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                             controller: _outputSearchCtrl,
                             autofocus: true,
                             onChanged: (v) => setState(() => _outputSearchQuery = v),
-                            style: const TextStyle(fontSize: 11.5, color: Colors.white),
+                            style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary),
                             decoration: InputDecoration(
                               hintText: 'Search generated captions or timestamps...',
-                              hintStyle: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                              hintStyle: TextStyle(fontSize: 11, color: AppColors.textMuted),
                               prefixIcon: Icon(Icons.search, size: 15, color: theme.buttonColor),
                               suffixIcon: _outputSearchQuery.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.clear, size: 14, color: AppColors.textMuted),
+                                      icon: Icon(Icons.clear, size: 14, color: AppColors.textMuted),
                                       onPressed: () => setState(() {
                                         _outputSearchCtrl.clear();
                                         _outputSearchQuery = '';
@@ -1665,7 +1665,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                 children: [
                                   SizedBox(
                                     width: 28,
-                                    child: Text('#${idx + 1}', style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
+                                    child: Text('#${idx + 1}', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
                                   ),
                                   Expanded(
                                     child: _outputSearchQuery.trim().isNotEmpty
@@ -1679,7 +1679,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                             child: HighlightedSearchText(
                                               text: lineText,
                                               query: _outputSearchQuery,
-                                              style: const TextStyle(fontSize: 12, color: Colors.white),
+                                              style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                                               highlightBackground: theme.buttonColor,
                                               highlightForeground: theme.buttonTextColor,
                                             ),
@@ -1687,7 +1687,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                         : TextField(
                                             controller: _lineCtrls[idx],
                                             onChanged: (_) => _syncEditedToSavedProvider(),
-                                            style: const TextStyle(fontSize: 12, color: Colors.white),
+                                            style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                                             decoration: const InputDecoration(
                                               isDense: true,
                                               contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -1717,9 +1717,9 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Text(seg.endTimestamp, style: const TextStyle(fontFamily: 'Consolas', fontSize: 10.5, color: AppColors.warningYellow)),
+                                            Text(seg.endTimestamp, style: TextStyle(fontFamily: 'Consolas', fontSize: 10.5, color: AppColors.warningYellow)),
                                             const SizedBox(width: 4),
-                                            const Icon(Icons.content_copy, size: 11, color: AppColors.warningYellow),
+                                            Icon(Icons.content_copy, size: 11, color: AppColors.warningYellow),
                                           ],
                                         ),
                                       ),
@@ -1782,7 +1782,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
           label: const Text('Transcribe Only'),
         ),
         ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: AppColors.onAccent),
           onPressed: (_isTranscribing || !isInstalled) ? null : () => _runTranscription(addCaptions: true),
           icon: const Icon(Icons.subtitles, size: 15),
           label: const Text('Transcribe & Add Captions'),
@@ -1884,7 +1884,7 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
               left: 8,
               child: Text(
                 'LIVE PREVIEW • ${p.animationType.name} (${p.easing.label})',
-                style: const TextStyle(fontSize: 9, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 9, color: AppColors.textMuted, fontWeight: FontWeight.w600),
               ),
             ),
             AnimatedBuilder(

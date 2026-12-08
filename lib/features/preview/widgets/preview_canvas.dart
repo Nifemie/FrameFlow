@@ -109,7 +109,14 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
 
   Widget _buildImageContent(ImageItem item) {
     if (item.isColorBackground) {
-      return Container(width: double.infinity, height: double.infinity, color: item.backgroundColor ?? Colors.black);
+      return Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          color: item.backgroundGradient == null ? (item.backgroundColor ?? Colors.black) : null,
+          gradient: item.backgroundGradient?.toGradient(),
+        ),
+      );
     }
     if (item.isVideo) {
       return _buildVideoContent(item);
@@ -243,9 +250,9 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.broken_image, size: 48, color: AppColors.errorRed),
+          Icon(Icons.broken_image, size: 48, color: AppColors.errorRed),
           const SizedBox(height: 8),
-          const Text('Image file not found', style: TextStyle(color: AppColors.textMuted)),
+          Text('Image file not found', style: TextStyle(color: AppColors.textMuted)),
           if (err != null)
             Padding(padding: const EdgeInsets.only(top: 4), child: Text('$err', style: const TextStyle(fontSize: 10, color: Colors.amber), maxLines: 2, textAlign: TextAlign.center)),
         ],
@@ -469,7 +476,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                             }),
                         ],
                         if (widget.activeLayers.isEmpty && !widget.hasMedia)
-                          const Center(
+                          Center(
                             child: Padding(
                               padding: EdgeInsets.all(8),
                               child: FittedBox(

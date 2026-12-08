@@ -62,7 +62,7 @@ class AudioDropCard extends ConsumerWidget {
                     voiceOver.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
@@ -76,7 +76,7 @@ class AudioDropCard extends ConsumerWidget {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close, size: 16, color: AppColors.textMuted),
+              icon: Icon(Icons.close, size: 16, color: AppColors.textMuted),
               splashRadius: 16,
               tooltip: 'Remove audio',
               onPressed: () => ref.read(projectProvider.notifier).removeVoiceOver(),

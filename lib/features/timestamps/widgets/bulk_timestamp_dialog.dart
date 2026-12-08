@@ -107,7 +107,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
                 color: widget.isAudio ? Theme.of(context).colorScheme.primary : AppColors.clipBlue,
               ),
               const SizedBox(width: 8),
-              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
+              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
               TextButton.icon(onPressed: _importCsvFile, icon: const Icon(Icons.file_open, size: 14), label: const Text('Import', style: TextStyle(fontSize: 11))),
               TextButton.icon(onPressed: _exportCsvFile, icon: const Icon(Icons.download, size: 14), label: const Text('Export', style: TextStyle(fontSize: 11))),
               TextButton.icon(
@@ -121,7 +121,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
               widget.isAudio
                   ? 'Paste start timestamps for each soundtrack/clip (e.g. 00:00, 00:15, 01:20):'
                   : 'Paste timestamps or ranges for blank gaps (e.g. 00:04, 00:10 - 00:15):',
-              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 11, color: AppColors.textMuted),
             ),
             const SizedBox(height: 10),
 
@@ -133,12 +133,12 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
                 onChanged: _onTextChanged,
                 maxLines: null,
                 expands: true,
-                style: const TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
+                style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   hintText: widget.isAudio
                       ? "00:00 (Intro soundtrack)\n00:15 (Background beat)\n01:10 (Outro music)"
                       : "00:03\n00:04\n00:10 - 00:15 (blank gap before)\n00:19",
-                  hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   contentPadding: const EdgeInsets.all(10),
                   border: InputBorder.none,
                 ),
@@ -161,12 +161,12 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
             const SizedBox(height: 14),
 
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted))),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Cancel', style: TextStyle(color: AppColors.textMuted))),
               const SizedBox(width: 8),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: widget.isAudio ? Theme.of(context).colorScheme.primary : AppColors.clipBlue,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onAccent,
                 ),
                 onPressed: _parsedList.isEmpty ? null : () {
                   if (widget.isAudio) {

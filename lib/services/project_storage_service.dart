@@ -18,6 +18,7 @@ import '../models/voice_over.dart';
 import 'text_editing_service.dart';
 import 'video_metadata_service.dart';
 import 'timing_engine.dart';
+import '../models/gradient_spec.dart';
 
 class ProjectStorageService {
   /// Converts a Project instance into a JSON-encodable Map.
@@ -56,6 +57,7 @@ class ProjectStorageService {
         'orderIndex': img.orderIndex, 'userStartTimestampInput': img.userStartTimestampInput,
         'userEndTimestampInput': img.userEndTimestampInput, 'fitMode': img.fitMode.name,
         'backgroundColorValue': img.backgroundColorValue, 'trackId': img.trackId,
+        if (img.backgroundGradient != null) 'backgroundGradient': img.backgroundGradient!.toJson(),
         'sourceStartOffsetMs': img.sourceStartOffsetMs,
         'sourceDurationMs': img.sourceDurationMs,
         'isMuted': img.isMuted,
@@ -117,6 +119,7 @@ class ProjectStorageService {
         userEndTimestampInput: imgMap['userEndTimestampInput'] as String?,
         fitMode: fit,
         backgroundColorValue: imgMap['backgroundColorValue'] as int?,
+        backgroundGradient: GradientSpec.fromJson(imgMap['backgroundGradient']),
         trackId: imgMap['trackId'] as String? ?? 'track_v1',
         sourceStartOffsetMs: imgMap['sourceStartOffsetMs'] as int? ?? 0,
         sourceDurationMs: imgMap['sourceDurationMs'] as int?,
@@ -358,9 +361,13 @@ class ProjectStorageService {
 
       if (firstClip != null) {
         if (firstClip.isColorBackground) {
+          const thumbRect = Rect.fromLTWH(0, 0, 256, 256);
+          final grad = firstClip.backgroundGradient;
           canvas.drawRect(
-            const Rect.fromLTWH(0, 0, 256, 256),
-            Paint()..color = Color(firstClip.backgroundColorValue ?? 0xFF000000),
+            thumbRect,
+            grad != null
+                ? (Paint()..shader = grad.createShader(thumbRect))
+                : (Paint()..color = Color(firstClip.backgroundColorValue ?? 0xFF000000)),
           );
         } else {
           String? imgPath;

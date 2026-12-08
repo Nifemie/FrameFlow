@@ -1,48 +1,73 @@
 import 'package:flutter/material.dart';
 import '../../providers/theme_provider.dart';
 
-/// Professional dark palette inspired by DaVinci Resolve, Premiere Pro & CapCut desktop.
-/// Deep black & dark charcoal with vibrant orange highlights.
+/// Live colour tokens for the whole studio UI.
+///
+/// Every value is read from the active [StudioThemeColors], so anything that
+/// uses `AppColors.*` follows the current theme and the Theme Customizer.
+/// [FrameFlowApp] calls [apply] whenever the theme changes and then rebuilds
+/// the widget tree. Do not use these for rendered video content (captions,
+/// mattes, export): those colours belong to the project, not the UI theme.
 class AppColors {
-  // Base Deep Black & Dark Charcoal Surfaces
-  static const Color background = Color(0xFF0C0D11);
-  static const Color surface = Color(0xFF13151C);
-  static const Color cardSurface = Color(0xFF181B24);
-  static const Color surfaceLight = Color(0xFF202430);
-  static const Color surfaceBorder = Color(0xFF282D3C);
-  static const Color surfaceBorderSubtle = Color(0xFF1C202B);
-  static const Color surfaceBorderHover = Color(0xFF3E4559);
+  AppColors._();
 
-  // Vibrant Orange Primary Accent & Playhead
-  static const Color accentOrange = Color(0xFFFF6600);
-  static const Color accentOrangeHover = Color(0xFFFF7A1A);
-  static const Color playheadNeedle = Color(0xFFFF6600);
-  static const Color selectionOutline = Color(0xFFFF6600);
-  static const Color activeTool = Color(0xFFFF6600);
+  static StudioThemeColors _t = StudioThemeColors.defaultTheme;
 
-  // Secondary Accents & Status
-  static const Color accentBlue = Color(0xFF3B82F6);
-  static const Color accentPurple = Color(0xFF8B5CF6); // Range / interval colour
-  static const Color accentPurpleHover = Color(0xFFA78BFA);
-  static const Color warningYellow = Color(0xFFEAB308);
-  static const Color exportGreen = Color(0xFF10B981);
-  static const Color exportGreenHover = Color(0xFF34D399);
-  static const Color errorRed = Color(0xFFEF4444);
+  /// The theme the tokens currently resolve against.
+  static StudioThemeColors get current => _t;
 
-  // Clips & Waveforms (Deep charcoal base with clean colored rims)
-  static const Color clipDefault = Color(0xFF1E232F);
-  static const Color clipBlue = Color(0xFF2563EB);
-  static const Color clipBlueLight = Color(0xFF60A5FA);
-  static const Color waveform = Color(0xFFFF6600);
+  static void apply(StudioThemeColors theme) => _t = theme;
 
-  // Marquee Selection Box
-  static const Color selectionBox = Color(0x33FF6600);
-  static const Color selectionBoxBorder = Color(0xFFFF6600);
+  static Color _mix(Color a, Color b, double t) => Color.lerp(a, b, t) ?? a;
+
+  // Surfaces
+  static Color get background => _t.viewportColor;
+  static Color get surface => _t.leftPanelColor;
+  static Color get cardSurface => _t.cardSurfaceColor;
+  static Color get dialog => _t.dialogColor;
+  static Color get surfaceLight => _t.hoverColor;
+  static Color get surfaceBorder => _t.borderColor;
+  static Color get surfaceBorderSubtle => _mix(_t.borderColor, _t.cardSurfaceColor, 0.45);
+  static Color get surfaceBorderHover => _mix(_t.borderColor, _t.textColor, 0.18);
+
+  // Primary accent & playhead
+  static Color get accentOrange => _t.buttonColor;
+  static Color get accentOrangeHover => _mix(_t.buttonColor, _t.textColor, 0.12);
+  static Color get playheadNeedle => _t.playheadColor;
+  static Color get selectionOutline => _t.buttonColor;
+  static Color get activeTool => _t.buttonColor;
+
+  // Secondary accents & status
+  static Color get accentBlue => _t.accentColor;
+  static Color get accentPurple => _t.rangeColor;
+  static Color get accentPurpleHover => _mix(_t.rangeColor, _t.textColor, 0.2);
+  static Color get warningYellow => _t.warningColor;
+  static Color get exportGreen => _t.successColor;
+  static Color get exportGreenHover => _mix(_t.successColor, _t.textColor, 0.2);
+  static Color get errorRed => _t.errorColor;
+
+  // Clips & waveforms
+  static Color get clipDefault => _mix(_t.cardSurfaceColor, _t.clipColor, 0.12);
+  static Color get clipBlue => _t.clipColor;
+  static Color get clipBlueLight => _mix(_t.clipColor, _t.textColor, 0.3);
+  static Color get waveform => _t.waveformColor;
+  static Color get matte => _t.underlayColor;
+
+  // Marquee selection box
+  static Color get selectionBox => _t.buttonColor.withValues(alpha: 0.2);
+  static Color get selectionBoxBorder => _t.buttonColor;
 
   // Typography
-  static const Color textPrimary = Color(0xFFF3F4F6);
-  static const Color textSecondary = Color(0xFF9CA3AF);
-  static const Color textMuted = Color(0xFF6B7280);
+  static Color get textPrimary => _t.textColor;
+  static Color get textSecondary => _t.secondaryTextColor;
+  static Color get textMuted => _t.mutedTextColor;
+
+  /// Text/icon colour that sits on top of a button-coloured fill.
+  static Color get onAccent => _t.buttonTextColor;
+
+  /// Readable foreground for an arbitrary background colour.
+  static Color on(Color background) =>
+      background.computeLuminance() > 0.5 ? const Color(0xFF111111) : const Color(0xFFFFFFFF);
 }
 
 class AppTheme {
@@ -71,8 +96,10 @@ class AppTheme {
         thickness: 1,
         space: 16,
       ),
+      canvasColor: colors.dialogColor,
+      hoverColor: colors.hoverColor,
       dialogTheme: DialogThemeData(
-        backgroundColor: colors.cardSurfaceColor,
+        backgroundColor: colors.dialogColor,
         elevation: 24,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
@@ -86,7 +113,7 @@ class AppTheme {
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: colors.cardSurfaceColor,
+        color: colors.dialogColor,
         elevation: 16,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
@@ -98,7 +125,7 @@ class AppTheme {
         waitDuration: const Duration(milliseconds: 350),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: colors.cardSurfaceColor,
+          color: colors.dialogColor,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: colors.borderColor),
           boxShadow: [
@@ -166,13 +193,13 @@ class AppTheme {
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
         activeTrackColor: colors.buttonColor,
-        thumbColor: Colors.white,
+        thumbColor: colors.buttonTextColor,
         inactiveTrackColor: colors.borderColor,
         overlayColor: colors.buttonColor.withValues(alpha: 0.18),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return Colors.white;
+          if (states.contains(WidgetState.selected)) return colors.buttonTextColor;
           return colors.secondaryTextColor;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
@@ -195,14 +222,29 @@ class AppTheme {
         onPrimary: colors.buttonTextColor,
         secondary: colors.rangeColor,
         surface: colors.cardSurfaceColor,
-        surfaceContainerHighest: Color.lerp(colors.cardSurfaceColor, Colors.white, 0.05) ?? colors.cardSurfaceColor,
+        surfaceContainerHighest: colors.hoverColor,
+        onSurface: colors.textColor,
+        onSurfaceVariant: colors.secondaryTextColor,
+        outline: colors.borderColor,
+        tertiary: colors.accentColor,
         error: colors.errorColor,
       ),
       fontFamily: 'Segoe UI',
       iconTheme: IconThemeData(color: colors.textColor),
+      listTileTheme: ListTileThemeData(textColor: colors.textColor, iconColor: colors.secondaryTextColor),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: TextStyle(color: colors.textColor, fontSize: 12),
+        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors.dialogColor)),
+      ),
       textTheme: TextTheme(
         bodyMedium: TextStyle(color: colors.textColor, fontSize: 13),
         bodySmall: TextStyle(color: colors.secondaryTextColor, fontSize: 11),
+        bodyLarge: TextStyle(color: colors.textColor, fontSize: 14),
+        labelLarge: TextStyle(color: colors.textColor),
+        labelMedium: TextStyle(color: colors.secondaryTextColor),
+        labelSmall: TextStyle(color: colors.mutedTextColor),
+        titleSmall: TextStyle(color: colors.textColor, fontWeight: FontWeight.w600),
+        titleLarge: TextStyle(color: colors.textColor, fontWeight: FontWeight.w700),
         titleMedium: TextStyle(color: colors.textColor, fontWeight: FontWeight.w600, fontSize: 14),
       ),
       scrollbarTheme: ScrollbarThemeData(
@@ -212,7 +254,7 @@ class AppTheme {
         radius: const Radius.circular(3),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: colors.cardSurfaceColor,
+        backgroundColor: colors.dialogColor,
         contentTextStyle: TextStyle(color: colors.textColor, fontSize: 12.5, fontWeight: FontWeight.w500),
         actionTextColor: colors.buttonColor,
         behavior: SnackBarBehavior.floating,

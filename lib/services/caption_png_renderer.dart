@@ -273,6 +273,9 @@ class CaptionPngRenderer {
         wordOp: wordOp,
         text: words[i],
         baseStyle: baseStyle,
+        usesBaseFill: !(item.effectMode == CaptionEffectMode.activeWordColor && isAct) &&
+            !(item.effectMode == CaptionEffectMode.activeWordBox && isAct),
+        charStart: matches[i].start,
       );
     }
 
@@ -315,8 +318,11 @@ class CaptionPngRenderer {
     );
 
     if (item.hasBackground) {
-      final bgPaint = Paint()
-        ..color = item.backgroundColor.withValues(alpha: (item.backgroundOpacity * item.opacity).clamp(0.0, 1.0));
+      final bgAlpha = (item.backgroundOpacity * item.opacity).clamp(0.0, 1.0);
+      final bgGradient = item.backgroundGradient;
+      final bgPaint = bgGradient != null
+          ? (Paint()..shader = bgGradient.withOpacity(bgAlpha).createShader(boxRect))
+          : (Paint()..color = item.backgroundColor.withValues(alpha: bgAlpha));
       final rrect = RRect.fromRectAndRadius(boxRect, Radius.circular(item.backgroundRadius * s));
       canvas.drawRRect(rrect, bgPaint);
       if (item.hasBackgroundBorder) {
@@ -339,6 +345,11 @@ class CaptionPngRenderer {
         Paint()..color = item.accentColor.withValues(alpha: item.opacity),
       );
     }
+
+    // One shader over the whole text block so a text gradient flows across
+    // every word instead of restarting per word.
+    final textRect = Rect.fromLTWH(margin + bgPadX + railW, margin + bgPadY, contentW, contentH);
+    final textGradient = item.effectMode == CaptionEffectMode.gradientText ? null : item.textGradient;
 
     double curY = margin + bgPadY;
     for (int li = 0; li < lines.length; li++) {
@@ -399,7 +410,29 @@ class CaptionPngRenderer {
           }
 
           wb.strokePainter?.paint(canvas, textOffset);
-          wb.fillPainter.paint(canvas, textOffset);
+          // Words that carry a per-span colour override keep that colour.
+          final hasSpanColour = item.spanStyles.any(
+            (sp) => sp.textColor != null && sp.start < wb.charStart + wb.text.length && sp.end > wb.charStart,
+          );
+          if (textGradient != null && wb.usesBaseFill && !hasSpanColour) {
+            final gradStyle = TextStyle(
+              fontFamily: wb.baseStyle.fontFamily,
+              fontSize: wb.baseStyle.fontSize,
+              fontWeight: wb.baseStyle.fontWeight,
+              fontStyle: wb.baseStyle.fontStyle,
+              letterSpacing: wb.baseStyle.letterSpacing,
+              height: wb.baseStyle.height,
+              shadows: wb.baseStyle.shadows,
+              foreground: Paint()..shader = textGradient.withOpacity(wb.wordOp).createShader(textRect),
+            );
+            final gPainter = TextPainter(
+              text: _buildSpan(item, wb.text, gradStyle, wb.charStart, s, false),
+              textDirection: TextDirection.ltr,
+            )..layout();
+            gPainter.paint(canvas, textOffset);
+          } else {
+            wb.fillPainter.paint(canvas, textOffset);
+          }
         }
         curX += wb.width + wordSpacing;
       }
@@ -525,6 +558,11 @@ class _MeasuredWord {
   final String text;
   final TextStyle baseStyle;
 
+  /// True when the word is drawn in the regular text colour, so a text
+  /// gradient (if any) replaces its fill.
+  final bool usesBaseFill;
+  final int charStart;
+
   const _MeasuredWord({
     required this.fillPainter,
     required this.strokePainter,
@@ -537,5 +575,7 @@ class _MeasuredWord {
     required this.wordOp,
     required this.text,
     required this.baseStyle,
+    this.usesBaseFill = false,
+    this.charStart = 0,
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/constants/app_constants.dart';
 import 'asset_animation.dart';
 import 'asset_transform.dart';
+import 'gradient_spec.dart';
 
 enum ImageFitMode { fit, fill, blurredBackground, center }
 
@@ -20,6 +21,9 @@ class ImageItem {
   final ImageFitMode fitMode;
   final String? validationError;
   final int? backgroundColorValue;
+
+  /// Optional gradient fill for colour mattes. Overrides [backgroundColorValue] when set.
+  final GradientSpec? backgroundGradient;
   final String trackId;
   final AssetTransform transform;
   final List<AssetAnimation> animations;
@@ -43,6 +47,7 @@ class ImageItem {
     this.fitMode = ImageFitMode.fit,
     this.validationError,
     this.backgroundColorValue,
+    this.backgroundGradient,
     this.trackId = 'track_v1',
     this.transform = AssetTransform.identity,
     this.animations = const [],
@@ -75,6 +80,8 @@ class ImageItem {
     bool clearStartTimestamp = false,
     bool clearBackgroundColor = false,
     int? backgroundColorValue,
+    GradientSpec? backgroundGradient,
+    bool clearBackgroundGradient = false,
     String? trackId,
     AssetTransform? transform,
     List<AssetAnimation>? animations,
@@ -98,6 +105,7 @@ class ImageItem {
       fitMode: fitMode ?? this.fitMode,
       validationError: clearValidationError ? null : (validationError ?? this.validationError),
       backgroundColorValue: clearBackgroundColor ? null : (backgroundColorValue ?? this.backgroundColorValue),
+      backgroundGradient: (clearBackgroundColor || clearBackgroundGradient) ? null : (backgroundGradient ?? this.backgroundGradient),
       trackId: trackId ?? this.trackId,
       transform: transform ?? this.transform,
       animations: animations ?? this.animations,
@@ -127,6 +135,7 @@ class ImageItem {
           fitMode == other.fitMode &&
           validationError == other.validationError &&
           backgroundColorValue == other.backgroundColorValue &&
+          backgroundGradient == other.backgroundGradient &&
           trackId == other.trackId &&
           transform == other.transform &&
           sourceStartOffsetMs == other.sourceStartOffsetMs &&
@@ -138,7 +147,7 @@ class ImageItem {
   int get hashCode => Object.hash(
         id, filePath, displayName, orderIndex, userStartTimestampInput,
         userEndTimestampInput, startMs, endMs, durationMs, fitMode,
-        validationError, backgroundColorValue, trackId, transform, sourceStartOffsetMs, isMuted, isMarked, Object.hashAll(animations),
+        validationError, backgroundColorValue, backgroundGradient, trackId, transform, sourceStartOffsetMs, isMuted, isMarked, Object.hashAll(animations),
       );
 }
 

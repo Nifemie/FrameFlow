@@ -257,6 +257,9 @@ class CaptionPreset {
         : (lowercase ? existing.text.toLowerCase() : existing.text);
     return existing.copyWith(
       text: formatted,
+      // Presets define solid colours; drop any gradients so the preset shows as designed.
+      clearTextGradient: true,
+      clearBackgroundGradient: true,
       fontFamily: fontFamily,
       fontSize: fontSize,
       fontWeightValue: fontWeightValue,

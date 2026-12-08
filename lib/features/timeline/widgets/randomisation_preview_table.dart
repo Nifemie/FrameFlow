@@ -29,7 +29,7 @@ class RandomisationPreviewTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (assignments.isEmpty) {
-      return const Center(child: Text('No matching assets found in target scope', style: TextStyle(color: AppColors.textMuted)));
+      return Center(child: Text('No matching assets found in target scope', style: TextStyle(color: AppColors.textMuted)));
     }
 
     return Container(
@@ -39,7 +39,7 @@ class RandomisationPreviewTable extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
-            child: const Row(
+            child: Row(
               children: [
                 SizedBox(width: 28, child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
                 Expanded(flex: 3, child: Text('Asset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
@@ -60,13 +60,13 @@ class RandomisationPreviewTable extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Row(
                     children: [
-                      SizedBox(width: 28, child: Text('${idx + 1}', style: const TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                      SizedBox(width: 28, child: Text('${idx + 1}', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
                       Expanded(
                         flex: 3,
                         child: Text(
                           row.asset.displayName,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w500),
+                          style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
                         ),
                       ),
                       Expanded(
@@ -78,7 +78,7 @@ class RandomisationPreviewTable extends StatelessWidget {
                             isExpanded: true,
                             dropdownColor: AppColors.cardSurface,
                             items: [
-                              const DropdownMenuItem<String?>(
+                              DropdownMenuItem<String?>(
                                 value: null,
                                 child: Text('(Unchanged)', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontStyle: FontStyle.italic)),
                               ),
@@ -88,7 +88,7 @@ class RandomisationPreviewTable extends StatelessWidget {
                                   children: [
                                     Icon(p.icon, size: 13, color: AppColors.accentBlue),
                                     const SizedBox(width: 5),
-                                    Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white))),
+                                    Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
                                   ],
                                 ),
                               )),
@@ -116,7 +116,7 @@ class RandomisationPreviewTable extends StatelessWidget {
                             items: KeyframeEasing.values
                                 .map((e) => DropdownMenuItem(
                                       value: e,
-                                      child: Text(e.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                      child: Text(e.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
                                     ))
                                 .toList(),
                             onChanged: row.preset == null
