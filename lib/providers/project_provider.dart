@@ -1342,7 +1342,17 @@ class ProjectNotifier extends StateNotifier<Project> {
     _undoRedo.recordSnapshot(state);
     final updated = state.effectiveTracks
         .map((t) => t.id == trackId
-            ? (colorValue == null ? t.copyWith(clearColor: true) : t.copyWith(colorValue: colorValue))
+            ? (colorValue == null ? t.copyWith(clearColor: true, clearColorGradient: true) : t.copyWith(colorValue: colorValue, clearColorGradient: true))
+            : t)
+        .toList();
+    state = state.copyWith(tracks: updated);
+  }
+
+  void setTrackGradient(String trackId, GradientSpec? gradient) {
+    _undoRedo.recordSnapshot(state);
+    final updated = state.effectiveTracks
+        .map((t) => t.id == trackId
+            ? (gradient == null ? t.copyWith(clearColorGradient: true) : t.copyWith(colorGradient: gradient))
             : t)
         .toList();
     state = state.copyWith(tracks: updated);

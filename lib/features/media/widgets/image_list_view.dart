@@ -12,6 +12,7 @@ import '../../timeline/widgets/asset_context_menus.dart';
 import '../../timestamps/widgets/bulk_timestamp_dialog.dart';
 import 'folder_import_dialog.dart';
 import 'image_card.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class ImageListView extends ConsumerStatefulWidget {
   const ImageListView({super.key});
@@ -70,31 +71,31 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
           child: Row(
             children: [
               Expanded(
-                child: Text(
+                child: ThemeGradientMask(role: 'text', child: Text(
                   'Clips (${allImages.length})',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor),
-                ),
+                )),
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: Icon(Icons.palette_outlined, size: 16, color: theme.iconColor('addColorMatte', AppColors.matte)),
+                    icon: theme.iconWithGradient('addColorMatte', ThemeGradientMask(iconId: 'addColorMatte', child: Icon(Icons.palette_outlined, size: 16, color: theme.iconColor('addColorMatte', AppColors.matte)))),
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                     tooltip: 'Add Color Matte to ${_targetTrack == "track_bg" ? "Underlay Track" : "Selected Track"}', splashRadius: 14,
                     onPressed: () => ref.read(projectProvider.notifier).addColorBackground(trackId: _targetTrack == 'all' ? 'track_v1' : _targetTrack),
                   ),
                   IconButton(
-                    icon: Icon(Icons.playlist_add_check, size: 16, color: theme.iconColor('bulkTimestamps', theme.buttonColor)),
+                    icon: theme.iconWithGradient('bulkTimestamps', ThemeGradientMask(iconId: 'bulkTimestamps', child: Icon(Icons.playlist_add_check, size: 16, color: theme.iconColor('bulkTimestamps', theme.buttonColor)))),
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                     tooltip: 'Bulk paste timestamps or CSV', splashRadius: 14,
                     onPressed: () => showDialog(context: context, builder: (_) => const BulkTimestampDialog()),
                   ),
                   IconButton(
-                    icon: Icon(Icons.folder_open, size: 16, color: theme.iconColor('importFolder', theme.buttonColor)),
+                    icon: theme.iconWithGradient('importFolder', ThemeGradientMask(iconId: 'importFolder', child: Icon(Icons.folder_open, size: 16, color: theme.iconColor('importFolder', theme.buttonColor)))),
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                     tooltip: 'Import folder of images', splashRadius: 14,
@@ -104,15 +105,15 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: btnColor,
-                      foregroundColor: theme.buttonTextColor,
+                      foregroundColor: theme.buttonForegroundColor,
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                       minimumSize: const Size(0, 28),
                       textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                     ),
                     onPressed: _pickImages,
-                    icon: Icon(Icons.add_photo_alternate, size: 13, color: theme.iconColor('addMedia', theme.buttonTextColor)),
-                    label: const Text('Add'),
+                    icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.add_photo_alternate, size: 13)),
+                    label: ThemeGradientMask(role: 'buttonText', child: const Text('Add')),
                   ),
                 ],
               ),
@@ -138,7 +139,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
             ),
           ),
         ),
-        Divider(height: 1, color: Theme.of(context).dividerColor),
+        ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
         Expanded(
           child: displayedImages.isEmpty
               ? Center(
@@ -147,18 +148,18 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.photo_library_outlined, size: 28, color: AppColors.textMuted.withValues(alpha: 0.5)),
+                        ThemeGradientMask(role: 'mutedText', child: Icon(Icons.photo_library_outlined, size: 28, color: AppColors.textMuted.withValues(alpha: 0.5))),
                         const SizedBox(height: 6),
-                        Text(_targetTrack == 'track_bg' ? 'No Underlay Clips' : 'No Clips in Selected Track', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                        ThemeGradientMask(role: 'mutedText', child: Text(_targetTrack == 'track_bg' ? 'No Underlay Clips' : 'No Clips in Selected Track', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
                         const SizedBox(height: 8),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: btnColor,
-                            foregroundColor: theme.buttonTextColor,
+                            foregroundColor: theme.buttonForegroundColor,
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           ),
-                          onPressed: _pickImages, icon: const Icon(Icons.add_photo_alternate, size: 12),
-                          label: const Text('Add Images to Track', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                          onPressed: _pickImages, icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.add_photo_alternate, size: 12)),
+                          label: ThemeGradientMask(role: 'buttonText', child: const Text('Add Images to Track', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold))),
                         ),
                       ],
                     ),
@@ -222,9 +223,9 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(item.isVideo ? Icons.videocam_rounded : Icons.image_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
+                                      ThemeGradientMask(role: 'button', child: Icon(item.isVideo ? Icons.videocam_rounded : Icons.image_rounded, size: 14, color: Theme.of(context).colorScheme.primary)),
                                       const SizedBox(width: 6),
-                                      Text(item.displayName, style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+                                      ThemeGradientMask(role: 'text', child: Text(item.displayName, style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.bold))),
                                     ],
                                   ),
                                 ),
@@ -270,7 +271,7 @@ class _ImageListViewState extends ConsumerState<ImageListView> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isSelected ? accentColor : Theme.of(context).dividerColor, width: isSelected ? 1.0 : 0.6),
         ),
-        child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? AppColors.textPrimary : AppColors.textMuted)),
+        child: ThemeGradientMask(role: 'mutedText', child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? AppColors.textPrimary : AppColors.textMuted))),
       ),
     );
   }

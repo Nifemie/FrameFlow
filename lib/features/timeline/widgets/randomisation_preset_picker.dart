@@ -3,6 +3,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/asset_animation.dart';
 import '../../../models/keyframe_item.dart';
 import '../../../services/animation_library.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class RandomisationPresetPicker extends StatefulWidget {
   final Set<String> selectedIds;
@@ -59,10 +60,10 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
           children: [
             Expanded(
               child: ChoiceChip(
-                label: Text(
+                label: ThemeGradientMask(role: 'mutedText', child: Text(
                   'Animations (${widget.selectedIds.length}/${AnimationLibrary.presets.length})',
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _tabIndex == 0 ? AppColors.textPrimary : AppColors.textMuted),
-                ),
+                )),
                 selected: _tabIndex == 0,
                 selectedColor: AppColors.accentBlue,
                 backgroundColor: Theme.of(context).dividerColor,
@@ -72,10 +73,10 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
             const SizedBox(width: 8),
             Expanded(
               child: ChoiceChip(
-                label: Text(
+                label: ThemeGradientMask(role: 'mutedText', child: Text(
                   'Interpolations (${widget.selectedEasings.length}/${KeyframeEasing.values.length})',
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _tabIndex == 1 ? AppColors.textPrimary : AppColors.textMuted),
-                ),
+                )),
                 selected: _tabIndex == 1,
                 selectedColor: AppColors.accentPurple,
                 backgroundColor: Theme.of(context).dividerColor,
@@ -94,7 +95,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: ChoiceChip(
-                    label: Text('All (${AnimationLibrary.presets.length})', style: TextStyle(fontSize: 11, color: _currentCat == null ? AppColors.textPrimary : AppColors.textMuted)),
+                    label: ThemeGradientMask(role: 'mutedText', child: Text('All (${AnimationLibrary.presets.length})', style: TextStyle(fontSize: 11, color: _currentCat == null ? AppColors.textPrimary : AppColors.textMuted))),
                     selected: _currentCat == null,
                     selectedColor: AppColors.accentBlue,
                     backgroundColor: Theme.of(context).dividerColor,
@@ -106,7 +107,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(cat.label, style: TextStyle(fontSize: 11, color: isSel ? AppColors.textPrimary : AppColors.textMuted)),
+                      label: ThemeGradientMask(role: 'mutedText', child: Text(cat.label, style: TextStyle(fontSize: 11, color: isSel ? AppColors.textPrimary : AppColors.textMuted))),
                       selected: isSel,
                       selectedColor: AppColors.accentBlue,
                       backgroundColor: Theme.of(context).dividerColor,
@@ -124,8 +125,8 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
               Text('${widget.selectedIds.length} Selected', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentBlue)),
               Row(
                 children: [
-                  TextButton(onPressed: () => _toggleAllInCurrent(true), child: Text(_currentCat == null ? 'Select All' : 'Select Category', style: const TextStyle(fontSize: 11))),
-                  TextButton(onPressed: () => _toggleAllInCurrent(false), child: Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                  TextButton(onPressed: () => _toggleAllInCurrent(true), child: ThemeGradientMask(role: 'text', child: Text(_currentCat == null ? 'Select All' : 'Select Category', style: const TextStyle(fontSize: 11)))),
+                  TextButton(onPressed: () => _toggleAllInCurrent(false), child: ThemeGradientMask(role: 'mutedText', child: Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted)))),
                 ],
               ),
             ],
@@ -136,7 +137,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
               decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(6), border: Border.all(color: Theme.of(context).dividerColor)),
               child: ListView.separated(
                 itemCount: visiblePresets.length,
-                separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
+                separatorBuilder: (_, _) => ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
                 itemBuilder: (context, index) {
                   final preset = visiblePresets[index];
                   final isChecked = widget.selectedIds.contains(preset.id);
@@ -146,19 +147,19 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                     activeColor: AppColors.accentBlue,
                     title: Row(
                       children: [
-                        Icon(preset.icon, size: 16, color: isChecked ? AppColors.accentBlue : AppColors.textMuted),
+                        ThemeGradientMask(role: 'mutedText', child: Icon(preset.icon, size: 16, color: isChecked ? AppColors.accentBlue : AppColors.textMuted)),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
+                          child: ThemeGradientMask(role: 'text', child: Text(
                             preset.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: AppColors.textPrimary),
-                          ),
+                          )),
                         ),
                       ],
                     ),
-                    subtitle: Text(preset.description, style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                    subtitle: ThemeGradientMask(role: 'mutedText', child: Text(preset.description, style: TextStyle(fontSize: 10, color: AppColors.textMuted))),
                     onChanged: (val) {
                       final updated = Set<String>.from(widget.selectedIds);
                       if (val == true) {
@@ -177,11 +178,11 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('${widget.selectedEasings.length} Interpolations Selected', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentPurple)),
+              ThemeGradientMask(role: 'range', child: Text('${widget.selectedEasings.length} Interpolations Selected', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentPurple))),
               Row(
                 children: [
-                  TextButton(onPressed: () => _toggleAllEasings(true), child: const Text('Select All', style: TextStyle(fontSize: 11))),
-                  TextButton(onPressed: () => _toggleAllEasings(false), child: Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                  TextButton(onPressed: () => _toggleAllEasings(true), child: ThemeGradientMask(role: 'text', child: const Text('Select All', style: TextStyle(fontSize: 11)))),
+                  TextButton(onPressed: () => _toggleAllEasings(false), child: ThemeGradientMask(role: 'mutedText', child: Text('Deselect', style: TextStyle(fontSize: 11, color: AppColors.textMuted)))),
                 ],
               ),
             ],
@@ -192,7 +193,7 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
               decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(6), border: Border.all(color: Theme.of(context).dividerColor)),
               child: ListView.separated(
                 itemCount: KeyframeEasing.values.length,
-                separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
+                separatorBuilder: (_, _) => ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
                 itemBuilder: (context, index) {
                   final easing = KeyframeEasing.values[index];
                   final isChecked = widget.selectedEasings.contains(easing);
@@ -200,10 +201,10 @@ class _RandomisationPresetPickerState extends State<RandomisationPresetPicker> {
                     dense: true,
                     value: isChecked,
                     activeColor: AppColors.accentPurple,
-                    title: Text(
+                    title: ThemeGradientMask(role: 'text', child: Text(
                       easing.label,
                       style: TextStyle(fontSize: 12, fontWeight: isChecked ? FontWeight.bold : FontWeight.normal, color: AppColors.textPrimary),
-                    ),
+                    )),
                     onChanged: (val) {
                       final updated = Set<KeyframeEasing>.from(widget.selectedEasings);
                       if (val == true) {

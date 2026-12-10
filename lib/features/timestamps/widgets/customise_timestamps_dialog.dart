@@ -8,6 +8,7 @@ import '../../../providers/theme_provider.dart';
 import '../../../services/offline_timestamp_service.dart';
 import '../../../services/timestamp_customise_service.dart';
 import 'highlighted_search_text.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class CustomiseTimestampsResult {
   final List<GeneratedTimestampRow> rows;
@@ -88,18 +89,18 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.cardSurfaceColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text(
+        title: ThemeGradientMask(role: 'text', child: Text(
           'Words in Line #${lineIdx + 1}',
           style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.textColor),
-        ),
+        )),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            ThemeGradientMask(role: 'secondaryText', child: Text(
               'Enter how many words to keep in Line #${lineIdx + 1} (1 to ${maxWords - 1}). Remaining words will form a new line below.',
               style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
-            ),
+            )),
             const SizedBox(height: 10),
             ArrowStepWrapper(
               controller: ctrl,
@@ -132,12 +133,12 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: TextStyle(color: theme.secondaryTextColor)),
+            child: ThemeGradientMask(role: 'secondaryText', child: Text('Cancel', style: TextStyle(color: theme.secondaryTextColor))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: theme.buttonColor,
-              foregroundColor: theme.buttonTextColor,
+              foregroundColor: theme.buttonForegroundColor,
             ),
             onPressed: () {
               final n = int.tryParse(ctrl.text.trim());
@@ -148,7 +149,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                 });
               }
             },
-            child: const Text('Split Line'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Split Line')),
           ),
         ],
       ),
@@ -168,7 +169,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
     final text = _lines.map((l) => l.formatTimestamp(_formatMode)).join('\n');
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Copied ${_lines.length} customised timestamps!')),
+      SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Copied ${_lines.length} customised timestamps!'))),
     );
   }
 
@@ -189,21 +190,21 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
             // Title bar
             Row(
               children: [
-                Icon(Icons.tune_rounded, size: 19, color: theme.buttonColor),
+                ThemeGradientMask(role: 'button', child: Icon(Icons.tune_rounded, size: 19, color: theme.buttonColor)),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: ThemeGradientMask(role: 'text', child: Text(
                     'Customise Timestamps (${_lines.length} lines)',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: theme.textColor),
-                  ),
+                  )),
                 ),
                 IconButton(
                   tooltip: 'Search words or timestamps',
-                  icon: Icon(
+                  icon: ThemeGradientMask(role: 'secondaryText', child: Icon(
                     Icons.search,
                     size: 18,
                     color: _showSearch || _searchQuery.isNotEmpty ? theme.buttonColor : theme.secondaryTextColor,
-                  ),
+                  )),
                   onPressed: () {
                     setState(() {
                       _showSearch = !_showSearch;
@@ -215,7 +216,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                   },
                 ),
                 IconButton(
-                  icon: Icon(Icons.close, size: 18, color: theme.secondaryTextColor),
+                  icon: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.close, size: 18, color: theme.secondaryTextColor)),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -232,10 +233,10 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                   decoration: InputDecoration(
                     hintText: 'Search words or timestamps...',
                     hintStyle: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
-                    prefixIcon: Icon(Icons.search, size: 15, color: theme.buttonColor),
+                    prefixIcon: ThemeGradientMask(role: 'button', child: Icon(Icons.search, size: 15, color: theme.buttonColor)),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: Icon(Icons.clear, size: 14, color: theme.secondaryTextColor),
+                            icon: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.clear, size: 14, color: theme.secondaryTextColor)),
                             onPressed: () => setState(() {
                               _searchCtrl.clear();
                               _searchQuery = '';
@@ -259,10 +260,10 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
               ),
             ],
             const SizedBox(height: 4),
-            Text(
-              'Click a word to end that line there, drag onto a line to join it, or drag between lines to create a new line.',
+            ThemeGradientMask(role: 'secondaryText', child: Text(
+              'Initial lines mirror the generated sentence table. Click a word to split there, drag onto a line to join it, or drag between lines to create a new line.',
               style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
-            ),
+            )),
             const SizedBox(height: 12),
 
             // Controls bar: End Time vs Range + Word Count presets
@@ -296,7 +297,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                     minimumSize: const Size(0, 30),
                   ),
                   onPressed: () => _applyWordCountToAll(3),
-                  child: const Text('3 Words / Line', style: TextStyle(fontSize: 11)),
+                  child: ThemeGradientMask(role: 'text', child: const Text('3 Words / Line', style: TextStyle(fontSize: 11))),
                 ),
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
@@ -306,7 +307,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                     minimumSize: const Size(0, 30),
                   ),
                   onPressed: () => _applyWordCountToAll(4),
-                  child: const Text('4 Words / Line', style: TextStyle(fontSize: 11)),
+                  child: ThemeGradientMask(role: 'text', child: const Text('4 Words / Line', style: TextStyle(fontSize: 11))),
                 ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -344,20 +345,20 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                     const SizedBox(width: 4),
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: theme.buttonColor,
+                        foregroundColor: theme.foregroundFor(theme.cardSurfaceColor),
                         side: BorderSide(color: theme.buttonColor.withValues(alpha: 0.7)),
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                         minimumSize: const Size(0, 30),
                       ),
                       onPressed: _applyPatternFromInput,
-                      child: const Text('Words / Line', style: TextStyle(fontSize: 11)),
+                      child: ThemeGradientMask(role: 'text', child: const Text('Words / Line', style: TextStyle(fontSize: 11))),
                     ),
                   ],
                 ),
                 TextButton.icon(
                   onPressed: _resetLines,
-                  icon: Icon(Icons.refresh, size: 14, color: theme.secondaryTextColor),
-                  label: Text('Reset', style: TextStyle(fontSize: 11, color: theme.secondaryTextColor)),
+                  icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.refresh, size: 14, color: theme.secondaryTextColor)),
+                  label: ThemeGradientMask(role: 'buttonText', child: Text('Reset', style: TextStyle(fontSize: 11, color: theme.secondaryTextColor))),
                 ),
               ],
             ),
@@ -430,7 +431,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                               // Line header: #index, live timestamp, per-line 3w/4w split chips
                               Row(
                                 children: [
-                                  Text(
+                                  ThemeGradientMask(role: 'button', child: Text(
                                     '#${lineIdx + 1}',
                                     style: TextStyle(
                                       fontFamily: 'Consolas',
@@ -438,7 +439,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                                       fontWeight: FontWeight.bold,
                                       color: theme.buttonColor,
                                     ),
-                                  ),
+                                  )),
                                   const SizedBox(width: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -447,7 +448,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                                       borderRadius: BorderRadius.circular(4),
                                       border: Border.all(color: theme.borderColor),
                                     ),
-                                    child: Text(
+                                    child: ThemeGradientMask(role: 'text', child: Text(
                                       tsText,
                                       style: TextStyle(
                                         fontFamily: 'Consolas',
@@ -455,7 +456,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                                         fontWeight: FontWeight.w600,
                                         color: theme.textColor,
                                       ),
-                                    ),
+                                    )),
                                   ),
                                   const SizedBox(width: 4),
                                   Tooltip(
@@ -466,22 +467,22 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
                                             duration: const Duration(milliseconds: 900),
-                                            content: Text('Copied $tsText'),
+                                            content: ThemeGradientMask(role: 'text', child: Text('Copied $tsText')),
                                           ),
                                         );
                                       },
                                       borderRadius: BorderRadius.circular(4),
                                       child: Padding(
                                         padding: const EdgeInsets.all(3),
-                                        child: Icon(Icons.content_copy, size: 13, color: theme.secondaryTextColor),
+                                        child: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.content_copy, size: 13, color: theme.secondaryTextColor)),
                                       ),
                                     ),
                                   ),
                                   const Spacer(),
-                                  Text(
+                                  ThemeGradientMask(role: 'secondaryText', child: Text(
                                     '${line.words.length} word${line.words.length == 1 ? '' : 's'}',
                                     style: TextStyle(fontSize: 10, color: theme.secondaryTextColor),
-                                  ),
+                                  )),
                                   if (line.words.length > 3) ...[
                                     const SizedBox(width: 6),
                                     _splitChip('Split 3w', () {
@@ -504,7 +505,12 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                                   ],
                                 ],
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 6),
+                              SelectableText(
+                                line.text,
+                                style: TextStyle(fontSize: 12, color: theme.textColor),
+                              ),
+                              const SizedBox(height: 7),
                               // Draggable & clickable word blocks
                               Wrap(
                                 spacing: 6,
@@ -536,19 +542,19 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                     side: BorderSide(color: theme.borderColor),
                   ),
                   onPressed: _copyAll,
-                  icon: Icon(Icons.copy, size: 14, color: theme.buttonColor),
-                  label: const Text('Copy Timestamps', style: TextStyle(fontSize: 11.5)),
+                  icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.copy, size: 14, color: theme.buttonColor)),
+                  label: ThemeGradientMask(role: 'buttonText', child: const Text('Copy Timestamps', style: TextStyle(fontSize: 11.5))),
                 ),
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text('Cancel', style: TextStyle(color: theme.secondaryTextColor)),
+                  child: ThemeGradientMask(role: 'secondaryText', child: Text('Cancel', style: TextStyle(color: theme.secondaryTextColor))),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.buttonColor,
-                    foregroundColor: theme.buttonTextColor,
+                    foregroundColor: theme.buttonForegroundColor,
                   ),
                   onPressed: () {
                     Navigator.of(context).pop(
@@ -558,8 +564,8 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
                       ),
                     );
                   },
-                  icon: const Icon(Icons.check, size: 15),
-                  label: const Text('Apply to Table', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.check, size: 15)),
+                  label: ThemeGradientMask(role: 'buttonText', child: const Text('Apply to Table', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
                 ),
               ],
             ),
@@ -600,7 +606,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.drag_indicator, size: 12, color: isMatch ? theme.buttonColor : theme.secondaryTextColor),
+          ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.drag_indicator, size: 12, color: isMatch ? theme.buttonColor : theme.secondaryTextColor)),
           const SizedBox(width: 3),
           HighlightedSearchText(
             text: word.text,
@@ -611,7 +617,7 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
               color: theme.textColor,
             ),
             highlightBackground: theme.buttonColor,
-            highlightForeground: theme.buttonTextColor,
+            highlightForeground: theme.buttonForegroundColor,
           ),
         ],
       ),
@@ -628,14 +634,14 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
             borderRadius: BorderRadius.circular(5),
             boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 2))],
           ),
-          child: Text(
+          child: ThemeGradientMask(role: 'buttonText', child: Text(
             word.text,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: theme.buttonTextColor,
+              color: theme.buttonForegroundColor,
             ),
-          ),
+          )),
         ),
       ),
       childWhenDragging: Opacity(opacity: 0.35, child: chip),
@@ -669,14 +675,14 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
           color: active ? theme.buttonColor : Colors.transparent,
           borderRadius: BorderRadius.circular(4),
         ),
-        child: Text(
+        child: ThemeGradientMask(role: 'secondaryText', child: Text(
           label,
           style: TextStyle(
             fontSize: 11,
             fontWeight: active ? FontWeight.bold : FontWeight.w500,
-            color: active ? theme.buttonTextColor : theme.secondaryTextColor,
+            color: active ? theme.buttonForegroundColor : theme.secondaryTextColor,
           ),
-        ),
+        )),
       ),
     );
   }
@@ -709,14 +715,14 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
               : null,
           child: hovered
               ? Center(
-                  child: Text(
+                  child: ThemeGradientMask(role: 'button', child: Text(
                     '+ Drop here to create new line',
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.bold,
                       color: theme.buttonColor,
                     ),
-                  ),
+                  )),
                 )
               : null,
         );
@@ -735,10 +741,10 @@ class _CustomiseTimestampsDialogState extends ConsumerState<CustomiseTimestampsD
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: theme.buttonColor.withValues(alpha: 0.6), width: 0.8),
         ),
-        child: Text(
+        child: ThemeGradientMask(role: 'button', child: Text(
           label,
           style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.buttonColor),
-        ),
+        )),
       ),
     );
   }

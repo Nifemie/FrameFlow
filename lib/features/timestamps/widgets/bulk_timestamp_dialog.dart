@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/project_provider.dart';
 import '../services/csv_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class BulkTimestampDialog extends ConsumerStatefulWidget {
   final String? trackId;
@@ -60,7 +61,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
     if (savePath != null) {
       final file = File(savePath.endsWith('.csv') ? savePath : '$savePath.csv');
       await file.writeAsString(csvData);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Exported: ${file.path}')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Exported: ${file.path}'))));
     }
   }
 
@@ -102,27 +103,27 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Icon(
+              ThemeGradientMask(role: 'clip', child: Icon(
                 widget.isAudio ? Icons.audiotrack : Icons.playlist_add_check,
                 color: widget.isAudio ? Theme.of(context).colorScheme.primary : AppColors.clipBlue,
-              ),
+              )),
               const SizedBox(width: 8),
-              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
-              TextButton.icon(onPressed: _importCsvFile, icon: const Icon(Icons.file_open, size: 14), label: const Text('Import', style: TextStyle(fontSize: 11))),
-              TextButton.icon(onPressed: _exportCsvFile, icon: const Icon(Icons.download, size: 14), label: const Text('Export', style: TextStyle(fontSize: 11))),
+              Expanded(child: ThemeGradientMask(role: 'text', child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)))),
+              TextButton.icon(onPressed: _importCsvFile, icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.file_open, size: 14)), label: ThemeGradientMask(role: 'buttonText', child: const Text('Import', style: TextStyle(fontSize: 11)))),
+              TextButton.icon(onPressed: _exportCsvFile, icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.download, size: 14)), label: ThemeGradientMask(role: 'buttonText', child: const Text('Export', style: TextStyle(fontSize: 11)))),
               TextButton.icon(
                 onPressed: () => _fillDemo(targetCount),
-                icon: Icon(Icons.auto_awesome, size: 14, color: Theme.of(context).colorScheme.primary),
-                label: Text('Fill Demo', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary)),
+                icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.auto_awesome, size: 14, color: Theme.of(context).colorScheme.primary)),
+                label: ThemeGradientMask(role: 'buttonText', child: Text('Fill Demo', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary))),
               ),
             ]),
             const SizedBox(height: 6),
-            Text(
+            ThemeGradientMask(role: 'mutedText', child: Text(
               widget.isAudio
                   ? 'Paste start timestamps for each soundtrack/clip (e.g. 00:00, 00:15, 01:20):'
                   : 'Paste timestamps or ranges for blank gaps (e.g. 00:04, 00:10 - 00:15):',
               style: TextStyle(fontSize: 11, color: AppColors.textMuted),
-            ),
+            )),
             const SizedBox(height: 10),
 
             Container(
@@ -153,20 +154,20 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Row(children: [
-                Icon(matchCount == targetCount && targetCount > 0 ? Icons.check_circle : Icons.info_outline, size: 14, color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen : Theme.of(context).colorScheme.primary),
+                ThemeGradientMask(role: 'success', child: Icon(matchCount == targetCount && targetCount > 0 ? Icons.check_circle : Icons.info_outline, size: 14, color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen : Theme.of(context).colorScheme.primary)),
                 const SizedBox(width: 6),
-                Text('$matchCount valid timestamps detected for $targetCount $itemTypeLabel on this track.', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen : Theme.of(context).colorScheme.primary)),
+                ThemeGradientMask(role: 'success', child: Text('$matchCount valid timestamps detected for $targetCount $itemTypeLabel on this track.', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: matchCount == targetCount && targetCount > 0 ? AppColors.exportGreen : Theme.of(context).colorScheme.primary))),
               ]),
             ),
             const SizedBox(height: 14),
 
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Cancel', style: TextStyle(color: AppColors.textMuted))),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'mutedText', child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)))),
               const SizedBox(width: 8),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: widget.isAudio ? Theme.of(context).colorScheme.primary : AppColors.clipBlue,
-                  foregroundColor: AppColors.onAccent,
+                  foregroundColor: AppColors.on(widget.isAudio ? Theme.of(context).colorScheme.primary : AppColors.clipBlue),
                 ),
                 onPressed: _parsedList.isEmpty ? null : () {
                   if (widget.isAudio) {
@@ -176,7 +177,7 @@ class _BulkTimestampDialogState extends ConsumerState<BulkTimestampDialog> {
                   }
                   Navigator.of(context).pop();
                 },
-                child: const Text('Apply to Sequence', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: ThemeGradientMask(role: 'text', child: const Text('Apply to Sequence', style: TextStyle(fontWeight: FontWeight.bold))),
               ),
             ]),
           ],

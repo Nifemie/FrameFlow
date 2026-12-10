@@ -15,6 +15,7 @@ import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/offline_timestamp_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Project Assets Window: drop/stage images & videos, reorder/number/rename them,
 /// pre-trim videos before importing, toggle vertical/grid view, and drag or
@@ -80,7 +81,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
     if (files.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No supported images or videos found in folder.')),
+          const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('No supported images or videos found in folder.'))),
         );
       }
       return;
@@ -88,7 +89,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
     ref.read(assetBinProvider.notifier).addFiles(files);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Added ${files.length} asset(s) from folder.')),
+        SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Added ${files.length} asset(s) from folder.'))),
       );
     }
   }
@@ -149,51 +150,51 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           PopupMenuItem(
             value: 'add_audio_end',
             child: Row(children: [
-              Icon(Icons.audiotrack, size: 15, color: theme.buttonColor),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.audiotrack, size: 15, color: theme.buttonColor)),
               const SizedBox(width: 8),
-              Text('Add to Audio Track (Append)$countLabel', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Add to Audio Track (Append)$countLabel', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
           PopupMenuItem(
             value: 'paste_playhead_audio',
             child: Row(children: [
-              Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary)),
               const SizedBox(width: 8),
-              Text('Add to Audio Track at Playhead$countLabel', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Add to Audio Track at Playhead$countLabel', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
           PopupMenuItem(
             value: 'trim_video',
             child: Row(children: [
-              Icon(Icons.content_cut, size: 15, color: Theme.of(context).colorScheme.primary),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.content_cut, size: 15, color: Theme.of(context).colorScheme.primary)),
               SizedBox(width: 8),
-              Text('Trim Audio (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Trim Audio (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
         ] else ...[
           PopupMenuItem(
             value: 'add_custom',
             child: Row(children: [
-              Icon(Icons.playlist_add, size: 15, color: theme.buttonColor),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.playlist_add, size: 15, color: theme.buttonColor)),
               const SizedBox(width: 8),
-              Text('Add to Timeline / Timestamps$countLabel...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Add to Timeline / Timestamps$countLabel...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
           PopupMenuItem(
             value: 'paste_playhead',
             child: Row(children: [
-              Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary)),
               const SizedBox(width: 8),
-              Text('Paste at Playhead$countLabel', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Paste at Playhead$countLabel', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
           if (item.isVideo)
             PopupMenuItem(
               value: 'trim_video',
               child: Row(children: [
-                Icon(Icons.movie_filter_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
+                ThemeGradientMask(role: 'button', child: Icon(Icons.movie_filter_outlined, size: 15, color: Theme.of(context).colorScheme.primary)),
                 SizedBox(width: 8),
-                Text('Trim Video (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+                ThemeGradientMask(role: 'text', child: Text('Trim Video (In / Out) Before Import...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
               ]),
             ),
         ],
@@ -203,40 +204,40 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           child: Row(children: [
             Icon(Icons.swap_horiz, size: 15, color: AppColors.accentBlue),
             SizedBox(width: 8),
-            Text('Replace Asset (Import from PC)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text('Replace Asset (Import from PC)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         PopupMenuItem(
           value: 'rename',
           child: Row(children: [
-            Icon(Icons.edit_outlined, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+            ThemeGradientMask(role: 'text', child: Icon(Icons.edit_outlined, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))),
             SizedBox(width: 8),
-            Text('Rename Asset...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text('Rename Asset...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         PopupMenuItem(
           value: 'renumber',
           child: Row(children: [
-            Icon(Icons.format_list_numbered, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+            ThemeGradientMask(role: 'text', child: Icon(Icons.format_list_numbered, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))),
             SizedBox(width: 8),
-            Text('Set Order Number (#)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text('Set Order Number (#)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         PopupMenuItem(
           value: 'copy_path',
           child: Row(children: [
-            Icon(Icons.content_copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+            ThemeGradientMask(role: 'text', child: Icon(Icons.content_copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))),
             SizedBox(width: 8),
-            Text('Copy File Path', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text('Copy File Path', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'remove',
           child: Row(children: [
-            Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed),
+            ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)),
             SizedBox(width: 8),
-            Text('Remove from Assets', style: TextStyle(fontSize: 12, color: AppColors.errorRed)),
+            ThemeGradientMask(role: 'error', child: Text('Remove from Assets', style: TextStyle(fontSize: 12, color: AppColors.errorRed))),
           ]),
         ),
       ],
@@ -260,7 +261,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
         }
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Added ${targets.length} audio asset(s) to Audio Track')),
+            SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Added ${targets.length} audio asset(s) to Audio Track'))),
           );
         }
         break;
@@ -271,7 +272,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
         final playhead = ref.read(playheadPositionProvider);
         ref.read(projectProvider.notifier).addAssetBinItems(targets, insertAtMs: playhead);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Added ${targets.length} asset(s) at ${TimeParser.formatStandard(playhead)}')),
+          SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Added ${targets.length} asset(s) at ${TimeParser.formatStandard(playhead)}'))),
         );
         break;
       case 'trim_video':
@@ -292,7 +293,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           ref.read(assetBinProvider.notifier).replaceAsset(item.id, picked.files.single.path!);
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Replaced with "${picked.files.single.name}"')),
+              SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Replaced with "${picked.files.single.name}"'))),
             );
           }
         }
@@ -306,7 +307,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       case 'copy_path':
         Clipboard.setData(ClipboardData(text: item.filePath));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(duration: Duration(milliseconds: 1000), content: Text('Copied file path')),
+          const SnackBar(duration: Duration(milliseconds: 1000), content: ThemeGradientMask(role: 'text', child: Text('Copied file path'))),
         );
         break;
       case 'remove':
@@ -357,12 +358,12 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           backgroundColor: Theme.of(context).cardColor,
           title: Row(
             children: [
-              Icon(Icons.playlist_add, size: 18, color: theme.buttonColor),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.playlist_add, size: 18, color: theme.buttonColor)),
               const SizedBox(width: 8),
-              Text(
+              ThemeGradientMask(role: 'text', child: Text(
                 'Add ${assets.length} Asset(s) to Timeline',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-              ),
+              )),
             ],
           ),
           content: SizedBox(
@@ -376,19 +377,19 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     initialValue: trackId,
                     decoration: const InputDecoration(labelText: 'Target Timeline Track', isDense: true),
                     items: tracks
-                        .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 12))))
+                        .map((t) => DropdownMenuItem(value: t.id, child: ThemeGradientMask(role: 'text', child: Text(t.name, style: const TextStyle(fontSize: 12)))))
                         .toList(),
                     onChanged: (v) => setDlgState(() => trackId = v ?? trackId),
                   ),
                   const SizedBox(height: 12),
-                  Text('Placement / Timing', style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.bold)),
+                  ThemeGradientMask(role: 'secondaryText', child: Text('Placement / Timing', style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.bold))),
                   const SizedBox(height: 6),
                   RadioListTile<String>(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: 'playhead',
                     groupValue: mode,
-                    title: Text('At Playhead (${TimeParser.formatStandard(playhead)})', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+                    title: ThemeGradientMask(role: 'text', child: Text('At Playhead (${TimeParser.formatStandard(playhead)})', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
                     onChanged: (v) => setDlgState(() => mode = v!),
                   ),
                   RadioListTile<String>(
@@ -396,12 +397,12 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     contentPadding: EdgeInsets.zero,
                     value: 'custom',
                     groupValue: mode,
-                    title: Text(
+                    title: ThemeGradientMask(role: 'text', child: Text(
                       assets.length > 1
                           ? 'Individual Timestamps (End or Range)'
                           : 'At Specific Timestamp (End or Range)',
                       style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
-                    ),
+                    )),
                     onChanged: (v) => setDlgState(() => mode = v!),
                   ),
                   if (mode == 'custom') ...[
@@ -413,7 +414,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                           Row(
                             children: [
                               ChoiceChip(
-                                label: const Text('1. Ending Timestamp', style: TextStyle(fontSize: 10.5)),
+                                label: ThemeGradientMask(role: 'text', child: const Text('1. Ending Timestamp', style: TextStyle(fontSize: 10.5))),
                                 selected: !isRangeMode,
                                 selectedColor: AppColors.warningYellow.withValues(alpha: 0.22),
                                 side: BorderSide(color: !isRangeMode ? AppColors.warningYellow : Theme.of(context).dividerColor),
@@ -426,7 +427,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                               ),
                               const SizedBox(width: 6),
                               ChoiceChip(
-                                label: const Text('2. Range (Start - End)', style: TextStyle(fontSize: 10.5)),
+                                label: ThemeGradientMask(role: 'text', child: const Text('2. Range (Start - End)', style: TextStyle(fontSize: 10.5))),
                                 selected: isRangeMode,
                                 selectedColor: theme.rangeColor.withValues(alpha: 0.25),
                                 side: BorderSide(color: isRangeMode ? theme.rangeColor : Theme.of(context).dividerColor),
@@ -452,12 +453,12 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                                   children: [
                                     SizedBox(
                                       width: 110,
-                                      child: Text(
+                                      child: ThemeGradientMask(role: 'text', child: Text(
                                         '#${a.orderIndex + 1} ${a.displayName}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)),
-                                      ),
+                                      )),
                                     ),
                                     const SizedBox(width: 6),
                                       if (isRangeMode) ...[
@@ -482,7 +483,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                                         ),
                                         Padding(
                                           padding: EdgeInsets.symmetric(horizontal: 4),
-                                          child: Text('-', style: TextStyle(color: AppColors.textMuted)),
+                                          child: ThemeGradientMask(role: 'mutedText', child: Text('-', style: TextStyle(color: AppColors.textMuted))),
                                         ),
                                       ],
                                       Expanded(
@@ -520,7 +521,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     contentPadding: EdgeInsets.zero,
                     value: 'append',
                     groupValue: mode,
-                    title: Text('Append to End of Track', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+                    title: ThemeGradientMask(role: 'text', child: Text('Append to End of Track', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
                     onChanged: (v) => setDlgState(() => mode = v!),
                   ),
                   if (presets.isNotEmpty) ...[
@@ -529,7 +530,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                       contentPadding: EdgeInsets.zero,
                       value: 'manual_preset',
                       groupValue: mode,
-                      title: Text('Use Saved Manual Timeline', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+                      title: ThemeGradientMask(role: 'text', child: Text('Use Saved Manual Timeline', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
                       onChanged: (v) => setDlgState(() => mode = v!),
                     ),
                     if (mode == 'manual_preset')
@@ -542,7 +543,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                           items: presets
                               .map((pr) => DropdownMenuItem(
                                     value: pr.id,
-                                    child: Text('${pr.name} (${pr.slots.length} slots)', style: const TextStyle(fontSize: 11.5)),
+                                    child: ThemeGradientMask(role: 'text', child: Text('${pr.name} (${pr.slots.length} slots)', style: const TextStyle(fontSize: 11.5))),
                                   ))
                               .toList(),
                           onChanged: (v) => setDlgState(() => selectedPresetId = v),
@@ -555,10 +556,10 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                       contentPadding: EdgeInsets.zero,
                       value: 'auto_ts',
                       groupValue: mode,
-                      title: Text(
+                      title: ThemeGradientMask(role: 'text', child: Text(
                         'Use Auto-Generated Timestamps (${lastAuto.rows.length} items)',
                         style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
-                      ),
+                      )),
                       onChanged: (v) => setDlgState(() => mode = v!),
                     ),
                 ],
@@ -566,11 +567,11 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: mode == 'custom' && isRangeMode ? theme.rangeColor : theme.buttonColor,
-                foregroundColor: AppColors.onAccent,
+                foregroundColor: AppColors.on(mode == 'custom' && isRangeMode ? theme.rangeColor : theme.buttonColor),
               ),
               onPressed: () {
                 final notifier = ref.read(projectProvider.notifier);
@@ -601,7 +602,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                 }
                 Navigator.of(ctx).pop();
               },
-              child: const Text('Add to Timeline'),
+              child: ThemeGradientMask(role: 'text', child: const Text('Add to Timeline')),
             ),
           ],
         ),
@@ -622,9 +623,9 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           backgroundColor: Theme.of(context).cardColor,
           title: Row(
             children: [
-              Icon(Icons.movie_filter_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.movie_filter_outlined, size: 18, color: Theme.of(context).colorScheme.primary)),
               SizedBox(width: 8),
-              Text('Trim Video Before Import', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Trim Video Before Import', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
             ],
           ),
           content: SizedBox(
@@ -633,14 +634,14 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.displayName, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                ThemeGradientMask(role: 'text', child: Text(item.displayName, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary))),
                 if (item.sourceDurationMs != null && item.sourceDurationMs! > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(
+                    child: ThemeGradientMask(role: 'secondaryText', child: Text(
                       'Total video length: ${TimeParser.formatStandard(item.sourceDurationMs!)}',
                       style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                    ),
+                    )),
                   ),
                 const SizedBox(height: 12),
                 Row(
@@ -656,7 +657,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                         ),
                       ),
                     ),
-                    Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.arrow_forward, size: 15, color: AppColors.textMuted)),
+                    Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.arrow_forward, size: 15, color: AppColors.textMuted))),
                     Expanded(
                       child: ArrowStepWrapper(
                         controller: endCtrl,
@@ -672,15 +673,15 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                 ),
                 if (err != null) ...[
                   const SizedBox(height: 8),
-                  Text(err!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                  ThemeGradientMask(role: 'error', child: Text(err!, style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
                 ],
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.onAccent),
+              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.on(Theme.of(context).colorScheme.primary)),
               onPressed: () {
                 final s = TimeParser.parseToMs(startCtrl.text);
                 final e = TimeParser.parseToMs(endCtrl.text);
@@ -695,7 +696,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                 ref.read(assetBinProvider.notifier).setVideoTrim(item.id, s, e);
                 Navigator.of(ctx).pop();
               },
-              child: const Text('Save Trim'),
+              child: ThemeGradientMask(role: 'text', child: const Text('Save Trim')),
             ),
           ],
         ),
@@ -709,7 +710,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: Text('Rename Asset', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+        title: ThemeGradientMask(role: 'text', child: Text('Rename Asset', style: TextStyle(fontSize: 14, color: AppColors.textPrimary))),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -717,13 +718,13 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           decoration: InputDecoration(labelText: 'Display Name', filled: true, fillColor: Theme.of(context).scaffoldBackgroundColor),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
           ElevatedButton(
             onPressed: () {
               ref.read(assetBinProvider.notifier).renameAsset(item.id, ctrl.text);
               Navigator.of(ctx).pop();
             },
-            child: const Text('Rename'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Rename')),
           ),
         ],
       ),
@@ -736,7 +737,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: Text('Set Asset Order Number', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+        title: ThemeGradientMask(role: 'text', child: Text('Set Asset Order Number', style: TextStyle(fontSize: 14, color: AppColors.textPrimary))),
         content: ArrowStepWrapper(
           controller: ctrl,
           minValue: 1,
@@ -749,7 +750,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
           ElevatedButton(
             onPressed: () {
               final numVal = int.tryParse(ctrl.text.trim());
@@ -758,7 +759,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
               }
               Navigator.of(ctx).pop();
             },
-            child: const Text('Move'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Move')),
           ),
         ],
       ),
@@ -783,22 +784,22 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           child: Row(
             children: [
               Expanded(
-                child: Text(
+                child: ThemeGradientMask(role: 'text', child: Text(
                   selectedIds.isNotEmpty
                       ? 'Assets (${assets.length} • ${selectedIds.length} sel)'
                       : 'Assets (${assets.length})',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor),
-                ),
+                )),
               ),
               Tooltip(
                 message: isGrid ? 'Switch to Vertical List View' : 'Switch to Grid View',
                 child: IconButton(
-                  icon: Icon(
+                  icon: theme.iconWithGradient('assetViewToggle', ThemeGradientMask(iconId: 'assetViewToggle', child: Icon(
                     isGrid ? Icons.view_list : Icons.grid_view_rounded,
                     size: 16,
                     color: theme.iconColor('assetViewToggle', theme.textColor),
-                  ),
+                  ))),
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                   splashRadius: 14,
@@ -809,11 +810,11 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                 Tooltip(
                   message: selectedIds.length == assets.length ? 'Clear Selection' : 'Select All Assets',
                   child: IconButton(
-                    icon: Icon(
+                    icon: theme.iconWithGradient('assetSelectAll', ThemeGradientMask(iconId: 'assetSelectAll', child: Icon(
                       selectedIds.length == assets.length ? Icons.deselect : Icons.select_all,
                       size: 16,
                       color: theme.iconColor('assetSelectAll', theme.buttonColor),
-                    ),
+                    ))),
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                     splashRadius: 14,
@@ -829,7 +830,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                 Tooltip(
                   message: 'Add Selected (${selectedIds.length}) to Timeline / Timestamps',
                   child: IconButton(
-                    icon: Icon(Icons.playlist_add, size: 17, color: theme.buttonColor),
+                    icon: ThemeGradientMask(role: 'button', child: Icon(Icons.playlist_add, size: 17, color: theme.buttonColor)),
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                     splashRadius: 14,
@@ -842,11 +843,11 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
               Tooltip(
                 message: 'Import a folder of images/videos into Assets Window',
                 child: IconButton(
-                  icon: Icon(
+                  icon: theme.iconWithGradient('addFolder', ThemeGradientMask(iconId: 'addFolder', child: Icon(
                     Icons.create_new_folder_outlined,
                     size: 16,
                     color: theme.iconColor('addFolder', theme.rangeColor),
-                  ),
+                  ))),
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                   splashRadius: 14,
@@ -865,14 +866,14 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                   ),
                   onPressed: _pickAssets,
-                  icon: Icon(Icons.add_to_photos_outlined, size: 13, color: theme.iconColor('addMedia', AppColors.textPrimary)),
-                  label: const Text('Add'),
+                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.add_to_photos_outlined, size: 13)),
+                  label: ThemeGradientMask(role: 'buttonText', child: const Text('Add')),
                 ),
               ),
             ],
           ),
         ),
-        Divider(height: 1, color: Theme.of(context).dividerColor),
+        ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Row(
@@ -891,10 +892,10 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.perm_media_outlined, size: 12, color: !showAudio ? theme.buttonColor : AppColors.textMuted),
+                        ThemeGradientMask(role: 'mutedText', child: Icon(Icons.perm_media_outlined, size: 12, color: !showAudio ? theme.buttonColor : AppColors.textMuted)),
                         const SizedBox(width: 4),
                         Flexible(
-                          child: Text(
+                          child: ThemeGradientMask(role: 'secondaryText', child: Text(
                             'Media (${mediaAssets.length})',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -902,7 +903,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                               fontWeight: FontWeight.bold,
                               color: !showAudio ? AppColors.textPrimary : AppColors.textSecondary,
                             ),
-                          ),
+                          )),
                         ),
                       ],
                     ),
@@ -924,10 +925,10 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.audiotrack, size: 12, color: showAudio ? Theme.of(context).colorScheme.primary : AppColors.textMuted),
+                        ThemeGradientMask(role: 'mutedText', child: Icon(Icons.audiotrack, size: 12, color: showAudio ? Theme.of(context).colorScheme.primary : AppColors.textMuted)),
                         const SizedBox(width: 4),
                         Flexible(
-                          child: Text(
+                          child: ThemeGradientMask(role: 'secondaryText', child: Text(
                             'Audio (${audioAssets.length})',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -935,7 +936,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                               fontWeight: FontWeight.bold,
                               color: showAudio ? AppColors.textPrimary : AppColors.textSecondary,
                             ),
-                          ),
+                          )),
                         ),
                       ],
                     ),
@@ -945,7 +946,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
             ],
           ),
         ),
-        Divider(height: 1, color: Theme.of(context).dividerColor),
+        ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
         Expanded(
           child: assets.isEmpty
               ? Center(
@@ -954,24 +955,24 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        ThemeGradientMask(role: 'mutedText', child: Icon(
                           showAudio ? Icons.audiotrack : Icons.inventory_2_outlined,
                           size: 32,
                           color: AppColors.textMuted.withValues(alpha: 0.55),
-                        ),
+                        )),
                         const SizedBox(height: 8),
-                        Text(
+                        ThemeGradientMask(role: 'mutedText', child: Text(
                           showAudio ? 'Audio Assets Empty' : 'Assets Window Empty',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted),
-                        ),
+                        )),
                         const SizedBox(height: 4),
-                        Text(
+                        ThemeGradientMask(role: 'mutedText', child: Text(
                           showAudio
                               ? 'Add audio files here to organize, number, pre-trim, and drag onto the Audio Track.'
                               : 'Drop images or videos here to organize, number, pre-trim videos, and drag onto any timeline track.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
-                        ),
+                        )),
                       ],
                     ),
                   ),
@@ -1021,12 +1022,12 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                       color: accent,
                     ),
                     const SizedBox(width: 6),
-                    Text(
+                    ThemeGradientMask(role: 'text', child: Text(
                       dragPayload.length > 1
                           ? 'Drop ${dragPayload.length} assets on timeline'
                           : '#${item.orderIndex + 1} ${item.displayName}',
                       style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-                    ),
+                    )),
                   ],
                 ),
               ),
@@ -1049,7 +1050,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                         message: 'Drag to reorder asset number',
                         child: Padding(
                           padding: EdgeInsets.only(right: 4),
-                          child: Icon(Icons.drag_indicator, size: 15, color: AppColors.textMuted),
+                          child: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.drag_indicator, size: 15, color: AppColors.textMuted)),
                         ),
                       ),
                     ),
@@ -1073,17 +1074,17 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          ThemeGradientMask(role: 'text', child: Text(
                             item.displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-                          ),
+                          )),
                           if (item.hasTrim && item.trimmedDurationMs != null)
-                            Text(
+                            ThemeGradientMask(role: 'button', child: Text(
                               'Trimmed: ${TimeParser.formatStandard(item.sourceStartOffsetMs)} → ${TimeParser.formatStandard(item.sourceStartOffsetMs + item.trimmedDurationMs!)}',
                               style: TextStyle(fontSize: 9.5, color: Theme.of(context).colorScheme.primary),
-                            ),
+                            )),
                         ],
                       ),
                     ),
@@ -1091,11 +1092,11 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                       Tooltip(
                         message: item.isAudio ? 'Trim audio (In / Out) before import' : 'Trim video (In / Out) before import',
                         child: IconButton(
-                          icon: Icon(
+                          icon: ThemeGradientMask(role: 'mutedText', child: Icon(
                             Icons.content_cut,
                             size: 13,
                             color: item.hasTrim ? Theme.of(context).colorScheme.primary : AppColors.textMuted,
-                          ),
+                          )),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                           onPressed: () => _showPreImportTrimDialog(context, item),
@@ -1137,12 +1138,12 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: accent, width: 1.5),
               ),
-              child: Text(
+              child: ThemeGradientMask(role: 'text', child: Text(
                 dragPayload.length > 1
                     ? 'Drop ${dragPayload.length} assets on timeline'
                     : '#${item.orderIndex + 1} ${item.displayName}',
                 style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-              ),
+              )),
             ),
           ),
           child: GestureDetector(
@@ -1187,23 +1188,23 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
                                 color: Colors.black.withValues(alpha: 0.7),
                                 borderRadius: BorderRadius.circular(3),
                               ),
-                              child: Icon(
+                              child: ThemeGradientMask(role: 'button', child: Icon(
                                 Icons.videocam,
                                 size: 11,
                                 color: item.hasTrim ? Theme.of(context).colorScheme.primary : Colors.white,
-                              ),
+                              )),
                             ),
                           ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  ThemeGradientMask(role: 'text', child: Text(
                     item.displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-                  ),
+                  )),
                 ],
               ),
             ),
@@ -1222,7 +1223,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(3),
         ),
-        child: Center(child: Icon(Icons.audiotrack, size: 16, color: Theme.of(context).colorScheme.primary)),
+        child: Center(child: ThemeGradientMask(role: 'button', child: Icon(Icons.audiotrack, size: 16, color: Theme.of(context).colorScheme.primary))),
       );
     }
     if (item.isVideo) {
@@ -1233,7 +1234,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(3),
         ),
-        child: Center(child: Icon(Icons.movie_outlined, size: 16, color: Theme.of(context).colorScheme.primary)),
+        child: Center(child: ThemeGradientMask(role: 'button', child: Icon(Icons.movie_outlined, size: 16, color: Theme.of(context).colorScheme.primary))),
       );
     }
     final file = File(item.filePath);
@@ -1242,7 +1243,7 @@ class _AssetsBinViewState extends ConsumerState<AssetsBinView> {
         width: w,
         height: h,
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: Center(child: Icon(Icons.broken_image_outlined, size: 14, color: AppColors.textMuted)),
+        child: Center(child: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.broken_image_outlined, size: 14, color: AppColors.textMuted))),
       );
     }
     return ClipRRect(

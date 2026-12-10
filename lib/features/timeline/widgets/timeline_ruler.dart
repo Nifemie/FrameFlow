@@ -48,9 +48,9 @@ class TimelineRuler extends StatelessWidget {
         onSecondaryTapUp: onSecondaryTapUp != null
             ? (details) => onSecondaryTapUp!(details, _msAt(details.localPosition.dx))
             : null,
-        onHorizontalDragStart: (details) => _seekToPosition(details.localPosition.dx, isScrub: true),
-        onHorizontalDragUpdate: (details) => _seekToPosition(details.localPosition.dx, isScrub: true),
-        onHorizontalDragEnd: (_) => onScrubEnd?.call(),
+        onPanStart: (details) => _seekToPosition(details.localPosition.dx, isScrub: true),
+        onPanUpdate: (details) => _seekToPosition(details.localPosition.dx, isScrub: true),
+        onPanEnd: (_) => onScrubEnd?.call(),
         child: CustomPaint(
           size: Size(totalWidth, 24),
           painter: _RulerPainter(

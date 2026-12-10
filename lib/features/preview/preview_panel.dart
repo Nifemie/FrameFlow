@@ -26,6 +26,9 @@ class PreviewPanel extends ConsumerWidget {
     final bottomToTopTrackIds = bottomToTopTracks.map((t) => t.id).toList();
     final textTrack = bottomToTopTracks.where((t) => t.type == TrackType.text).firstOrNull;
     final textTrackId = textTrack?.id ?? 'track_t1';
+    final textTrackIds = project.effectiveTracks.where((t) => t.type == TrackType.text).map((t) => t.id).toList();
+    final legacyTextTrackId = project.effectiveTracks.where((t) => t.type == TrackType.text).firstOrNull?.id ?? textTrackId;
+    final visibleTextTrackIds = project.effectiveTracks.where((t) => t.type == TrackType.text && t.isVisible).map((t) => t.id).toList();
 
     final activeLayers = <({ImageItem image, bool isVisible})>[];
     for (final tr in bottomToTopTracks) {
@@ -40,7 +43,7 @@ class PreviewPanel extends ConsumerWidget {
     }
 
     final isTextVisible = project.isTrackVisible(textTrackId);
-    final viewportColor = ref.watch(themeProvider.select((t) => t.viewportColor));
+    final theme = ref.watch(themeProvider);
     final previewedBinId = ref.watch(previewedAssetBinIdProvider);
     final binAssets = ref.watch(assetBinProvider);
     final previewedAsset = previewedBinId == null
@@ -48,7 +51,10 @@ class PreviewPanel extends ConsumerWidget {
         : binAssets.where((a) => a.id == previewedBinId).firstOrNull;
 
     return Container(
-      color: viewportColor,
+      decoration: BoxDecoration(
+        color: theme.gradientFor('viewport') == null ? theme.viewportColor : null,
+        gradient: theme.gradientFor('viewport')?.toGradient(),
+      ),
       child: Column(
         children: [
           Expanded(
@@ -71,6 +77,9 @@ class PreviewPanel extends ConsumerWidget {
                         isTextTrackVisible: isTextVisible,
                         bottomToTopTrackIds: bottomToTopTrackIds,
                         textTrackId: textTrackId,
+                        textTrackIds: textTrackIds,
+                        visibleTextTrackIds: visibleTextTrackIds,
+                        legacyTextTrackId: legacyTextTrackId,
                       ),
               ),
             ),

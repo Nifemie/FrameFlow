@@ -1,5 +1,27 @@
 import 'package:flutter/material.dart';
+import '../../models/gradient_spec.dart';
 import '../../providers/theme_provider.dart';
+
+/// ThemeExtension shared by app-level text/icon wrappers so custom gradients
+/// follow the same saved StudioThemeColors as surfaces and buttons.
+@immutable
+class StudioThemeGradients extends ThemeExtension<StudioThemeGradients> {
+  final StudioThemeColors colors;
+
+  const StudioThemeGradients(this.colors);
+
+  GradientSpec? gradientFor(String role) => colors.readableGradientFor(role);
+  GradientSpec? iconGradientFor(String id) => colors.readableIconGradientFor(id);
+
+  @override
+  StudioThemeGradients copyWith({StudioThemeColors? colors}) =>
+      StudioThemeGradients(colors ?? this.colors);
+
+  @override
+  StudioThemeGradients lerp(ThemeExtension<StudioThemeGradients>? other, double t) =>
+      other is StudioThemeGradients && t >= 0.5 ? other : this;
+}
+
 
 /// Live colour tokens for the whole studio UI.
 ///
@@ -63,15 +85,36 @@ class AppColors {
   static Color get textMuted => _t.mutedTextColor;
 
   /// Text/icon colour that sits on top of a button-coloured fill.
-  static Color get onAccent => _t.buttonTextColor;
+  static Color get onAccent => _t.buttonForegroundColor;
 
   /// Readable foreground for an arbitrary background colour.
-  static Color on(Color background) =>
-      background.computeLuminance() > 0.5 ? const Color(0xFF111111) : const Color(0xFFFFFFFF);
+  static Color on(Color background) => _t.foregroundFor(background);
 }
 
 class AppTheme {
   static ThemeData get darkTheme => fromStudioColors(StudioThemeColors.defaultTheme);
+
+  /// Applies a role-specific background gradient to an ElevatedButton while
+  /// preserving the selected button-text color and any per-icon override.
+  static ButtonStyle withRoleGradient(
+    ButtonStyle style,
+    StudioThemeColors colors,
+    String role,
+  ) {
+    final gradient = colors.gradientFor(role);
+    return style.copyWith(
+      foregroundColor: WidgetStatePropertyAll<Color?>(colors.buttonForegroundColor),
+      backgroundColor: gradient == null
+          ? style.backgroundColor
+          : const WidgetStatePropertyAll<Color?>(Colors.transparent),
+      backgroundBuilder: gradient == null
+          ? style.backgroundBuilder
+          : (context, states, child) => DecoratedBox(
+              decoration: BoxDecoration(gradient: gradient.toGradient()),
+              child: child ?? const SizedBox.shrink(),
+            ),
+    );
+  }
 
   static ThemeData fromStudioColors(StudioThemeColors colors) {
     final borderSide = BorderSide(color: colors.borderColor, width: 1);
@@ -84,7 +127,9 @@ class AppTheme {
       borderSide: borderSide,
     );
 
+
     return ThemeData(
+      extensions: <ThemeExtension<dynamic>>[StudioThemeGradients(colors)],
       useMaterial3: true,
       brightness: Brightness.dark,
       visualDensity: VisualDensity.compact,
@@ -156,11 +201,16 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
-          backgroundColor: colors.buttonColor,
-          foregroundColor: colors.buttonTextColor,
+          backgroundColor: colors.gradientFor('button') == null ? colors.buttonColor : Colors.transparent,
+          foregroundColor: colors.buttonForegroundColor,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
           textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ).copyWith(
+          backgroundBuilder: colors.gradientFor('button') == null ? null : (context, states, child) => DecoratedBox(
+            decoration: BoxDecoration(gradient: colors.gradientFor('button')!.toGradient()),
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -180,6 +230,13 @@ class AppTheme {
           textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
       ),
+      // Standalone IconButtons keep their own icon color/gradient. The play
+      // control opts into the button-text role explicitly at its call site.
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          hoverColor: colors.buttonColor.withValues(alpha: 0.12),
+        ),
+      ),
       chipTheme: ChipThemeData(
         backgroundColor: colors.viewportColor,
         selectedColor: colors.buttonColor.withValues(alpha: 0.22),
@@ -193,13 +250,13 @@ class AppTheme {
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
         activeTrackColor: colors.buttonColor,
-        thumbColor: colors.buttonTextColor,
+        thumbColor: colors.buttonForegroundColor,
         inactiveTrackColor: colors.borderColor,
         overlayColor: colors.buttonColor.withValues(alpha: 0.18),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return colors.buttonTextColor;
+          if (states.contains(WidgetState.selected)) return colors.buttonForegroundColor;
           return colors.secondaryTextColor;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
@@ -213,13 +270,13 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) return colors.buttonColor;
           return Colors.transparent;
         }),
-        checkColor: WidgetStateProperty.all(colors.buttonTextColor),
+        checkColor: WidgetStateProperty.all(colors.buttonForegroundColor),
         side: BorderSide(color: colors.secondaryTextColor.withValues(alpha: 0.6), width: 1.4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       colorScheme: ColorScheme.dark(
         primary: colors.buttonColor,
-        onPrimary: colors.buttonTextColor,
+        onPrimary: colors.buttonForegroundColor,
         secondary: colors.rangeColor,
         surface: colors.cardSurfaceColor,
         surfaceContainerHighest: colors.hoverColor,

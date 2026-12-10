@@ -10,6 +10,7 @@ import '../../../models/image_item.dart';
 import '../../../models/keyframe_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../services/animation_library.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AssetAnimationEditor extends ConsumerWidget {
   final ImageItem item;
@@ -26,8 +27,8 @@ class AssetAnimationEditor extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('TRANSFORM & MOTION', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
-            TextButton(onPressed: () => _updateT(ref, AssetTransform.identity), child: Text('Reset', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary))),
+            ThemeGradientMask(role: 'mutedText', child: Text('TRANSFORM & MOTION', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5))),
+            TextButton(onPressed: () => _updateT(ref, AssetTransform.identity), child: ThemeGradientMask(role: 'button', child: Text('Reset', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary)))),
           ],
         ),
         const SizedBox(height: 4),
@@ -44,27 +45,27 @@ class AssetAnimationEditor extends ConsumerWidget {
         ]),
         const SizedBox(height: 6),
         Row(children: [
-          Text('Opacity', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+          ThemeGradientMask(role: 'mutedText', child: Text('Opacity', style: TextStyle(fontSize: 10, color: AppColors.textMuted))),
           Expanded(child: ArrowStepSlider(value: t.opacity, min: 0.0, max: 1.0, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => _updateT(ref, t.copyWith(opacity: v)))),
-          Text('${(t.opacity * 100).round()}%', style: TextStyle(fontSize: 10, color: AppColors.textPrimary)),
+          ThemeGradientMask(role: 'text', child: Text('${(t.opacity * 100).round()}%', style: TextStyle(fontSize: 10, color: AppColors.textPrimary))),
         ]),
         const SizedBox(height: 8),
-        Divider(height: 1, color: Theme.of(context).dividerColor),
+        ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('ANIMATIONS (${item.animations.length})', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5)),
+            ThemeGradientMask(role: 'mutedText', child: Text('ANIMATIONS (${item.animations.length})', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 0.5))),
             PopupMenuButton<AnimationPreset>(
-              tooltip: 'Add Animation', icon: Icon(Icons.add_circle_outline, size: 16, color: Theme.of(context).colorScheme.primary),
+              tooltip: 'Add Animation', icon: ThemeGradientMask(role: 'button', child: Icon(Icons.add_circle_outline, size: 16, color: Theme.of(context).colorScheme.primary)),
               padding: EdgeInsets.zero, color: AppColors.cardSurface,
               onSelected: (p) => ref.read(projectProvider.notifier).addImageAnimation(item.id, p.toAssetAnimation()),
-              itemBuilder: (_) => AnimationLibrary.presets.map((p) => PopupMenuItem(value: p, child: Row(children: [Icon(p.icon, size: 14, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text(p.name, style: TextStyle(fontSize: 11, color: AppColors.textPrimary))]))).toList(),
+              itemBuilder: (_) => AnimationLibrary.presets.map((p) => PopupMenuItem(value: p, child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(p.icon, size: 14, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text(p.name, style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))]))).toList(),
             ),
           ],
         ),
         if (item.animations.isEmpty)
-          Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No animation applied. Use + or Randomise.', style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontStyle: FontStyle.italic)))
+          Padding(padding: EdgeInsets.symmetric(vertical: 8), child: ThemeGradientMask(role: 'mutedText', child: Text('No animation applied. Use + or Randomise.', style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontStyle: FontStyle.italic))))
         else
           ...item.animations.map((a) => _buildAnimationRow(ref, a)),
       ],
@@ -82,12 +83,12 @@ class AssetAnimationEditor extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(preset?.icon ?? Icons.movie_filter, size: 14, color: Theme.of(context).colorScheme.primary),
+            ThemeGradientMask(role: 'button', child: Icon(preset?.icon ?? Icons.movie_filter, size: 14, color: Theme.of(context).colorScheme.primary)),
             const SizedBox(width: 6),
-            Expanded(child: Text(name, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
-            IconButton(iconSize: 14, padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: Icon(a.isLocked ? Icons.lock : Icons.lock_open, color: a.isLocked ? AppColors.warningYellow : AppColors.textMuted), onPressed: () => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(isLocked: !a.isLocked))),
+            Expanded(child: ThemeGradientMask(role: 'text', child: Text(name, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary)))),
+            IconButton(iconSize: 14, padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: ThemeGradientMask(role: 'mutedText', child: Icon(a.isLocked ? Icons.lock : Icons.lock_open, color: a.isLocked ? AppColors.warningYellow : AppColors.textMuted)), onPressed: () => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(isLocked: !a.isLocked))),
             const SizedBox(width: 6),
-            IconButton(iconSize: 14, padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: Icon(Icons.close, color: AppColors.errorRed), onPressed: () => ref.read(projectProvider.notifier).removeImageAnimation(item.id, a.id)),
+            IconButton(iconSize: 14, padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: ThemeGradientMask(role: 'error', child: Icon(Icons.close, color: AppColors.errorRed)), onPressed: () => ref.read(projectProvider.notifier).removeImageAnimation(item.id, a.id)),
           ]),
           const SizedBox(height: 6),
           Row(children: [
@@ -103,7 +104,7 @@ class AssetAnimationEditor extends ConsumerWidget {
           ]),
           const SizedBox(height: 4),
           Row(children: [
-            Text('${a.durationMs}ms', style: TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
+            ThemeGradientMask(role: 'mutedText', child: Text('${a.durationMs}ms', style: TextStyle(fontSize: 9.5, color: AppColors.textMuted))),
             Expanded(child: ArrowStepSlider(value: a.durationMs.toDouble().clamp(100.0, 3000.0), min: 100.0, max: 3000.0, divisions: 29, activeColor: Theme.of(context).colorScheme.primary, onChanged: (v) => ref.read(projectProvider.notifier).updateImageAnimation(item.id, a.copyWith(durationMs: v.round())))),
           ]),
           const SizedBox(height: 2),
@@ -120,7 +121,7 @@ class AssetAnimationEditor extends ConsumerWidget {
                 border: OutlineInputBorder(),
               ),
               items: KeyframeEasing.values
-                  .map((e) => DropdownMenuItem(value: e, child: Text(e.label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary))))
+                  .map((e) => DropdownMenuItem(value: e, child: ThemeGradientMask(role: 'text', child: Text(e.label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))))
                   .toList(),
               onChanged: (val) {
                 if (val != null) {
@@ -148,7 +149,7 @@ class AssetAnimationEditor extends ConsumerWidget {
         builder: (context) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(3)),
-          child: Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: active ? AppColors.textPrimary : AppColors.textMuted)),
+          child: ThemeGradientMask(role: 'mutedText', child: Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: active ? AppColors.textPrimary : AppColors.textMuted))),
         ),
       ),
     );
@@ -161,7 +162,7 @@ class AssetAnimationEditor extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Builder(
-          builder: (context) => Icon(icon, size: 14, color: active ? Theme.of(context).colorScheme.primary : AppColors.textMuted),
+          builder: (context) => ThemeGradientMask(role: 'mutedText', child: Icon(icon, size: 14, color: active ? Theme.of(context).colorScheme.primary : AppColors.textMuted)),
         ),
       ),
     );
@@ -274,10 +275,10 @@ class _EditableNumFieldState extends State<_EditableNumField> {
               },
               child: Padding(
                 padding: const EdgeInsets.only(right: 4),
-                child: Text(
+                child: ThemeGradientMask(role: 'mutedText', child: Text(
                   widget.label,
                   style: TextStyle(fontSize: 9.5, color: AppColors.textMuted),
-                ),
+                )),
               ),
             ),
           ),

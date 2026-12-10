@@ -14,6 +14,7 @@ import 'caption_presets_library.dart';
 import 'ffmpeg_service.dart';
 import 'offline_timestamp_service.dart';
 import 'silence_boundary_aligner.dart';
+import 'sentence_segmentation_service.dart';
 
 /// Persists the most recently generated offline STT / captions result so the
 /// user can reopen, edit, copy, or send it to timestamps anytime.
@@ -671,47 +672,68 @@ class OfflineSttService {
     return _ChunkSttResult(words: words, segments: segments);
   }
 
-  /// Groups word cues into natural sentence/phrase lines (max ~10 words or
-  /// ending at punctuation / > 650ms pause) so the line-by-line output is
-  /// clean and easy to edit. Punctuation always stays attached to its word.
+  /// Groups word cues using the shared deterministic sentence rules. Silence
+  /// gaps and arbitrary word-count caps do not split a sentence; punctuation
+  /// and explicit transcript line breaks define the output boundaries.
   static List<SttLineSegment> _groupIntoSentenceLines(
     List<AudioWordCue> words,
     List<SttLineSegment> rawSegments,
   ) {
     if (words.isEmpty) return rawSegments;
+    final transcript = words.map((w) => w.text).join(' ');
+    final sentences = SentenceSegmentationService.splitSentences(transcript);
     final lines = <SttLineSegment>[];
-    final buf = <AudioWordCue>[];
+    var cursor = 0;
 
-    void flush() {
-      if (buf.isEmpty) return;
-      final text = buf
+    for (var sentenceIndex = 0; sentenceIndex < sentences.length; sentenceIndex++) {
+      final expected = SentenceSegmentationService.spokenTokens(sentences[sentenceIndex]).length;
+      if (expected == 0 || cursor >= words.length) continue;
+      final remaining = words.length - cursor;
+      final take = sentenceIndex == sentences.length - 1
+          ? remaining
+          : (expected < remaining ? expected : remaining);
+      final end = cursor + take;
+      final chunk = words.sublist(cursor, end);
+      cursor = end;
+      if (chunk.isEmpty) continue;
+      final text = chunk
           .map((w) => w.text)
           .join(' ')
           .replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
-      if (text.isNotEmpty && !RegExp(r'^[.,!?;:]+$').hasMatch(text)) {
+      if (text.isNotEmpty) {
         lines.add(SttLineSegment(
           text: text,
-          startMs: buf.first.startMs,
-          endMs: max(buf.first.startMs + 150, buf.last.endMs),
-          words: List<AudioWordCue>.from(buf),
+          startMs: chunk.first.startMs,
+          endMs: max(chunk.first.startMs + 150, chunk.last.endMs),
+          words: List<AudioWordCue>.from(chunk),
         ));
       }
-      buf.clear();
     }
-
-    for (final w in words) {
-      if (buf.isNotEmpty) {
-        final pauseMs = w.startMs - buf.last.endMs;
-        final endsSentence = RegExp(r'[.!?]$').hasMatch(buf.last.text);
-        if (endsSentence || pauseMs >= 400 || buf.length >= 10) {
-          flush();
+    if (cursor < words.length) {
+      final remainder = words.sublist(cursor);
+      if (lines.isEmpty) {
+        final text = remainder.map((w) => w.text).join(' ').trim();
+        if (text.isNotEmpty) {
+          lines.add(SttLineSegment(
+            text: text,
+            startMs: remainder.first.startMs,
+            endMs: max(remainder.first.startMs + 150, remainder.last.endMs),
+            words: remainder,
+          ));
         }
+      } else {
+        final last = lines.removeLast();
+        final combined = [...last.words, ...remainder];
+        lines.add(SttLineSegment(
+          text: combined.map((w) => w.text).join(' ').replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1').trim(),
+          startMs: combined.first.startMs,
+          endMs: max(combined.first.startMs + 150, combined.last.endMs),
+          words: combined,
+        ));
       }
-      buf.add(w);
     }
-    flush();
     return lines;
   }
 
@@ -722,11 +744,7 @@ class OfflineSttService {
     List<AudioWordCue> existingWords,
     String newScript,
   ) {
-    final newTokens = newScript
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty)
-        .toList();
+    final newTokens = SentenceSegmentationService.spokenTokens(newScript);
     if (newTokens.isEmpty) return const [];
     if (existingWords.isEmpty) return const [];
 
@@ -915,7 +933,12 @@ class OfflineSttService {
       }
       if (chunk.isNotEmpty) {
         final pauseMs = w.startMs - chunk.last.endMs;
-        final endsSentence = RegExp(r'[.!?]$').hasMatch(chunk.last.text);
+        final currentText = chunk.map((cue) => cue.text).join(' ');
+        final currentSentenceCount = SentenceSegmentationService.splitSentences(currentText).length;
+        final extendedSentenceCount = SentenceSegmentationService
+            .splitSentences('$currentText ${w.text}')
+            .length;
+        final endsSentence = extendedSentenceCount > currentSentenceCount;
         if (chunk.length >= perCaption || pauseMs > 600 || endsSentence) {
           flush();
         }
@@ -973,27 +996,7 @@ class OfflineSttService {
     String? transcript,
     String modelName = 'Saved Transcript',
   }) {
-    final segments = <SttLineSegment>[];
-    if (wordCues.isNotEmpty) {
-      final buf = <AudioWordCue>[];
-      for (int i = 0; i < wordCues.length; i++) {
-        final w = wordCues[i];
-        buf.add(w);
-        final endsSentence = RegExp(r'[.!?]$').hasMatch(w.text.trim());
-        final nextGapMs = (i + 1 < wordCues.length)
-            ? (wordCues[i + 1].startMs - w.endMs)
-            : 0;
-        if (endsSentence || nextGapMs >= 450 || buf.length >= 8 || i == wordCues.length - 1) {
-          segments.add(SttLineSegment(
-            startMs: buf.first.startMs,
-            endMs: buf.last.endMs,
-            text: buf.map((e) => e.text).join(' '),
-            words: List<AudioWordCue>.from(buf),
-          ));
-          buf.clear();
-        }
-      }
-    }
+    final segments = _groupIntoSentenceLines(wordCues, const []);
     final resolvedTranscript = (transcript != null && transcript.trim().isNotEmpty)
         ? transcript.trim()
         : wordCues.map((w) => w.text).join(' ');

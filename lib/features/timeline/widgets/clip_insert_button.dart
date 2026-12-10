@@ -9,6 +9,7 @@ import '../../../models/image_item.dart';
 import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../services/video_metadata_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class ClipInsertButton extends ConsumerWidget {
   final ImageItem afterClip;
@@ -28,30 +29,30 @@ class ClipInsertButton extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text(
+        title: ThemeGradientMask(role: 'text', child: Text(
           'Insert Asset',
           style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-        ),
+        )),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               dense: true,
               leading: Icon(Icons.folder_open, color: primary, size: 18),
-              title: Text('Pick from PC', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
-              subtitle: Text('Select image(s) or video(s) from your computer', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+              title: ThemeGradientMask(role: 'text', child: Text('Pick from PC', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+              subtitle: ThemeGradientMask(role: 'secondaryText', child: Text('Select image(s) or video(s) from your computer', style: TextStyle(fontSize: 10, color: AppColors.textSecondary))),
               onTap: () => Navigator.pop(ctx, 'pc'),
             ),
             ListTile(
               dense: true,
-              leading: Icon(Icons.inventory_2_outlined, color: AppColors.clipBlueLight, size: 18),
-              title: Text('Pick from Assets Window', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
-              subtitle: Text(
+              leading: ThemeGradientMask(role: 'clip', child: Icon(Icons.inventory_2_outlined, color: AppColors.clipBlueLight, size: 18)),
+              title: ThemeGradientMask(role: 'text', child: Text('Pick from Assets Window', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+              subtitle: ThemeGradientMask(role: 'secondaryText', child: Text(
                 mediaAssets.isEmpty
                     ? 'No media items in Assets Window yet'
                     : '${mediaAssets.length} media asset(s) available',
                 style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-              ),
+              )),
               onTap: () => Navigator.pop(ctx, 'assets'),
             ),
           ],
@@ -59,7 +60,7 @@ class ClipInsertButton extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Cancel')),
           ),
         ],
       ),
@@ -94,7 +95,7 @@ class ClipInsertButton extends ConsumerWidget {
     if (source == 'assets') {
       if (mediaAssets.isEmpty) {
         messenger?.showSnackBar(
-          const SnackBar(content: Text('No media assets in Assets Window yet.')),
+          const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('No media assets in Assets Window yet.'))),
         );
         return;
       }
@@ -104,16 +105,16 @@ class ClipInsertButton extends ConsumerWidget {
         builder: (ctx) => AlertDialog(
           backgroundColor: cardColor,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          title: Text(
+          title: ThemeGradientMask(role: 'text', child: Text(
             'Pick Asset from Assets Window',
             style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-          ),
+          )),
           content: SizedBox(
             width: 360,
             height: 280,
             child: ListView.separated(
               itemCount: mediaAssets.length,
-              separatorBuilder: (_, _) => Divider(height: 1, color: dividerColor),
+              separatorBuilder: (_, _) => ThemeGradientMask(role: 'border', child: Divider(height: 1, color: dividerColor)),
               itemBuilder: (_, idx) {
                 final asset = mediaAssets[idx];
                 return ListTile(
@@ -123,16 +124,16 @@ class ClipInsertButton extends ConsumerWidget {
                     size: 16,
                     color: primary,
                   ),
-                  title: Text(
+                  title: ThemeGradientMask(role: 'text', child: Text(
                     asset.displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
-                  ),
-                  subtitle: Text(
+                  )),
+                  subtitle: ThemeGradientMask(role: 'secondaryText', child: Text(
                     asset.isVideo ? 'Video' : 'Image',
                     style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-                  ),
+                  )),
                   trailing: Icon(Icons.add_circle_outline, size: 16, color: primary),
                   onTap: () => Navigator.of(ctx).pop(asset),
                 );
@@ -142,7 +143,7 @@ class ClipInsertButton extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
+              child: ThemeGradientMask(role: 'text', child: const Text('Cancel')),
             ),
           ],
         ),
@@ -184,9 +185,9 @@ class ClipInsertButton extends ConsumerWidget {
           value: 'asset',
           child: Row(
             children: [
-              Icon(Icons.perm_media_outlined, size: 14, color: Theme.of(context).colorScheme.primary),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.perm_media_outlined, size: 14, color: Theme.of(context).colorScheme.primary)),
               const SizedBox(width: 8),
-              Text('+ Insert Asset', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('+ Insert Asset', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
             ],
           ),
         ),
@@ -194,9 +195,9 @@ class ClipInsertButton extends ConsumerWidget {
           value: 'color',
           child: Row(
             children: [
-              Icon(Icons.palette_outlined, size: 14, color: AppColors.matte),
+              ThemeGradientMask(role: 'underlay', child: Icon(Icons.palette_outlined, size: 14, color: AppColors.matte)),
               SizedBox(width: 8),
-              Text('+ Color Background / Matte', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('+ Color Background / Matte', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
             ],
           ),
         ),
@@ -210,7 +211,7 @@ class ClipInsertButton extends ConsumerWidget {
           border: Border.all(color: AppColors.textPrimary, width: 1.5),
           boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))],
         ),
-        child: Center(child: Icon(Icons.add, size: 13, color: AppColors.textPrimary)),
+        child: Center(child: ThemeGradientMask(role: 'text', child: Icon(Icons.add, size: 13, color: AppColors.textPrimary))),
       ),
     );
   }

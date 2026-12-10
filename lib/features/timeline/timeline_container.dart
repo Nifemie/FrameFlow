@@ -30,6 +30,7 @@ import 'widgets/playhead_needle.dart';
 import 'widgets/text_timeline_strip.dart';
 import 'widgets/timeline_ruler.dart';
 import 'widgets/track_header_column.dart';
+import '../../core/widgets/theme_gradient_mask.dart';
 
 class TimelineContainer extends ConsumerStatefulWidget {
   const TimelineContainer({super.key});
@@ -50,6 +51,8 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
   double _dragCurrentPlayheadX = 0;
   bool _isDraggingNeedle = false;
   double _needleLastGlobalX = 0;
+  double _needleLastGlobalY = 0;
+  double _needlePointerOffsetX = 0;
   double _needlePxPerSec = 100.0;
   int _needleTotalMs = 0;
   Timer? _needleAutoScrollTimer;
@@ -111,8 +114,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
             }
           }
         } else if (tr.type == TrackType.text) {
+          final legacyTextTrackId = tracks.where((t) => t.type == TrackType.text).firstOrNull?.id;
           for (final ov in project.textOverlays) {
-            if (ov.endMs >= msStart && ov.startMs <= msEnd) {
+            if ((ov.trackId == tr.id || (ov.trackId == null && tr.id == legacyTextTrackId)) &&
+                ov.endMs >= msStart && ov.startMs <= msEnd) {
               hitTexts.add(ov.id);
             }
           }
@@ -177,15 +182,15 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           backgroundColor: Theme.of(context).cardColor,
-          title: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+          title: ThemeGradientMask(role: 'text', child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Valid range: ${TimeParser.formatStandard(minMs)} – ${TimeParser.formatStandard(maxMs)}',
                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
+              )),
               const SizedBox(height: 8),
               TextField(
                 controller: ctrl,
@@ -212,7 +217,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
             ElevatedButton(
               onPressed: () {
                 final parsed = TimeParser.parseToMs(ctrl.text.trim());
@@ -227,7 +232,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                 onSaved(parsed);
                 Navigator.pop(ctx);
               },
-              child: const Text('Apply'),
+              child: ThemeGradientMask(role: 'text', child: const Text('Apply')),
             ),
           ],
         ),
@@ -263,25 +268,25 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
         PopupMenuItem(
           value: 'add_new_range_here',
           child: Row(children: [
-            Icon(Icons.add_box_outlined, size: 15, color: theme.iconColor('rangeAdd', rangeCol)),
+            theme.iconWithGradient('rangeAdd', ThemeGradientMask(iconId: 'rangeAdd', child: Icon(Icons.add_box_outlined, size: 15, color: theme.iconColor('rangeAdd', rangeCol)))),
             const SizedBox(width: 8),
-            Flexible(child: Text('Add New Range Here ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            Flexible(child: ThemeGradientMask(role: 'text', child: Text('Add New Range Here ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))),
           ]),
         ),
         PopupMenuItem(
           value: 'set_in',
           child: Row(children: [
-            Icon(Icons.first_page, size: 15, color: theme.iconColor('rangeIn', rangeCol)),
+            theme.iconWithGradient('rangeIn', ThemeGradientMask(iconId: 'rangeIn', child: Icon(Icons.first_page, size: 15, color: theme.iconColor('rangeIn', rangeCol)))),
             const SizedBox(width: 8),
-            Flexible(child: Text('Set Export In Point ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            Flexible(child: ThemeGradientMask(role: 'text', child: Text('Set Export In Point ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))),
           ]),
         ),
         PopupMenuItem(
           value: 'set_out',
           child: Row(children: [
-            Icon(Icons.last_page, size: 15, color: theme.iconColor('rangeOut', rangeCol)),
+            theme.iconWithGradient('rangeOut', ThemeGradientMask(iconId: 'rangeOut', child: Icon(Icons.last_page, size: 15, color: theme.iconColor('rangeOut', rangeCol)))),
             const SizedBox(width: 8),
-            Flexible(child: Text('Set Export Out Point ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            Flexible(child: ThemeGradientMask(role: 'text', child: Text('Set Export Out Point ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))),
           ]),
         ),
         if (rangeState.hasRange)
@@ -290,21 +295,21 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
             child: Row(children: [
               Icon(Icons.playlist_add, size: 15, color: rangeCol),
               const SizedBox(width: 8),
-              Text('Save Range & Mark Next', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Save Range & Mark Next', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
         if (hitSavedIdx >= 0)
           PopupMenuItem(
             value: 'delete_hit_saved',
             child: Row(children: [
-              Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed),
+              ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
+                child: ThemeGradientMask(role: 'error', child: Text(
                   'Delete Range #${hitSavedIdx + 1}',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: AppColors.errorRed),
-                ),
+                )),
               ),
             ]),
           ),
@@ -312,35 +317,35 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
           PopupMenuItem(
             value: 'clear_range',
             child: Row(children: [
-              Icon(Icons.clear_all, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+              ThemeGradientMask(role: 'text', child: Icon(Icons.clear_all, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))),
               SizedBox(width: 8),
-              Text('Delete Active Range', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Delete Active Range', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
         if (rangeState.savedRanges.isNotEmpty)
           PopupMenuItem(
             value: 'clear_all_saved',
             child: Row(children: [
-              Icon(Icons.layers_clear, size: 15, color: AppColors.errorRed),
+              ThemeGradientMask(role: 'error', child: Icon(Icons.layers_clear, size: 15, color: AppColors.errorRed)),
               SizedBox(width: 8),
-              Text('Delete All Ranges', style: TextStyle(fontSize: 12, color: AppColors.errorRed)),
+              ThemeGradientMask(role: 'error', child: Text('Delete All Ranges', style: TextStyle(fontSize: 12, color: AppColors.errorRed))),
             ]),
           ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'add_marker',
           child: Row(children: [
-            Icon(Icons.bookmark_add_outlined, size: 15, color: AppColors.warningYellow),
+            ThemeGradientMask(role: 'warning', child: Icon(Icons.bookmark_add_outlined, size: 15, color: AppColors.warningYellow)),
             const SizedBox(width: 8),
-            Flexible(child: Text('Add Marker Here ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            Flexible(child: ThemeGradientMask(role: 'text', child: Text('Add Marker Here ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))),
           ]),
         ),
         PopupMenuItem(
           value: 'seek_here',
           child: Row(children: [
-            Icon(Icons.my_location, size: 15, color: Theme.of(context).colorScheme.primary),
+            ThemeGradientMask(role: 'button', child: Icon(Icons.my_location, size: 15, color: Theme.of(context).colorScheme.primary)),
             const SizedBox(width: 8),
-            Flexible(child: Text('Move Playhead Here ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            Flexible(child: ThemeGradientMask(role: 'text', child: Text('Move Playhead Here ($timeLabel)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))),
           ]),
         ),
       ],
@@ -386,17 +391,22 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
   double? _pointerLocalInViewportX() {
     final box = _timelineViewportKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return null;
-    return box.globalToLocal(Offset(_needleLastGlobalX, 0)).dx;
+    return box.globalToLocal(Offset(_needleLastGlobalX, _needleLastGlobalY)).dx;
+  }
+
+  double? _pointerContentX() {
+    final localX = _pointerLocalInViewportX();
+    if (localX == null || !_scrollController.hasClients) return null;
+    final viewW = _scrollController.position.viewportDimension;
+    return _scrollController.offset + localX.clamp(0.0, viewW) - 16.0;
   }
 
   void _applyNeedlePositionFromPointer() {
     final maxMs = max(_needleTotalMs, ref.read(projectProvider).totalDurationMs);
     final maxX = (maxMs / 1000.0) * _needlePxPerSec;
-    final localX = _pointerLocalInViewportX();
-    if (localX != null && _scrollController.hasClients) {
-      final viewW = _scrollController.position.viewportDimension;
-      final clampedLocalX = localX.clamp(0.0, viewW);
-      _dragCurrentPlayheadX = (_scrollController.offset + clampedLocalX - 16.0).clamp(0.0, maxX);
+    final pointerX = _pointerContentX();
+    if (pointerX != null) {
+      _dragCurrentPlayheadX = (pointerX - _needlePointerOffsetX).clamp(0.0, maxX);
     }
     final rawMs = ((_dragCurrentPlayheadX / _needlePxPerSec) * 1000).round().clamp(0, maxMs);
     final (snappedMs, snapLine) = _snapPlayheadMs(rawMs, _needlePxPerSec);
@@ -410,7 +420,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     final viewW = _scrollController.position.viewportDimension;
     final maxExt = _scrollController.position.maxScrollExtent;
     final localX = _pointerLocalInViewportX();
-    final visibleX = localX ?? (_dragCurrentPlayheadX - off);
+    final visibleX = localX ?? (_dragCurrentPlayheadX - off + 16.0);
 
     double scrollStep = 0.0;
     if (visibleX > viewW - 36 && off < maxExt) {
@@ -444,8 +454,12 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     ref.read(playbackControllerProvider).pause();
     _isDraggingNeedle = true;
     _needlePxPerSec = pxPerSec;
+    _needleTotalMs = ref.read(projectProvider).totalDurationMs;
     _needleLastGlobalX = d.globalPosition.dx;
+    _needleLastGlobalY = d.globalPosition.dy;
     _dragCurrentPlayheadX = (ms / 1000.0) * pxPerSec;
+    final pointerX = _pointerContentX();
+    _needlePointerOffsetX = pointerX == null ? 0.0 : pointerX - _dragCurrentPlayheadX;
     _applyNeedlePositionFromPointer();
   }
 
@@ -453,6 +467,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     _needlePxPerSec = pxPerSec;
     _needleTotalMs = totalMs;
     _needleLastGlobalX = d.globalPosition.dx;
+    _needleLastGlobalY = d.globalPosition.dy;
     _applyNeedlePositionFromPointer();
     _updateNeedleAutoScroll();
   }
@@ -489,7 +504,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
       if (!mounted) return;
       if (snapPath == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not extract frame from video at this position.')),
+          const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Could not extract frame from video at this position.'))),
         );
         return;
       }
@@ -505,7 +520,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             duration: Duration(seconds: 2),
-            content: Text('📸 Snapshot created (5.0s image) & video split'),
+            content: ThemeGradientMask(role: 'text', child: Text('📸 Snapshot created (5.0s image) & video split')),
           ),
         );
       }
@@ -668,7 +683,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     final timelineHeaderColor = Color.lerp(theme.timelineColor, AppColors.textPrimary, 0.04) ?? theme.timelineColor;
 
     return Container(
-      color: theme.timelineColor,
+      decoration: BoxDecoration(color: theme.gradientFor('timeline') == null ? theme.timelineColor : null, gradient: theme.gradientFor('timeline')?.toGradient()),
       child: Column(
         children: [
           // Timeline Quick Control Bar: Zoom Slider & Fit to Project
@@ -681,9 +696,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
             ),
             child: Row(
               children: [
-                Icon(Icons.view_timeline_rounded, size: 14, color: theme.iconColor('timelineHeader', theme.buttonColor)),
+                theme.iconWithGradient('timelineHeader', ThemeGradientMask(iconId: 'timelineHeader', child: Icon(Icons.view_timeline_rounded, size: 14, color: theme.iconColor('timelineHeader', theme.buttonColor)))),
                 const SizedBox(width: 6),
-                Text(
+                ThemeGradientMask(role: 'text', child: Text(
                   'TIMELINE',
                   style: TextStyle(
                     fontSize: 10,
@@ -691,7 +706,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                     color: theme.textColor,
                     letterSpacing: 0.8,
                   ),
-                ),
+                )),
                 const SizedBox(width: 12),
                 // CapCut-style Snapping Toggle
                 Consumer(
@@ -711,12 +726,12 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.vertical_align_center, size: 11, color: snapOn ? snapColor : theme.secondaryTextColor),
+                            ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.vertical_align_center, size: 11, color: snapOn ? snapColor : theme.secondaryTextColor)),
                             const SizedBox(width: 4),
-                            Text(
+                            ThemeGradientMask(role: 'secondaryText', child: Text(
                               snapOn ? 'Snap ON' : 'Snap OFF',
                               style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: snapOn ? snapColor : theme.secondaryTextColor),
-                            ),
+                            )),
                           ],
                         ),
                       ),
@@ -741,9 +756,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.bookmark_add_outlined, size: 11, color: theme.iconColor('markK', AppColors.warningYellow)),
+                        theme.iconWithGradient('markK', ThemeGradientMask(iconId: 'markK', child: Icon(Icons.bookmark_add_outlined, size: 11, color: theme.iconColor('markK', AppColors.warningYellow)))),
                         const SizedBox(width: 4),
-                        Text('Mark (K)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor)),
+                        ThemeGradientMask(role: 'text', child: Text('Mark (K)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor))),
                       ],
                     ),
                   ),
@@ -763,9 +778,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.format_align_left, size: 11, color: theme.iconColor('packLeft', AppColors.accentBlue)),
+                        theme.iconWithGradient('packLeft', ThemeGradientMask(iconId: 'packLeft', child: Icon(Icons.format_align_left, size: 11, color: theme.iconColor('packLeft', AppColors.accentBlue)))),
                         const SizedBox(width: 4),
-                        Text('Pack Left', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor)),
+                        ThemeGradientMask(role: 'text', child: Text('Pack Left', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor))),
                       ],
                     ),
                   ),
@@ -792,10 +807,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(color: rangeState.inMs != null ? theme.rangeColor : theme.borderColor),
                             ),
-                            child: Text(
+                            child: ThemeGradientMask(role: 'secondaryText', child: Text(
                               'In (I)',
                               style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.inMs != null ? theme.rangeColor : theme.secondaryTextColor),
-                            ),
+                            )),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -812,10 +827,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(color: rangeState.outMs != null ? theme.rangeColor : theme.borderColor),
                             ),
-                            child: Text(
+                            child: ThemeGradientMask(role: 'secondaryText', child: Text(
                               'Out (O)',
                               style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: rangeState.outMs != null ? theme.rangeColor : theme.secondaryTextColor),
-                            ),
+                            )),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -839,10 +854,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(color: theme.rangeColor),
                             ),
-                            child: Text(
+                            child: ThemeGradientMask(role: 'range', child: Text(
                               '+ Range',
                               style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.rangeColor),
-                            ),
+                            )),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -863,7 +878,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     duration: Duration(milliseconds: 1200),
-                                    content: Text('Place playhead inside a single asset (>100ms from edges) to trim start'),
+                                    content: ThemeGradientMask(role: 'text', child: Text('Place playhead inside a single asset (>100ms from edges) to trim start')),
                                   ),
                                 );
                               }
@@ -879,9 +894,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.first_page, size: 11, color: theme.buttonColor),
+                                  ThemeGradientMask(role: 'button', child: Icon(Icons.first_page, size: 11, color: theme.buttonColor)),
                                   const SizedBox(width: 3),
-                                  Text('Trim Start ([)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor)),
+                                  ThemeGradientMask(role: 'text', child: Text('Trim Start ([)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor))),
                                 ],
                               ),
                             ),
@@ -905,7 +920,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     duration: Duration(milliseconds: 1200),
-                                    content: Text('Place playhead inside a single asset (>100ms from edges) to trim end'),
+                                    content: ThemeGradientMask(role: 'text', child: Text('Place playhead inside a single asset (>100ms from edges) to trim end')),
                                   ),
                                 );
                               }
@@ -921,9 +936,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.last_page, size: 11, color: theme.buttonColor),
+                                  ThemeGradientMask(role: 'button', child: Icon(Icons.last_page, size: 11, color: theme.buttonColor)),
                                   const SizedBox(width: 3),
-                                  Text('Trim End (])', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor)),
+                                  ThemeGradientMask(role: 'text', child: Text('Trim End (])', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.textColor))),
                                 ],
                               ),
                             ),
@@ -941,10 +956,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(color: theme.rangeColor.withValues(alpha: 0.6)),
                                 ),
-                                child: Text(
+                                child: ThemeGradientMask(role: 'range', child: Text(
                                   '$totalCount Range${totalCount == 1 ? '' : 's'}',
                                   style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: theme.rangeColor),
-                                ),
+                                )),
                               );
                             },
                           ),
@@ -961,7 +976,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(color: Theme.of(context).dividerColor),
                               ),
-                              child: Icon(Icons.close, size: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+                              child: ThemeGradientMask(role: 'text', child: Icon(Icons.close, size: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
                             ),
                           ),
                         ],
@@ -971,7 +986,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: Icon(Icons.remove, size: 14, color: theme.iconColor('zoomOutIn', AppColors.textSecondary)),
+                  icon: theme.iconWithGradient('zoomOutIn', ThemeGradientMask(iconId: 'zoomOutIn', child: Icon(Icons.remove, size: 14, color: theme.iconColor('zoomOutIn', AppColors.textSecondary)))),
                   tooltip: 'Zoom Out (-)',
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -1006,7 +1021,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                 ),
                 const SizedBox(width: 4),
                 IconButton(
-                  icon: Icon(Icons.add, size: 14, color: theme.iconColor('zoomOutIn', AppColors.textSecondary)),
+                  icon: theme.iconWithGradient('zoomOutIn', ThemeGradientMask(iconId: 'zoomOutIn', child: Icon(Icons.add, size: 14, color: theme.iconColor('zoomOutIn', AppColors.textSecondary)))),
                   tooltip: 'Zoom In (+)',
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -1030,9 +1045,9 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.fit_screen_rounded, size: 11, color: theme.iconColor('zoomFit', theme.buttonColor)),
+                        theme.iconWithGradient('zoomFit', ThemeGradientMask(iconId: 'zoomFit', child: Icon(Icons.fit_screen_rounded, size: 11, color: theme.iconColor('zoomFit', theme.buttonColor)))),
                         const SizedBox(width: 4),
-                        Text('Fit', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor)),
+                        ThemeGradientMask(role: 'text', child: Text('Fit', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor))),
                       ],
                     ),
                   ),
@@ -1168,7 +1183,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                             ] else if (tr.type == TrackType.text) ...[
                                                               Opacity(
                                                                 opacity: tr.isVisible ? 1.0 : 0.32,
-                                                                child: TextTimelineStrip(pxPerSec: pxPerSec, contentWidth: contentWidth),
+                                                                child: TextTimelineStrip(pxPerSec: pxPerSec, contentWidth: contentWidth, trackId: tr.id),
                                                               ),
                                                               const SizedBox(height: 4),
                                                             ] else if (tr.type == TrackType.audio) ...[
@@ -1230,8 +1245,8 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                               color: Theme.of(context).cardColor,
                                               position: RelativeRect.fromLTRB(details.globalPosition.dx, details.globalPosition.dy, details.globalPosition.dx, details.globalPosition.dy),
                                               items: [
-                                                PopupMenuItem(value: 'seek', child: Text('Jump to Marker', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
-                                                PopupMenuItem(value: 'delete', child: Text('Delete Marker', style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
+                                                PopupMenuItem(value: 'seek', child: ThemeGradientMask(role: 'text', child: Text('Jump to Marker', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
+                                                PopupMenuItem(value: 'delete', child: ThemeGradientMask(role: 'error', child: Text('Delete Marker', style: TextStyle(fontSize: 11, color: AppColors.errorRed)))),
                                               ],
                                             );
                                             if (action == 'seek') _handleSeek(marker.timestampMs);
@@ -1308,11 +1323,11 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                           child: Row(
                                                             mainAxisSize: MainAxisSize.min,
                                                             children: [
-                                                              Text('#${i + 1}', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                                                              ThemeGradientMask(role: 'text', child: Text('#${i + 1}', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                                                               const SizedBox(width: 3),
                                                               GestureDetector(
                                                                 onTap: () => rangeNotifier.removeSavedRange(i),
-                                                                child: Icon(Icons.close, size: 9, color: AppColors.textPrimary),
+                                                                child: ThemeGradientMask(role: 'text', child: Icon(Icons.close, size: 9, color: AppColors.textPrimary)),
                                                               ),
                                                             ],
                                                           ),
@@ -1345,7 +1360,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                             child: Container(
                                                               alignment: Alignment.center,
                                                               decoration: BoxDecoration(color: theme.rangeColor, borderRadius: BorderRadius.circular(2)),
-                                                              child: Text('[', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                                                              child: ThemeGradientMask(role: 'text', child: Text('[', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                                                             ),
                                                           ),
                                                         ),
@@ -1378,7 +1393,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                             child: Container(
                                                               alignment: Alignment.center,
                                                               decoration: BoxDecoration(color: theme.rangeColor, borderRadius: BorderRadius.circular(2)),
-                                                              child: Text(']', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                                                              child: ThemeGradientMask(role: 'text', child: Text(']', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                                                             ),
                                                           ),
                                                         ),
@@ -1420,14 +1435,14 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                     child: Row(
                                                       mainAxisSize: MainAxisSize.min,
                                                       children: [
-                                                        Text(
+                                                        ThemeGradientMask(role: 'text', child: Text(
                                                           '#${rangeState.savedRanges.length + 1}',
                                                           style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                                                        ),
+                                                        )),
                                                         const SizedBox(width: 3),
                                                         GestureDetector(
                                                           onTap: rangeNotifier.clearRange,
-                                                          child: Icon(Icons.close, size: 9, color: AppColors.textPrimary),
+                                                          child: ThemeGradientMask(role: 'text', child: Icon(Icons.close, size: 9, color: AppColors.textPrimary)),
                                                         ),
                                                       ],
                                                     ),
@@ -1465,7 +1480,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                         color: theme.rangeColor,
                                                         borderRadius: BorderRadius.circular(2),
                                                       ),
-                                                      child: Text('[', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                                                      child: ThemeGradientMask(role: 'text', child: Text('[', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                                                     ),
                                                   ),
                                                 ),
@@ -1501,7 +1516,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                         color: theme.rangeColor,
                                                         borderRadius: BorderRadius.circular(2),
                                                       ),
-                                                      child: Text(']', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                                                      child: ThemeGradientMask(role: 'text', child: Text(']', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                                                     ),
                                                   ),
                                                 ),
@@ -1580,7 +1595,7 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                             ? SizedBox(
                                                                 width: 12,
                                                                 height: 12,
-                                                                child: CircularProgressIndicator(strokeWidth: 1.8, color: playheadColor),
+                                                                child: ThemeGradientMask(role: 'playhead', child: CircularProgressIndicator(strokeWidth: 1.8, color: playheadColor)),
                                                               )
                                                             : Icon(Icons.add_a_photo_outlined, size: 13, color: playheadColor),
                                                       ),
@@ -1715,13 +1730,13 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                ThemeGradientMask(role: 'text', child: Icon(
                                   _isAudio ? Icons.audiotrack : Icons.add_to_photos_outlined,
                                   size: 13,
                                   color: AppColors.textPrimary,
-                                ),
+                                )),
                                 const SizedBox(width: 4),
-                                Text(
+                                ThemeGradientMask(role: 'text', child: Text(
                                   _isAudio
                                       ? '+ Create Audio Track @ ${TimeParser.formatStandard(_hoverMs!)}'
                                       : '+ Create Assets Track @ ${TimeParser.formatStandard(_hoverMs!)}',
@@ -1730,7 +1745,7 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.textPrimary,
                                   ),
-                                ),
+                                )),
                               ],
                             ),
                           ),

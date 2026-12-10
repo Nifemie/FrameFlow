@@ -1,6 +1,7 @@
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class MediaDropTarget extends StatefulWidget {
   final Widget child;
@@ -46,16 +47,16 @@ class _MediaDropTargetState extends State<MediaDropTarget> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.file_download_outlined,
-                          size: 40, color: AppColors.clipBlue),
+                      ThemeGradientMask(role: 'clip', child: Icon(Icons.file_download_outlined,
+                          size: 40, color: AppColors.clipBlue)),
                       SizedBox(height: 8),
-                      Text(
+                      ThemeGradientMask(role: 'text', child: Text(
                         'Drop media files here',
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
+                      )),
                     ],
                   ),
                 ),

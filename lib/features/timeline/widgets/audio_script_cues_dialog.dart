@@ -6,6 +6,7 @@ import '../../../models/audio_clip_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Dialog for pasting a script for an audio clip so spoken words can be
 /// aligned and displayed directly above the audio waveform on the timeline.
@@ -128,12 +129,12 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       title: Row(
         children: [
-          Icon(Icons.subtitles_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
+          ThemeGradientMask(role: 'button', child: Icon(Icons.subtitles_outlined, size: 18, color: Theme.of(context).colorScheme.primary)),
           SizedBox(width: 8),
-          Text(
+          ThemeGradientMask(role: 'text', child: Text(
             'Show Spoken Words Above Audio',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-          ),
+          )),
         ],
       ),
       content: SizedBox(
@@ -142,17 +143,17 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            ThemeGradientMask(role: 'text', child: Text(
               widget.clip.fileName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-            ),
+            )),
             const SizedBox(height: 6),
-            Text(
+            ThemeGradientMask(role: 'secondaryText', child: Text(
               'Paste the script for this audio. Words will be aligned offline and shown right above the waveform so you have a visual cue as you edit or zoom out.',
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-            ),
+            )),
             const SizedBox(height: 12),
             TextField(
               controller: _scriptCtrl,
@@ -177,24 +178,24 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: _forceRealign,
                 activeColor: Theme.of(context).colorScheme.primary,
-                title: Text(
+                title: ThemeGradientMask(role: 'secondaryText', child: Text(
                   'Re-run full Whisper alignment (unchecked = Instant word sync)',
                   style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                ),
+                )),
                 onChanged: _isGenerating ? null : (v) => setState(() => _forceRealign = v ?? false),
               ),
             Row(
               children: [
-                Text('Alignment Mode:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                ThemeGradientMask(role: 'secondaryText', child: Text('Alignment Mode:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary))),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Fast', style: TextStyle(fontSize: 11)),
+                  label: ThemeGradientMask(role: 'text', child: const Text('Fast', style: TextStyle(fontSize: 11))),
                   selected: !_highAccuracy,
                   onSelected: _isGenerating ? null : (_) => setState(() => _highAccuracy = false),
                 ),
                 const SizedBox(width: 6),
                 ChoiceChip(
-                  label: const Text('High Accuracy', style: TextStyle(fontSize: 11)),
+                  label: ThemeGradientMask(role: 'text', child: const Text('High Accuracy', style: TextStyle(fontSize: 11))),
                   selected: _highAccuracy,
                   onSelected: _isGenerating ? null : (_) => setState(() => _highAccuracy = true),
                 ),
@@ -211,14 +212,14 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(_status, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary)),
+                    child: ThemeGradientMask(role: 'button', child: Text(_status, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary))),
                   ),
                 ],
               ),
             ],
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
+              ThemeGradientMask(role: 'error', child: Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
             ],
           ],
         ),
@@ -226,16 +227,16 @@ class _AudioScriptCuesDialogState extends ConsumerState<AudioScriptCuesDialog> {
       actions: [
         TextButton(
           onPressed: _isGenerating ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: ThemeGradientMask(role: 'text', child: const Text('Cancel')),
         ),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: AppColors.onAccent,
+            foregroundColor: AppColors.on(Theme.of(context).colorScheme.primary),
           ),
           onPressed: _isGenerating ? null : _generate,
-          icon: const Icon(Icons.auto_awesome, size: 15),
-          label: const Text('Align & Show Words', style: TextStyle(fontWeight: FontWeight.bold)),
+          icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.auto_awesome, size: 15)),
+          label: ThemeGradientMask(role: 'buttonText', child: const Text('Align & Show Words', style: TextStyle(fontWeight: FontWeight.bold))),
         ),
       ],
     );

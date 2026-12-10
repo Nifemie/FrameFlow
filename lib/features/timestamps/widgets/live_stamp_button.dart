@@ -5,6 +5,7 @@ import '../../../core/utils/time_parser.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class LiveStampButton extends ConsumerWidget {
   const LiveStampButton({super.key});
@@ -20,10 +21,10 @@ class LiveStampButton extends ConsumerWidget {
         SnackBar(
           duration: const Duration(milliseconds: 1500),
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          content: Text(
+          content: ThemeGradientMask(role: 'button', child: Text(
             '✂️ Cut "$fileName" stamped at $timeFormatted',
             style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
-          ),
+          )),
         ),
       );
     }
@@ -35,18 +36,23 @@ class LiveStampButton extends ConsumerWidget {
     final btnColor = theme.buttonColor;
     return ElevatedButton.icon(
       style: ElevatedButton.styleFrom(
-        backgroundColor: btnColor.withValues(alpha: 0.15),
-        foregroundColor: btnColor,
+        backgroundColor: theme.gradientFor('button') == null ? btnColor : Colors.transparent,
+        foregroundColor: theme.buttonForegroundColor,
         side: BorderSide(color: btnColor, width: 1.2),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      ).copyWith(
+        backgroundBuilder: theme.gradientFor('button') == null ? null : (context, states, child) => DecoratedBox(
+          decoration: BoxDecoration(gradient: theme.gradientFor('button')!.toGradient()),
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       onPressed: () => stampCut(context, ref),
-      icon: Icon(Icons.bookmark_add, size: 14, color: theme.iconColor('stampCut', btnColor)),
-      label: const Text(
+      icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.bookmark_add, size: 14)),
+      label: ThemeGradientMask(role: 'buttonText', child: const Text(
         'Stamp Cut (M)',
         style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-      ),
+      )),
     );
   }
 }

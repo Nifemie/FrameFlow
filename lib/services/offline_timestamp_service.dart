@@ -10,6 +10,7 @@ import '../models/audio_clip_item.dart';
 import 'audio_probe_service.dart';
 import 'ffmpeg_service.dart';
 import 'silence_boundary_aligner.dart';
+import 'sentence_segmentation_service.dart';
 
 enum TimestampGranularity { sentence, word }
 
@@ -64,7 +65,11 @@ class LastGeneratedTimestamps {
   final String scriptText;
   final TimestampGranularity granularity;
   final TimestampFormatMode formatMode;
+  /// Rows for the currently selected granularity.
   final List<GeneratedTimestampRow> rows;
+  /// Optional alternate views retained so the result table can switch modes.
+  final List<GeneratedTimestampRow>? sentenceRows;
+  final List<GeneratedTimestampRow>? wordRows;
 
   const LastGeneratedTimestamps({
     required this.audioPath,
@@ -72,6 +77,8 @@ class LastGeneratedTimestamps {
     required this.granularity,
     required this.formatMode,
     required this.rows,
+    this.sentenceRows,
+    this.wordRows,
   });
 }
 
@@ -506,6 +513,41 @@ class OfflineTimestampService {
 
   static String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
+  /// Rebuilds sentence rows from aligned word cues using the same deterministic
+  /// sentence boundaries used by script alignment. No pause or word-count rule
+  /// is allowed to split a scripted sentence.
+  static List<GeneratedTimestampRow> sentenceRowsFromWordCues({
+    required String scriptText,
+    required List<AudioWordCue> wordCues,
+  }) {
+    final sentences = SentenceSegmentationService.splitSentences(scriptText);
+    if (sentences.isEmpty || wordCues.isEmpty) return const [];
+
+    final rows = <GeneratedTimestampRow>[];
+    var cursor = 0;
+    for (var sentenceIndex = 0; sentenceIndex < sentences.length; sentenceIndex++) {
+      final sentence = sentences[sentenceIndex];
+      final tokenCount = SentenceSegmentationService.spokenTokens(sentence).length;
+      if (tokenCount == 0 || cursor >= wordCues.length) continue;
+      final remaining = wordCues.length - cursor;
+      final count = sentenceIndex == sentences.length - 1
+          ? remaining
+          : (tokenCount < remaining ? tokenCount : remaining);
+      final first = cursor;
+      cursor += count;
+      rows.add(GeneratedTimestampRow(
+        index: rows.length + 1,
+        startMs: wordCues[first].startMs,
+        endMs: wordCues[cursor - 1].endMs,
+        text: sentence,
+      ));
+    }
+    if (cursor < wordCues.length && rows.isNotEmpty) {
+      rows.last.endMs = wordCues.last.endMs;
+    }
+    return rows;
+  }
+
   /// Aligns the user's exact [scriptText] onto [recognizedTokens] using dynamic
   /// programming, interpolating any unmatched words smoothly so every word and
   /// sentence keeps the user's exact wording with monotonic timestamps.
@@ -522,9 +564,7 @@ class OfflineTimestampService {
     // Ignore non-spoken stage/pause annotations like <chuckle> or <short pause> during alignment.
     final scriptWords = <({String raw, String norm, int sentenceIdx})>[];
     for (int sIdx = 0; sIdx < sentences.length; sIdx++) {
-      final spokenOnly = sentences[sIdx].replaceAll(RegExp(r'<[^>]+>'), ' ');
-      final words = spokenOnly.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-      for (final w in words) {
+      for (final w in SentenceSegmentationService.spokenTokens(sentences[sIdx])) {
         final norm = _norm(w);
         if (norm.isEmpty) continue;
         scriptWords.add((raw: w, norm: norm, sentenceIdx: sIdx));
@@ -641,12 +681,8 @@ class OfflineTimestampService {
     return rows;
   }
 
-  static List<String> _splitIntoSentences(String scriptText) {
-    final normalized = scriptText.trim();
-    if (normalized.isEmpty) return const [];
-    final rawParts = normalized.split(RegExp(r'(?<=[.!?])\s+|\r?\n+'));
-    return rawParts.map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
-  }
+  static List<String> _splitIntoSentences(String scriptText) =>
+      SentenceSegmentationService.splitSentences(scriptText);
 
   static Future<List<({int startMs, int endMs})>> _detectSilences(
     String ffmpeg,

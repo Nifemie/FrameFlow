@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/theme_provider.dart';
+import '../../../models/gradient_spec.dart';
 import '../../../services/theme_generator_service.dart';
 import 'advanced_color_picker_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class GlobalThemeWheelDialog extends ConsumerStatefulWidget {
   const GlobalThemeWheelDialog({super.key});
@@ -93,15 +95,51 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
   }
 
   void _editSwatch(String label, Color current, StudioThemeColors Function(Color c) applyFn) {
+    const gradientKeys = <String, String>{
+      'Top Panel': 'topPanel', 'Left Panel': 'leftPanel', 'Right Panel': 'rightPanel',
+      'Viewport': 'viewport', 'Viewport Controls': 'viewportControls', 'Timeline': 'timeline',
+      'Card Background': 'cardSurface', 'Border & Divider': 'border', 'Text': 'text',
+      'Secondary Text': 'secondaryText', 'Button & Export Text': 'buttonText',
+      'Selection Box': 'selectionBorder', 'Error & Delete': 'error', 'Playhead': 'playhead',
+      'Export': 'export', 'Range': 'range', 'Clip': 'clip', 'Caption Track': 'textTrack',
+      'Audio Waveform': 'waveform', 'Underlay / Matte': 'underlay', 'Button': 'button',
+      'Caption Style Share Button': 'captionStyleShare',
+      'Caption Style Import Button': 'captionStyleImport',
+      'Import Voice-Over Button': 'voiceOverImport',
+      'Timeline Add Media Button': 'timelineAddMedia',
+      'Timeline Import Folder Button': 'timelineImportFolder',
+    };
+    final key = gradientKeys[label];
+    final initialGradient = key == null ? null : ref.read(themeProvider).gradientFor(key);
     showDialog<void>(
       context: context,
       barrierColor: Colors.black26,
       builder: (_) => AdvancedColorPickerDialog(
         title: 'Edit $label Colour',
         initialColor: current,
+        initialGradient: initialGradient,
         onColorChanged: (c) {
           setState(() => _hasEdited = true);
-          ref.read(themeProvider.notifier).applyGeneratedTheme(applyFn(c), persist: false);
+          var updated = applyFn(c);
+          if (key != null) {
+            final gradients = Map<String, GradientSpec>.from(updated.colorGradients)..remove(key);
+            updated = updated.copyWith(colorGradients: gradients);
+          }
+          ref.read(themeProvider.notifier).applyGeneratedTheme(updated, persist: false);
+        },
+        onGradientChanged: key == null ? null : (gradient) {
+          setState(() => _hasEdited = true);
+          final currentTheme = ref.read(themeProvider);
+          final gradients = Map<String, GradientSpec>.from(currentTheme.colorGradients);
+          if (gradient == null) {
+            gradients.remove(key);
+          } else {
+            gradients[key] = gradient;
+          }
+          ref.read(themeProvider.notifier).applyGeneratedTheme(
+            currentTheme.copyWith(presetName: 'custom', colorGradients: gradients),
+            persist: false,
+          );
         },
       ),
     );
@@ -115,13 +153,13 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
       backgroundColor: theme.cardSurfaceColor,
       title: Row(
         children: [
-          Icon(Icons.color_lens_outlined, size: 18, color: theme.buttonColor),
+          ThemeGradientMask(role: 'button', child: Icon(Icons.color_lens_outlined, size: 18, color: theme.buttonColor)),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: ThemeGradientMask(role: 'text', child: Text(
               'Global Color Wheel',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: theme.textColor),
-            ),
+            )),
           ),
         ],
       ),
@@ -132,10 +170,10 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Drag the wheel or enter Hex / RGB / HSL to auto-generate a theme. Click any swatch below to fine-tune.',
                 style: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
-              ),
+              )),
               const SizedBox(height: 14),
               Center(
                 child: ColorWheelPicker(
@@ -205,10 +243,10 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
               ),
               const SizedBox(height: 14),
               // Live generated palette swatches (all 18 theme colors, clickable & editable)
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Theme Palette (Click any swatch to edit)',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor),
-              ),
+              )),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -329,6 +367,66 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
               Row(
                 children: [
                   _swatch(
+                    'Share',
+                    theme.actionButtonColorFor('captionStyleShare', theme.buttonColor),
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Caption Style Share Button', theme.actionButtonColorFor('captionStyleShare', theme.buttonColor), (c) {
+                      final colors = Map<String, Color>.from(theme.actionButtonColors)..['captionStyleShare'] = c;
+                      final gradients = Map<String, GradientSpec>.from(theme.colorGradients)..remove('captionStyleShare');
+                      return theme.copyWith(presetName: 'custom', actionButtonColors: colors, colorGradients: gradients);
+                    }),
+                  ),
+                  _swatch(
+                    'Import',
+                    theme.actionButtonColorFor('captionStyleImport', theme.buttonColor),
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Caption Style Import Button', theme.actionButtonColorFor('captionStyleImport', theme.buttonColor), (c) {
+                      final colors = Map<String, Color>.from(theme.actionButtonColors)..['captionStyleImport'] = c;
+                      final gradients = Map<String, GradientSpec>.from(theme.colorGradients)..remove('captionStyleImport');
+                      return theme.copyWith(presetName: 'custom', actionButtonColors: colors, colorGradients: gradients);
+                    }),
+                  ),
+                  _swatch(
+                    'Voiceover',
+                    theme.actionButtonColorFor('voiceOverImport', theme.textColor),
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Import Voice-Over Button', theme.actionButtonColorFor('voiceOverImport', theme.textColor), (c) {
+                      final colors = Map<String, Color>.from(theme.actionButtonColors)..['voiceOverImport'] = c;
+                      final gradients = Map<String, GradientSpec>.from(theme.colorGradients)..remove('voiceOverImport');
+                      return theme.copyWith(presetName: 'custom', actionButtonColors: colors, colorGradients: gradients);
+                    }),
+                  ),
+                  _swatch(
+                    'Add Media',
+                    theme.actionButtonColorFor('timelineAddMedia', theme.buttonColor),
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Timeline Add Media Button', theme.actionButtonColorFor('timelineAddMedia', theme.buttonColor), (c) {
+                      final colors = Map<String, Color>.from(theme.actionButtonColors)..['timelineAddMedia'] = c;
+                      final gradients = Map<String, GradientSpec>.from(theme.colorGradients)..remove('timelineAddMedia');
+                      return theme.copyWith(presetName: 'custom', actionButtonColors: colors, colorGradients: gradients);
+                    }),
+                  ),
+                  _swatch(
+                    'Import Folder',
+                    theme.actionButtonColorFor('timelineImportFolder', theme.buttonColor),
+                    theme.borderColor,
+                    theme.secondaryTextColor,
+                    () => _editSwatch('Timeline Import Folder Button', theme.actionButtonColorFor('timelineImportFolder', theme.buttonColor), (c) {
+                      final colors = Map<String, Color>.from(theme.actionButtonColors)..['timelineImportFolder'] = c;
+                      final gradients = Map<String, GradientSpec>.from(theme.colorGradients)..remove('timelineImportFolder');
+                      return theme.copyWith(presetName: 'custom', actionButtonColors: colors, colorGradients: gradients);
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  _swatch(
                     'Playhead',
                     theme.playheadColor,
                     theme.borderColor,
@@ -380,10 +478,10 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Surface Mode',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor),
-              ),
+              )),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -419,10 +517,10 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                 ],
               ),
               const SizedBox(height: 12),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Harmony Style',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor),
-              ),
+              )),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -460,15 +558,15 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Text(
+                  ThemeGradientMask(role: 'secondaryText', child: Text(
                     'Surface Tint',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor),
-                  ),
+                  )),
                   const Spacer(),
-                  Text(
+                  ThemeGradientMask(role: 'secondaryText', child: Text(
                     '${(_surfaceTint * 100).round()}%',
                     style: TextStyle(fontSize: 11, fontFamily: 'Consolas', color: theme.secondaryTextColor),
-                  ),
+                  )),
                 ],
               ),
               SliderTheme(
@@ -496,22 +594,22 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
       actions: [
         TextButton.icon(
           onPressed: _hasEdited ? _revert : null,
-          icon: Icon(Icons.undo, size: 15, color: _hasEdited ? theme.textColor : theme.secondaryTextColor.withValues(alpha: 0.4)),
-          label: Text(
+          icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.undo, size: 15, color: _hasEdited ? theme.textColor : theme.secondaryTextColor.withValues(alpha: 0.4))),
+          label: ThemeGradientMask(role: 'buttonText', child: Text(
             'Revert',
             style: TextStyle(color: _hasEdited ? theme.textColor : theme.secondaryTextColor.withValues(alpha: 0.4)),
-          ),
+          )),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: theme.buttonColor,
-            foregroundColor: theme.buttonTextColor,
+            foregroundColor: theme.buttonForegroundColor,
           ),
           onPressed: () {
             ref.read(themeProvider.notifier).applyGeneratedTheme(theme, persist: true);
             Navigator.pop(context);
           },
-          child: const Text('Done'),
+          child: ThemeGradientMask(role: 'text', child: const Text('Done')),
         ),
       ],
     );
@@ -538,22 +636,41 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
             width: active ? 1.2 : 0.8,
           ),
         ),
-        child: Text(
+        child: ThemeGradientMask(role: 'secondaryText', child: Text(
           label,
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.bold,
             color: active ? theme.buttonColor : theme.secondaryTextColor,
           ),
-        ),
+        )),
       ),
     );
   }
 
   Widget _swatch(String label, Color color, Color borderColor, Color labelColor, VoidCallback onTap) {
+    const gradientKeys = <String, String>{
+      'Top': 'topPanel', 'Left': 'leftPanel', 'Right': 'rightPanel',
+      'Viewport': 'viewport', 'Controls': 'viewportControls', 'Timeline': 'timeline',
+      'Card Bg': 'cardSurface', 'Border': 'border', 'Text': 'text',
+      '2nd Text': 'secondaryText', 'Button': 'button', 'Btn Text': 'buttonText',
+      'Select': 'selectionBorder', 'Error': 'error', 'Playhead': 'playhead',
+      'Export': 'export', 'Range': 'range', 'Clip': 'clip', 'Caption': 'textTrack',
+      'Audio': 'waveform', 'Matte': 'underlay',
+      'Share': 'captionStyleShare', 'Import': 'captionStyleImport',
+      'Voiceover': 'voiceOverImport', 'Add Media': 'timelineAddMedia',
+      'Import Folder': 'timelineImportFolder',
+    };
+    final gradient = gradientKeys[label] == null
+        ? null
+        : ref.read(themeProvider).gradientFor(gradientKeys[label]!);
+    String hex(Color c) => '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+    final tooltip = gradient == null
+        ? 'Click to change $label colour (${hex(color)})'
+        : 'Current ${gradient.kind.label} gradient: ${hex(gradient.stops.first.color)} to ${hex(gradient.stops.last.color)}';
     return Expanded(
       child: Tooltip(
-        message: 'Click to change $label colour',
+        message: tooltip,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(4),
@@ -565,7 +682,8 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
                   height: 20,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: BoxDecoration(
-                    color: color,
+                    color: gradient == null ? color : null,
+                    gradient: gradient?.toGradient(),
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: borderColor, width: 1.0),
                   ),
@@ -605,14 +723,14 @@ class _GlobalThemeWheelDialogState extends ConsumerState<GlobalThemeWheelDialog>
               width: selected ? 1.4 : 1.0,
             ),
           ),
-          child: Text(
+          child: ThemeGradientMask(role: 'button', child: Text(
             label,
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: selected ? FontWeight.bold : FontWeight.w500,
               color: selected ? theme.buttonColor : theme.textColor,
             ),
-          ),
+          )),
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class PlayheadNeedle extends StatelessWidget {
   final double positionX;
@@ -38,10 +39,13 @@ class PlayheadNeedle extends StatelessWidget {
             bottom: 0,
             width: 2,
             child: IgnorePointer(
-              child: Container(
-                width: 2,
-                height: height,
-                color: color,
+              child: ThemeGradientMask(
+                role: 'playhead',
+                child: Container(
+                  width: 2,
+                  height: height,
+                  color: color,
+                ),
               ),
             ),
           ),
@@ -57,9 +61,12 @@ class PlayheadNeedle extends StatelessWidget {
                 onHorizontalDragStart: onDragStart,
                 onHorizontalDragUpdate: onDragUpdate,
                 onHorizontalDragEnd: (_) => onDragEnd?.call(),
-                child: CustomPaint(
-                  size: const Size(16, 12),
-                  painter: _PlayheadMarkerPainter(color),
+                child: ThemeGradientMask(
+                  role: 'playhead',
+                  child: CustomPaint(
+                    size: const Size(16, 12),
+                    painter: _PlayheadMarkerPainter(color),
+                  ),
                 ),
               ),
             ),

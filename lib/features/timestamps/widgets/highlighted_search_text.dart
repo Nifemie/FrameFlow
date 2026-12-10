@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Returns true if [query] matches [text] or [timestampText] (case-insensitive).
 /// Supports multi-word queries where every token must appear in either field.
@@ -36,7 +37,7 @@ class HighlightedSearchText extends StatelessWidget {
         .map(RegExp.escape)
         .toList();
     if (terms.isEmpty || text.isEmpty) {
-      return Text(text, style: style);
+      return ThemeGradientMask(role: 'text', child: Text(text, style: style));
     }
 
     final pattern = RegExp(terms.join('|'), caseSensitive: false);

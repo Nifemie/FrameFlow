@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/asset_transform.dart';
 import '../../../models/image_item.dart';
+import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TransformGizmo extends ConsumerStatefulWidget {
   final AssetTransform transform;
@@ -129,11 +131,17 @@ class _TransformGizmoState extends ConsumerState<TransformGizmo> {
     final delta = details.globalPosition - _moveStartGlobal;
     final dx = delta.dx / (widget.canvasSize.width * 0.5);
     final dy = delta.dy / (widget.canvasSize.height * 0.5);
+    final grid = ref.read(previewGuideGridProvider);
+    final proposed = Offset(
+      (_moveStartPosX + dx).clamp(-2.0, 2.0),
+      (_moveStartPosY + dy).clamp(-2.0, 2.0),
+    );
+    final snapped = grid.snapPosition(proposed, widget.canvasSize);
     setState(() {
       _isInteracting = true;
       _current = _current.copyWith(
-        positionX: (_moveStartPosX + dx).clamp(-2.0, 2.0),
-        positionY: (_moveStartPosY + dy).clamp(-2.0, 2.0),
+        positionX: snapped.dx,
+        positionY: snapped.dy,
       );
       _activeFeedback =
           'X: ${(_current.positionX * 100).round()}%  Y: ${(_current.positionY * 100).round()}%';
@@ -318,7 +326,7 @@ class _TransformGizmoState extends ConsumerState<TransformGizmo> {
                           border: Border.all(color: Colors.white, width: 1.5),
                           boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
                         ),
-                        child: const Icon(Icons.rotate_right, size: 14, color: Colors.white),
+                        child: ThemeGradientMask(role: 'text', child: const Icon(Icons.rotate_right, size: 14, color: Colors.white)),
                       ),
                     ),
                   ),

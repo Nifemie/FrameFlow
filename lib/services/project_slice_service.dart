@@ -71,9 +71,22 @@ class ProjectSliceService {
       final clippedEnd = min(overlay.endMs, end);
       if (clippedEnd <= clippedStart) continue;
 
+      final slicedWordTimings = overlay.wordTimings
+          .where((cue) => cue.endMs > clippedStart && cue.startMs < clippedEnd)
+          .map((cue) {
+            final cueStart = max(cue.startMs, clippedStart) - start;
+            final cueEnd = min(cue.endMs, clippedEnd) - start;
+            return AudioWordCue(
+              text: cue.text,
+              startMs: cueStart,
+              endMs: max(cueStart, cueEnd),
+            );
+          })
+          .toList();
       slicedText.add(overlay.copyWith(
         startMs: clippedStart - start,
         durationMs: clippedEnd - clippedStart,
+        wordTimings: slicedWordTimings,
       ));
     }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'asset_bin_provider.dart';
+import '../models/preview_guide_grid.dart';
 
 /// Workspace Focus Modes as specified in the PRD.
 enum WorkspaceFocusMode {
@@ -45,6 +46,9 @@ final timelineZoomProvider = StateProvider<double>((ref) => 1.0);
 
 /// Tracks whether CapCut-style magnetic snapping is active on the timeline.
 final snappingEnabledProvider = StateProvider<bool>((ref) => true);
+
+/// Configurable composition guides and snapping in the preview viewport.
+final previewGuideGridProvider = StateProvider<PreviewGuideGrid>((ref) => const PreviewGuideGrid());
 
 /// Preview playback decoding quality (controls decode resolution & filter quality
 /// for smooth playback on low-end PCs; never affects final FFmpeg export quality).

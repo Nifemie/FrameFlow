@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class ProjectRenameDialog extends StatefulWidget {
   final String currentName;
@@ -42,7 +43,7 @@ class _ProjectRenameDialogState extends State<ProjectRenameDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: Theme.of(context).cardColor,
-      title: Text('Rename Project', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+      title: ThemeGradientMask(role: 'text', child: Text('Rename Project', style: TextStyle(fontSize: 14, color: AppColors.textPrimary))),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -50,11 +51,15 @@ class _ProjectRenameDialogState extends State<ProjectRenameDialog> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue),
+          style: AppTheme.withRoleGradient(
+            ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue),
+            AppColors.current,
+            'clip',
+          ),
           onPressed: _submit,
-          child: Text('Save', style: TextStyle(color: AppColors.textPrimary)),
+          child: ThemeGradientMask(role: 'text', child: Text('Save', style: TextStyle(color: AppColors.textPrimary))),
         ),
       ],
     );

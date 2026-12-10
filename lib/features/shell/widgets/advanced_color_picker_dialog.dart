@@ -7,6 +7,7 @@ import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../core/widgets/gradient_editor.dart';
 import '../../../models/gradient_spec.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AdvancedColorPickerDialog extends ConsumerStatefulWidget {
   final String title;
@@ -128,7 +129,8 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
             width: 18,
             height: 18,
             decoration: BoxDecoration(
-              color: _color,
+              color: _gradient == null ? _color : null,
+              gradient: _gradient?.toGradient(),
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.54)),
             ),
@@ -142,6 +144,8 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
       content: SizedBox(
         width: _gradientEnabled ? 400 : 360,
         child: SingleChildScrollView(
+          // Reserve space so the scrollbar cannot cover swatches or stops.
+          padding: const EdgeInsets.only(right: 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +168,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                   onChanged: _emitGradient,
                 ),
                 const SizedBox(height: 12),
-                Text('Selected Stop Colour', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                ThemeGradientMask(role: 'secondaryText', child: Text('Selected Stop Colour', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
                 const SizedBox(height: 8),
               ],
               // Mode selector: Wheel | HSL | RGB
@@ -278,20 +282,20 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
               ),
 
               const SizedBox(height: 14),
-              Divider(height: 1, color: Theme.of(context).dividerColor),
+              ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
               const SizedBox(height: 10),
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  ThemeGradientMask(role: 'secondaryText', child: Text(
                     'Recommended Colors',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
-                  ),
+                  )),
                   TextButton.icon(
                     onPressed: () => recNotifier.addColor(_color),
-                    icon: Icon(Icons.add, size: 13, color: Theme.of(context).colorScheme.primary),
-                    label: Text('Add Current', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary)),
+                    icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.add, size: 13, color: Theme.of(context).colorScheme.primary)),
+                    label: ThemeGradientMask(role: 'buttonText', child: Text('Add Current', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary))),
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       minimumSize: Size.zero,
@@ -337,7 +341,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
                               shape: BoxShape.circle,
                               border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
                             ),
-                            child: Icon(Icons.close, size: 9, color: AppColors.textSecondary),
+                            child: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.close, size: 9, color: AppColors.textSecondary)),
                           ),
                         ),
                       ),
@@ -356,7 +360,7 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
             foregroundColor: Theme.of(context).colorScheme.onPrimary,
           ),
           onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
+          child: ThemeGradientMask(role: 'text', child: const Text('Done')),
         ),
       ],
     );
@@ -378,14 +382,14 @@ class _AdvancedColorPickerDialogState extends ConsumerState<AdvancedColorPickerD
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
           ),
-          child: Text(
+          child: ThemeGradientMask(role: 'secondaryText', child: Text(
             label,
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               color: active ? Theme.of(context).colorScheme.primary : AppColors.textSecondary,
             ),
-          ),
+          )),
         ),
       ),
     );
@@ -417,8 +421,8 @@ class _LabeledSlider extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-            Text(valueText, style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'secondaryText', child: Text(label, style: TextStyle(fontSize: 11, color: AppColors.textSecondary))),
+            ThemeGradientMask(role: 'text', child: Text(valueText, style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: AppColors.textPrimary))),
           ],
         ),
         SliderTheme(

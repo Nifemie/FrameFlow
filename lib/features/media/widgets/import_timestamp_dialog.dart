@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../timestamps/services/csv_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class ImportTimestampDialog extends StatefulWidget {
   final int imageCount;
@@ -44,11 +45,11 @@ class _ImportTimestampDialogState extends State<ImportTimestampDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [
-          Icon(Icons.timer, color: Theme.of(context).colorScheme.primary, size: 20),
+          ThemeGradientMask(role: 'button', child: Icon(Icons.timer, color: Theme.of(context).colorScheme.primary, size: 20)),
           const SizedBox(width: 8),
-          Text('Paste Folder Timestamps', style: TextStyle(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+          ThemeGradientMask(role: 'text', child: Text('Paste Folder Timestamps', style: TextStyle(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.bold))),
           const Spacer(),
-          Text('${_parsed.length}/${widget.imageCount} set', style: TextStyle(fontSize: 11, color: AppColors.exportGreen)),
+          ThemeGradientMask(role: 'success', child: Text('${_parsed.length}/${widget.imageCount} set', style: TextStyle(fontSize: 11, color: AppColors.exportGreen))),
         ],
       ),
       content: SizedBox(
@@ -56,7 +57,7 @@ class _ImportTimestampDialogState extends State<ImportTimestampDialog> {
         height: 260,
         child: Column(
           children: [
-            Text('Paste timestamps or ranges for blank gaps (e.g. 00:04, 00:10 - 00:15):', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            ThemeGradientMask(role: 'secondaryText', child: Text('Paste timestamps or ranges for blank gaps (e.g. 00:04, 00:10 - 00:15):', style: TextStyle(fontSize: 11, color: AppColors.textSecondary))),
             const SizedBox(height: 8),
             Expanded(
               child: TextField(
@@ -78,16 +79,20 @@ class _ImportTimestampDialogState extends State<ImportTimestampDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
         if (_parsed.isNotEmpty)
           TextButton(
             onPressed: () => Navigator.of(context).pop(<String>[]),
-            child: Text('Clear', style: TextStyle(color: AppColors.errorRed)),
+            child: ThemeGradientMask(role: 'error', child: Text('Clear', style: TextStyle(color: AppColors.errorRed))),
           ),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue, foregroundColor: AppColors.onAccent),
+          style: AppTheme.withRoleGradient(
+            ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue, foregroundColor: AppColors.on(AppColors.clipBlue)),
+            AppColors.current,
+            'clip',
+          ),
           onPressed: () => Navigator.of(context).pop(_parsed),
-          child: Text('Apply ${_parsed.length} Timestamps'),
+          child: ThemeGradientMask(role: 'text', child: Text('Apply ${_parsed.length} Timestamps')),
         ),
       ],
     );

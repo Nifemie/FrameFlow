@@ -13,6 +13,7 @@ import 'audio_range_dialog.dart';
 import '../../../services/playback_controller.dart';
 import '../../../services/video_playback_engine.dart';
 import '../../timestamps/widgets/bulk_timestamp_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AudioPropertiesEditor extends ConsumerWidget {
   final AudioClipItem clip;
@@ -35,16 +36,16 @@ class AudioPropertiesEditor extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.music_note, size: 16, color: Theme.of(context).colorScheme.primary),
+                  ThemeGradientMask(role: 'button', child: Icon(Icons.music_note, size: 16, color: Theme.of(context).colorScheme.primary)),
                   SizedBox(width: 6),
-                  Text(
+                  ThemeGradientMask(role: 'text', child: Text(
                     'Audio Clip',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                  ),
+                  )),
                 ],
               ),
               IconButton(
-                icon: Icon(Icons.close, size: 14, color: AppColors.textSecondary),
+                icon: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.close, size: 14, color: AppColors.textSecondary)),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
                 onPressed: () => ref.read(selectedAudioClipIdProvider.notifier).state = null,
@@ -52,18 +53,18 @@ class AudioPropertiesEditor extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
+          ThemeGradientMask(role: 'mutedText', child: Text(
             clip.fileName,
             style: TextStyle(fontSize: 11, color: AppColors.textMuted),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-          ),
+          )),
           const SizedBox(height: 14),
-          Divider(height: 1, color: Theme.of(context).dividerColor),
+          ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
           const SizedBox(height: 14),
 
           // Timing & Timestamp Section
-          Text('TIMING & TIMESTAMPS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.8)),
+          ThemeGradientMask(role: 'secondaryText', child: Text('TIMING & TIMESTAMPS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.8))),
           const SizedBox(height: 8),
           _AudioTimestampEditor(clip: clip),
           const SizedBox(height: 10),
@@ -78,11 +79,11 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
               ),
-              icon: Icon(Icons.playlist_add_check, size: 15, color: Theme.of(context).colorScheme.primary),
-              label: const Text(
+              icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.playlist_add_check, size: 15, color: Theme.of(context).colorScheme.primary)),
+              label: ThemeGradientMask(role: 'buttonText', child: const Text(
                 'Bulk Timestamps / CSV...',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-              ),
+              )),
               onPressed: () => showDialog(
                 context: context,
                 builder: (_) => const BulkTimestampDialog(
@@ -106,7 +107,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                   onPressed: () {
                     ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, 0);
                   },
-                  child: Text('Start at 00:00', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                  child: ThemeGradientMask(role: 'text', child: Text('Start at 00:00', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                 ),
               ),
               const SizedBox(width: 6),
@@ -120,7 +121,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                     final playheadMs = ref.read(playheadPositionProvider);
                     ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, playheadMs);
                   },
-                  child: Text('Snap to Playhead', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                  child: ThemeGradientMask(role: 'text', child: Text('Snap to Playhead', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                 ),
               ),
             ],
@@ -143,21 +144,21 @@ class AudioPropertiesEditor extends ConsumerWidget {
                       value: img.startMs,
                       child: Row(
                         children: [
-                          Icon(img.isVideo ? Icons.movie : Icons.image, size: 13, color: Theme.of(context).colorScheme.primary),
+                          ThemeGradientMask(role: 'button', child: Icon(img.isVideo ? Icons.movie : Icons.image, size: 13, color: Theme.of(context).colorScheme.primary)),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: Text(
+                            child: ThemeGradientMask(role: 'text', child: Text(
                               'Clip #${img.orderIndex + 1}: ${img.displayName}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 11, color: AppColors.textPrimary),
-                            ),
+                            )),
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          ThemeGradientMask(role: 'button', child: Text(
                             TimeParser.formatStandard(img.startMs),
                             style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
-                          ),
+                          )),
                         ],
                       ),
                     ),
@@ -172,14 +173,14 @@ class AudioPropertiesEditor extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.photo_library_outlined, size: 12, color: Theme.of(context).colorScheme.primary),
+                      ThemeGradientMask(role: 'button', child: Icon(Icons.photo_library_outlined, size: 12, color: Theme.of(context).colorScheme.primary)),
                       SizedBox(width: 6),
-                      Text(
+                      ThemeGradientMask(role: 'button', child: Text(
                         'Align to Image in Timeline...',
                         style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
-                      ),
+                      )),
                       Spacer(),
-                      Icon(Icons.arrow_drop_down, size: 16, color: Theme.of(context).colorScheme.primary),
+                      ThemeGradientMask(role: 'button', child: Icon(Icons.arrow_drop_down, size: 16, color: Theme.of(context).colorScheme.primary)),
                     ],
                   ),
                 ),
@@ -200,7 +201,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
                     final target = max(0, clip.startTimelineMs - 1000);
                     ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, target);
                   },
-                  child: Text('◀ -1s', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                  child: ThemeGradientMask(role: 'text', child: Text('◀ -1s', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                 ),
               ),
               const SizedBox(width: 6),
@@ -214,20 +215,20 @@ class AudioPropertiesEditor extends ConsumerWidget {
                     final target = clip.startTimelineMs + 1000;
                     ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, target);
                   },
-                  child: Text('+1s ▶', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                  child: ThemeGradientMask(role: 'text', child: Text('+1s ▶', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          Divider(height: 1, color: Theme.of(context).dividerColor),
+          ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
           const SizedBox(height: 14),
 
           // Volume & Mute Controls
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('AUDIO PLAYBACK & VOLUME', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.8)),
+              ThemeGradientMask(role: 'secondaryText', child: Text('AUDIO PLAYBACK & VOLUME', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.8))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -238,14 +239,14 @@ class AudioPropertiesEditor extends ConsumerWidget {
                     width: 0.8,
                   ),
                 ),
-                child: Text(
+                child: ThemeGradientMask(role: 'error', child: Text(
                   isClipMuted ? 'MUTED' : '${(clip.volume * 100).round()}%',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.bold,
                     color: isClipMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
                   ),
-                ),
+                )),
               ),
             ],
           ),
@@ -260,7 +261,9 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 backgroundColor: isClipMuted
                     ? AppColors.errorRed.withValues(alpha: 0.2)
                     : Theme.of(context).colorScheme.surfaceContainerHighest,
-                foregroundColor: isClipMuted ? AppColors.errorRed : AppColors.textPrimary,
+                foregroundColor: AppColors.on(isClipMuted
+                    ? AppColors.errorRed.withValues(alpha: 0.2)
+                    : Theme.of(context).colorScheme.surfaceContainerHighest),
                 side: BorderSide(
                   color: isClipMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
                   width: 1.2,
@@ -268,19 +271,11 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 elevation: 0,
               ),
-              icon: Icon(
-                isClipMuted ? Icons.volume_off : Icons.volume_up,
-                size: 16,
-                color: isClipMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
-              ),
-              label: Text(
+              icon: ThemeGradientMask(role: 'buttonText', child: Icon(isClipMuted ? Icons.volume_off : Icons.volume_up, size: 16)),
+              label: ThemeGradientMask(role: 'buttonText', child: Text(
                 isClipMuted ? 'Muted (Click to Unmute)' : 'Mute Audio',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: isClipMuted ? AppColors.errorRed : AppColors.textPrimary,
-                ),
-              ),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              )),
               onPressed: () {
                 if (isClipMuted) {
                   // Restore volume and unmute track
@@ -339,7 +334,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Divider(height: 1, color: Theme.of(context).dividerColor),
+          ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
           const SizedBox(height: 14),
 
           // Audio Source Range (In - Out)
@@ -356,19 +351,19 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Audio Source Range', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                    ThemeGradientMask(role: 'button', child: Text('Audio Source Range', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary))),
                     if (clip.sourceDurationMs != null && clip.sourceDurationMs! > 0)
-                      Text(
+                      ThemeGradientMask(role: 'mutedText', child: Text(
                         'Total: ${TimeParser.formatStandard(clip.sourceDurationMs!)}',
                         style: TextStyle(fontSize: 9.5, color: AppColors.textMuted),
-                      ),
+                      )),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
+                ThemeGradientMask(role: 'text', child: Text(
                   '${TimeParser.formatStandard(clip.fileStartOffsetMs)} → ${TimeParser.formatStandard(clip.fileStartOffsetMs + clip.durationMs)}',
                   style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                ),
+                )),
                 const SizedBox(height: 6),
                 SizedBox(
                   width: double.infinity,
@@ -378,8 +373,8 @@ class AudioPropertiesEditor extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       side: BorderSide(color: Theme.of(context).colorScheme.primary),
                     ),
-                    icon: Icon(Icons.graphic_eq, size: 13, color: Theme.of(context).colorScheme.primary),
-                    label: Text('Cut / Set Range (In - Out)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+                    icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.graphic_eq, size: 13, color: Theme.of(context).colorScheme.primary)),
+                    label: ThemeGradientMask(role: 'buttonText', child: Text('Cut / Set Range (In - Out)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold))),
                     onPressed: () => showDialog(context: context, builder: (_) => AudioRangeDialog(clip: clip)),
                   ),
                 ),
@@ -387,11 +382,11 @@ class AudioPropertiesEditor extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Divider(height: 1, color: Theme.of(context).dividerColor),
+          ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
           const SizedBox(height: 14),
 
           // Split & Cut Operations
-          Text('SPLIT & EDIT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.8)),
+          ThemeGradientMask(role: 'secondaryText', child: Text('SPLIT & EDIT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.8))),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -409,11 +404,11 @@ class AudioPropertiesEditor extends ConsumerWidget {
                         backgroundColor: canSplit ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15) : null,
                         side: BorderSide(color: canSplit ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
                       ),
-                      icon: Icon(Icons.content_cut, size: 13, color: Theme.of(context).colorScheme.primary),
-                      label: Text(
+                      icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.content_cut, size: 13, color: Theme.of(context).colorScheme.primary)),
+                      label: ThemeGradientMask(role: 'buttonText', child: Text(
                         canSplit ? 'Split at Playhead (S)' : 'Move Playhead & Split',
                         style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-                      ),
+                      )),
                       onPressed: () {
                         final curMs = ref.read(playheadPositionProvider);
                         final splitNow = curMs > clip.startTimelineMs + 100 && curMs < clip.endTimelineMs - 100;
@@ -439,8 +434,8 @@ class AudioPropertiesEditor extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
-                  icon: Icon(Icons.call_split, size: 13, color: AppColors.textSecondary),
-                  label: Text('Split in Half (50/50)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                  icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.call_split, size: 13, color: AppColors.textSecondary)),
+                  label: ThemeGradientMask(role: 'buttonText', child: Text('Split in Half (50/50)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                   onPressed: () {
                     ref.read(projectProvider.notifier).splitSpecificAudioClip(clip.id);
                   },
@@ -449,7 +444,7 @@ class AudioPropertiesEditor extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Divider(height: 1, color: Theme.of(context).dividerColor),
+          ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
           const SizedBox(height: 14),
 
           // Delete Action
@@ -460,8 +455,8 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 side: BorderSide(color: AppColors.errorRed.withValues(alpha: 0.6)),
               ),
-              icon: Icon(Icons.delete_outline, size: 14, color: AppColors.errorRed),
-              label: Text('Delete Audio Clip (Del)', style: TextStyle(fontSize: 11, color: AppColors.errorRed, fontWeight: FontWeight.bold)),
+              icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.delete_outline, size: 14, color: AppColors.errorRed)),
+              label: ThemeGradientMask(role: 'buttonText', child: Text('Delete Audio Clip (Del)', style: TextStyle(fontSize: 11, color: AppColors.errorRed, fontWeight: FontWeight.bold))),
               onPressed: () {
                 ref.read(projectProvider.notifier).deleteAudioClip(clip.id);
                 ref.read(selectedAudioClipIdProvider.notifier).state = null;
@@ -491,14 +486,14 @@ class AudioPropertiesEditor extends ConsumerWidget {
                 width: isCurrent ? 1.0 : 0.5,
               ),
             ),
-            child: Text(
+            child: ThemeGradientMask(role: 'button', child: Text(
               label,
               style: TextStyle(
                 fontSize: 9.5,
                 fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
                 color: isCurrent ? Theme.of(context).colorScheme.primary : AppColors.textPrimary.withValues(alpha: 0.7),
               ),
-            ),
+            )),
           ),
         ),
       ),
@@ -566,12 +561,12 @@ class _AudioTimestampEditorState extends ConsumerState<_AudioTimestampEditor> {
           Row(
             children: [
               Expanded(
-                child: Text('Start Timestamp', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                child: ThemeGradientMask(role: 'text', child: Text('Start Timestamp', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
               ),
-              Text(
+              ThemeGradientMask(role: 'mutedText', child: Text(
                 'End: ${TimeParser.formatStandard(widget.clip.endTimelineMs)}',
                 style: TextStyle(fontSize: 10, fontFamily: 'monospace', color: AppColors.textMuted),
-              ),
+              )),
             ],
           ),
           const SizedBox(height: 6),
@@ -603,26 +598,26 @@ class _AudioTimestampEditorState extends ConsumerState<_AudioTimestampEditor> {
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: AppColors.onAccent,
+                    foregroundColor: AppColors.on(Theme.of(context).colorScheme.primary),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                   ),
                   onPressed: () => _submitStart(_startCtrl.text),
-                  child: const Text('Set', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: ThemeGradientMask(role: 'text', child: const Text('Set', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
                 ),
               ),
             ],
           ),
           if (_error != null) ...[
             const SizedBox(height: 4),
-            Text(_error!, style: TextStyle(fontSize: 10, color: AppColors.errorRed)),
+            ThemeGradientMask(role: 'error', child: Text(_error!, style: TextStyle(fontSize: 10, color: AppColors.errorRed))),
           ],
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Duration', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
-              Text(TimeParser.formatDetailed(widget.clip.durationMs), style: TextStyle(fontSize: 10.5, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'secondaryText', child: Text('Duration', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary))),
+              ThemeGradientMask(role: 'text', child: Text(TimeParser.formatDetailed(widget.clip.durationMs), style: TextStyle(fontSize: 10.5, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
             ],
           ),
           if (widget.clip.fileStartOffsetMs > 0) ...[
@@ -630,8 +625,8 @@ class _AudioTimestampEditorState extends ConsumerState<_AudioTimestampEditor> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Source Offset', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
-                Text(TimeParser.formatDetailed(widget.clip.fileStartOffsetMs), style: TextStyle(fontSize: 10.5, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                ThemeGradientMask(role: 'secondaryText', child: Text('Source Offset', style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary))),
+                ThemeGradientMask(role: 'text', child: Text(TimeParser.formatDetailed(widget.clip.fileStartOffsetMs), style: TextStyle(fontSize: 10.5, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
               ],
             ),
           ],

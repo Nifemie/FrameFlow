@@ -9,17 +9,20 @@ import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/caption_timing_helper.dart';
 import '../../../services/emoji_text_helper.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AnimatedTextOverlay extends ConsumerStatefulWidget {
   final TextOverlayItem item;
   final int playheadMs;
   final GlobalKey? contentKey;
+  final Size viewportSize;
 
   const AnimatedTextOverlay({
     super.key,
     required this.item,
     required this.playheadMs,
     this.contentKey,
+    this.viewportSize = const Size(500, 300),
   });
 
   @override
@@ -147,12 +150,19 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final playheadMs = widget.playheadMs;
-    if (playheadMs < item.startMs || playheadMs > item.endMs) return const SizedBox.shrink();
-
     final isSelected = ref.watch(selectedTextOverlayIdProvider) == item.id;
-    final elapsed = playheadMs - item.startMs;
-    final remaining = item.endMs - playheadMs;
+    final isWithinTime = widget.playheadMs >= item.startMs && widget.playheadMs <= item.endMs;
+    if (!isWithinTime && !isSelected) return const SizedBox.shrink();
+
+    // Keep the actively edited text visible in the preview even when the
+    // playhead is outside its timeline interval. This is preview-only; the
+    // item's actual timing and rendered export are unchanged.
+    final int previewPlayheadMs = isWithinTime
+        ? widget.playheadMs
+        : item.startMs +
+            min(max(0, item.animationDurationMs), max(0, item.durationMs - 1)).toInt();
+    final elapsed = previewPlayheadMs - item.startMs;
+    final remaining = item.endMs - previewPlayheadMs;
     final scaledDur = CaptionTimingHelper.resolveRelativeAnimDurations(
       animInMs: item.animationDurationMs,
       animOutMs: item.animationOutDurationMs,
@@ -321,11 +331,15 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                         },
                         onPanUpdate: (details) {
                           if (_isEditingInline) return;
-                          final box = context.findRenderObject() as RenderBox?;
-                          final w = (box != null && box.hasSize && box.size.width > 50) ? box.size.width : 500.0;
-                          final h = (box != null && box.hasSize && box.size.height > 50) ? box.size.height : 300.0;
-                          _dragX = (_dragX + (details.delta.dx / (w / 2.0))).clamp(-1.0, 1.0);
-                          _dragY = (_dragY + (details.delta.dy / (h / 2.0))).clamp(-1.0, 1.0);
+                          final w = widget.viewportSize.width > 50 ? widget.viewportSize.width : 500.0;
+                          final h = widget.viewportSize.height > 50 ? widget.viewportSize.height : 300.0;
+                          final proposed = Offset(
+                            (_dragX + details.delta.dx / (w / 2.0)).clamp(-1.0, 1.0),
+                            (_dragY + details.delta.dy / (h / 2.0)).clamp(-1.0, 1.0),
+                          );
+                          final snapped = ref.read(previewGuideGridProvider).snapPosition(proposed, widget.viewportSize);
+                          _dragX = snapped.dx;
+                          _dragY = snapped.dy;
                           ref.read(projectProvider.notifier).updateTextOverlay(
                             item.copyWith(positionX: _dragX, positionY: _dragY),
                             recordUndo: false,
@@ -401,7 +415,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                                   border: Border.all(color: Colors.white, width: 1.5),
                                   boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
                                 ),
-                                child: const Icon(Icons.rotate_right, size: 13, color: Colors.white),
+                                child: ThemeGradientMask(role: 'text', child: const Icon(Icons.rotate_right, size: 13, color: Colors.white)),
                               ),
                             ),
                           ),
@@ -445,6 +459,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     TextStyle baseStyle, {
     int charOffset = 0,
     bool isStroke = false,
+    bool useAccentGradient = false,
   }) {
     if (item.spanStyles.isEmpty || text.isEmpty) {
       return TextSpan(text: text, style: baseStyle);
@@ -482,7 +497,14 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
             fontStyle: s.isItalic != null
                 ? (s.isItalic! ? FontStyle.italic : FontStyle.normal)
                 : segStyle.fontStyle,
-            color: isStroke ? null : (s.textColor ?? segStyle.color),
+            color: isStroke || useAccentGradient || s.textGradient != null
+                ? null
+                : (s.textColor ?? segStyle.color),
+            foreground: !isStroke && !useAccentGradient && s.textGradient != null
+                ? (Paint()..shader = s.textGradient!.withOpacity(segStyle.color?.a ?? 1.0).createShader(
+                    Rect.fromLTWH(0, 0, max(1.0, text.length * (segStyle.fontSize ?? 20) * 0.7), segStyle.fontSize ?? 20),
+                  ))
+                : segStyle.foreground,
             backgroundColor: isStroke ? null : (s.backgroundColor ?? segStyle.backgroundColor),
           );
         }
@@ -554,7 +576,14 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     Widget buildText(TextStyle s, {bool isStroke = false}) {
       if (hasSpans) {
         return Text.rich(
-          _buildRichSpan(item, text, s, charOffset: charOffset, isStroke: isStroke),
+          _buildRichSpan(
+            item,
+            text,
+            s,
+            charOffset: charOffset,
+            isStroke: isStroke,
+            useAccentGradient: isActiveWord && item.accentGradient != null && !isStroke,
+          ),
           textAlign: item.textAlign,
         );
       }
@@ -575,11 +604,17 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     // Gradient fill: only for words drawn in the regular text colour (accent
     // words, contrast text and effect colours keep their own colours).
     final fillColor = scaledStyle.color;
-    final grad = item.textGradient;
+    final accentGradient = isActiveWord ? item.accentGradient : null;
+    final grad = accentGradient ?? item.textGradient;
+    final spanHasExplicitFill = item.spanStyles.any((span) =>
+        span.start < charOffset + text.length && span.end > charOffset &&
+        (span.textColor != null || span.textGradient != null));
     final useGradient = grad != null &&
-        item.effectMode != CaptionEffectMode.gradientText &&
+        (item.effectMode != CaptionEffectMode.gradientText || accentGradient != null) &&
         fillColor != null &&
-        (fillColor.toARGB32() & 0x00FFFFFF) == (item.textColor.toARGB32() & 0x00FFFFFF);
+        (!spanHasExplicitFill || accentGradient != null) &&
+        (accentGradient != null ||
+            (fillColor.toARGB32() & 0x00FFFFFF) == (item.textColor.toARGB32() & 0x00FFFFFF));
     Widget buildFill() {
       if (!useGradient) return buildText(scaledStyle);
       final g = grad.withOpacity(fillColor.a.clamp(0.0, 1.0));
@@ -657,7 +692,8 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                   : EdgeInsets.zero),
           decoration: item.accentHasBackground
               ? BoxDecoration(
-                  color: item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)),
+                  color: item.accentBackgroundGradient == null ? item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)) : null,
+                  gradient: item.accentBackgroundGradient?.withOpacity(item.accentBackgroundOpacity.clamp(0.0, 1.0)).toGradient(),
                   borderRadius: BorderRadius.circular(item.accentBackgroundRadius),
                 )
               : ((item.effectMode == CaptionEffectMode.activeWordBox || item.effectMode == CaptionEffectMode.wordChips)
@@ -732,7 +768,8 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                     )
                   : (isAct && item.accentHasBackground
                       ? BoxDecoration(
-                          color: item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)),
+                          color: item.accentBackgroundGradient == null ? item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)) : null,
+                          gradient: item.accentBackgroundGradient?.withOpacity(item.accentBackgroundOpacity.clamp(0.0, 1.0)).toGradient(),
                           borderRadius: BorderRadius.circular(item.accentBackgroundRadius),
                         )
                       : (item.effectMode == CaptionEffectMode.activeWordBox && isAct

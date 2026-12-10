@@ -14,6 +14,7 @@ import '../services/timeline_zoom_controller.dart';
 import 'asset_context_menus.dart';
 import 'clip_insert_button.dart';
 import 'clip_trim_handle.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TimelineClip extends ConsumerStatefulWidget {
   final ImageItem item;
@@ -151,7 +152,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Container(
               color: Theme.of(context).dividerColor,
-              child: Icon(Icons.image, size: 20, color: AppColors.textMuted),
+              child: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.image, size: 20, color: AppColors.textMuted)),
             ),
           ),
         ),
@@ -163,7 +164,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
     return Container(
       color: Colors.black54,
       child: Center(
-        child: Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary),
+        child: ThemeGradientMask(role: 'button', child: Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary)),
       ),
     );
   }
@@ -173,16 +174,24 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
     final isHoveredOrSelected = _isHovered || widget.isSelected;
     final isSwap = _dropSide == 2;
     final theme = ref.watch(themeProvider);
+    final borderRole = isSwap ? 'export' : (widget.isSelected ? 'button' : (item.isColorBackground ? 'underlay' : 'border'));
+    final borderWidth = (widget.isSelected || isSwap) ? 2.0 : 1.0;
 
-    return Container(
+    return ThemeGradientBorder(
+      role: borderRole,
+      borderRadius: BorderRadius.circular(3),
+      width: borderWidth,
+      child: Container(
       width: width, height: 64, margin: const EdgeInsets.only(right: 1),
       decoration: BoxDecoration(
         color: item.isColorBackground ? (item.backgroundColor ?? Theme.of(context).colorScheme.surfaceContainerHighest) : Theme.of(context).colorScheme.surfaceContainerHighest,
         gradient: item.isColorBackground ? item.backgroundGradient?.toGradient() : null,
         borderRadius: BorderRadius.circular(3),
         border: Border.all(
-          color: isSwap ? theme.exportColor : (widget.isSelected ? theme.buttonColor : (item.isColorBackground ? AppColors.matte : theme.borderColor)),
-          width: (widget.isSelected || isSwap) ? 2.0 : 1.0,
+          color: theme.gradientFor(borderRole) == null
+              ? (isSwap ? theme.exportColor : (widget.isSelected ? theme.buttonColor : (item.isColorBackground ? AppColors.matte : theme.borderColor)))
+              : Colors.transparent,
+          width: borderWidth,
         ),
         boxShadow: [if (widget.isSelected || isSwap) BoxShadow(color: (isSwap ? theme.exportColor : theme.buttonColor).withValues(alpha: 0.5), blurRadius: 6)],
       ),
@@ -223,16 +232,16 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                                 : (item.isColorBackground ? AppColors.matte : theme.clipColor),
                             borderRadius: BorderRadius.circular(2),
                           ),
-                          child: Text('#${item.orderIndex + 1}', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                          child: ThemeGradientMask(role: 'text', child: Text('#${item.orderIndex + 1}', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                         ),
                         if (isHoveredOrSelected && width >= 75) ...[
                           const SizedBox(width: 2),
-                          InkWell(onTap: () => _swapWith(item.orderIndex - 1), child: Icon(Icons.chevron_left, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7))),
-                          InkWell(onTap: () => _swapWith(item.orderIndex + 1), child: Icon(Icons.chevron_right, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                          InkWell(onTap: () => _swapWith(item.orderIndex - 1), child: ThemeGradientMask(role: 'text', child: Icon(Icons.chevron_left, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
+                          InkWell(onTap: () => _swapWith(item.orderIndex + 1), child: ThemeGradientMask(role: 'text', child: Icon(Icons.chevron_right, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                         ],
                         if (width >= 85) ...[
                           const SizedBox(width: 4),
-                          Expanded(child: Text(item.isColorBackground ? 'Color BG' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
+                          Expanded(child: ThemeGradientMask(role: 'text', child: Text(item.isColorBackground ? 'Color BG' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary)))),
                         ],
                       ],
                     ),
@@ -243,7 +252,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                           if (item.isMarked)
                             Padding(
                               padding: EdgeInsets.only(right: 4),
-                              child: Icon(Icons.bookmark, size: 12, color: AppColors.warningYellow),
+                              child: ThemeGradientMask(role: 'warning', child: Icon(Icons.bookmark, size: 12, color: AppColors.warningYellow)),
                             ),
                           Container(
                             constraints: const BoxConstraints(maxWidth: 36),
@@ -272,9 +281,9 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.swap_horiz, size: 12, color: AppColors.textPrimary),
+                      ThemeGradientMask(role: 'text', child: Icon(Icons.swap_horiz, size: 12, color: AppColors.textPrimary)),
                       SizedBox(width: 3),
-                      Text('Swap Content', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                      ThemeGradientMask(role: 'text', child: Text('Swap Content', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                     ],
                   ),
                 ),
@@ -285,6 +294,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
               Positioned(right: 0, top: 0, bottom: 0, width: 4, child: Container(decoration: BoxDecoration(color: AppColors.clipBlueLight, borderRadius: BorderRadius.circular(2), boxShadow: const [BoxShadow(color: Colors.cyanAccent, blurRadius: 6)]))),
           ],
         ),
+      ),
       ),
     );
   }
@@ -361,7 +371,7 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: item.isColorBackground
-                          ? Container(decoration: BoxDecoration(color: item.backgroundColor ?? Colors.purpleAccent, gradient: item.backgroundGradient?.toGradient()), child: const Icon(Icons.palette_outlined, size: 24, color: Colors.white70))
+                          ? Container(decoration: BoxDecoration(color: item.backgroundColor ?? Colors.purpleAccent, gradient: item.backgroundGradient?.toGradient()), child: ThemeGradientMask(role: 'text', child: const Icon(Icons.palette_outlined, size: 24, color: Colors.white70)))
                           : _buildMediaThumbnail(item),
                     ),
                     if (dragClips.length > 1)

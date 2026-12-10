@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../core/widgets/theme_gradient_mask.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -41,7 +42,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (_passwordCtrl.text != _confirmPasswordCtrl.text) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Passwords do not match'),
+            content: ThemeGradientMask(role: 'text', child: Text('Passwords do not match')),
             backgroundColor: AppColors.errorRed,
           ),
         );
@@ -111,16 +112,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(color: Theme.of(context).colorScheme.primary, width: 1),
                             ),
-                            child: Icon(
+                            child: ThemeGradientMask(role: 'button', child: Icon(
                               Icons.movie_creation_outlined,
                               color: Theme.of(context).colorScheme.primary,
                               size: 26,
-                            ),
+                            )),
                           ),
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text(
+                      ThemeGradientMask(role: 'text', child: Text(
                         AppConstants.appName,
                         style: TextStyle(
                           fontSize: 22,
@@ -128,11 +129,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           color: AppColors.textPrimary,
                           letterSpacing: 0.5,
                         ),
-                      ),
+                      )),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  ThemeGradientMask(role: 'secondaryText', child: Text(
                     _isSignUp
                         ? 'Create an account to start editing'
                         : 'Sign in to access your projects and studio',
@@ -141,7 +142,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
-                  ),
+                  )),
                   const SizedBox(height: 24),
 
                   // Tab Switcher (Sign In vs Create Account)
@@ -168,14 +169,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 color: !_isSignUp ? Theme.of(context).colorScheme.primary : Colors.transparent,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Text(
+                              child: ThemeGradientMask(role: 'secondaryText', child: Text(
                                 'Sign In',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: !_isSignUp ? AppColors.textPrimary : AppColors.textSecondary,
                                 ),
-                              ),
+                              )),
                             ),
                           ),
                         ),
@@ -193,14 +194,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 color: _isSignUp ? Theme.of(context).colorScheme.primary : Colors.transparent,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Text(
+                              child: ThemeGradientMask(role: 'secondaryText', child: Text(
                                 'Create Account',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: _isSignUp ? AppColors.textPrimary : AppColors.textSecondary,
                                 ),
-                              ),
+                              )),
                             ),
                           ),
                         ),
@@ -220,13 +221,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.error_outline, size: 16, color: AppColors.errorRed),
+                          ThemeGradientMask(role: 'error', child: Icon(Icons.error_outline, size: 16, color: AppColors.errorRed)),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
+                            child: ThemeGradientMask(role: 'error', child: Text(
                               authState.errorMessage!,
                               style: TextStyle(fontSize: 11, color: AppColors.errorRed),
-                            ),
+                            )),
                           ),
                         ],
                       ),
@@ -271,11 +272,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       label: 'Password',
                       icon: Icons.lock_outline,
                       suffixIcon: IconButton(
-                        icon: Icon(
+                        icon: ThemeGradientMask(role: 'secondaryText', child: Icon(
                           _obscurePassword ? Icons.visibility_off : Icons.visibility,
                           size: 16,
                           color: AppColors.textSecondary,
-                        ),
+                        )),
                         onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                       ),
                     ),
@@ -297,11 +298,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         label: 'Confirm Password',
                         icon: Icons.lock_clock_outlined,
                         suffixIcon: IconButton(
-                          icon: Icon(
+                          icon: ThemeGradientMask(role: 'secondaryText', child: Icon(
                             _obscureConfirm ? Icons.visibility_off : Icons.visibility,
                             size: 16,
                             color: AppColors.textSecondary,
-                          ),
+                          )),
                           onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
                         ),
                       ),
@@ -323,13 +324,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.verified, size: 14, color: AppColors.exportGreen),
+                          ThemeGradientMask(role: 'success', child: Icon(Icons.verified, size: 14, color: AppColors.exportGreen)),
                           SizedBox(width: 8),
                           Expanded(
-                            child: Text(
+                            child: ThemeGradientMask(role: 'text', child: Text(
                               'Free Early Access Plan is automatically enabled for all new accounts.',
                               style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)),
-                            ),
+                            )),
                           ),
                         ],
                       ),
@@ -354,15 +355,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ? SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
+                              child: ThemeGradientMask(role: 'text', child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 color: AppColors.textPrimary,
-                              ),
+                              )),
                             )
-                          : Text(
+                          : ThemeGradientMask(role: 'text', child: Text(
                               _isSignUp ? 'Create Account & Start' : 'Sign In',
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                            ),
+                            )),
                     ),
                   ),
 
@@ -372,21 +373,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Divider(color: Theme.of(context).dividerColor, thickness: 1),
+                        child: ThemeGradientMask(role: 'border', child: Divider(color: Theme.of(context).dividerColor, thickness: 1)),
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
+                        child: ThemeGradientMask(role: 'secondaryText', child: Text(
                           'OR',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textSecondary.withValues(alpha: 0.8),
                           ),
-                        ),
+                        )),
                       ),
                       Expanded(
-                        child: Divider(color: Theme.of(context).dividerColor, thickness: 1),
+                        child: ThemeGradientMask(role: 'border', child: Divider(color: Theme.of(context).dividerColor, thickness: 1)),
                       ),
                     ],
                   ),
@@ -430,14 +431,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Text(
+                          ThemeGradientMask(role: 'text', child: Text(
                             _isSignUp ? 'Sign up with Google' : 'Continue with Google',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
-                          ),
+                          )),
                         ],
                       ),
                     ),
@@ -459,7 +460,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     return InputDecoration(
       labelText: label,
       labelStyle: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-      prefixIcon: Icon(icon, size: 16, color: AppColors.textSecondary),
+      prefixIcon: ThemeGradientMask(role: 'secondaryText', child: Icon(icon, size: 16, color: AppColors.textSecondary)),
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,

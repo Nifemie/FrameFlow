@@ -9,6 +9,7 @@ import '../../../providers/manual_timeline_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../services/csv_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Dialog to create, name, save, edit, and apply Manual Timeline presets.
 class ManualTimelinesDialog extends ConsumerStatefulWidget {
@@ -141,7 +142,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
       _error = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Saved manual timeline "$name" (${slots.length} slots).')),
+      SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Saved manual timeline "$name" (${slots.length} slots).'))),
     );
   }
 
@@ -153,7 +154,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
         );
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Applied "${preset.name}" to timeline!')),
+      SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Applied "${preset.name}" to timeline!'))),
     );
   }
 
@@ -168,9 +169,9 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       title: Row(
         children: [
-          Icon(Icons.playlist_add_check_circle_outlined, size: 20, color: theme.buttonColor),
+          ThemeGradientMask(role: 'button', child: Icon(Icons.playlist_add_check_circle_outlined, size: 20, color: theme.buttonColor)),
           const SizedBox(width: 8),
-          Text('Manual Timelines (Save & Reuse)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+          ThemeGradientMask(role: 'text', child: Text('Manual Timelines (Save & Reuse)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
         ],
       ),
       content: SizedBox(
@@ -187,7 +188,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                 children: [
                   Row(
                     children: [
-                      Text('SAVED TIMELINES', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7)),
+                      ThemeGradientMask(role: 'secondaryText', child: Text('SAVED TIMELINES', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7))),
                       const Spacer(),
                       if (tracks.isNotEmpty)
                         SizedBox(
@@ -201,7 +202,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                               contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             ),
                             items: tracks
-                                .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 11))))
+                                .map((t) => DropdownMenuItem(value: t.id, child: ThemeGradientMask(role: 'text', child: Text(t.name, style: const TextStyle(fontSize: 11)))))
                                 .toList(),
                             onChanged: (v) => setState(() => _selectedTrackId = v),
                           ),
@@ -219,11 +220,11 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(color: Theme.of(context).dividerColor),
                             ),
-                            child: Text(
+                            child: ThemeGradientMask(role: 'mutedText', child: Text(
                               'No saved manual timelines yet.\nCreate one on the right or capture from an existing track.',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-                            ),
+                            )),
                           )
                         : ListView.separated(
                             itemCount: presets.length,
@@ -245,26 +246,26 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(p.name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                                          ThemeGradientMask(role: 'text', child: Text(p.name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                                           const SizedBox(height: 2),
-                                          Text(
+                                          ThemeGradientMask(role: 'secondaryText', child: Text(
                                             '${p.slots.length} slot(s) • Total ${TimeParser.formatStandard(p.totalDurationMs)}',
                                             style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
-                                          ),
+                                          )),
                                         ],
                                       ),
                                     ),
                                     Tooltip(
                                       message: 'Apply to selected timeline track',
                                       child: IconButton(
-                                        icon: Icon(Icons.play_for_work, size: 17, color: AppColors.exportGreen),
+                                        icon: ThemeGradientMask(role: 'success', child: Icon(Icons.play_for_work, size: 17, color: AppColors.exportGreen)),
                                         onPressed: () => _applyPreset(p),
                                       ),
                                     ),
                                     Tooltip(
                                       message: 'Edit manual timeline',
                                       child: IconButton(
-                                        icon: Icon(Icons.edit_outlined, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+                                        icon: ThemeGradientMask(role: 'text', child: Icon(Icons.edit_outlined, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))),
                                         onPressed: () {
                                           setState(() {
                                             _editingId = p.id;
@@ -278,7 +279,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                                     Tooltip(
                                       message: 'Delete manual timeline',
                                       child: IconButton(
-                                        icon: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed),
+                                        icon: ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)),
                                         onPressed: () => ref.read(manualTimelinesProvider.notifier).deletePreset(p.id),
                                       ),
                                     ),
@@ -292,7 +293,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
               ),
             ),
             const SizedBox(width: 14),
-            VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
+            ThemeGradientMask(role: 'border', child: VerticalDivider(width: 1, color: Theme.of(context).dividerColor)),
             const SizedBox(width: 14),
 
             // Right: Create / Edit Form
@@ -303,17 +304,17 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                 children: [
                   Row(
                     children: [
-                      Text(
+                      ThemeGradientMask(role: 'secondaryText', child: Text(
                         _editingId == null ? 'CREATE MANUAL TIMELINE' : 'EDIT MANUAL TIMELINE',
                         style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary, letterSpacing: 0.7),
-                      ),
+                      )),
                       const Spacer(),
                       Tooltip(
                         message: 'Copy all clip start/end timings from the selected track',
                         child: TextButton.icon(
                           onPressed: _captureFromTrack,
-                          icon: Icon(Icons.download_outlined, size: 14, color: theme.buttonColor),
-                          label: Text('Capture Track', style: TextStyle(fontSize: 11, color: theme.buttonColor)),
+                          icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.download_outlined, size: 14, color: theme.buttonColor)),
+                          label: ThemeGradientMask(role: 'buttonText', child: Text('Capture Track', style: TextStyle(fontSize: 11, color: theme.buttonColor))),
                         ),
                       ),
                     ],
@@ -336,7 +337,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                   Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('Range (Start - End)', style: TextStyle(fontSize: 10.5)),
+                        label: ThemeGradientMask(role: 'text', child: const Text('Range (Start - End)', style: TextStyle(fontSize: 10.5))),
                         selected: _isRangeMode,
                         selectedColor: theme.rangeColor.withValues(alpha: 0.25),
                         side: BorderSide(color: _isRangeMode ? theme.rangeColor : Theme.of(context).dividerColor),
@@ -346,7 +347,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                       ),
                       const SizedBox(width: 6),
                       ChoiceChip(
-                        label: const Text('End Only', style: TextStyle(fontSize: 10.5)),
+                        label: ThemeGradientMask(role: 'text', child: const Text('End Only', style: TextStyle(fontSize: 10.5))),
                         selected: !_isRangeMode,
                         selectedColor: AppColors.warningYellow.withValues(alpha: 0.22),
                         side: BorderSide(color: !_isRangeMode ? AppColors.warningYellow : Theme.of(context).dividerColor),
@@ -379,7 +380,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                         ),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 4),
-                          child: Text('-', style: TextStyle(color: AppColors.textMuted)),
+                          child: ThemeGradientMask(role: 'mutedText', child: Text('-', style: TextStyle(color: AppColors.textMuted))),
                         ),
                       ],
                       Expanded(
@@ -409,7 +410,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                           minimumSize: const Size(0, 32),
                         ),
                         onPressed: _appendQuickSlot,
-                        child: const Text('+ Add', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        child: ThemeGradientMask(role: 'text', child: const Text('+ Add', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
                       ),
                     ],
                   ),
@@ -439,7 +440,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 6),
-                    Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                    ThemeGradientMask(role: 'error', child: Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
                   ],
                   const SizedBox(height: 10),
                   Row(
@@ -455,14 +456,14 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
                               _error = null;
                             });
                           },
-                          child: const Text('Cancel Edit'),
+                          child: ThemeGradientMask(role: 'text', child: const Text('Cancel Edit')),
                         ),
                       const SizedBox(width: 8),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: AppColors.onAccent),
                         onPressed: _savePreset,
-                        icon: const Icon(Icons.save_outlined, size: 15),
-                        label: Text(_editingId == null ? 'Save Timeline' : 'Update Timeline', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.save_outlined, size: 15)),
+                        label: ThemeGradientMask(role: 'buttonText', child: Text(_editingId == null ? 'Save Timeline' : 'Update Timeline', style: const TextStyle(fontWeight: FontWeight.bold))),
                       ),
                     ],
                   ),
@@ -473,7 +474,7 @@ class _ManualTimelinesDialogState extends ConsumerState<ManualTimelinesDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Close'))),
       ],
     );
   }

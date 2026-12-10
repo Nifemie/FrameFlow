@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/asset_transform.dart';
 import '../../../models/image_item.dart';
 import '../../../models/project.dart';
+import '../../../models/preview_guide_grid.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
@@ -17,6 +18,8 @@ import '../../../services/video_metadata_service.dart';
 import '../../../services/video_playback_engine.dart';
 import 'animated_text_overlay.dart';
 import 'transform_gizmo.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
+import '../../shell/widgets/advanced_color_picker_dialog.dart';
 
 class PreviewCanvas extends ConsumerStatefulWidget {
   final List<({ImageItem image, bool isVisible})> activeLayers;
@@ -27,6 +30,9 @@ class PreviewCanvas extends ConsumerStatefulWidget {
   final bool isTextTrackVisible;
   final List<String> bottomToTopTrackIds;
   final String textTrackId;
+  final List<String> textTrackIds;
+  final List<String> visibleTextTrackIds;
+  final String legacyTextTrackId;
 
   const PreviewCanvas({
     super.key,
@@ -38,6 +44,9 @@ class PreviewCanvas extends ConsumerStatefulWidget {
     this.isTextTrackVisible = true,
     this.bottomToTopTrackIds = const [],
     this.textTrackId = 'track_t1',
+    this.textTrackIds = const [],
+    this.visibleTextTrackIds = const [],
+    this.legacyTextTrackId = 'track_t1',
   });
 
   @override
@@ -49,6 +58,14 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
   final Map<String, GlobalKey> _textKeys = {};
   AssetTransform? _ephemeralTransform;
   String? _ephemeralId;
+  List<TextOverlayItem> _overlaysForTrack(String trackId) => widget.textOverlays
+      .where((item) => item.trackId == trackId || (item.trackId == null && trackId == widget.legacyTextTrackId))
+      .toList();
+
+  List<TextOverlayItem> get _textOverlaysInRenderOrder {
+    if (widget.textTrackIds.isEmpty) return widget.textOverlays;
+    return [for (final id in widget.bottomToTopTrackIds) if (widget.textTrackIds.contains(id)) ..._overlaysForTrack(id)];
+  }
 
   @override
   void initState() {
@@ -212,7 +229,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
         : Container(
             color: Colors.black,
             child: Center(
-              child: Icon(Icons.movie_creation_rounded, size: 40, color: Theme.of(context).colorScheme.primary),
+              child: ThemeGradientMask(role: 'button', child: Icon(Icons.movie_creation_rounded, size: 40, color: Theme.of(context).colorScheme.primary)),
             ),
           );
 
@@ -250,9 +267,9 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.broken_image, size: 48, color: AppColors.errorRed),
+          ThemeGradientMask(role: 'error', child: Icon(Icons.broken_image, size: 48, color: AppColors.errorRed)),
           const SizedBox(height: 8),
-          Text('Image file not found', style: TextStyle(color: AppColors.textMuted)),
+          ThemeGradientMask(role: 'mutedText', child: Text('Image file not found', style: TextStyle(color: AppColors.textMuted))),
           if (err != null)
             Padding(padding: const EdgeInsets.only(top: 4), child: Text('$err', style: const TextStyle(fontSize: 10, color: Colors.amber), maxLines: 2, textAlign: TextAlign.center)),
         ],
@@ -285,9 +302,11 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     final localPos = (box != null && box.hasSize) ? box.globalToLocal(globalPos) : null;
 
     bool hitTestText() {
-      if (!widget.isTextTrackVisible) return false;
-      for (int i = widget.textOverlays.length - 1; i >= 0; i--) {
-        final t = widget.textOverlays[i];
+      if (!widget.isTextTrackVisible && widget.visibleTextTrackIds.isEmpty) return false;
+      final ordered = _textOverlaysInRenderOrder;
+      for (int i = ordered.length - 1; i >= 0; i--) {
+        final t = ordered[i];
+        if (widget.visibleTextTrackIds.isNotEmpty && t.trackId != null && !widget.visibleTextTrackIds.contains(t.trackId)) continue;
         if (widget.playheadMs < t.startMs || widget.playheadMs > t.endMs) continue;
         final tBox = _textKeys[t.id]?.currentContext?.findRenderObject() as RenderBox?;
         if (tBox != null && tBox.hasSize) {
@@ -414,6 +433,77 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     );
   }
 
+  Future<void> _showGuideSettings(PreviewGuideGrid initial) async {
+    final xController = TextEditingController(text: '${initial.columns}');
+    final yController = TextEditingController(text: '${initial.rows}');
+    var visible = initial.visible;
+    var snapping = initial.snapEnabled;
+    var guideColor = initial.lineColor;
+    final result = await showDialog<PreviewGuideGrid>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Viewport guides'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [
+                Expanded(child: TextField(controller: xController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'X divisions', hintText: 'e.g. 3'))),
+                const SizedBox(width: 12),
+                Expanded(child: TextField(controller: yController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Y divisions', hintText: 'e.g. 3'))),
+              ]),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Show guide lines'), value: visible, onChanged: (v) => setDialogState(() => visible = v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Snap items to guides'), value: snapping, onChanged: (v) => setDialogState(() => snapping = v)),
+              Row(children: [
+                const Expanded(child: Text('Guide line colour')),
+                InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => AdvancedColorPickerDialog(
+                      title: 'Guide line colour',
+                      initialColor: guideColor,
+                      onColorChanged: (color) => setDialogState(() => guideColor = color),
+                    ),
+                  ),
+                  child: Container(
+                    width: 72,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: guideColor,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Theme.of(context).dividerColor),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.colorize,
+                      size: 16,
+                      color: guideColor.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              const Text('Snaps item centres to the nearest division line when within 12 px.', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              final columns = int.tryParse(xController.text.trim());
+              final rows = int.tryParse(yController.text.trim());
+              if (columns == null || rows == null || columns < 1 || rows < 1) return;
+              Navigator.pop(dialogContext, initial.copyWith(columns: columns, rows: rows, visible: visible, snapEnabled: snapping, lineColor: guideColor));
+            }, child: const Text('Apply')),
+          ],
+        ),
+      ),
+    );
+    xController.dispose();
+    yController.dispose();
+    if (result != null && mounted) ref.read(previewGuideGridProvider.notifier).state = result;
+  }
+
   @override
   Widget build(BuildContext context) {
     final selectedImageId = ref.watch(selectedImageIdProvider);
@@ -426,6 +516,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
+            final guideGrid = ref.watch(previewGuideGridProvider);
             return Stack(
               clipBehavior: Clip.none,
               children: [
@@ -449,32 +540,45 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                       children: [
                         if (widget.bottomToTopTrackIds.isNotEmpty)
                           for (final tid in widget.bottomToTopTrackIds) ...[
-                            if (tid == widget.textTrackId && widget.isTextTrackVisible)
-                              ...widget.textOverlays.map((item) {
+                            if (widget.textTrackIds.contains(tid) && widget.visibleTextTrackIds.contains(tid))
+                              ..._overlaysForTrack(tid).map((item) {
                                 final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
                                 return AnimatedTextOverlay(
                                   item: item,
                                   playheadMs: widget.playheadMs,
                                   contentKey: tKey,
+                                  viewportSize: canvasSize,
                                 );
                               })
                             else
                               ...visibleLayers
                                   .where((l) => l.image.trackId == tid)
                                   .map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
-                          ]
-                        else ...[
+                          ],
+                        if (widget.bottomToTopTrackIds.isNotEmpty && widget.textTrackIds.isEmpty && widget.isTextTrackVisible)
+                          ...widget.textOverlays.map((item) {
+                            final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
+                            return AnimatedTextOverlay(item: item, playheadMs: widget.playheadMs, contentKey: tKey, viewportSize: canvasSize);
+                          })
+                        else if (widget.bottomToTopTrackIds.isEmpty) ...[
                           ...visibleLayers.map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
-                          if (widget.isTextTrackVisible)
+                          if (widget.textTrackIds.isEmpty && widget.isTextTrackVisible)
                             ...widget.textOverlays.map((item) {
                               final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
                               return AnimatedTextOverlay(
                                 item: item,
                                 playheadMs: widget.playheadMs,
                                 contentKey: tKey,
+                                viewportSize: canvasSize,
                               );
                             }),
                         ],
+                        if (guideGrid.visible)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(painter: _ViewportGuidePainter(guideGrid.columns, guideGrid.rows, guideGrid.lineColor)),
+                            ),
+                          ),
                         if (widget.activeLayers.isEmpty && !widget.hasMedia)
                           Center(
                             child: Padding(
@@ -484,17 +588,31 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted),
+                                    ThemeGradientMask(role: 'mutedText', child: Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted)),
                                     SizedBox(height: 6),
-                                    Text('Preview Stage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                                    ThemeGradientMask(role: 'mutedText', child: Text('Preview Stage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
                                     SizedBox(height: 2),
-                                    Text('Add images or background to begin', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                                    ThemeGradientMask(role: 'mutedText', child: Text('Add images or background to begin', style: TextStyle(fontSize: 10, color: AppColors.textMuted))),
                                   ],
                                 ),
                               ),
                             ),
                           ),
                       ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Material(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(8),
+                    child: IconButton(
+                      tooltip: 'Viewport guides and snapping',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.grid_on, size: 18, color: guideGrid.visible ? Colors.amberAccent : Colors.white),
+                      onPressed: () => _showGuideSettings(guideGrid),
                     ),
                   ),
                 ),
@@ -523,4 +641,31 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
       ),
     );
   }
+}
+
+class _ViewportGuidePainter extends CustomPainter {
+  final int columns;
+  final int rows;
+  final Color lineColor;
+  const _ViewportGuidePainter(this.columns, this.rows, this.lineColor);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = lineColor.withValues(alpha: lineColor.a * 0.82)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    for (var i = 1; i < columns; i++) {
+      final x = size.width * i / columns;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (var i = 1; i < rows; i++) {
+      final y = size.height * i / rows;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ViewportGuidePainter oldDelegate) =>
+      oldDelegate.columns != columns || oldDelegate.rows != rows || oldDelegate.lineColor != lineColor;
 }

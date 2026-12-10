@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../models/gradient_spec.dart';
 import 'advanced_color_picker_dialog.dart';
 import 'global_theme_wheel_dialog.dart';
 import 'icon_colors_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class ThemeCustomizerDialog extends ConsumerWidget {
   const ThemeCustomizerDialog({super.key});
@@ -16,7 +18,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: Text('Save Custom Theme', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+        title: ThemeGradientMask(role: 'text', child: Text('Save Custom Theme', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -28,10 +30,10 @@ class ThemeCustomizerDialog extends ConsumerWidget {
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: const Text('Save'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Save')),
           ),
         ],
       ),
@@ -68,7 +70,12 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       (key: 'border', label: 'Border & Divider Colour', color: theme.borderColor),
       (key: 'secondaryText', label: 'Secondary Text Colour', color: theme.secondaryTextColor),
       (key: 'selectionBorder', label: 'Selection / Transform Box', color: theme.selectionBorderColor),
-      (key: 'buttonText', label: 'Button & Export Text', color: theme.buttonTextColor),
+      (key: 'buttonText', label: 'Button Text & Icons', color: theme.buttonTextColor),
+      (key: 'captionStyleShare', label: 'Caption Style — Share Button', color: theme.actionButtonColorFor('captionStyleShare', theme.buttonColor)),
+      (key: 'captionStyleImport', label: 'Caption Style — Import Button', color: theme.actionButtonColorFor('captionStyleImport', theme.buttonColor)),
+      (key: 'voiceOverImport', label: 'Import Voice-Over Button', color: theme.actionButtonColorFor('voiceOverImport', theme.textColor)),
+      (key: 'timelineAddMedia', label: 'Timeline — Add Media Button', color: theme.actionButtonColorFor('timelineAddMedia', theme.buttonColor)),
+      (key: 'timelineImportFolder', label: 'Timeline — Import Folder Button', color: theme.actionButtonColorFor('timelineImportFolder', theme.buttonColor)),
       (key: 'error', label: 'Error & Delete Colour', color: theme.errorColor),
       (key: 'underlay', label: 'Underlay / Matte Colour', color: theme.underlayColor),
       (key: 'accent', label: 'Accent / Highlight Colour', color: theme.accentColor),
@@ -83,9 +90,9 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       backgroundColor: Theme.of(context).cardColor,
       title: Row(
         children: [
-          Icon(Icons.palette_outlined, size: 18, color: theme.buttonColor),
+          ThemeGradientMask(role: 'button', child: Icon(Icons.palette_outlined, size: 18, color: theme.buttonColor)),
           const SizedBox(width: 8),
-          Text('Customize Appearance', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: theme.textColor)),
+          ThemeGradientMask(role: 'text', child: Text('Customize Appearance', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: theme.textColor))),
         ],
       ),
       content: SizedBox(
@@ -95,7 +102,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Theme Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor)),
+              ThemeGradientMask(role: 'secondaryText', child: Text('Theme Presets', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor))),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -252,11 +259,11 @@ class ThemeCustomizerDialog extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Saved Custom Themes', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor)),
+                  ThemeGradientMask(role: 'secondaryText', child: Text('Saved Custom Themes', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor))),
                   TextButton.icon(
                     onPressed: () => _promptSaveTheme(context, ref, theme),
-                    icon: Icon(Icons.bookmark_add_outlined, size: 13, color: theme.buttonColor),
-                    label: Text('Save Current Theme', style: TextStyle(fontSize: 11, color: theme.buttonColor)),
+                    icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.bookmark_add_outlined, size: 13, color: theme.buttonColor)),
+                    label: ThemeGradientMask(role: 'buttonText', child: Text('Save Current Theme', style: TextStyle(fontSize: 11, color: theme.buttonColor))),
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       minimumSize: Size.zero,
@@ -268,7 +275,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
               if (savedThemes.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text('No saved custom themes yet. Customize colors below and click "Save Current Theme".', style: TextStyle(fontSize: 11, color: theme.secondaryTextColor)),
+                  child: ThemeGradientMask(role: 'secondaryText', child: Text('No saved custom themes yet. Customize colors below and click "Save Current Theme".', style: TextStyle(fontSize: 11, color: theme.secondaryTextColor))),
                 )
               else ...[
                 const SizedBox(height: 6),
@@ -305,11 +312,11 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                               decoration: BoxDecoration(color: saved.colors.buttonColor, shape: BoxShape.circle),
                             ),
                             const SizedBox(width: 6),
-                            Text(saved.name, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: theme.textColor)),
+                            ThemeGradientMask(role: 'text', child: Text(saved.name, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: theme.textColor))),
                             const SizedBox(width: 6),
                             GestureDetector(
                               onTap: () => savedNotifier.deleteTheme(saved.id),
-                              child: Icon(Icons.close, size: 12, color: theme.secondaryTextColor),
+                              child: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.close, size: 12, color: theme.secondaryTextColor)),
                             ),
                           ],
                         ),
@@ -320,7 +327,7 @@ class ThemeCustomizerDialog extends ConsumerWidget {
               ],
 
               const SizedBox(height: 14),
-              Divider(height: 1, color: Theme.of(context).dividerColor),
+              ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
               const SizedBox(height: 12),
               InkWell(
                 onTap: () => showDialog<void>(
@@ -339,18 +346,18 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.color_lens_outlined, size: 17, color: theme.buttonColor),
+                      ThemeGradientMask(role: 'button', child: Icon(Icons.color_lens_outlined, size: 17, color: theme.buttonColor)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Global Color Wheel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor)),
-                            Text('Auto-generate full theme, text & icons live from one wheel', style: TextStyle(fontSize: 10, color: theme.secondaryTextColor)),
+                            ThemeGradientMask(role: 'text', child: Text('Global Color Wheel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor))),
+                            ThemeGradientMask(role: 'secondaryText', child: Text('Auto-generate full theme, text & icons live from one wheel', style: TextStyle(fontSize: 10, color: theme.secondaryTextColor))),
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+                      ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
@@ -371,32 +378,48 @@ class ThemeCustomizerDialog extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.apps, size: 17, color: theme.buttonColor),
+                      ThemeGradientMask(role: 'button', child: Icon(Icons.apps, size: 17, color: theme.buttonColor)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Icons', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor)),
-                            Text('Customize individual colors for all software icons', style: TextStyle(fontSize: 10, color: theme.secondaryTextColor)),
+                            ThemeGradientMask(role: 'text', child: Text('Icons', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor))),
+                            ThemeGradientMask(role: 'secondaryText', child: Text('Customize individual colors for all software icons', style: TextStyle(fontSize: 10, color: theme.secondaryTextColor))),
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right, size: 18, color: theme.secondaryTextColor),
+                      ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.chevron_right, size: 18, color: theme.secondaryTextColor)),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              Text('Custom Colors (Wheel, HSL, RGB & Recommended)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor)),
+              ThemeGradientMask(role: 'secondaryText', child: Text('Custom Colors (Wheel, HSL, RGB & Recommended)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor))),
+              const SizedBox(height: 4),
+              ThemeGradientMask(role: 'secondaryText', child: Text(
+                'Button Text & Icons styles the shared button role. Caption Share/Import, Voice-Over Import, and timeline Add Media/Import Folder use dedicated bars below. Individual icons are still editable in Icons.',
+                style: TextStyle(fontSize: 9.5, color: theme.secondaryTextColor),
+              )),
               const SizedBox(height: 8),
               ...items.map((item) => _ColorSettingRow(
                     label: item.label,
                     color: item.color,
+                    gradient: theme.gradientFor(item.key),
                     textColor: theme.textColor,
                     secondaryTextColor: theme.secondaryTextColor,
                     onColorPicked: (c) => notifier.updateColor(item.key, c),
+                    onGradientPicked: (g) => notifier.updateGradient(item.key, g),
                   )),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ElevatedButton.icon(
+                  onPressed: () {},
+                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.check_circle_outline, size: 15)),
+                  label: ThemeGradientMask(role: 'buttonText', child: const Text('Live button preview')),
+                ),
+              ),
             ],
           ),
         ),
@@ -404,15 +427,15 @@ class ThemeCustomizerDialog extends ConsumerWidget {
       actions: [
         TextButton(
           onPressed: notifier.applyDefaultTheme,
-          child: Text('Reset to Default', style: TextStyle(color: theme.secondaryTextColor)),
+          child: ThemeGradientMask(role: 'secondaryText', child: Text('Reset to Default', style: TextStyle(color: theme.secondaryTextColor))),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: theme.buttonColor,
-            foregroundColor: theme.buttonTextColor,
+            foregroundColor: theme.buttonForegroundColor,
           ),
           onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
+          child: ThemeGradientMask(role: 'text', child: const Text('Done')),
         ),
       ],
     );
@@ -482,7 +505,7 @@ class _PresetCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.bodyMedium?.color)),
-                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: Theme.of(context).textTheme.bodySmall?.color)),
+                  ThemeGradientMask(role: 'secondaryText', child: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: Theme.of(context).textTheme.bodySmall?.color))),
                 ],
               ),
             ),
@@ -497,16 +520,20 @@ class _PresetCard extends StatelessWidget {
 class _ColorSettingRow extends StatelessWidget {
   final String label;
   final Color color;
+  final GradientSpec? gradient;
   final Color textColor;
   final Color secondaryTextColor;
   final ValueChanged<Color> onColorPicked;
+  final ValueChanged<GradientSpec?> onGradientPicked;
 
   const _ColorSettingRow({
     required this.label,
     required this.color,
+    required this.gradient,
     required this.textColor,
     required this.secondaryTextColor,
     required this.onColorPicked,
+    required this.onGradientPicked,
   });
 
   String _hex(Color c) => '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
@@ -521,7 +548,9 @@ class _ColorSettingRow extends StatelessWidget {
           builder: (_) => AdvancedColorPickerDialog(
             title: label,
             initialColor: color,
+            initialGradient: gradient,
             onColorChanged: onColorPicked,
+            onGradientChanged: onGradientPicked,
           ),
         ),
         borderRadius: BorderRadius.circular(6),
@@ -535,13 +564,17 @@ class _ColorSettingRow extends StatelessWidget {
           child: Row(
             children: [
               Expanded(child: Text(label, style: TextStyle(fontSize: 12, color: textColor))),
-              Text(_hex(color), style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: secondaryTextColor)),
+              Text(
+                _hex(gradient == null ? color : gradient!.stops.first.color),
+                style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: secondaryTextColor),
+              ),
               const SizedBox(width: 10),
               Container(
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: color,
+                  color: gradient == null ? color : null,
+                  gradient: gradient?.toGradient(),
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: Theme.of(context).dividerColor),
                 ),

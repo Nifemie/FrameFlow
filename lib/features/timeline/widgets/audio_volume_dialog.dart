@@ -8,6 +8,7 @@ import '../../../models/audio_clip_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/playback_controller.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AudioVolumeDialog extends ConsumerStatefulWidget {
   final AudioClipItem clip;
@@ -46,14 +47,14 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [
-          Icon(Icons.audiotrack, color: Theme.of(context).colorScheme.primary, size: 20),
+          ThemeGradientMask(role: 'button', child: Icon(Icons.audiotrack, color: Theme.of(context).colorScheme.primary, size: 20)),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: ThemeGradientMask(role: 'text', child: Text(
               widget.clip.fileName,
               style: TextStyle(fontSize: 14, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
               overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -66,9 +67,9 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Volume Level', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                Text('${(_volume * 100).round()}%',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                ThemeGradientMask(role: 'secondaryText', child: Text('Volume Level', style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+                ThemeGradientMask(role: 'button', child: Text('${(_volume * 100).round()}%',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary))),
               ],
             ),
             ArrowStepSlider(
@@ -84,15 +85,15 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
                 ref.read(playbackControllerProvider).setLiveVolume(val);
               },
             ),
-            Divider(color: Theme.of(context).dividerColor, height: 16),
-            Text('Trim Duration', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            ThemeGradientMask(role: 'border', child: Divider(color: Theme.of(context).dividerColor, height: 16)),
+            ThemeGradientMask(role: 'secondaryText', child: Text('Trim Duration', style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
             const SizedBox(height: 6),
             Row(
               children: [
-                Text(
+                ThemeGradientMask(role: 'text', child: Text(
                   '${TimeParser.formatStandard(_durationMs)} (${(_durationMs / 1000).toStringAsFixed(1)}s)',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary.withValues(alpha: 0.7)),
-                ),
+                )),
                 const Spacer(),
                 _trimBtn('-1s', () => _adjustTrim(-1000)),
                 const SizedBox(width: 4),
@@ -104,7 +105,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
               ],
             ),
             if (canSplit) ...[
-              Divider(color: Theme.of(context).dividerColor, height: 16),
+              ThemeGradientMask(role: 'border', child: Divider(color: Theme.of(context).dividerColor, height: 16)),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -112,8 +113,8 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
                     foregroundColor: Theme.of(context).colorScheme.primary,
                     side: BorderSide(color: Theme.of(context).colorScheme.primary),
                   ),
-                  icon: const Icon(Icons.call_split, size: 16),
-                  label: Text('Split at Playhead (${TimeParser.formatStandard(playheadMs)})'),
+                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.call_split, size: 16)),
+                  label: ThemeGradientMask(role: 'buttonText', child: Text('Split at Playhead (${TimeParser.formatStandard(playheadMs)})')),
                   onPressed: () {
                     ref.read(projectProvider.notifier).splitAudioAtPlayhead(playheadMs);
                     Navigator.of(context).pop();
@@ -121,13 +122,13 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
                 ),
               ),
             ],
-            Divider(color: Theme.of(context).dividerColor, height: 16),
+            ThemeGradientMask(role: 'border', child: Divider(color: Theme.of(context).dividerColor, height: 16)),
             SizedBox(
               width: double.infinity,
               child: TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: AppColors.errorRed),
-                icon: const Icon(Icons.delete_outline, size: 16),
-                label: const Text('Delete Audio Track'),
+                icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.delete_outline, size: 16)),
+                label: ThemeGradientMask(role: 'buttonText', child: const Text('Delete Audio Track')),
                 onPressed: () {
                   ref.read(playbackControllerProvider).stopAudioIfActive(widget.clip.id);
                   ref.read(projectProvider.notifier).deleteAudioClip(widget.clip.id);
@@ -141,7 +142,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('Done', style: TextStyle(color: AppColors.textPrimary)),
+          child: ThemeGradientMask(role: 'text', child: Text('Done', style: TextStyle(color: AppColors.textPrimary))),
         ),
       ],
     );
@@ -158,7 +159,7 @@ class _AudioVolumeDialogState extends ConsumerState<AudioVolumeDialog> {
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: Theme.of(context).dividerColor),
         ),
-        child: Text(label, style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+        child: ThemeGradientMask(role: 'text', child: Text(label, style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../../../providers/selection_provider.dart';
 import '../../../services/animation_randomisation_engine.dart';
 import 'randomisation_preset_picker.dart';
 import 'randomisation_preview_table.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AnimationRandomisationDialog extends ConsumerStatefulWidget {
   const AnimationRandomisationDialog({super.key});
@@ -68,12 +69,12 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
               children: [
                 Icon(Icons.auto_awesome, color: AppColors.accentBlue, size: 22),
                 const SizedBox(width: 8),
-                Text('Intelligent Animation Randomisation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                ThemeGradientMask(role: 'text', child: Text('Intelligent Animation Randomisation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                 const Spacer(),
-                IconButton(icon: Icon(Icons.close, size: 18, color: AppColors.textMuted), onPressed: () => Navigator.of(context).pop()),
+                IconButton(icon: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.close, size: 18, color: AppColors.textMuted)), onPressed: () => Navigator.of(context).pop()),
               ],
             ),
-            Divider(height: 20, color: Theme.of(context).dividerColor),
+            ThemeGradientMask(role: 'border', child: Divider(height: 20, color: Theme.of(context).dividerColor)),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,7 +95,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                     ),
                   ),
                   const SizedBox(width: 16),
-                  VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
+                  ThemeGradientMask(role: 'border', child: VerticalDivider(width: 1, color: Theme.of(context).dividerColor)),
                   const SizedBox(width: 16),
                   Expanded(
                     flex: 5,
@@ -103,7 +104,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                       children: [
                         _buildControls(),
                         const SizedBox(height: 12),
-                        Text('Proposed Assignments Preview', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
+                        ThemeGradientMask(role: 'mutedText', child: Text('Proposed Assignments Preview', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
                         const SizedBox(height: 6),
                         Expanded(
                           child: RandomisationPreviewTable(
@@ -117,22 +118,26 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                 ],
               ),
             ),
-            Divider(height: 20, color: Theme.of(context).dividerColor),
+            ThemeGradientMask(role: 'border', child: Divider(height: 20, color: Theme.of(context).dividerColor)),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                TextButton(onPressed: () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
-                  icon: const Icon(Icons.casino_outlined, size: 16),
-                  label: const Text('Regenerate'),
+                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.casino_outlined, size: 16)),
+                  label: ThemeGradientMask(role: 'buttonText', child: const Text('Regenerate')),
                   onPressed: () => _regenerateAssignments(newSeed: Random().nextInt(10000)),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentBlue, foregroundColor: AppColors.onAccent),
-                  icon: const Icon(Icons.check, size: 16),
-                  label: Text('Apply to ${_previewAssignments.where((a) => a.preset != null).length} of ${_previewAssignments.length} Assets'),
+                  style: AppTheme.withRoleGradient(
+                    ElevatedButton.styleFrom(backgroundColor: AppColors.accentBlue, foregroundColor: AppColors.on(AppColors.accentBlue)),
+                    AppColors.current,
+                    'accent',
+                  ),
+                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.check, size: 16)),
+                  label: ThemeGradientMask(role: 'buttonText', child: Text('Apply to ${_previewAssignments.where((a) => a.preset != null).length} of ${_previewAssignments.length} Assets')),
                   onPressed: _previewAssignments.isEmpty ? null : _applyAndClose,
                 ),
               ],
@@ -154,7 +159,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                 isDense: true,
                 decoration: const InputDecoration(labelText: 'Distribution Mode', isDense: true),
                 dropdownColor: AppColors.cardSurface,
-                items: RandomisationDistributionMode.values.map((m) => DropdownMenuItem(value: m, child: Text(m.label, style: const TextStyle(fontSize: 11)))).toList(),
+                items: RandomisationDistributionMode.values.map((m) => DropdownMenuItem(value: m, child: ThemeGradientMask(role: 'text', child: Text(m.label, style: const TextStyle(fontSize: 11))))).toList(),
                 onChanged: (m) {
                   if (m != null) { setState(() => _config = _config.copyWith(distributionMode: m)); _regenerateAssignments(); }
                 },
@@ -167,7 +172,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
                 isDense: true,
                 decoration: const InputDecoration(labelText: 'Target Scope', isDense: true),
                 dropdownColor: AppColors.cardSurface,
-                items: RandomisationTargetScope.values.map((s) => DropdownMenuItem(value: s, child: Text(s.label, style: const TextStyle(fontSize: 11)))).toList(),
+                items: RandomisationTargetScope.values.map((s) => DropdownMenuItem(value: s, child: ThemeGradientMask(role: 'text', child: Text(s.label, style: const TextStyle(fontSize: 11))))).toList(),
                 onChanged: (s) {
                   if (s != null) { setState(() => _config = _config.copyWith(targetScope: s)); _regenerateAssignments(); }
                 },
@@ -178,7 +183,7 @@ class _AnimationRandomisationDialogState extends ConsumerState<AnimationRandomis
         const SizedBox(height: 6),
         Row(
           children: [
-            Text('Coverage: ${_config.percentage.round()}% (${_previewAssignments.where((a) => a.preset != null).length} of ${_previewAssignments.length} assets)', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+            ThemeGradientMask(role: 'mutedText', child: Text('Coverage: ${_config.percentage.round()}% (${_previewAssignments.where((a) => a.preset != null).length} of ${_previewAssignments.length} assets)', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
             Expanded(
               child: ArrowStepSlider(
                 value: _config.percentage, min: 0, max: 100, divisions: 20, activeColor: AppColors.accentBlue,

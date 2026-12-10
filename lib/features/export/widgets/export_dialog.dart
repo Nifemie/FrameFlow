@@ -10,6 +10,7 @@ import '../../../providers/project_provider.dart';
 import '../../../services/ffmpeg_service.dart';
 import '../models/export_config.dart';
 import 'export_progress_card.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 enum ExportScope { entire, selectedRange, multipleRanges }
 
@@ -150,9 +151,22 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
     _syncMultiEntriesToProvider(totalDurationMs);
   }
 
+  void _reportExportFailure(String message) {
+    if (!mounted) return;
+    setState(() {
+      _isExporting = false;
+      _isCompleted = false;
+      _statusText = message;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: ThemeGradientMask(role: 'error', child: Text(message)),
+      ),
+    );
+  }
+
   Future<void> _startExport() async {
     final project = ref.read(projectProvider);
-    if (project.images.isEmpty) return;
 
     List<ExportRange> rangesToExport = [];
     if (_scope == ExportScope.selectedRange) {
@@ -215,7 +229,13 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
             if (mounted) setState(() { _progress = pct; _statusText = msg; });
           },
         );
-        if (mounted && success) {
+        if (!success) {
+          _reportExportFailure(
+            'Export did not complete. Check the output path and FFmpeg setup.',
+          );
+          return;
+        }
+        if (mounted) {
           setState(() { _isCompleted = true; _progress = 1.0; _statusText = 'Video saved!'; });
         }
       } else {
@@ -248,7 +268,12 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
               }
             },
           );
-          if (!success) return;
+          if (!success) {
+            _reportExportFailure(
+              'Export of range ${idx + 1} did not complete. Check the output path and FFmpeg setup.',
+            );
+            return;
+          }
           _finalOutputPath = outPath;
         }
         if (mounted) {
@@ -262,7 +287,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
     } catch (e) {
       if (mounted) {
         setState(() => _isExporting = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Export error: $e'))));
       }
     }
   }
@@ -270,6 +295,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
   @override
   Widget build(BuildContext context) {
     final project = ref.watch(projectProvider);
+    final theme = AppColors.current;
 
     final parsedStart = TimeParser.parseToMs(_startCtrl.text.trim()) ?? 0;
     final parsedEnd = TimeParser.parseToMs(_endCtrl.text.trim()) ?? 0;
@@ -299,14 +325,14 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      Icon(Icons.movie_creation, color: AppColors.exportGreen, size: 20),
+                      ThemeGradientMask(role: 'success', child: Icon(Icons.movie_creation, color: AppColors.exportGreen, size: 20)),
                       SizedBox(width: 8),
-                      Text('Export Video Settings', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                      ThemeGradientMask(role: 'text', child: Text('Export Video Settings', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                     ]),
                     const SizedBox(height: 12),
 
                     // Export Scope Selector
-                    Text('Export Scope', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                    ThemeGradientMask(role: 'secondaryText', child: Text('Export Scope', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
                     const SizedBox(height: 6),
                     Row(
                       children: [
@@ -353,18 +379,18 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Text('Duration', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
-                                    Text(
+                                    ThemeGradientMask(role: 'mutedText', child: Text('Duration', style: TextStyle(fontSize: 10, color: AppColors.textMuted))),
+                                    ThemeGradientMask(role: 'success', child: Text(
                                       TimeParser.formatStandard(rangeDurationMs),
                                       style: TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
-                                    ),
+                                    )),
                                   ],
                                 ),
                               ],
                             ),
                             if (_rangeError != null) ...[
                               const SizedBox(height: 6),
-                              Text(_rangeError!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                              ThemeGradientMask(role: 'error', child: Text(_rangeError!, style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
                             ],
                           ],
                         ),
@@ -386,17 +412,17 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
+                                ThemeGradientMask(role: 'secondaryText', child: Text(
                                   'Custom Export Ranges (${_multiEntries.length})',
                                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
-                                ),
+                                )),
                                 ElevatedButton.icon(
                                   onPressed: () => _addEditableMultiRange(project.totalDurationMs),
-                                  icon: const Icon(Icons.add, size: 13),
-                                  label: const Text('Add Range', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.add, size: 13)),
+                                  label: ThemeGradientMask(role: 'buttonText', child: const Text('Add Range', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.exportGreen.withValues(alpha: 0.2),
-                                    foregroundColor: AppColors.exportGreen,
+                                    foregroundColor: AppColors.on(AppColors.exportGreen.withValues(alpha: 0.2)),
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     minimumSize: Size.zero,
                                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -406,7 +432,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                             ),
                             const SizedBox(height: 8),
                             if (_multiEntries.isEmpty)
-                              Text('No ranges yet. Click "+ Add Range" to create an editable range.', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted))
+                              ThemeGradientMask(role: 'mutedText', child: Text('No ranges yet. Click "+ Add Range" to create an editable range.', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted)))
                             else
                               ConstrainedBox(
                                 constraints: const BoxConstraints(maxHeight: 190),
@@ -424,7 +450,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
-                                                child: Text('#${i + 1}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.exportGreen)),
+                                                child: ThemeGradientMask(role: 'success', child: Text('#${i + 1}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.exportGreen))),
                                               ),
                                               const SizedBox(width: 8),
                                               Expanded(
@@ -455,14 +481,14 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                                 final s = TimeParser.parseToMs(_multiEntries[i].startCtrl.text.trim()) ?? 0;
                                                 final e = TimeParser.parseToMs(_multiEntries[i].endCtrl.text.trim()) ?? 0;
                                                 final d = (e - s).clamp(0, project.totalDurationMs);
-                                                return Text(
+                                                return ThemeGradientMask(role: 'success', child: Text(
                                                   TimeParser.formatStandard(d),
                                                   style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
-                                                );
+                                                ));
                                               }),
                                               const SizedBox(width: 4),
                                               IconButton(
-                                                icon: Icon(Icons.close, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+                                                icon: ThemeGradientMask(role: 'text', child: Icon(Icons.close, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))),
                                                 padding: EdgeInsets.zero,
                                                 constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                                                 tooltip: 'Remove Range',
@@ -476,13 +502,13 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                 ),
                               ),
                             if (_multiEntries.isNotEmpty)
-                              Text(
+                              ThemeGradientMask(role: 'success', child: Text(
                                 '${_multiEntries.length} range(s) will export one after another (_range1, _range2, ...).',
                                 style: TextStyle(fontSize: 10, color: AppColors.exportGreen),
-                              ),
+                              )),
                             if (_rangeError != null) ...[
                               const SizedBox(height: 6),
-                              Text(_rangeError!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                              ThemeGradientMask(role: 'error', child: Text(_rangeError!, style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
                             ],
                           ],
                         ),
@@ -495,7 +521,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         child: DropdownButtonFormField<ExportFormat>(
                           initialValue: _format,
                           decoration: const InputDecoration(labelText: 'Format', isDense: true),
-                          items: ExportFormat.values.map((f) => DropdownMenuItem(value: f, child: Text(f.label, style: const TextStyle(fontSize: 11)))).toList(),
+                          items: ExportFormat.values.map((f) => DropdownMenuItem(value: f, child: ThemeGradientMask(role: 'text', child: Text(f.label, style: const TextStyle(fontSize: 11))))).toList(),
                           onChanged: (val) { if (val != null) setState(() => _format = val); },
                         ),
                       ),
@@ -504,7 +530,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         child: DropdownButtonFormField<VideoCodec>(
                           initialValue: _codec,
                           decoration: const InputDecoration(labelText: 'Codec', isDense: true),
-                          items: VideoCodec.values.map((c) => DropdownMenuItem(value: c, child: Text(c.label, style: const TextStyle(fontSize: 11)))).toList(),
+                          items: VideoCodec.values.map((c) => DropdownMenuItem(value: c, child: ThemeGradientMask(role: 'text', child: Text(c.label, style: const TextStyle(fontSize: 11))))).toList(),
                           onChanged: (val) { if (val != null) setState(() => _codec = val); },
                         ),
                       ),
@@ -515,7 +541,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         child: DropdownButtonFormField<QualityPreset>(
                           initialValue: _quality,
                           decoration: const InputDecoration(labelText: 'Quality', isDense: true),
-                          items: QualityPreset.values.map((q) => DropdownMenuItem(value: q, child: Text(q.label, style: const TextStyle(fontSize: 11)))).toList(),
+                          items: QualityPreset.values.map((q) => DropdownMenuItem(value: q, child: ThemeGradientMask(role: 'text', child: Text(q.label, style: const TextStyle(fontSize: 11))))).toList(),
                           onChanged: (val) { if (val != null) setState(() => _quality = val); },
                         ),
                       ),
@@ -524,18 +550,18 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         child: DropdownButtonFormField<int>(
                           initialValue: _fps,
                           decoration: const InputDecoration(labelText: 'Frame Rate', isDense: true),
-                          items: [24, 25, 30, 50, 60].map((rate) => DropdownMenuItem(value: rate, child: Text('$rate FPS', style: const TextStyle(fontSize: 11)))).toList(),
+                          items: [24, 25, 30, 50, 60].map((rate) => DropdownMenuItem(value: rate, child: ThemeGradientMask(role: 'text', child: Text('$rate FPS', style: const TextStyle(fontSize: 11))))).toList(),
                           onChanged: (val) { if (val != null) setState(() => _fps = val); },
                         ),
                       ),
                     ]),
                     const SizedBox(height: 10),
-                    Text('Resolution', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                    ThemeGradientMask(role: 'secondaryText', child: Text('Resolution', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 6,
                       children: VideoResolution.values.map((res) => ChoiceChip(
-                        label: Text(res.label, style: const TextStyle(fontSize: 10)),
+                        label: ThemeGradientMask(role: 'text', child: Text(res.label, style: const TextStyle(fontSize: 10))),
                         selected: _resolution == res,
                         selectedColor: AppColors.clipBlue,
                         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -543,23 +569,32 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                       )).toList(),
                     ),
                     const SizedBox(height: 12),
-                    Text(
+                    ThemeGradientMask(role: 'mutedText', child: Text(
                       _scope == ExportScope.entire
                           ? 'Aspect Ratio: ${project.aspectRatio.label} • Duration: ${TimeParser.formatStandard(project.totalDurationMs)} (${project.images.length} clips)'
                           : 'Aspect Ratio: ${project.aspectRatio.label} • Selective Range Export',
                       style: TextStyle(fontSize: 10, color: AppColors.textMuted),
-                    ),
+                    )),
                     const SizedBox(height: 14),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                        TextButton(onPressed: () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
                         const SizedBox(width: 8),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.exportGreen, foregroundColor: AppColors.onAccent),
+                          style: AppTheme.withRoleGradient(
+                            ElevatedButton.styleFrom(
+                              backgroundColor: theme.gradientFor('success') == null ? AppColors.exportGreen : Colors.transparent,
+                              foregroundColor: theme.gradientFor('success') == null
+                                  ? theme.foregroundFor(AppColors.exportGreen)
+                                  : theme.foregroundForGradient(theme.gradientFor('success')!),
+                            ),
+                            theme,
+                            'success',
+                          ),
                           onPressed: _startExport,
-                          icon: const Icon(Icons.file_upload_outlined, size: 16),
-                          label: Text(_scope == ExportScope.entire ? 'Render Video' : 'Render Selected Range', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.file_upload_outlined, size: 16)),
+                          label: ThemeGradientMask(role: 'buttonText', child: Text(_scope == ExportScope.entire ? 'Render Video' : 'Render Selected Range', style: const TextStyle(fontWeight: FontWeight.bold))),
                         ),
                       ],
                     ),
@@ -592,12 +627,12 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: active ? AppColors.exportGreen : Theme.of(context).dividerColor),
           ),
-          child: Text(
+          child: ThemeGradientMask(role: 'secondaryText', child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: active ? AppColors.exportGreen : AppColors.textSecondary),
-          ),
+          )),
         ),
       ),
     );

@@ -17,6 +17,7 @@ import '../../../services/offline_timestamp_service.dart';
 import '../../../services/timeline_arrangement_service.dart';
 import 'asset_context_menus.dart';
 import 'audio_volume_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AudioWaveformStrip extends ConsumerWidget {
   final TimelineTrackItem? track;
@@ -48,12 +49,12 @@ class AudioWaveformStrip extends ConsumerWidget {
         builder: (ctx) => AlertDialog(
           backgroundColor: cardColor,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          title: Text('Add Audio Track Placement', style: TextStyle(fontSize: 13, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+          title: ThemeGradientMask(role: 'text', child: Text('Add Audio Track Placement', style: TextStyle(fontSize: 13, color: AppColors.textPrimary, fontWeight: FontWeight.bold))),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(dense: true, leading: Icon(Icons.vertical_align_center, color: primary, size: 18), title: Text('Start at Playhead (${TimeParser.formatStandard(playheadMs)})', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)), subtitle: Text('Leaves silent gap before track', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)), onTap: () => Navigator.pop(ctx, 'playhead')),
-              ListTile(dense: true, leading: Icon(Icons.fast_forward, color: primary, size: 18), title: Text('Snap after previous (${TimeParser.formatStandard(lastEnd)})', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)), subtitle: Text('Continuous audio without gap', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)), onTap: () => Navigator.pop(ctx, 'append')),
+              ListTile(dense: true, leading: Icon(Icons.vertical_align_center, color: primary, size: 18), title: ThemeGradientMask(role: 'text', child: Text('Start at Playhead (${TimeParser.formatStandard(playheadMs)})', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))), subtitle: ThemeGradientMask(role: 'secondaryText', child: Text('Leaves silent gap before track', style: TextStyle(fontSize: 10, color: AppColors.textSecondary))), onTap: () => Navigator.pop(ctx, 'playhead')),
+              ListTile(dense: true, leading: Icon(Icons.fast_forward, color: primary, size: 18), title: ThemeGradientMask(role: 'text', child: Text('Snap after previous (${TimeParser.formatStandard(lastEnd)})', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))), subtitle: ThemeGradientMask(role: 'secondaryText', child: Text('Continuous audio without gap', style: TextStyle(fontSize: 10, color: AppColors.textSecondary))), onTap: () => Navigator.pop(ctx, 'append')),
             ],
           ),
         ),
@@ -68,31 +69,31 @@ class AudioWaveformStrip extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text('Add Audio', style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+        title: ThemeGradientMask(role: 'text', child: Text('Add Audio', style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold))),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               dense: true,
               leading: Icon(Icons.folder_open, color: primary, size: 18),
-              title: Text('Pick from PC', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
-              subtitle: Text('Browse audio files on your computer', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+              title: ThemeGradientMask(role: 'text', child: Text('Pick from PC', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+              subtitle: ThemeGradientMask(role: 'secondaryText', child: Text('Browse audio files on your computer', style: TextStyle(fontSize: 10, color: AppColors.textSecondary))),
               onTap: () => Navigator.pop(ctx, 'pc'),
             ),
             ListTile(
               dense: true,
-              leading: Icon(Icons.inventory_2_outlined, color: AppColors.clipBlueLight, size: 18),
-              title: Text('Pick from Assets Window', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
-              subtitle: Text(
+              leading: ThemeGradientMask(role: 'clip', child: Icon(Icons.inventory_2_outlined, color: AppColors.clipBlueLight, size: 18)),
+              title: ThemeGradientMask(role: 'text', child: Text('Pick from Assets Window', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+              subtitle: ThemeGradientMask(role: 'secondaryText', child: Text(
                 audioAssets.isEmpty ? 'No audio items in Assets Window yet' : '${audioAssets.length} audio asset(s) available',
                 style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-              ),
+              )),
               onTap: () => Navigator.pop(ctx, 'assets'),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
         ],
       ),
     );
@@ -105,7 +106,7 @@ class AudioWaveformStrip extends ConsumerWidget {
         final dur = await AudioProbeService.getAudioDurationMs(path);
         if (dur > 0) {
           notifier.addAudioClip(path, name, dur, customStartMs: customStart);
-          messenger?.showSnackBar(SnackBar(content: Text('🎵 Added "$name"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!')));
+          messenger?.showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('🎵 Added "$name"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!'))));
         }
       }
       return;
@@ -113,7 +114,7 @@ class AudioWaveformStrip extends ConsumerWidget {
 
     if (source == 'assets') {
       if (audioAssets.isEmpty) {
-        messenger?.showSnackBar(const SnackBar(content: Text('No audio assets in Assets Window yet.')));
+        messenger?.showSnackBar(const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('No audio assets in Assets Window yet.'))));
         return;
       }
       if (!context.mounted) return;
@@ -122,20 +123,20 @@ class AudioWaveformStrip extends ConsumerWidget {
         builder: (ctx) => AlertDialog(
           backgroundColor: cardColor,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          title: Text('Pick Audio from Assets Window', style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+          title: ThemeGradientMask(role: 'text', child: Text('Pick Audio from Assets Window', style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold))),
           content: SizedBox(
             width: 360,
             height: 260,
             child: ListView.separated(
               itemCount: audioAssets.length,
-              separatorBuilder: (_, _) => Divider(height: 1, color: dividerColor),
+              separatorBuilder: (_, _) => ThemeGradientMask(role: 'border', child: Divider(height: 1, color: dividerColor)),
               itemBuilder: (_, idx) {
                 final asset = audioAssets[idx];
                 return ListTile(
                   dense: true,
                   leading: Icon(Icons.music_note, size: 16, color: primary),
-                  title: Text(asset.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
-                  subtitle: Text('Audio', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                  title: ThemeGradientMask(role: 'text', child: Text(asset.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+                  subtitle: ThemeGradientMask(role: 'secondaryText', child: Text('Audio', style: TextStyle(fontSize: 10, color: AppColors.textSecondary))),
                   trailing: Icon(Icons.add_circle_outline, size: 16, color: primary),
                   onTap: () => Navigator.of(ctx).pop(asset),
                 );
@@ -143,7 +144,7 @@ class AudioWaveformStrip extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
           ],
         ),
       );
@@ -154,7 +155,7 @@ class AudioWaveformStrip extends ConsumerWidget {
         }
         if (dur <= 0) dur = 5000;
         notifier.addAudioClip(picked.filePath, picked.displayName, dur, customStartMs: customStart);
-        messenger?.showSnackBar(SnackBar(content: Text('🎵 Added "${picked.displayName}"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!')));
+        messenger?.showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('🎵 Added "${picked.displayName}"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!'))));
       }
     }
   }
@@ -184,7 +185,7 @@ class AudioWaveformStrip extends ConsumerWidget {
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('🎵 Dropped ${audioItems.length} audio asset(s) onto Audio Track')),
+        SnackBar(content: ThemeGradientMask(role: 'text', child: Text('🎵 Dropped ${audioItems.length} audio asset(s) onto Audio Track'))),
       );
     }
   }
@@ -216,15 +217,15 @@ class AudioWaveformStrip extends ConsumerWidget {
               child: Center(
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: AppColors.on(Theme.of(context).colorScheme.surfaceContainerHighest),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                   ),
                   onPressed: () => _pickAudio(context, ref),
-                  icon: Icon(Icons.music_note, size: 14, color: Theme.of(context).colorScheme.primary),
-                  label: Text(
+                  icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.music_note, size: 14, color: Theme.of(context).colorScheme.primary)),
+                  label: ThemeGradientMask(role: 'buttonText', child: Text(
                     '+ Add Audio Track / Music',
                     style: TextStyle(fontSize: 10.5, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
-                  ),
+                  )),
                 ),
               ),
             ),
@@ -282,14 +283,14 @@ class AudioWaveformStrip extends ConsumerWidget {
               children: [
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, foregroundColor: Theme.of(context).colorScheme.primary, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), minimumSize: const Size(0, 24), side: BorderSide(color: Theme.of(context).colorScheme.primary)),
-                  icon: const Icon(Icons.add, size: 12),
-                  label: const Text('Add Audio', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.add, size: 12)),
+                  label: ThemeGradientMask(role: 'buttonText', child: const Text('Add Audio', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
                   onPressed: () => _pickAudio(context, ref),
                 ),
                 const SizedBox(width: 6),
                 IconButton(
                   tooltip: 'Snap last clip to audio ending',
-                  icon: Icon(Icons.vertical_align_bottom, size: 14, color: Theme.of(context).colorScheme.primary),
+                  icon: ThemeGradientMask(role: 'button', child: Icon(Icons.vertical_align_bottom, size: 14, color: Theme.of(context).colorScheme.primary)),
                   onPressed: () { final img = ref.read(projectProvider).images; if (img.isNotEmpty) ref.read(projectProvider.notifier).snapClipToAudio(img.last.id); },
                 ),
               ],
@@ -312,11 +313,11 @@ class AudioWaveformStrip extends ConsumerWidget {
                     minimumSize: const Size(0, 24),
                     side: BorderSide(color: Theme.of(context).colorScheme.primary),
                   ),
-                  icon: Icon(Icons.add_circle_outline, size: 11, color: Theme.of(context).colorScheme.primary),
-                  label: Text(
+                  icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.add_circle_outline, size: 11, color: Theme.of(context).colorScheme.primary)),
+                  label: ThemeGradientMask(role: 'buttonText', child: Text(
                     'Add at ${TimeParser.formatStandard(playheadMs)}',
                     style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
-                  ),
+                  )),
                   onPressed: () => _pickAudio(context, ref, explicitStartMs: playheadMs),
                 ),
               );
@@ -571,7 +572,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                               final wfColor = ref.watch(themeProvider.select((t) => t.waveformColor));
                               return Opacity(
                                 opacity: isSelected ? 1.0 : 0.8,
-                                child: CustomPaint(
+                                child: ThemeGradientMask(role: 'waveform', child: CustomPaint(
                                   size: Size(width, 36),
                                   painter: _WaveformPainter(
                                     fileName: clip.fileName,
@@ -581,7 +582,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                                     volume: clip.volume,
                                     waveformColor: wfColor,
                                   ),
-                                ),
+                                )),
                               );
                             },
                           ),
@@ -606,19 +607,19 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.music_note, size: 9, color: AppColors.textPrimary),
+                                      ThemeGradientMask(role: 'text', child: Icon(Icons.music_note, size: 9, color: AppColors.textPrimary)),
                                       const SizedBox(width: 2),
-                                      Text(
+                                      ThemeGradientMask(role: 'text', child: Text(
                                         '#${clip.orderIndex + 1}',
                                         style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                                      ),
+                                      )),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(width: 4),
                                 Container(
                                   constraints: BoxConstraints(maxWidth: max(35.0, width - 95.0)),
-                                  child: Text(
+                                  child: ThemeGradientMask(role: 'text', child: Text(
                                     clip.fileName,
                                     style: TextStyle(
                                       fontSize: 9,
@@ -626,7 +627,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                                       color: isSelected ? AppColors.textPrimary : AppColors.textPrimary.withValues(alpha: 0.7),
                                     ),
                                     overflow: TextOverflow.ellipsis,
-                                  ),
+                                  )),
                                 ),
                                 const SizedBox(width: 4),
                                 // Volume Pill
@@ -640,14 +641,14 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                                       width: 0.5,
                                     ),
                                   ),
-                                  child: Text(
+                                  child: ThemeGradientMask(role: 'error', child: Text(
                                     clip.volume == 0 ? 'MUTED' : '${(clip.volume * 100).round()}%',
                                     style: TextStyle(
                                       fontSize: 8,
                                       color: clip.volume == 0 ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
                                       fontWeight: FontWeight.bold,
                                     ),
-                                  ),
+                                  )),
                                 ),
                               ],
                             ),
@@ -688,7 +689,7 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                           boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 1))],
                         ),
                         child: Center(
-                          child: Icon(Icons.content_cut, size: 10, color: AppColors.clipBlueLight),
+                          child: ThemeGradientMask(role: 'clip', child: Icon(Icons.content_cut, size: 10, color: AppColors.clipBlueLight)),
                         ),
                       ),
                     ),
@@ -853,9 +854,9 @@ class _AudioSideSplitButton extends ConsumerWidget {
               value: 'split_playhead',
               child: Row(
                 children: [
-                  Icon(Icons.content_cut, size: 14, color: Theme.of(context).colorScheme.primary),
+                  ThemeGradientMask(role: 'button', child: Icon(Icons.content_cut, size: 14, color: Theme.of(context).colorScheme.primary)),
                   const SizedBox(width: 8),
-                  Text('Split at Playhead (${TimeParser.formatStandard(playheadMs)})', style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+                  ThemeGradientMask(role: 'text', child: Text('Split at Playhead (${TimeParser.formatStandard(playheadMs)})', style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.bold))),
                 ],
               ),
             ),
@@ -863,9 +864,9 @@ class _AudioSideSplitButton extends ConsumerWidget {
           value: 'split_half',
           child: Row(
             children: [
-              Icon(Icons.call_split, size: 14, color: AppColors.clipBlueLight),
+              ThemeGradientMask(role: 'clip', child: Icon(Icons.call_split, size: 14, color: AppColors.clipBlueLight)),
               SizedBox(width: 8),
-              Text('Split in Half (50/50)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Split in Half (50/50)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
             ],
           ),
         ),
@@ -873,9 +874,9 @@ class _AudioSideSplitButton extends ConsumerWidget {
           value: 'volume',
           child: Row(
             children: [
-              Icon(Icons.volume_up, size: 14, color: Theme.of(context).colorScheme.primary),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.volume_up, size: 14, color: Theme.of(context).colorScheme.primary)),
               SizedBox(width: 8),
-              Text('Adjust Volume / Reduce Sound', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Adjust Volume / Reduce Sound', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
             ],
           ),
         ),
@@ -883,9 +884,9 @@ class _AudioSideSplitButton extends ConsumerWidget {
           value: 'delete',
           child: Row(
             children: [
-              Icon(Icons.delete_outline, size: 14, color: AppColors.errorRed),
+              ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 14, color: AppColors.errorRed)),
               SizedBox(width: 8),
-              Text('Delete Audio Clip', style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
+              ThemeGradientMask(role: 'error', child: Text('Delete Audio Clip', style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
             ],
           ),
         ),
@@ -903,7 +904,7 @@ class _AudioSideSplitButton extends ConsumerWidget {
           ],
         ),
         child: Center(
-          child: Icon(Icons.content_cut, size: 10, color: AppColors.textPrimary),
+          child: ThemeGradientMask(role: 'text', child: Icon(Icons.content_cut, size: 10, color: AppColors.textPrimary)),
         ),
       ),
     );
@@ -972,7 +973,7 @@ class _AudioWordCuesBarState extends ConsumerState<_AudioWordCuesBar> {
       width: clipWidth,
       child: Builder(
         builder: (context) => RepaintBoundary(
-          child: CustomPaint(
+          child: ThemeGradientMask(role: 'waveform', child: CustomPaint(
             size: Size(clipWidth, 20),
             painter: _WordCuesPainter(
               wordCues: visibleCues,
@@ -982,7 +983,7 @@ class _AudioWordCuesBarState extends ConsumerState<_AudioWordCuesBar> {
               accentColor: wfColor,
               bgColor: Theme.of(context).cardColor,
             ),
-          ),
+          )),
         ),
       ),
     );

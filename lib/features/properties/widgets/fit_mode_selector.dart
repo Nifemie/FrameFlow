@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/image_item.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class FitModeSelector extends StatelessWidget {
   final ImageFitMode currentMode;
@@ -34,20 +35,20 @@ class FitModeSelector extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
+              ThemeGradientMask(role: 'secondaryText', child: Icon(
                 icon,
                 size: 16,
                 color: isSelected ? Theme.of(context).colorScheme.primary : AppColors.textSecondary,
-              ),
+              )),
               const SizedBox(width: 8),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 label,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
                 ),
-              ),
+              )),
             ],
           ),
         ),
@@ -60,14 +61,14 @@ class FitModeSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        ThemeGradientMask(role: 'text', child: Text(
           'Image Fit Mode',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
-        ),
+        )),
         const SizedBox(height: 8),
         _buildModeButton(
           mode: ImageFitMode.fit,

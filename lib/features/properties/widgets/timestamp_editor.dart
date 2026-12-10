@@ -6,6 +6,7 @@ import '../../../core/utils/time_parser.dart';
 import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/image_item.dart';
 import '../../../providers/project_provider.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TimestampEditor extends StatefulWidget {
   final ImageItem item;
@@ -64,7 +65,7 @@ class _TimestampEditorState extends State<TimestampEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+        ThemeGradientMask(role: 'text', child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary))),
         const SizedBox(height: 4),
         ArrowStepWrapper(
           controller: ctrl,
@@ -81,7 +82,7 @@ class _TimestampEditorState extends State<TimestampEditor> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
               suffixIcon: IconButton(
-                icon: Icon(Icons.check, size: 14, color: Theme.of(context).colorScheme.primary),
+                icon: ThemeGradientMask(role: 'button', child: Icon(Icons.check, size: 14, color: Theme.of(context).colorScheme.primary)),
                 onPressed: () => onSubmit(ctrl.text.trim()),
               ),
             ),
@@ -114,17 +115,17 @@ class _TimestampEditorState extends State<TimestampEditor> {
             if (widget.isLastImage && widget.hasVoiceOver)
               Padding(
                 padding: EdgeInsets.only(top: 6),
-                child: Text('⚡ Auto-extends to voice-over duration', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary)),
+                child: ThemeGradientMask(role: 'button', child: Text('⚡ Auto-extends to voice-over duration', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary))),
               ),
             if (widget.item.validationError != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(
                   children: [
-                    Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.errorRed),
+                    ThemeGradientMask(role: 'error', child: Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.errorRed)),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(widget.item.validationError!, style: TextStyle(fontSize: 10, color: AppColors.errorRed)),
+                      child: ThemeGradientMask(role: 'error', child: Text(widget.item.validationError!, style: TextStyle(fontSize: 10, color: AppColors.errorRed))),
                     ),
                   ],
                 ),

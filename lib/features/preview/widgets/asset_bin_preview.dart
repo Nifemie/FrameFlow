@@ -14,6 +14,7 @@ import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/video_metadata_service.dart';
 import '../../../services/video_playback_engine.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Viewport preview shown when an asset is selected in the Assets Window.
 /// For images, displays the image inside the project frame.
@@ -233,16 +234,16 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              theme.iconWithGradient('assetPreview', ThemeGradientMask(iconId: 'assetPreview', child: Icon(
                 item.isAudio
                     ? Icons.music_note
                     : (item.isVideo ? Icons.videocam_outlined : Icons.image_outlined),
                 size: 14,
                 color: theme.iconColor('assetPreview', rangeColor),
-              ),
+              ))),
               const SizedBox(width: 6),
               Flexible(
-                child: Text(
+                child: ThemeGradientMask(role: 'text', child: Text(
                   'ASSET PREVIEW • #${item.orderIndex + 1} ${item.displayName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -251,7 +252,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                     fontWeight: FontWeight.bold,
                     color: theme.textColor,
                   ),
-                ),
+                )),
               ),
               const SizedBox(width: 8),
               Tooltip(
@@ -261,7 +262,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                     ref.read(previewedAssetBinIdProvider.notifier).state = null;
                     ref.read(selectedAssetBinIdsProvider.notifier).state = {};
                   },
-                  child: Icon(Icons.close, size: 15, color: AppColors.textSecondary),
+                  child: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.close, size: 15, color: AppColors.textSecondary)),
                 ),
               ),
             ],
@@ -302,7 +303,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                                 width: w,
                                 height: h,
                                 errorBuilder: (_, _, _) => Center(
-                                  child: Icon(Icons.broken_image, size: 36, color: AppColors.textMuted),
+                                  child: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.broken_image, size: 36, color: AppColors.textMuted)),
                                 ),
                               )),
                   ),
@@ -328,11 +329,11 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                   children: [
                     Tooltip(
                       message: 'Drag range handles to set video In / Out before adding to timeline',
-                      child: Icon(
+                      child: theme.iconWithGradient('rangeTimestamp', ThemeGradientMask(iconId: 'rangeTimestamp', child: Icon(
                         Icons.linear_scale,
                         size: 16,
                         color: theme.iconColor('rangeTimestamp', rangeColor),
-                      ),
+                      ))),
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -350,7 +351,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                     ),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text('→', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                      child: ThemeGradientMask(role: 'text', child: Text('→', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                     ),
                     _buildTimeField(
                       controller: _endCtrl,
@@ -363,12 +364,12 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
+                      child: ThemeGradientMask(role: 'secondaryText', child: Text(
                         '(${((endMs - startMs) / 1000.0).toStringAsFixed(1)}s)',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontFamily: 'Consolas', fontSize: 10.5, color: theme.secondaryTextColor),
-                      ),
+                      )),
                     ),
                     IconButton(
                       icon: Icon(
@@ -440,10 +441,10 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                             ),
                           ),
                         ),
-                        Text(
+                        ThemeGradientMask(role: 'secondaryText', child: Text(
                           '${TimeParser.formatStandard(rangeDurMs)} • -${(remainingMs / 1000.0).toStringAsFixed(1)}s left',
                           style: TextStyle(fontFamily: 'Consolas', fontSize: 10, color: theme.secondaryTextColor),
-                        ),
+                        )),
                       ],
                     );
                   },
@@ -482,7 +483,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
+                child: ThemeGradientMask(role: 'text', child: Text(
                   item.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -491,13 +492,13 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
-                ),
+                )),
               ),
               const SizedBox(height: 4),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 _isPlaying ? 'Playing Audio Range (Click to Pause)' : 'Audio Asset (Click to Play Range)',
                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
+              )),
             ],
           ),
         ),
@@ -510,7 +511,7 @@ class _AssetBinPreviewState extends ConsumerState<AssetBinPreview> {
     final fallback = (thumbPath != null && File(thumbPath).existsSync())
         ? Image.file(File(thumbPath), fit: BoxFit.contain)
         : Center(
-            child: Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted),
+            child: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.movie_creation_outlined, size: 40, color: AppColors.textMuted)),
           );
 
     if (VideoPlaybackEngine.isTestEnvironment || _controller == null) {

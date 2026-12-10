@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/gradient_spec.dart';
 import '../theme/app_theme.dart';
 import 'arrow_step_wrapper.dart';
+import 'theme_gradient_mask.dart';
 
 /// Edits the shape of a [GradientSpec]: type, colour stops, angle, centre,
 /// size and spread. The colour of the selected stop is edited by the host
@@ -102,12 +103,12 @@ class GradientEditor extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(k.icon, size: compact ? 11 : 13, color: active ? AppColors.accentOrange : AppColors.textSecondary),
+                    ThemeGradientMask(role: 'secondaryText', child: Icon(k.icon, size: compact ? 11 : 13, color: active ? AppColors.accentOrange : AppColors.textSecondary)),
                     const SizedBox(width: 4),
-                    Text(
+                    ThemeGradientMask(role: 'secondaryText', child: Text(
                       k.label,
                       style: TextStyle(fontSize: _fs, fontWeight: FontWeight.bold, color: active ? AppColors.accentOrange : AppColors.textSecondary),
-                    ),
+                    )),
                   ],
                 ),
               ),
@@ -148,7 +149,7 @@ class GradientEditor extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: Text('Stop ${sel + 1} of ${gradient.stops.length}', style: TextStyle(fontSize: _fs, color: AppColors.textSecondary)),
+              child: ThemeGradientMask(role: 'secondaryText', child: Text('Stop ${sel + 1} of ${gradient.stops.length}', style: TextStyle(fontSize: _fs, color: AppColors.textSecondary))),
             ),
             _MiniButton(icon: Icons.add, label: 'Stop', compact: compact, onTap: _addStop),
             _MiniButton(
@@ -228,7 +229,7 @@ class GradientEditor extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(right: 4),
-                child: Text('Spread', style: TextStyle(fontSize: _fs, color: AppColors.textSecondary)),
+                child: ThemeGradientMask(role: 'secondaryText', child: Text('Spread', style: TextStyle(fontSize: _fs, color: AppColors.textSecondary))),
               ),
               ...GradientSpread.values.map((sp) {
                 final active = sp == gradient.spread;
@@ -244,10 +245,10 @@ class GradientEditor extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(color: active ? AppColors.accentOrange : AppColors.surfaceBorder),
                       ),
-                      child: Text(
+                      child: ThemeGradientMask(role: 'secondaryText', child: Text(
                         sp.label,
                         style: TextStyle(fontSize: _fs, fontWeight: FontWeight.bold, color: active ? AppColors.accentOrange : AppColors.textSecondary),
-                      ),
+                      )),
                     ),
                   ),
                 );
@@ -256,7 +257,7 @@ class GradientEditor extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 8),
-        Text('Gradient Presets', style: TextStyle(fontSize: _fs, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+        ThemeGradientMask(role: 'secondaryText', child: Text('Gradient Presets', style: TextStyle(fontSize: _fs, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -467,8 +468,8 @@ class _GSlider extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: TextStyle(fontSize: fs, color: AppColors.textSecondary)),
-            Text(valueText, style: TextStyle(fontFamily: 'Consolas', fontSize: fs, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'secondaryText', child: Text(label, style: TextStyle(fontSize: fs, color: AppColors.textSecondary))),
+            ThemeGradientMask(role: 'text', child: Text(valueText, style: TextStyle(fontFamily: 'Consolas', fontSize: fs, color: AppColors.textPrimary))),
           ],
         ),
         SizedBox(

@@ -16,6 +16,7 @@ import '../../../services/timing_engine.dart';
 import '../../timestamps/widgets/emoji_picker_dialog.dart';
 import 'inline_color_picker.dart';
 import '../../../models/gradient_spec.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TextPropertiesEditor extends ConsumerStatefulWidget {
   final TextOverlayItem item;
@@ -33,6 +34,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
   int _spanEnd = 1;
   String? _spanFont;
   Color? _spanColor;
+  GradientSpec? _spanGradient;
   double? _spanSize;
   bool _spanBold = false;
   bool _spanItalic = false;
@@ -74,6 +76,12 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         return widget.item.textGradient;
       case 'bg':
         return widget.item.backgroundGradient;
+      case 'accent':
+        return widget.item.accentGradient;
+      case 'accentBg':
+        return widget.item.accentBackgroundGradient;
+      case 'span':
+        return _spanGradient;
       default:
         return null;
     }
@@ -93,11 +101,53 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         recordUndo: false,
       );
     }
+    if (target == 'accent') {
+      n.updateTextOverlay(g == null ? widget.item.copyWith(clearAccentGradient: true) : widget.item.copyWith(accentGradient: g), recordUndo: false);
+    }
+    if (target == 'accentBg') {
+      n.updateTextOverlay(g == null ? widget.item.copyWith(clearAccentBackgroundGradient: true) : widget.item.copyWith(accentBackgroundGradient: g), recordUndo: false);
+    }
+    if (target == 'span') {
+      setState(() => _spanGradient = g);
+      _commitSpanDraft(recordUndo: false);
+    }
+  }
+
+  void _applyBackgroundToAll(TextOverlayItem source) {
+    final notifier = ref.read(projectProvider.notifier);
+    final overlays = ref.read(projectProvider).textOverlays;
+    if (overlays.length < 2) return;
+
+    notifier.recordSnapshot();
+    for (final target in overlays) {
+      notifier.updateTextOverlay(
+        target.copyWith(
+          hasBackground: source.hasBackground,
+          backgroundColor: source.backgroundColor,
+          backgroundGradient: source.backgroundGradient,
+          clearBackgroundGradient: source.backgroundGradient == null,
+          backgroundOpacity: source.backgroundOpacity,
+          backgroundRadius: source.backgroundRadius,
+          backgroundPaddingX: source.backgroundPaddingX,
+          backgroundPaddingY: source.backgroundPaddingY,
+          hasBackgroundBorder: source.hasBackgroundBorder,
+          backgroundBorderColor: source.backgroundBorderColor,
+          backgroundBorderWidth: source.backgroundBorderWidth,
+        ),
+        recordUndo: false,
+      );
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Background applied to all ${overlays.length} captions')),
+      );
   }
 
   Widget _buildColorButton(String target, String label, Color color, Color accent) {
     final open = _activeColorTarget == target;
-    final supportsGradient = target == 'text' || target == 'bg';
+    final supportsGradient = target == 'text' || target == 'bg' || target == 'accent' || target == 'accentBg' || target == 'span';
     final gradient = _gradientFor(target);
     return TapRegion(
       enabled: open,
@@ -114,7 +164,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                  child: ThemeGradientMask(role: 'text', child: Text(label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                 ),
                 GestureDetector(
                   onTap: () => setState(() => _activeColorTarget = open ? null : target),
@@ -152,17 +202,20 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               onGradientChanged: supportsGradient ? (g) => _setGradient(target, g) : null,
               onColorChanged: (c) {
                 final n = ref.read(projectProvider.notifier);
-                if (target == 'text') n.updateTextOverlay(widget.item.copyWith(textColor: c), recordUndo: false);
+                if (target == 'text') n.updateTextOverlay(widget.item.copyWith(textColor: c, clearTextGradient: true), recordUndo: false);
                 if (target == 'shadow') n.updateTextOverlay(widget.item.copyWith(shadowColor: c), recordUndo: false);
                 if (target == 'outline') n.updateTextOverlay(widget.item.copyWith(outlineColor: c), recordUndo: false);
-                if (target == 'bg') n.updateTextOverlay(widget.item.copyWith(backgroundColor: c), recordUndo: false);
+                if (target == 'bg') n.updateTextOverlay(widget.item.copyWith(backgroundColor: c, clearBackgroundGradient: true), recordUndo: false);
                 if (target == 'bgBorder') n.updateTextOverlay(widget.item.copyWith(backgroundBorderColor: c), recordUndo: false);
                 if (target == 'glow') n.updateTextOverlay(widget.item.copyWith(glowColor: c), recordUndo: false);
-                if (target == 'accent') n.updateTextOverlay(widget.item.copyWith(accentColor: c), recordUndo: false);
-                if (target == 'accentBg') n.updateTextOverlay(widget.item.copyWith(accentBackgroundColor: c), recordUndo: false);
+                if (target == 'accent') n.updateTextOverlay(widget.item.copyWith(accentColor: c, clearAccentGradient: true), recordUndo: false);
+                if (target == 'accentBg') n.updateTextOverlay(widget.item.copyWith(accentBackgroundColor: c, clearAccentBackgroundGradient: true), recordUndo: false);
                 if (target == 'accentOutline') n.updateTextOverlay(widget.item.copyWith(accentOutlineColor: c), recordUndo: false);
                 if (target == 'accentShadow') n.updateTextOverlay(widget.item.copyWith(accentShadowColor: c), recordUndo: false);
-                if (target == 'span') setState(() => _spanColor = c);
+                if (target == 'span') {
+                  setState(() { _spanColor = c; _spanGradient = null; });
+                  _commitSpanDraft(recordUndo: false);
+                }
               },
             ),
           ],
@@ -210,7 +263,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                   Icon(icon, size: 13, color: accent),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
+                    child: ThemeGradientMask(role: 'secondaryText', child: Text(
                       title.toUpperCase(),
                       style: TextStyle(
                         fontSize: 10,
@@ -218,14 +271,14 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                         letterSpacing: 0.8,
                         color: isExpanded ? AppColors.textPrimary : AppColors.textSecondary,
                       ),
-                    ),
+                    )),
                   ),
                   if (isExpanded) ?trailing,
-                  Icon(
+                  ThemeGradientMask(role: 'secondaryText', child: Icon(
                     isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
                     size: 16,
                     color: isExpanded ? accent : AppColors.textSecondary,
-                  ),
+                  )),
                 ],
               ),
             ),
@@ -254,14 +307,14 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         child: Row(
           children: [
             Expanded(
-              child: Text(
+              child: ThemeGradientMask(role: 'text', child: Text(
                 label,
                 style: TextStyle(
                   fontSize: subtle ? 10.5 : 11,
                   fontWeight: subtle ? FontWeight.normal : FontWeight.w500,
                   color: subtle ? AppColors.textPrimary.withValues(alpha: 0.7) : AppColors.textPrimary,
                 ),
-              ),
+              )),
             ),
             SizedBox(
               height: 24,
@@ -299,12 +352,12 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
         children: [
           SizedBox(
             width: 78,
-            child: Text(
+            child: ThemeGradientMask(role: 'text', child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)),
-            ),
+            )),
           ),
           Expanded(
             child: ArrowStepSlider(
@@ -346,7 +399,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: active ? accent : Theme.of(context).dividerColor),
         ),
-        child: Text(
+        child: ThemeGradientMask(role: 'text', child: Text(
           label,
           style: TextStyle(
             fontSize: 11,
@@ -354,7 +407,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             fontStyle: italic ? FontStyle.italic : FontStyle.normal,
             color: active ? activeFg : AppColors.textPrimary.withValues(alpha: 0.7),
           ),
-        ),
+        )),
       ),
     );
   }
@@ -374,7 +427,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: active ? accent : Theme.of(context).dividerColor),
         ),
-        child: Icon(icon, size: 13, color: active ? activeFg : AppColors.textPrimary.withValues(alpha: 0.7)),
+        child: ThemeGradientMask(role: 'text', child: Icon(icon, size: 13, color: active ? activeFg : AppColors.textPrimary.withValues(alpha: 0.7))),
       ),
     );
   }
@@ -404,13 +457,13 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: ThemeGradientMask(role: 'text', child: Text(
                   'Text Inspector',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                ),
+                )),
               ),
               IconButton(
-                icon: Icon(Icons.delete_outline, size: 18, color: AppColors.errorRed),
+                icon: ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 18, color: AppColors.errorRed)),
                 tooltip: 'Delete text overlay',
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
@@ -456,8 +509,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       side: BorderSide(color: accent.withValues(alpha: 0.55)),
                     ),
-                    icon: Icon(Icons.emoji_emotions_outlined, size: 13, color: accent),
-                    label: Text('Add Emoji', style: TextStyle(fontSize: 10.5, color: accent)),
+                    icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.emoji_emotions_outlined, size: 13, color: accent)),
+                    label: ThemeGradientMask(role: 'buttonText', child: Text('Add Emoji', style: TextStyle(fontSize: 10.5, color: accent))),
                     onPressed: () async {
                       final emoji = await showEmojiPickerDialog(context);
                       if (emoji != null) {
@@ -476,8 +529,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       side: BorderSide(color: accent.withValues(alpha: 0.55)),
                     ),
-                    icon: Icon(Icons.auto_awesome, size: 13, color: accent),
-                    label: Text('Auto-Emoji', style: TextStyle(fontSize: 10.5, color: accent)),
+                    icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.auto_awesome, size: 13, color: accent)),
+                    label: ThemeGradientMask(role: 'buttonText', child: Text('Auto-Emoji', style: TextStyle(fontSize: 10.5, color: accent))),
                     onPressed: () {
                       final updated = EmojiTextHelper.autoAddEmojisToText(item.text);
                       if (updated != item.text) {
@@ -524,8 +577,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   side: BorderSide(color: accent.withValues(alpha: 0.7)),
                 ),
-                icon: Icon(Icons.timer, size: 13, color: accent),
-                label: Text('Match Active Image Duration', style: TextStyle(fontSize: 10.5, color: accent)),
+                icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.timer, size: 13, color: accent)),
+                label: ThemeGradientMask(role: 'buttonText', child: Text('Match Active Image Duration', style: TextStyle(fontSize: 10.5, color: accent))),
                 onPressed: _snapToCurrentImage,
               ),
             ),
@@ -573,8 +626,8 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                     side: BorderSide(color: accent.withValues(alpha: 0.7)),
                   ),
-                  icon: Icon(Icons.file_upload, size: 13, color: accent),
-                  label: Text('Import', style: TextStyle(fontSize: 10.5, color: accent)),
+                  icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.file_upload, size: 13, color: accent)),
+                  label: ThemeGradientMask(role: 'buttonText', child: Text('Import', style: TextStyle(fontSize: 10.5, color: accent))),
                   onPressed: () => _importCustomFont(context),
                 ),
               ],
@@ -649,7 +702,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Text('Size Scope', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                  ThemeGradientMask(role: 'text', child: Text('Size Scope', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                   const Spacer(),
                   ChoiceChip(
                     label: const Text('This One', style: TextStyle(fontSize: 10)),
@@ -757,7 +810,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Text('Layout', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                ThemeGradientMask(role: 'text', child: Text('Layout', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Wrap(
@@ -944,7 +997,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 (v) => notifier.updateTextOverlay(item.copyWith(accentAnimOutMs: v.round()), recordUndo: false),
               ),
               const SizedBox(height: 6),
-              Divider(height: 12, color: Theme.of(context).dividerColor.withValues(alpha: 0.5)),
+              ThemeGradientMask(role: 'border', child: Divider(height: 12, color: Theme.of(context).dividerColor.withValues(alpha: 0.5))),
               _buildSwitchRow(
                 'Action Word Background Only',
                 item.accentHasBackground,
@@ -1043,6 +1096,17 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 _buildColorButton('bgBorder', 'Border Color', item.backgroundBorderColor, accent),
                 const SizedBox(height: 4),
                 _buildSliderRow('Border W', item.backgroundBorderWidth, 0.5, 6.0, '${item.backgroundBorderWidth.toStringAsFixed(1)}px', accent, (v) => notifier.updateTextOverlay(item.copyWith(backgroundBorderWidth: v), recordUndo: false)),
+              ],
+              if (totalCaptions > 1) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _applyBackgroundToAll(item),
+                    icon: const Icon(Icons.copy_all, size: 14),
+                    label: Text('Apply to All ($totalCaptions)'),
+                  ),
+                ),
               ],
             ],
             _buildSwitchRow(
@@ -1148,6 +1212,37 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
     );
   }
 
+  void _commitSpanDraft({bool recordUndo = false}) {
+    final current = ref.read(projectProvider).textOverlays.where((e) => e.id == widget.item.id).firstOrNull ?? widget.item;
+    if (current.text.isEmpty) return;
+    final start = _spanStart.clamp(0, current.text.length - 1);
+    final end = _spanEnd.clamp(start + 1, current.text.length);
+    final updated = [
+      ...current.spanStyles.where((s) => !(s.start == start && s.end == end)),
+      TextSpanStyleOverride(
+        start: start,
+        end: end,
+        fontFamily: _spanFont,
+        fontSize: _spanSize,
+        fontWeightValue: _spanBold ? 800 : null,
+        isItalic: _spanItalic ? true : null,
+        textColor: _spanColor,
+        textGradient: _spanGradient,
+      ),
+    ];
+    ref.read(projectProvider.notifier).updateTextOverlay(current.copyWith(spanStyles: updated), recordUndo: recordUndo);
+  }
+
+  void _loadSpanDraft(TextOverlayItem item, int start, int end) {
+    final existing = item.spanStyles.where((s) => s.start == start && s.end == end).firstOrNull;
+    _spanFont = existing?.fontFamily;
+    _spanSize = existing?.fontSize;
+    _spanBold = existing?.fontWeightValue != null && existing!.fontWeightValue! >= 600;
+    _spanItalic = existing?.isItalic ?? false;
+    _spanColor = existing?.textColor;
+    _spanGradient = existing?.textGradient;
+  }
+
   Widget _buildSpanStyleSection(TextOverlayItem item, ProjectNotifier notifier, Color accent) {
     final len = item.text.length;
     final safeStart = _spanStart.clamp(0, len - 1);
@@ -1175,7 +1270,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               onPressed: () => notifier.updateTextOverlay(item.copyWith(spanStyles: const [])),
-              child: Text('Clear', style: TextStyle(fontSize: 10, color: AppColors.errorRed)),
+              child: ThemeGradientMask(role: 'error', child: Text('Clear', style: TextStyle(fontSize: 10, color: AppColors.errorRed))),
             )
           : null,
       children: [
@@ -1188,6 +1283,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 onTap: () => setState(() {
                   _spanStart = m.start;
                   _spanEnd = m.end;
+                  _loadSpanDraft(item, m.start, m.end);
                 }),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1196,7 +1292,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: isMatch ? accent : AppColors.textPrimary.withValues(alpha: 0.12)),
                   ),
-                  child: Text(m.group(0)!, style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary)),
+                  child: ThemeGradientMask(role: 'text', child: Text(m.group(0)!, style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary))),
                 ),
               );
             }).toList(),
@@ -1204,7 +1300,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           const SizedBox(height: 6),
           Row(
             children: [
-              Text('Chars $safeStart..$safeEnd: ', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+              ThemeGradientMask(role: 'text', child: Text('Chars $safeStart..$safeEnd: ', style: TextStyle(fontSize: 10, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
               Expanded(
                 child: Text(
                   '"$selectedSnippet"',
@@ -1227,6 +1323,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 final e = rv.end.round().clamp(s + 1, len);
                 _spanStart = s;
                 _spanEnd = e;
+                _loadSpanDraft(item, s, e);
               }),
             ),
           DropdownButtonFormField<String?>(
@@ -1244,7 +1341,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 (f) => DropdownMenuItem<String?>(value: f, child: Text(f, style: TextStyle(fontFamily: f, fontSize: 11))),
               ),
             ],
-            onChanged: (f) => setState(() => _spanFont = f),
+            onChanged: (f) { setState(() => _spanFont = f); _commitSpanDraft(recordUndo: false); },
           ),
           const SizedBox(height: 6),
           Row(
@@ -1254,7 +1351,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 5),
                   child: InkWell(
-                    onTap: () => setState(() => _spanColor = sel ? null : c),
+                    onTap: () { setState(() { _spanColor = sel ? null : c; _spanGradient = null; }); _commitSpanDraft(recordUndo: false); },
                     child: Container(
                       width: 18,
                       height: 18,
@@ -1268,9 +1365,9 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 );
               }),
               const Spacer(),
-              _buildStyleToggle('B', _spanBold, accent, () => setState(() => _spanBold = !_spanBold), bold: true),
+              _buildStyleToggle('B', _spanBold, accent, () { setState(() => _spanBold = !_spanBold); _commitSpanDraft(recordUndo: false); }, bold: true),
               const SizedBox(width: 4),
-              _buildStyleToggle('I', _spanItalic, accent, () => setState(() => _spanItalic = !_spanItalic), italic: true),
+              _buildStyleToggle('I', _spanItalic, accent, () { setState(() => _spanItalic = !_spanItalic); _commitSpanDraft(recordUndo: false); }, italic: true),
             ],
           ),
           const SizedBox(height: 6),
@@ -1283,7 +1380,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
             100.0,
             _spanSize == null ? 'Auto' : '${_spanSize!.round()}px',
             accent,
-            (v) => setState(() => _spanSize = v),
+            (v) { setState(() => _spanSize = v); _commitSpanDraft(recordUndo: false); },
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -1294,23 +1391,9 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                 foregroundColor: accent.computeLuminance() > 0.5 ? Colors.black : Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 8),
               ),
-              icon: const Icon(Icons.check, size: 14),
-              label: Text('Apply to "$selectedSnippet"', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              onPressed: () {
-                final updatedSpans = [
-                  ...item.spanStyles.where((s) => !(s.start == safeStart && s.end == safeEnd)),
-                  TextSpanStyleOverride(
-                    start: safeStart,
-                    end: safeEnd,
-                    fontFamily: _spanFont,
-                    fontSize: _spanSize,
-                    fontWeightValue: _spanBold ? 800 : null,
-                    isItalic: _spanItalic ? true : null,
-                    textColor: _spanColor,
-                  ),
-                ];
-                notifier.updateTextOverlay(item.copyWith(spanStyles: updatedSpans));
-              },
+              icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.check, size: 14)),
+              label: ThemeGradientMask(role: 'buttonText', child: Text('Apply to "$selectedSnippet"', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+              onPressed: () => _commitSpanDraft(recordUndo: true),
             ),
           ),
         ],

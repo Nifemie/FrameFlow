@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/alignment_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AlignmentToolbar extends ConsumerWidget {
   const AlignmentToolbar({super.key});
@@ -39,7 +40,7 @@ class AlignmentToolbar extends ConsumerWidget {
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
             ),
-            child: Icon(icon, size: 15, color: AppColors.textPrimary),
+            child: ThemeGradientMask(role: 'text', child: Icon(icon, size: 15, color: AppColors.textPrimary)),
           ),
         ),
       ),
@@ -51,7 +52,7 @@ class AlignmentToolbar extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        ThemeGradientMask(role: 'button', child: Text(
           'ALIGNMENT & DISTRIBUTION',
           style: TextStyle(
             fontSize: 10,
@@ -59,7 +60,7 @@ class AlignmentToolbar extends ConsumerWidget {
             color: Theme.of(context).colorScheme.primary,
             letterSpacing: 0.8,
           ),
-        ),
+        )),
         const SizedBox(height: 8),
 
         // Horizontal Row

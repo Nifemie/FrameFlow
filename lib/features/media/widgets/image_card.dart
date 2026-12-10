@@ -6,6 +6,7 @@ import '../../../core/utils/time_parser.dart';
 import '../../../models/image_item.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/video_metadata_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class ImageCard extends ConsumerWidget {
   final ImageItem item;
@@ -23,7 +24,7 @@ class ImageCard extends ConsumerWidget {
         children: [
           Image.file(File(thumb), cacheWidth: 100, fit: BoxFit.cover),
           Container(color: Colors.black38),
-          Center(child: Icon(Icons.play_circle_fill_rounded, size: 16, color: Theme.of(context).colorScheme.primary)),
+          Center(child: ThemeGradientMask(role: 'button', child: Icon(Icons.play_circle_fill_rounded, size: 16, color: Theme.of(context).colorScheme.primary))),
         ],
       );
     }
@@ -32,7 +33,7 @@ class ImageCard extends ConsumerWidget {
     return Container(
       color: Colors.black87,
       child: Center(
-        child: Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary),
+        child: ThemeGradientMask(role: 'button', child: Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary)),
       ),
     );
   }
@@ -63,7 +64,7 @@ class ImageCard extends ConsumerWidget {
               Container(
                 width: 22, height: 22, alignment: Alignment.center,
                 decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(4)),
-                child: Text('${item.orderIndex + 1}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                child: ThemeGradientMask(role: 'secondaryText', child: Text('${item.orderIndex + 1}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
               ),
               const SizedBox(width: 8),
               ClipRRect(
@@ -71,10 +72,10 @@ class ImageCard extends ConsumerWidget {
                 child: SizedBox(
                   width: 48, height: 36,
                   child: item.isColorBackground
-                      ? Container(decoration: BoxDecoration(color: item.backgroundColor ?? Colors.black, gradient: item.backgroundGradient?.toGradient()), child: const Icon(Icons.palette_outlined, size: 18, color: Colors.white70))
+                      ? Container(decoration: BoxDecoration(color: item.backgroundColor ?? Colors.black, gradient: item.backgroundGradient?.toGradient()), child: ThemeGradientMask(role: 'text', child: const Icon(Icons.palette_outlined, size: 18, color: Colors.white70)))
                       : (item.isVideo
                           ? _buildVideoThumbnail(context)
-                          : Image.file(File(item.filePath), cacheWidth: 100, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: Theme.of(context).scaffoldBackgroundColor, child: Icon(Icons.broken_image, size: 18, color: AppColors.textMuted)))),
+                          : Image.file(File(item.filePath), cacheWidth: 100, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: Theme.of(context).scaffoldBackgroundColor, child: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.broken_image, size: 18, color: AppColors.textMuted))))),
                 ),
               ),
               const SizedBox(width: 8),
@@ -93,7 +94,7 @@ class ImageCard extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(2),
                               border: Border.all(color: Theme.of(context).colorScheme.primary, width: 0.5),
                             ),
-                            child: Text('VIDEO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                            child: ThemeGradientMask(role: 'button', child: Text('VIDEO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary))),
                           )
                         else
                           Container(
@@ -106,15 +107,15 @@ class ImageCard extends ConsumerWidget {
                             ),
                             child: Text(item.trackId == 'track_bg' ? 'BG' : 'V1', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: trackBadgeColor)),
                           ),
-                        Expanded(child: Text(item.isColorBackground ? 'Color Background' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.textColor))),
+                        Expanded(child: ThemeGradientMask(role: 'text', child: Text(item.isColorBackground ? 'Color Background' : item.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.textColor)))),
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text('${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)} (${(item.durationMs / 1000).toStringAsFixed(1)}s)', style: TextStyle(fontSize: 9.5, color: theme.secondaryTextColor, fontFamily: 'Consolas')),
+                    ThemeGradientMask(role: 'secondaryText', child: Text('${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)} (${(item.durationMs / 1000).toStringAsFixed(1)}s)', style: TextStyle(fontSize: 9.5, color: theme.secondaryTextColor, fontFamily: 'Consolas'))),
                   ],
                 ),
               ),
-              IconButton(icon: Icon(Icons.close, size: 14, color: theme.secondaryTextColor), splashRadius: 14, onPressed: onRemove),
+              IconButton(icon: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.close, size: 14, color: theme.secondaryTextColor)), splashRadius: 14, onPressed: onRemove),
             ],
           ),
         ),

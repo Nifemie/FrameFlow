@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class ExportProgressCard extends StatelessWidget {
   final double progress;
@@ -42,16 +43,16 @@ class ExportProgressCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
+            ThemeGradientMask(role: 'clip', child: Icon(
               isCompleted ? Icons.check_circle : Icons.hourglass_top_rounded,
               color: isCompleted ? AppColors.exportGreen : AppColors.clipBlue,
               size: 20,
-            ),
+            )),
             const SizedBox(width: 8),
-            Text(
+            ThemeGradientMask(role: 'text', child: Text(
               isCompleted ? 'Video Export Complete!' : 'Exporting Video ($pct%)',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-            ),
+            )),
           ],
         ),
         const SizedBox(height: 16),
@@ -59,21 +60,24 @@ class ExportProgressCard extends StatelessWidget {
         // Progress indicator
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 8,
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            valueColor: AlwaysStoppedAnimation(
-              isCompleted ? AppColors.exportGreen : AppColors.clipBlue,
+          child: ThemeGradientMask(
+            role: isCompleted ? 'success' : 'clip',
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              valueColor: AlwaysStoppedAnimation(
+                isCompleted ? AppColors.exportGreen : AppColors.clipBlue,
+              ),
             ),
           ),
         ),
         const SizedBox(height: 10),
 
-        Text(
+        ThemeGradientMask(role: 'mutedText', child: Text(
           statusText,
           style: TextStyle(fontSize: 11, color: AppColors.textMuted),
-        ),
+        )),
         const SizedBox(height: 20),
 
         // Action Buttons
@@ -87,21 +91,27 @@ class ExportProgressCard extends StatelessWidget {
                   side: BorderSide(color: Theme.of(context).dividerColor),
                 ),
                 onPressed: _openFolder,
-                icon: const Icon(Icons.folder_open, size: 16),
-                label: const Text('Show in Folder'),
+                icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.folder_open, size: 16)),
+                label: ThemeGradientMask(role: 'buttonText', child: const Text('Show in Folder')),
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.exportGreen,
-                  foregroundColor: AppColors.onAccent,
+                style: AppTheme.withRoleGradient(
+                  ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.current.gradientFor('success') == null ? AppColors.exportGreen : Colors.transparent,
+                    foregroundColor: AppColors.current.gradientFor('success') == null
+                        ? AppColors.on(AppColors.exportGreen)
+                        : AppColors.current.foregroundForGradient(AppColors.current.gradientFor('success')!),
+                  ),
+                  AppColors.current,
+                  'success',
                 ),
                 onPressed: _openVideo,
-                icon: const Icon(Icons.play_arrow, size: 16),
-                label: const Text('Play Video'),
+                icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.play_arrow, size: 16)),
+                label: ThemeGradientMask(role: 'buttonText', child: const Text('Play Video')),
               ),
               const SizedBox(width: 8),
-              TextButton(onPressed: onClose, child: const Text('Close')),
+              TextButton(onPressed: onClose, child: ThemeGradientMask(role: 'text', child: const Text('Close'))),
             ],
           )
         else
@@ -110,7 +120,7 @@ class ExportProgressCard extends StatelessWidget {
             children: [
               TextButton(
                 onPressed: onCancel,
-                child: Text('Cancel Export', style: TextStyle(color: AppColors.errorRed)),
+                child: ThemeGradientMask(role: 'error', child: Text('Cancel Export', style: TextStyle(color: AppColors.errorRed))),
               ),
             ],
           ),

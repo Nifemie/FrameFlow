@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/keyframe_item.dart';
+import '../../../models/gradient_spec.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/caption_presets_library.dart';
@@ -11,6 +12,7 @@ import '../../properties/widgets/inline_color_picker.dart';
 import 'caption_style_share_dialog.dart';
 import 'speech_to_text_dialog.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class CreateCaptionStyleDialog extends ConsumerStatefulWidget {
   final CaptionPreset? initialPreset;
@@ -36,9 +38,11 @@ class _CreateCaptionStyleDialogState
   late double _lineHeight;
   late TextAlign _textAlign;
   late Color _textColor;
+  GradientSpec? _textGradient;
   late double _textOpacity;
   late bool _hasBackground;
   late Color _backgroundColor;
+  GradientSpec? _backgroundGradient;
   late double _backgroundOpacity;
   late double _backgroundRadius;
   late double _backgroundPaddingX;
@@ -71,6 +75,7 @@ class _CreateCaptionStyleDialogState
   // Action Word
   late CaptionEffectMode _effectMode;
   late Color _accentColor;
+  GradientSpec? _accentGradient;
   late double _accentOpacity;
   String? _accentFontFamily;
   int? _accentFontWeightValue;
@@ -78,6 +83,7 @@ class _CreateCaptionStyleDialogState
   late double _accentScale;
   late bool _accentHasBackground;
   late Color _accentBackgroundColor;
+  GradientSpec? _accentBackgroundGradient;
   late double _accentBackgroundOpacity;
   late double _accentBackgroundRadius;
   late double _accentBackgroundPaddingX;
@@ -127,9 +133,11 @@ class _CreateCaptionStyleDialogState
     _lineHeight = p?.lineHeight ?? 1.15;
     _textAlign = p?.textAlign ?? TextAlign.center;
     _textColor = p?.textColor ?? Colors.white;
+    _textGradient = p?.textGradient;
     _textOpacity = p?.textOpacity ?? 1.0;
     _hasBackground = p?.hasBackground ?? false;
     _backgroundColor = p?.backgroundColor ?? const Color(0xFF111318);
+    _backgroundGradient = p?.backgroundGradient;
     _backgroundOpacity = p?.backgroundOpacity ?? 0.85;
     _backgroundRadius = p?.backgroundRadius ?? 12.0;
     _backgroundPaddingX = p?.backgroundPaddingX ?? 14.0;
@@ -160,6 +168,7 @@ class _CreateCaptionStyleDialogState
 
     _effectMode = p?.effectMode ?? CaptionEffectMode.activeWordColor;
     _accentColor = p?.accentColor ?? const Color(0xFFFACC15);
+    _accentGradient = p?.accentGradient;
     _accentOpacity = p?.accentOpacity ?? 1.0;
     _accentFontFamily = p?.accentFontFamily;
     _accentFontWeightValue = p?.accentFontWeightValue;
@@ -167,6 +176,7 @@ class _CreateCaptionStyleDialogState
     _accentScale = p?.accentScale ?? 1.15;
     _accentHasBackground = p?.accentHasBackground ?? false;
     _accentBackgroundColor = p?.accentBackgroundColor ?? const Color(0xFF6366F1);
+    _accentBackgroundGradient = p?.accentBackgroundGradient;
     _accentBackgroundOpacity = p?.accentBackgroundOpacity ?? 0.90;
     _accentBackgroundRadius = p?.accentBackgroundRadius ?? 6.0;
     _accentBackgroundPaddingX = p?.accentBackgroundPaddingX ?? 6.0;
@@ -208,8 +218,10 @@ class _CreateCaptionStyleDialogState
         lineHeight: _lineHeight,
         textAlign: _textAlign,
         textColor: _textColor,
+        textGradient: _textGradient,
         textOpacity: _textOpacity,
         accentColor: _accentColor,
+        accentGradient: _accentGradient,
         accentOpacity: _accentOpacity,
         accentFontFamily: _accentFontFamily,
         accentFontWeightValue: _accentFontWeightValue,
@@ -217,6 +229,7 @@ class _CreateCaptionStyleDialogState
         accentScale: _accentScale,
         accentHasBackground: _accentHasBackground,
         accentBackgroundColor: _accentBackgroundColor,
+        accentBackgroundGradient: _accentBackgroundGradient,
         accentBackgroundOpacity: _accentBackgroundOpacity,
         accentBackgroundRadius: _accentBackgroundRadius,
         accentBackgroundPaddingX: _accentBackgroundPaddingX,
@@ -253,6 +266,7 @@ class _CreateCaptionStyleDialogState
         glowBlur: _glowBlur,
         hasBackground: _hasBackground,
         backgroundColor: _backgroundColor,
+        backgroundGradient: _backgroundGradient,
         backgroundOpacity: _backgroundOpacity,
         backgroundRadius: _backgroundRadius,
         backgroundPaddingX: _backgroundPaddingX,
@@ -271,6 +285,8 @@ class _CreateCaptionStyleDialogState
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
     final primary = theme.buttonColor;
+    final captionImportColor = theme.actionButtonColorFor('captionStyleImport', primary);
+    final captionShareColor = theme.actionButtonColorFor('captionStyleShare', primary);
     final previewPreset = _buildPreset();
 
     return AlertDialog(
@@ -281,10 +297,10 @@ class _CreateCaptionStyleDialogState
           Icon(Icons.auto_fix_high, size: 18, color: primary),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: ThemeGradientMask(role: 'text', child: Text(
               'Create & Save Custom Caption Style',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-            ),
+            )),
           ),
         ],
       ),
@@ -345,11 +361,11 @@ class _CreateCaptionStyleDialogState
       actions: [
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: primary,
+            foregroundColor: captionImportColor,
             side: BorderSide(color: primary.withValues(alpha: 0.6)),
           ),
-          icon: const Icon(Icons.download_for_offline_outlined, size: 15),
-          label: const Text('Import'),
+          icon: ThemeGradientMask(role: 'captionStyleImport', iconId: 'captionStyleImport', child: Icon(Icons.download_for_offline_outlined, size: 15, color: theme.iconColors['captionStyleImport'] ?? captionImportColor)),
+          label: ThemeGradientMask(role: 'captionStyleImport', child: Text('Import', style: TextStyle(color: captionImportColor))),
           onPressed: () async {
             final imported = await showImportCaptionStyleDialog(context);
             if (imported != null && mounted) {
@@ -363,11 +379,11 @@ class _CreateCaptionStyleDialogState
         ),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: primary,
+            foregroundColor: captionShareColor,
             side: BorderSide(color: primary.withValues(alpha: 0.6)),
           ),
-          icon: const Icon(Icons.ios_share, size: 15),
-          label: const Text('Share'),
+          icon: ThemeGradientMask(role: 'captionStyleShare', iconId: 'captionStyleShare', child: Icon(Icons.ios_share, size: 15, color: theme.iconColors['captionStyleShare'] ?? captionShareColor)),
+          label: ThemeGradientMask(role: 'captionStyleShare', child: Text('Share', style: TextStyle(color: captionShareColor))),
           onPressed: () => showShareCaptionStyleDialog(context, _buildPreset()),
         ),
         TextButton(
@@ -375,9 +391,9 @@ class _CreateCaptionStyleDialogState
           child: const Text('Cancel'),
         ),
         ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: AppColors.onAccent),
-          icon: const Icon(Icons.save_outlined, size: 16),
-          label: const Text('Save Style'),
+          style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: AppColors.on(primary)),
+          icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.save_outlined, size: 16)),
+          label: ThemeGradientMask(role: 'buttonText', child: const Text('Save Style')),
           onPressed: () async {
             final saved = _buildPreset();
             await CaptionPresetsLibrary.saveCustomPreset(saved);
@@ -455,7 +471,7 @@ class _CreateCaptionStyleDialogState
         const SizedBox(height: 4),
         Row(
           children: [
-            SizedBox(width: 128, child: Text('Caption Layout', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
+            SizedBox(width: 128, child: ThemeGradientMask(role: 'text', child: Text('Caption Layout', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))))),
             Expanded(
               child: Wrap(
                 spacing: 6,
@@ -528,19 +544,19 @@ class _CreateCaptionStyleDialogState
             (v) => setState(() => _emojiScale = v),
           ),
         _slider('Vertical Position', _positionY, 0.1, 0.9, _positionY.toStringAsFixed(2), primary, (v) => setState(() => _positionY = v)),
-        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
-        _colorPickerRow('text', 'Sentence Text Color', _textColor, primary, (c) => setState(() => _textColor = c)),
+        ThemeGradientMask(role: 'border', child: Divider(color: AppColors.textPrimary.withValues(alpha: 0.12))),
+        _colorPickerRow('text', 'Sentence Text Color', _textColor, primary, (c) => setState(() => _textColor = c), gradient: _textGradient, onGradientPicked: (g) => setState(() => _textGradient = g)),
         _slider('Sentence Text Opacity', _textOpacity, 0.0, 1.0, '${(_textOpacity * 100).round()}%', primary, (v) => setState(() => _textOpacity = v)),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('Sentence Background Box (Auto-Expands)', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
+          title: ThemeGradientMask(role: 'text', child: Text('Sentence Background Box (Auto-Expands)', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
           value: _hasBackground,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _hasBackground = v),
         ),
         if (_hasBackground) ...[
-          _colorPickerRow('bg', 'Sentence Bg Color', _backgroundColor, primary, (c) => setState(() => _backgroundColor = c)),
+          _colorPickerRow('bg', 'Sentence Bg Color', _backgroundColor, primary, (c) => setState(() => _backgroundColor = c), gradient: _backgroundGradient, onGradientPicked: (g) => setState(() => _backgroundGradient = g)),
           _slider('Sentence Bg Opacity', _backgroundOpacity, 0.0, 1.0, '${(_backgroundOpacity * 100).round()}%', primary, (v) => setState(() => _backgroundOpacity = v)),
           _slider('Corner Radius', _backgroundRadius, 0, 40, '${_backgroundRadius.round()}px', primary, (v) => setState(() => _backgroundRadius = v)),
           _slider('Bg Padding X', _backgroundPaddingX, 2, 48, '${_backgroundPaddingX.round()}px', primary, (v) => setState(() => _backgroundPaddingX = v)),
@@ -549,7 +565,7 @@ class _CreateCaptionStyleDialogState
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('Outline Stroke', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
+          title: ThemeGradientMask(role: 'text', child: Text('Outline Stroke', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
           value: _hasOutline,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _hasOutline = v),
@@ -561,7 +577,7 @@ class _CreateCaptionStyleDialogState
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('Neon Glow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
+          title: ThemeGradientMask(role: 'text', child: Text('Neon Glow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
           value: _hasGlow,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _hasGlow = v),
@@ -573,7 +589,7 @@ class _CreateCaptionStyleDialogState
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('Drop Shadow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
+          title: ThemeGradientMask(role: 'text', child: Text('Drop Shadow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
           value: _hasShadow,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _hasShadow = v),
@@ -584,7 +600,7 @@ class _CreateCaptionStyleDialogState
           _slider('Shadow Offset X', _shadowOffsetX, -20, 20, '${_shadowOffsetX.round()}px', primary, (v) => setState(() => _shadowOffsetX = v)),
           _slider('Shadow Offset Y', _shadowOffsetY, -20, 20, '${_shadowOffsetY.round()}px', primary, (v) => setState(() => _shadowOffsetY = v)),
         ],
-        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
+        ThemeGradientMask(role: 'border', child: Divider(color: AppColors.textPrimary.withValues(alpha: 0.12))),
         DropdownButtonFormField<TextAnimationType>(
           initialValue: _animationType,
           dropdownColor: Theme.of(context).cardColor,
@@ -665,25 +681,25 @@ class _CreateCaptionStyleDialogState
           onSelected: (v) => setState(() => _accentIsItalic = v),
         ),
         _slider('Action Word Scale', _accentScale, 0.8, 1.8, '${(_accentScale * 100).round()}%', primary, (v) => setState(() => _accentScale = v)),
-        _colorPickerRow('accent', 'Action Word Color', _accentColor, primary, (c) => setState(() => _accentColor = c)),
+        _colorPickerRow('accent', 'Action Word Color', _accentColor, primary, (c) => setState(() => _accentColor = c), gradient: _accentGradient, onGradientPicked: (g) => setState(() => _accentGradient = g)),
         _slider('Action Word Opacity', _accentOpacity, 0.0, 1.0, '${(_accentOpacity * 100).round()}%', primary, (v) => setState(() => _accentOpacity = v)),
-        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
+        ThemeGradientMask(role: 'border', child: Divider(color: AppColors.textPrimary.withValues(alpha: 0.12))),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('Action Word Background Only', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
+          title: ThemeGradientMask(role: 'text', child: Text('Action Word Background Only', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
           value: _accentHasBackground,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _accentHasBackground = v),
         ),
         if (_accentHasBackground) ...[
-          _colorPickerRow('accentBg', 'Action Bg Color', _accentBackgroundColor, primary, (c) => setState(() => _accentBackgroundColor = c)),
+          _colorPickerRow('accentBg', 'Action Bg Color', _accentBackgroundColor, primary, (c) => setState(() { _accentBackgroundColor = c; _accentBackgroundGradient = null; }), gradient: _accentBackgroundGradient, onGradientPicked: (g) => setState(() => _accentBackgroundGradient = g)),
           _slider('Action Bg Opacity', _accentBackgroundOpacity, 0.0, 1.0, '${(_accentBackgroundOpacity * 100).round()}%', primary, (v) => setState(() => _accentBackgroundOpacity = v)),
           _slider('Action Bg Radius', _accentBackgroundRadius, 0, 24, '${_accentBackgroundRadius.round()}px', primary, (v) => setState(() => _accentBackgroundRadius = v)),
           _slider('Action Bg Pad X', _accentBackgroundPaddingX, 0, 32, '${_accentBackgroundPaddingX.round()}px', primary, (v) => setState(() => _accentBackgroundPaddingX = v)),
           _slider('Action Bg Pad Y', _accentBackgroundPaddingY, 0, 20, '${_accentBackgroundPaddingY.round()}px', primary, (v) => setState(() => _accentBackgroundPaddingY = v)),
         ],
-        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
+        ThemeGradientMask(role: 'border', child: Divider(color: AppColors.textPrimary.withValues(alpha: 0.12))),
         DropdownButtonFormField<TextAnimationType>(
           initialValue: _accentAnimationType,
           dropdownColor: Theme.of(context).cardColor,
@@ -705,11 +721,11 @@ class _CreateCaptionStyleDialogState
         ),
         _slider('Action Animate In', _accentAnimInMs.toDouble(), 40, 800, '${_accentAnimInMs}ms', primary, (v) => setState(() => _accentAnimInMs = v.round())),
         _slider('Action Animate Out', _accentAnimOutMs.toDouble(), 40, 800, '${_accentAnimOutMs}ms', primary, (v) => setState(() => _accentAnimOutMs = v.round())),
-        Divider(color: AppColors.textPrimary.withValues(alpha: 0.12)),
+        ThemeGradientMask(role: 'border', child: Divider(color: AppColors.textPrimary.withValues(alpha: 0.12))),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('Custom Action Word Stroke', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
+          title: ThemeGradientMask(role: 'text', child: Text('Custom Action Word Stroke', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
           value: _accentOverrideOutline,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _accentOverrideOutline = v),
@@ -718,7 +734,7 @@ class _CreateCaptionStyleDialogState
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text('Enable Stroke on Action Word', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+            title: ThemeGradientMask(role: 'text', child: Text('Enable Stroke on Action Word', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
             value: _accentHasOutline,
             activeTrackColor: primary,
             onChanged: (v) => setState(() => _accentHasOutline = v),
@@ -731,7 +747,7 @@ class _CreateCaptionStyleDialogState
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('Custom Action Word Shadow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
+          title: ThemeGradientMask(role: 'text', child: Text('Custom Action Word Shadow', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
           value: _accentOverrideShadow,
           activeTrackColor: primary,
           onChanged: (v) => setState(() => _accentOverrideShadow = v),
@@ -740,7 +756,7 @@ class _CreateCaptionStyleDialogState
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text('Enable Shadow on Action Word', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+            title: ThemeGradientMask(role: 'text', child: Text('Enable Shadow on Action Word', style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
             value: _accentHasShadow,
             activeTrackColor: primary,
             onChanged: (v) => setState(() => _accentHasShadow = v),
@@ -759,14 +775,14 @@ class _CreateCaptionStyleDialogState
   Widget _slider(String label, double val, double min, double max, String display, Color primary, ValueChanged<double> onChanged) {
     return Row(
       children: [
-        SizedBox(width: 128, child: Text(label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
+        SizedBox(width: 128, child: ThemeGradientMask(role: 'text', child: Text(label, style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7))))),
         Expanded(child: ArrowStepSlider(value: val.clamp(min, max), min: min, max: max, activeColor: primary, onChanged: onChanged)),
-        SizedBox(width: 58, child: Text(display, textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
+        SizedBox(width: 58, child: ThemeGradientMask(role: 'text', child: Text(display, textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7))))),
       ],
     );
   }
 
-  Widget _colorPickerRow(String id, String label, Color current, Color primary, ValueChanged<Color> onPick) {
+  Widget _colorPickerRow(String id, String label, Color current, Color primary, ValueChanged<Color> onPick, {GradientSpec? gradient, ValueChanged<GradientSpec?>? onGradientPicked}) {
     final open = _activeColorTarget == id;
     return TapRegion(
       enabled: open,
@@ -782,14 +798,15 @@ class _CreateCaptionStyleDialogState
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                Expanded(child: Text(label, style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
+                Expanded(child: ThemeGradientMask(role: 'text', child: Text(label, style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary.withValues(alpha: 0.7))))),
                 InkWell(
                   onTap: () => setState(() => _activeColorTarget = open ? null : id),
                   borderRadius: BorderRadius.circular(5),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: current,
+                      color: gradient == null ? current : null,
+                      gradient: gradient?.toGradient(),
                       borderRadius: BorderRadius.circular(5),
                       border: Border.all(color: open ? primary : AppColors.textPrimary.withValues(alpha: 0.38), width: open ? 2 : 1),
                     ),
@@ -812,6 +829,8 @@ class _CreateCaptionStyleDialogState
               child: InlineColorPicker(
                 title: label,
                 currentColor: current,
+                currentGradient: gradient,
+                onGradientChanged: onGradientPicked,
                 onColorChanged: onPick,
               ),
             ),

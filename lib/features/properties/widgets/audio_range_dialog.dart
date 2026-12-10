@@ -6,6 +6,7 @@ import '../../../core/utils/time_parser.dart';
 import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/audio_clip_item.dart';
 import '../../../providers/project_provider.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Dialog for cutting and selecting an exact source time range [In..Out] from an audio clip.
 /// Example: selecting 05:00 to 08:00 from a 10:00 audio file results in a 03:00 timeline clip.
@@ -74,9 +75,9 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [
-          Icon(Icons.graphic_eq, size: 18, color: Theme.of(context).colorScheme.primary),
+          ThemeGradientMask(role: 'button', child: Icon(Icons.graphic_eq, size: 18, color: Theme.of(context).colorScheme.primary)),
           SizedBox(width: 8),
-          Text('Set Audio Source Range', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+          ThemeGradientMask(role: 'text', child: Text('Set Audio Source Range', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
         ],
       ),
       content: SizedBox(
@@ -85,18 +86,18 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            ThemeGradientMask(role: 'text', child: Text(
               widget.clip.fileName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-            ),
+            )),
             if (totalSource != null && totalSource > 0) ...[
               const SizedBox(height: 4),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Total audio length: ${TimeParser.formatStandard(totalSource)}',
                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
+              )),
             ],
             const SizedBox(height: 14),
             Row(
@@ -124,7 +125,7 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
                 ),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Icon(Icons.arrow_forward, size: 16, color: AppColors.textMuted),
+                  child: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.arrow_forward, size: 16, color: AppColors.textMuted)),
                 ),
                 Expanded(
                   child: ArrowStepWrapper(
@@ -160,28 +161,28 @@ class _AudioRangeDialogState extends ConsumerState<AudioRangeDialog> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.timer_outlined, size: 14, color: Theme.of(context).colorScheme.primary),
+                    ThemeGradientMask(role: 'button', child: Icon(Icons.timer_outlined, size: 14, color: Theme.of(context).colorScheme.primary)),
                     const SizedBox(width: 6),
-                    Text(
+                    ThemeGradientMask(role: 'button', child: Text(
                       'Output Clip Duration: ${TimeParser.formatStandard(previewDurMs)} (${(previewDurMs / 1000).toStringAsFixed(1)}s)',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
-                    ),
+                    )),
                   ],
                 ),
               ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
+              ThemeGradientMask(role: 'error', child: Text(_error!, style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
             ],
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.onAccent),
+          style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.on(Theme.of(context).colorScheme.primary)),
           onPressed: _apply,
-          child: const Text('Apply Range'),
+          child: ThemeGradientMask(role: 'text', child: const Text('Apply Range')),
         ),
       ],
     );

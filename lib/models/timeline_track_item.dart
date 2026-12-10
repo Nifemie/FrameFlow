@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'gradient_spec.dart';
 
 enum TrackType { backgroundUnderlay, mainVideo, overlayVideo, text, audio }
 
@@ -11,6 +12,7 @@ class TimelineTrackItem {
   final bool isMuted;
   final int orderIndex;
   final int? colorValue;
+  final GradientSpec? colorGradient;
 
   const TimelineTrackItem({
     required this.id,
@@ -20,6 +22,7 @@ class TimelineTrackItem {
     this.isMuted = false,
     required this.orderIndex,
     this.colorValue,
+    this.colorGradient,
   });
 
   Color? get customColor => colorValue != null ? Color(colorValue!) : null;
@@ -35,7 +38,9 @@ class TimelineTrackItem {
     bool? isMuted,
     int? orderIndex,
     int? colorValue,
+    GradientSpec? colorGradient,
     bool clearColor = false,
+    bool clearColorGradient = false,
   }) {
     return TimelineTrackItem(
       id: id ?? this.id,
@@ -45,6 +50,7 @@ class TimelineTrackItem {
       isMuted: isMuted ?? this.isMuted,
       orderIndex: orderIndex ?? this.orderIndex,
       colorValue: clearColor ? null : (colorValue ?? this.colorValue),
+      colorGradient: clearColorGradient ? null : (colorGradient ?? this.colorGradient),
     );
   }
 
@@ -56,6 +62,7 @@ class TimelineTrackItem {
     'isMuted': isMuted,
     'orderIndex': orderIndex,
     if (colorValue != null) 'colorValue': colorValue,
+    if (colorGradient != null) 'colorGradient': colorGradient!.toJson(),
   };
 
   factory TimelineTrackItem.fromJson(Map<String, dynamic> json) => TimelineTrackItem(
@@ -66,5 +73,6 @@ class TimelineTrackItem {
     isMuted: json['isMuted'] as bool? ?? false,
     orderIndex: json['orderIndex'] as int? ?? 0,
     colorValue: json['colorValue'] as int?,
+    colorGradient: GradientSpec.fromJson(json['colorGradient']),
   );
 }

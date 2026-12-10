@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../core/widgets/theme_gradient_mask.dart';
 
 class UpgradeRequiredScreen extends ConsumerStatefulWidget {
   const UpgradeRequiredScreen({super.key});
@@ -43,14 +44,14 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(color: Theme.of(context).colorScheme.primary, width: 1.5),
                   ),
-                  child: Icon(
+                  child: ThemeGradientMask(role: 'button', child: Icon(
                     Icons.lock_outline_rounded,
                     color: Theme.of(context).colorScheme.primary,
                     size: 32,
-                  ),
+                  )),
                 ),
                 const SizedBox(height: 16),
-                Text(
+                ThemeGradientMask(role: 'text', child: Text(
                   'Software Update & Upgrade Required',
                   style: TextStyle(
                     fontSize: 24,
@@ -58,9 +59,9 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                     color: AppColors.textPrimary,
                     letterSpacing: 0.5,
                   ),
-                ),
+                )),
                 const SizedBox(height: 8),
-                Text(
+                ThemeGradientMask(role: 'secondaryText', child: Text(
                   'Your free beta access period has concluded for account: ${user?.email ?? ""}.\nTo continue using FrameFlow Studio and export videos, please choose a plan or update your license.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -68,7 +69,7 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                     color: AppColors.textSecondary,
                     height: 1.4,
                   ),
-                ),
+                )),
                 const SizedBox(height: 32),
 
                 // Pricing Chart (3 Columns)
@@ -160,8 +161,8 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                               height: 14,
                               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary),
                             )
-                          : const Icon(Icons.refresh, size: 16),
-                      label: const Text('Check Status Again', style: TextStyle(fontSize: 12)),
+                          : ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.refresh, size: 16)),
+                      label: ThemeGradientMask(role: 'buttonText', child: const Text('Check Status Again', style: TextStyle(fontSize: 12))),
                       onPressed: _isChecking ? null : _refreshStatus,
                     ),
                     const SizedBox(width: 14),
@@ -169,8 +170,8 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.textMuted,
                       ),
-                      icon: const Icon(Icons.logout, size: 14),
-                      label: const Text('Sign Out', style: TextStyle(fontSize: 12)),
+                      icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.logout, size: 14)),
+                      label: ThemeGradientMask(role: 'buttonText', child: const Text('Sign Out', style: TextStyle(fontSize: 12))),
                       onPressed: () => ref.read(authProvider.notifier).signOut(),
                     ),
                   ],
@@ -221,14 +222,14 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
+              ThemeGradientMask(role: 'text', child: Text(
                 title,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
-              ),
+              )),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -252,43 +253,43 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
+              ThemeGradientMask(role: 'text', child: Text(
                 price,
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
-              ),
+              )),
               const SizedBox(width: 4),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 period,
                 style: TextStyle(
                   fontSize: 11,
                   color: AppColors.textSecondary,
                 ),
-              ),
+              )),
             ],
           ),
           const SizedBox(height: 18),
-          Divider(height: 1, color: Theme.of(context).dividerColor),
+          ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
           const SizedBox(height: 16),
           ...features.map(
             (f) => Padding(
               padding: const EdgeInsets.only(bottom: 9),
               child: Row(
                 children: [
-                  Icon(
+                  ThemeGradientMask(role: 'success', child: Icon(
                     Icons.check_circle,
                     size: 14,
                     color: isHighlighted ? Theme.of(context).colorScheme.primary : AppColors.exportGreen,
-                  ),
+                  )),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: ThemeGradientMask(role: 'text', child: Text(
                       f,
                       style: TextStyle(fontSize: 11, color: AppColors.textPrimary.withValues(alpha: 0.7)),
-                    ),
+                    )),
                   ),
                 ],
               ),
@@ -303,10 +304,10 @@ class _UpgradeRequiredScreenState extends ConsumerState<UpgradeRequiredScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             ),
             onPressed: onTap,
-            child: Text(
+            child: ThemeGradientMask(role: 'text', child: Text(
               buttonText,
               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-            ),
+            )),
           ),
         ],
       ),

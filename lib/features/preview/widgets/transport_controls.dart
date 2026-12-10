@@ -10,6 +10,7 @@ import '../../../providers/theme_provider.dart';
 import '../../../services/playback_controller.dart';
 import '../../timestamps/widgets/live_stamp_button.dart';
 import 'timecode_display.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TransportControls extends ConsumerWidget {
   const TransportControls({super.key});
@@ -24,7 +25,7 @@ class TransportControls extends ConsumerWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      color: theme.viewportControlsColor,
+      decoration: BoxDecoration(color: theme.gradientFor('viewportControls') == null ? theme.viewportControlsColor : null, gradient: theme.gradientFor('viewportControls')?.toGradient()),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isNarrow = constraints.maxWidth < 540;
@@ -51,7 +52,7 @@ class TransportControls extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.skip_previous, size: 18),
+                        icon: ThemeGradientMask(role: 'text', child: const Icon(Icons.skip_previous, size: 18)),
                         color: theme.iconColor('prevCut', theme.textColor),
                         tooltip: 'Previous Image Cut',
                         padding: const EdgeInsets.all(6),
@@ -62,14 +63,15 @@ class TransportControls extends ConsumerWidget {
                       Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: theme.buttonColor,
+                          color: theme.gradientFor('button') == null ? theme.buttonColor : null,
+                          gradient: theme.gradientFor('button')?.toGradient(),
                         ),
                         child: IconButton(
-                          icon: Icon(
+                          icon: theme.iconWithGradient('playPause', ThemeGradientMask(role: 'buttonText', child: Icon(
                             isPlaying ? Icons.pause : Icons.play_arrow,
                             size: 20,
-                            color: theme.iconColor('playPause', AppColors.textPrimary),
-                          ),
+                            color: theme.buttonForegroundColor,
+                          ))),
                           padding: const EdgeInsets.all(7),
                           constraints: const BoxConstraints(),
                           tooltip: isPlaying ? 'Pause (Space)' : 'Play (Space)',
@@ -78,7 +80,7 @@ class TransportControls extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
-                        icon: const Icon(Icons.skip_next, size: 18),
+                        icon: ThemeGradientMask(role: 'text', child: const Icon(Icons.skip_next, size: 18)),
                         color: theme.iconColor('nextCut', theme.textColor),
                         tooltip: 'Next Image Cut',
                         padding: const EdgeInsets.all(6),
@@ -92,11 +94,16 @@ class TransportControls extends ConsumerWidget {
                       // Split Clip (S) button
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: theme.buttonColor.withValues(alpha: 0.18),
-                          foregroundColor: theme.buttonColor,
+                          backgroundColor: theme.gradientFor('button') == null ? theme.buttonColor : Colors.transparent,
+                          foregroundColor: theme.buttonForegroundColor,
                           side: BorderSide(color: theme.buttonColor, width: 1.2),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                        ).copyWith(
+                          backgroundBuilder: theme.gradientFor('button') == null ? null : (context, states, child) => DecoratedBox(
+                            decoration: BoxDecoration(gradient: theme.gradientFor('button')!.toGradient()),
+                            child: child ?? const SizedBox.shrink(),
+                          ),
                         ),
                         onPressed: () {
                           final playheadMs = ref.read(playheadPositionProvider);
@@ -108,7 +115,7 @@ class TransportControls extends ConsumerWidget {
                               SnackBar(
                                 duration: const Duration(milliseconds: 1400),
                                 backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                content: Text(
+                                content: ThemeGradientMask(role: 'error', child: Text(
                                   ok
                                       ? '✂️ Clip split at ${TimeParser.formatDetailed(playheadMs)}'
                                       : 'Place playhead inside a clip (>100ms from edges) to split',
@@ -117,16 +124,16 @@ class TransportControls extends ConsumerWidget {
                                     color: ok ? Theme.of(context).colorScheme.primary : AppColors.errorRed,
                                     fontWeight: FontWeight.bold,
                                   ),
-                                ),
+                                )),
                               ),
                             );
                           }
                         },
-                        icon: Icon(Icons.content_cut, size: 14, color: theme.iconColor('splitClip', theme.buttonColor)),
-                        label: const Text(
+                        icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.content_cut, size: 14)),
+                        label: ThemeGradientMask(role: 'buttonText', child: const Text(
                           'Split (S)',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                        ),
+                        )),
                       ),
                     ],
                   ),
@@ -143,12 +150,12 @@ class TransportControls extends ConsumerWidget {
                           child: DropdownButton<PreviewQuality>(
                             value: quality,
                             dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                            icon: Icon(Icons.high_quality_outlined, size: 15, color: theme.iconColor('previewQuality', AppColors.textSecondary)),
+                            icon: theme.iconWithGradient('previewQuality', ThemeGradientMask(iconId: 'previewQuality', child: Icon(Icons.high_quality_outlined, size: 15, color: theme.iconColor('previewQuality', AppColors.textSecondary)))),
                             style: TextStyle(fontSize: 11, color: theme.textColor),
                             items: PreviewQuality.values.map((q) {
                               return DropdownMenuItem(
                                 value: q,
-                                child: Text(isNarrow ? q.label.split(' ').first : q.label),
+                                child: ThemeGradientMask(role: 'text', child: Text(isNarrow ? q.label.split(' ').first : q.label)),
                               );
                             }).toList(),
                             onChanged: (q) {
@@ -169,12 +176,12 @@ class TransportControls extends ConsumerWidget {
                     child: DropdownButton<VideoAspectRatio>(
                       value: project.aspectRatio,
                       dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      icon: Icon(Icons.aspect_ratio, size: 15, color: theme.iconColor('aspectRatio', AppColors.textSecondary)),
+                      icon: theme.iconWithGradient('aspectRatio', ThemeGradientMask(iconId: 'aspectRatio', child: Icon(Icons.aspect_ratio, size: 15, color: theme.iconColor('aspectRatio', AppColors.textSecondary)))),
                       style: TextStyle(fontSize: 11, color: AppColors.textPrimary),
                       items: VideoAspectRatio.values.map((ratio) {
                         return DropdownMenuItem(
                           value: ratio,
-                          child: Text(isNarrow ? ratio.label.split(' ').first : ratio.label),
+                          child: ThemeGradientMask(role: 'text', child: Text(isNarrow ? ratio.label.split(' ').first : ratio.label)),
                         );
                       }).toList(),
                       onChanged: (ratio) {

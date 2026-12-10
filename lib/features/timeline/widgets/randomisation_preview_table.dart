@@ -4,6 +4,7 @@ import '../../../models/animation_preset.dart';
 import '../../../models/keyframe_item.dart';
 import '../../../services/animation_library.dart';
 import '../../../services/animation_randomisation_engine.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class RandomisationPreviewTable extends StatelessWidget {
   final List<ProposedAssignment> assignments;
@@ -29,7 +30,7 @@ class RandomisationPreviewTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (assignments.isEmpty) {
-      return Center(child: Text('No matching assets found in target scope', style: TextStyle(color: AppColors.textMuted)));
+      return Center(child: ThemeGradientMask(role: 'mutedText', child: Text('No matching assets found in target scope', style: TextStyle(color: AppColors.textMuted))));
     }
 
     return Container(
@@ -41,33 +42,33 @@ class RandomisationPreviewTable extends StatelessWidget {
             color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
             child: Row(
               children: [
-                SizedBox(width: 28, child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
-                Expanded(flex: 3, child: Text('Asset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
-                Expanded(flex: 3, child: Text('Animation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
-                Expanded(flex: 3, child: Text('Interpolation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
-                SizedBox(width: 34, child: Text('Lock', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted))),
+                SizedBox(width: 28, child: ThemeGradientMask(role: 'mutedText', child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)))),
+                Expanded(flex: 3, child: ThemeGradientMask(role: 'mutedText', child: Text('Asset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)))),
+                Expanded(flex: 3, child: ThemeGradientMask(role: 'mutedText', child: Text('Animation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)))),
+                Expanded(flex: 3, child: ThemeGradientMask(role: 'mutedText', child: Text('Interpolation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)))),
+                SizedBox(width: 34, child: ThemeGradientMask(role: 'mutedText', child: Text('Lock', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)))),
               ],
             ),
           ),
-          Divider(height: 1, color: Theme.of(context).dividerColor),
+          ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
           Expanded(
             child: ListView.separated(
               itemCount: assignments.length,
-              separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
+              separatorBuilder: (_, _) => ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
               itemBuilder: (context, idx) {
                 final row = assignments[idx];
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Row(
                     children: [
-                      SizedBox(width: 28, child: Text('${idx + 1}', style: TextStyle(fontSize: 11, color: AppColors.textMuted))),
+                      SizedBox(width: 28, child: ThemeGradientMask(role: 'mutedText', child: Text('${idx + 1}', style: TextStyle(fontSize: 11, color: AppColors.textMuted)))),
                       Expanded(
                         flex: 3,
-                        child: Text(
+                        child: ThemeGradientMask(role: 'text', child: Text(
                           row.asset.displayName,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
-                        ),
+                        )),
                       ),
                       Expanded(
                         flex: 3,
@@ -80,7 +81,7 @@ class RandomisationPreviewTable extends StatelessWidget {
                             items: [
                               DropdownMenuItem<String?>(
                                 value: null,
-                                child: Text('(Unchanged)', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontStyle: FontStyle.italic)),
+                                child: ThemeGradientMask(role: 'mutedText', child: Text('(Unchanged)', style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontStyle: FontStyle.italic))),
                               ),
                               ...AnimationLibrary.presets.map((p) => DropdownMenuItem<String?>(
                                 value: p.id,
@@ -88,7 +89,7 @@ class RandomisationPreviewTable extends StatelessWidget {
                                   children: [
                                     Icon(p.icon, size: 13, color: AppColors.accentBlue),
                                     const SizedBox(width: 5),
-                                    Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
+                                    Expanded(child: ThemeGradientMask(role: 'text', child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
                                   ],
                                 ),
                               )),
@@ -116,7 +117,7 @@ class RandomisationPreviewTable extends StatelessWidget {
                             items: KeyframeEasing.values
                                 .map((e) => DropdownMenuItem(
                                       value: e,
-                                      child: Text(e.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
+                                      child: ThemeGradientMask(role: 'text', child: Text(e.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
                                     ))
                                 .toList(),
                             onChanged: row.preset == null
@@ -132,7 +133,7 @@ class RandomisationPreviewTable extends StatelessWidget {
                         child: IconButton(
                           iconSize: 16,
                           padding: EdgeInsets.zero,
-                          icon: Icon(row.isLocked ? Icons.lock : Icons.lock_open, color: row.isLocked ? AppColors.warningYellow : AppColors.textMuted),
+                          icon: ThemeGradientMask(role: 'mutedText', child: Icon(row.isLocked ? Icons.lock : Icons.lock_open, color: row.isLocked ? AppColors.warningYellow : AppColors.textMuted)),
                           onPressed: () => _updateRow(idx, isLocked: !row.isLocked),
                         ),
                       ),

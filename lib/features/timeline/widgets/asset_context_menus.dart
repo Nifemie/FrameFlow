@@ -35,6 +35,7 @@ import '../../timestamps/widgets/speech_to_text_dialog.dart';
 import 'animation_randomisation_dialog.dart';
 import 'audio_script_cues_dialog.dart';
 import 'audio_volume_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Unified right-click context menu builder for all asset types (Images, Videos, Text, Audio).
 class AssetContextMenus {
@@ -55,84 +56,84 @@ class AssetContextMenus {
       items: [
         PopupMenuItem(
           value: 'properties',
-          child: Row(children: [Icon(Icons.tune, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Show Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'clip', child: Icon(Icons.tune, size: 15, color: AppColors.clipBlueLight)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Show Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'edit_time',
-          child: Row(children: [Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Change Start / End Time...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Start / End Time...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'match_timestamp',
-          child: Row(children: [Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Match to Timestamp...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Match to Timestamp...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'copy_timing',
-          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'animations',
-          child: Row(children: [Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Randomise / Edit Animations...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Randomise / Edit Animations...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         if (item.isVideo) ...[
           PopupMenuItem(
             value: 'stt_captions',
-            child: Row(children: [Icon(Icons.subtitles_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [Icon(Icons.subtitles_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
           PopupMenuItem(
             value: 'generate_timestamps',
-            child: Row(children: [Icon(Icons.record_voice_over_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Generate Timestamps (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.record_voice_over_outlined, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Generate Timestamps (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
           PopupMenuItem(
             value: 'extract_audio',
-            child: Row(children: [Icon(Icons.audiotrack_outlined, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Extract Audio to New Track', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'success', child: Icon(Icons.audiotrack_outlined, size: 15, color: AppColors.exportGreen)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Extract Audio to New Track', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
           PopupMenuItem(
             value: 'video_range',
-            child: Row(children: [Icon(Icons.movie_filter_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Set Video Range (In / Out)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.movie_filter_outlined, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Set Video Range (In / Out)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
           PopupMenuItem(
             value: 'toggle_mute',
             child: Row(children: [
-              Icon(item.isMuted ? Icons.volume_up : Icons.volume_off, size: 15, color: item.isMuted ? AppColors.exportGreen : AppColors.errorRed),
+              ThemeGradientMask(role: 'success', child: Icon(item.isMuted ? Icons.volume_up : Icons.volume_off, size: 15, color: item.isMuted ? AppColors.exportGreen : AppColors.errorRed)),
               const SizedBox(width: 8),
-              Text(item.isMuted ? 'Unmute Video Audio' : 'Mute Video Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text(item.isMuted ? 'Unmute Video Audio' : 'Mute Video Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
         ],
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'replace_assets',
-          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentPurple), SizedBox(width: 8), Text('Replace from Assets Window...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'range', child: Icon(Icons.swap_horiz, size: 15, color: AppColors.accentPurple)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Replace from Assets Window...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'replace_pc',
-          child: Row(children: [Icon(Icons.folder_open_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Replace from PC...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [Icon(Icons.folder_open_outlined, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Replace from PC...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'split',
-          child: Row(children: [Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Split at Playhead (S)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'clip', child: Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Split at Playhead (S)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'duplicate',
-          child: Row(children: [Icon(Icons.copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Duplicate Clip (Ctrl+D)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Duplicate Clip (Ctrl+D)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'mark',
           child: Row(children: [
-            Icon(item.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow),
+            ThemeGradientMask(role: 'warning', child: Icon(item.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow)),
             const SizedBox(width: 8),
-            Text(item.isMarked ? 'Unmark Asset' : 'Mark Asset', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text(item.isMarked ? 'Unmark Asset' : 'Mark Asset', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'delete_gap',
-          child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete (Keep Blank Space)', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Delete (Keep Blank Space)', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
         ),
         PopupMenuItem(
           value: 'delete_ripple',
-          child: Row(children: [Icon(Icons.delete_sweep_outlined, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Ripple Delete (Close Gap)', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_sweep_outlined, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Ripple Delete (Close Gap)', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
         ),
       ],
     );
@@ -152,7 +153,7 @@ class AssetContextMenus {
         final timing = '${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)}';
         Clipboard.setData(ClipboardData(text: timing));
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(duration: const Duration(milliseconds: 1200), content: Text('Copied timing: $timing')),
+          SnackBar(duration: const Duration(milliseconds: 1200), content: ThemeGradientMask(role: 'text', child: Text('Copied timing: $timing'))),
         );
         break;
       case 'animations':
@@ -176,7 +177,7 @@ class AssetContextMenus {
         );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Extracting audio from "${item.displayName}"...')),
+            SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Extracting audio from "${item.displayName}"...'))),
           );
         }
         final ok = await FFmpegService.extractAudio(
@@ -200,12 +201,12 @@ class AssetContextMenus {
           );
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Extracted audio to new track directly under "${item.displayName}"')),
+              SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Extracted audio to new track directly under "${item.displayName}"'))),
             );
           }
         } else if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not extract audio (video may have no audio stream or FFmpeg is missing).')),
+            const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Could not extract audio (video may have no audio stream or FFmpeg is missing).'))),
           );
         }
         break;
@@ -233,7 +234,7 @@ class AssetContextMenus {
           );
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Replaced with "${picked.files.single.name}"')),
+              SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Replaced with "${picked.files.single.name}"'))),
             );
           }
         }
@@ -242,7 +243,7 @@ class AssetContextMenus {
         final ok = notifier.splitAtPlayhead(playhead);
         if (!ok) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Position playhead inside clip (>100ms from edges) to split')),
+            const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Position playhead inside clip (>100ms from edges) to split'))),
           );
         }
         break;
@@ -285,46 +286,46 @@ class AssetContextMenus {
         if (multiCount > 1)
           PopupMenuItem(
             value: 'style_selected',
-            child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Change Style for Selected ($multiCount)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Style for Selected ($multiCount)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           )
         else
           PopupMenuItem(
             value: 'style_one',
-            child: Row(children: [Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Change Caption Style (This)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.style_outlined, size: 15, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Caption Style (This)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         PopupMenuItem(
           value: 'style_all',
-          child: Row(children: [Icon(Icons.auto_awesome_mosaic_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Text('Change Style for All Captions...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.auto_awesome_mosaic_outlined, size: 15, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Style for All Captions...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'properties',
-          child: Row(children: [Icon(Icons.tune, size: 15, color: AppColors.warningYellow), SizedBox(width: 8), Text('Show Text Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'warning', child: Icon(Icons.tune, size: 15, color: AppColors.warningYellow)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Show Text Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'edit_time',
-          child: Row(children: [Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Change Start / Duration...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Start / Duration...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'copy_timing',
-          child: Row(children: [Icon(Icons.content_copy, size: 15, color: AppColors.warningYellow), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'warning', child: Icon(Icons.content_copy, size: 15, color: AppColors.warningYellow)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'duplicate',
-          child: Row(children: [Icon(Icons.copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Duplicate Text', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Duplicate Text', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'mark',
           child: Row(children: [
-            Icon(item.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow),
+            ThemeGradientMask(role: 'warning', child: Icon(item.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow)),
             const SizedBox(width: 8),
-            Text(item.isMarked ? 'Unmark Text' : 'Mark Text', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text(item.isMarked ? 'Unmark Text' : 'Mark Text', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'delete',
-          child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), const SizedBox(width: 8), Text(multiCount > 1 ? 'Delete Selected Captions ($multiCount)' : 'Delete Text', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), const SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text(multiCount > 1 ? 'Delete Selected Captions ($multiCount)' : 'Delete Text', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
         ),
       ],
     );
@@ -347,7 +348,7 @@ class AssetContextMenus {
         final timing = '${TimeParser.formatStandard(item.startMs)} - ${TimeParser.formatStandard(item.endMs)}';
         Clipboard.setData(ClipboardData(text: timing));
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(duration: const Duration(milliseconds: 1200), content: Text('Copied timing: $timing')),
+          SnackBar(duration: const Duration(milliseconds: 1200), content: ThemeGradientMask(role: 'text', child: Text('Copied timing: $timing'))),
         );
         break;
       case 'duplicate':
@@ -392,15 +393,15 @@ class AssetContextMenus {
       items: [
         PopupMenuItem(
           value: 'properties',
-          child: Row(children: [Icon(Icons.tune, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Show Audio Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.tune, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Show Audio Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         if (hasWordCues) ...[
           PopupMenuItem(
             value: 'toggle_word_cues',
             child: Row(children: [
-              Icon(showWordCues ? Icons.subtitles_off_outlined : Icons.subtitles_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
+              ThemeGradientMask(role: 'button', child: Icon(showWordCues ? Icons.subtitles_off_outlined : Icons.subtitles_outlined, size: 15, color: Theme.of(context).colorScheme.primary)),
               const SizedBox(width: 8),
-              Text(showWordCues ? 'Hide Spoken Words Above Audio' : 'Show Spoken Words Above Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text(showWordCues ? 'Hide Spoken Words Above Audio' : 'Show Spoken Words Above Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
           for (final mode in AudioWordCueDisplayMode.values)
@@ -410,20 +411,20 @@ class AssetContextMenus {
               child: Padding(
                 padding: const EdgeInsets.only(left: 14),
                 child: Row(children: [
-                  Icon(
+                  ThemeGradientMask(role: 'mutedText', child: Icon(
                     wordCueMode == mode ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                     size: 13,
                     color: wordCueMode == mode ? Theme.of(context).colorScheme.primary : AppColors.textMuted,
-                  ),
+                  )),
                   const SizedBox(width: 8),
-                  Text(
+                  ThemeGradientMask(role: 'secondaryText', child: Text(
                     'Wave Words: ${mode.label}',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: wordCueMode == mode ? AppColors.textPrimary : AppColors.textSecondary,
                       fontWeight: wordCueMode == mode ? FontWeight.w600 : FontWeight.normal,
                     ),
-                  ),
+                  )),
                 ]),
               ),
             ),
@@ -432,9 +433,9 @@ class AssetContextMenus {
         PopupMenuItem(
           value: 'paste_script_cues',
           child: Row(children: [
-            Icon(hasWordCues ? Icons.edit_note : Icons.subtitles_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
+            ThemeGradientMask(role: 'button', child: Icon(hasWordCues ? Icons.edit_note : Icons.subtitles_outlined, size: 15, color: Theme.of(context).colorScheme.primary)),
             const SizedBox(width: 8),
-            Text(hasWordCues ? 'Edit Script for Spoken Words...' : 'Paste Script (Show Spoken Words)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text(hasWordCues ? 'Edit Script for Spoken Words...' : 'Paste Script (Show Spoken Words)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         PopupMenuItem(
@@ -442,41 +443,41 @@ class AssetContextMenus {
           child: Row(children: [
             Icon(Icons.mic_none_outlined, size: 15, color: AppColors.accentBlue),
             SizedBox(width: 8),
-            Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text('Transcribe / Auto-Captions (Offline)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         PopupMenuItem(
           value: 'audio_range',
-          child: Row(children: [Icon(Icons.graphic_eq, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Set Audio Range (In / Out)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.graphic_eq, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Set Audio Range (In / Out)...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'copy_timing',
-          child: Row(children: [Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Copy Timing (Start - End)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'volume',
-          child: Row(children: [Icon(Icons.volume_up, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.volume_up, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'replace_audio_pc',
-          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Replace Audio from PC...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Replace Audio from PC...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'split',
-          child: Row(children: [Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Split Audio at Playhead (S)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'clip', child: Icon(Icons.content_cut, size: 15, color: AppColors.clipBlueLight)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Split Audio at Playhead (S)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'mark',
           child: Row(children: [
-            Icon(clip.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow),
+            ThemeGradientMask(role: 'warning', child: Icon(clip.isMarked ? Icons.bookmark_remove : Icons.bookmark_add, size: 15, color: AppColors.warningYellow)),
             const SizedBox(width: 8),
-            Text(clip.isMarked ? 'Unmark Audio' : 'Mark Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text(clip.isMarked ? 'Unmark Audio' : 'Mark Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'delete',
-          child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete Audio Clip', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Delete Audio Clip', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
         ),
       ],
     );
@@ -525,7 +526,7 @@ class AssetContextMenus {
         final timing = '${TimeParser.formatStandard(clip.startTimelineMs)} - ${TimeParser.formatStandard(clip.endTimelineMs)}';
         Clipboard.setData(ClipboardData(text: timing));
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(duration: const Duration(milliseconds: 1200), content: Text('Copied timing: $timing')),
+          SnackBar(duration: const Duration(milliseconds: 1200), content: ThemeGradientMask(role: 'text', child: Text('Copied timing: $timing'))),
         );
         break;
       case 'volume':
@@ -549,7 +550,7 @@ class AssetContextMenus {
           );
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Replaced audio with "$name"')),
+              SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Replaced audio with "$name"'))),
             );
           }
         }
@@ -574,7 +575,7 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: Text('Change Clip Timing', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+        title: ThemeGradientMask(role: 'text', child: Text('Change Clip Timing', style: TextStyle(fontSize: 14, color: AppColors.textPrimary))),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -584,7 +585,7 @@ class AssetContextMenus {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
           ElevatedButton(
             onPressed: () {
               final notifier = ref.read(projectProvider.notifier);
@@ -592,7 +593,7 @@ class AssetContextMenus {
               notifier.updateTimestamp(item.id, endCtrl.text.trim());
               Navigator.pop(ctx);
             },
-            child: const Text('Apply'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Apply')),
           ),
         ],
       ),
@@ -606,7 +607,7 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: Text('Change Text Timing', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+        title: ThemeGradientMask(role: 'text', child: Text('Change Text Timing', style: TextStyle(fontSize: 14, color: AppColors.textPrimary))),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -616,7 +617,7 @@ class AssetContextMenus {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
           ElevatedButton(
             onPressed: () {
               final s = TimeParser.parseToMs(startCtrl.text);
@@ -628,7 +629,7 @@ class AssetContextMenus {
               );
               Navigator.pop(ctx);
             },
-            child: const Text('Apply'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Apply')),
           ),
         ],
       ),
@@ -673,120 +674,120 @@ class AssetContextMenus {
         if (isText && hasEmptyRange && onFillEmptyWithText != null)
           PopupMenuItem(
             value: 'fill_empty_text',
-            child: Row(children: [Icon(Icons.title, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Text', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.title, size: 15, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 8), Flexible(child: ThemeGradientMask(role: 'text', child: Text('Fill Space ($emptyLabel) with Text', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))))]),
           ),
         if (isText && onAddText != null)
           PopupMenuItem(
             value: 'add_text_here',
-            child: Row(children: [Icon(Icons.add, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Add Text at ${TimeParser.formatStandard(targetMs)}', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.add, size: 15, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 8), Flexible(child: ThemeGradientMask(role: 'text', child: Text('Add Text at ${TimeParser.formatStandard(targetMs)}', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))))]),
           ),
         if (isText && (onFillEmptyWithText != null || onAddText != null)) const PopupMenuDivider(),
         if (hasEmptyRange && onFillEmptyFromAssets != null)
           PopupMenuItem(
             value: 'fill_empty_assets',
-            child: Row(children: [Icon(Icons.inventory_2_outlined, size: 15, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) from Assets Window...', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.inventory_2_outlined, size: 15, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 8), Flexible(child: ThemeGradientMask(role: 'text', child: Text('Fill Space ($emptyLabel) from Assets Window...', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))))]),
           ),
         if (hasEmptyRange && onFillEmptyWithMedia != null)
           PopupMenuItem(
             value: 'fill_empty_media',
-            child: Row(children: [Icon(Icons.add_photo_alternate, size: 15, color: AppColors.clipBlueLight), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) from PC...', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
+            child: Row(children: [ThemeGradientMask(role: 'clip', child: Icon(Icons.add_photo_alternate, size: 15, color: AppColors.clipBlueLight)), const SizedBox(width: 8), Flexible(child: ThemeGradientMask(role: 'text', child: Text('Fill Space ($emptyLabel) from PC...', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))))]),
           ),
         if (hasEmptyRange && onFillEmptyWithColor != null)
           PopupMenuItem(
             value: 'fill_empty_color',
-            child: Row(children: [Icon(Icons.palette, size: 15, color: AppColors.matte), const SizedBox(width: 8), Flexible(child: Text('Fill Space ($emptyLabel) with Background', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
+            child: Row(children: [ThemeGradientMask(role: 'underlay', child: Icon(Icons.palette, size: 15, color: AppColors.matte)), const SizedBox(width: 8), Flexible(child: ThemeGradientMask(role: 'text', child: Text('Fill Space ($emptyLabel) with Background', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textPrimary))))]),
           ),
         if (isMedia && hasEmptyRange && (onFillEmptyFromAssets != null || onFillEmptyWithMedia != null || onFillEmptyWithColor != null)) const PopupMenuDivider(),
         if (isMedia && onAddMedia != null)
           PopupMenuItem(
             value: 'add_media',
-            child: Row(children: [Icon(Icons.add_photo_alternate_outlined, size: 15, color: AppColors.clipBlueLight), SizedBox(width: 8), Text('Add Videos / Images...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'clip', child: Icon(Icons.add_photo_alternate_outlined, size: 15, color: AppColors.clipBlueLight)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Add Videos / Images...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isMedia && onAddFolder != null)
           PopupMenuItem(
             value: 'add_folder',
-            child: Row(children: [Icon(Icons.folder_open, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Import Folder of Media...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.folder_open, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Import Folder of Media...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isMedia && onAddBg != null)
           PopupMenuItem(
             value: 'add_bg',
-            child: Row(children: [Icon(Icons.palette_outlined, size: 15, color: AppColors.matte), SizedBox(width: 8), Text('Add Solid Color Background', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'underlay', child: Icon(Icons.palette_outlined, size: 15, color: AppColors.matte)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Add Solid Color Background', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isMedia)
           PopupMenuItem(
             value: 'create_blank',
-            child: Row(children: [Icon(Icons.space_bar, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Create Blank Space at Playhead...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.space_bar, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Create Blank Space at Playhead...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isMedia) const PopupMenuDivider(),
         if (isMedia)
           PopupMenuItem(
             value: 'randomize_anim',
-            child: Row(children: [Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Randomize Animations...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Randomize Animations...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isMedia || track.type == TrackType.audio)
           PopupMenuItem(
             value: 'bulk_timestamps',
-            child: Row(children: [Icon(Icons.access_time, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Bulk Set / Import Timestamps...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.access_time, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Bulk Set / Import Timestamps...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isMedia || track.type == TrackType.text)
           PopupMenuItem(
             value: 'pack_left',
-            child: Row(children: [Icon(Icons.format_align_left, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), Text('Auto-Rearrange from Left (Pack)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [Icon(Icons.format_align_left, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Auto-Rearrange from Left (Pack)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (isMedia || track.type == TrackType.audio) const PopupMenuDivider(),
         PopupMenuItem(
           value: 'set_export_in',
-          child: Row(children: [Icon(Icons.first_page, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Set Export In Point (I)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'success', child: Icon(Icons.first_page, size: 15, color: AppColors.exportGreen)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Set Export In Point (I)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'set_export_out',
-          child: Row(children: [Icon(Icons.last_page, size: 15, color: AppColors.exportGreen), SizedBox(width: 8), Text('Set Export Out Point (O)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'success', child: Icon(Icons.last_page, size: 15, color: AppColors.exportGreen)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Set Export Out Point (O)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         if (hitSavedIdx >= 0)
           PopupMenuItem(
             value: 'delete_saved_range',
-            child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), const SizedBox(width: 8), Text('Delete Range #${hitSavedIdx + 1}', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+            child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), const SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Delete Range #${hitSavedIdx + 1}', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
           ),
         if (rangeState.inMs != null || rangeState.outMs != null)
           PopupMenuItem(
             value: 'clear_export_range',
-            child: Row(children: [Icon(Icons.clear_all, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)), SizedBox(width: 8), Text('Delete Active Range', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+            child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.clear_all, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Delete Active Range', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
           ),
         if (rangeState.savedRanges.isNotEmpty)
           PopupMenuItem(
             value: 'clear_all_ranges',
-            child: Row(children: [Icon(Icons.layers_clear, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete All Ranges', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+            child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.layers_clear, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Delete All Ranges', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
           ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'timeline_color',
-          child: Row(children: [Icon(Icons.color_lens_outlined, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Change Timeline Color...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.color_lens_outlined, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Timeline Color...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'rename_track',
-          child: Row(children: [Icon(Icons.edit, size: 15, color: Theme.of(context).colorScheme.primary), SizedBox(width: 8), Text('Rename Timeline...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))]),
+          child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.edit, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Rename Timeline...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
           value: 'toggle_vis',
           child: Row(children: [
-            Icon(track.isVisible ? Icons.visibility_off : Icons.visibility, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+            ThemeGradientMask(role: 'text', child: Icon(track.isVisible ? Icons.visibility_off : Icons.visibility, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))),
             const SizedBox(width: 8),
-            Text(track.isVisible ? 'Hide Timeline' : 'Show Timeline', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text(track.isVisible ? 'Hide Timeline' : 'Show Timeline', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
           ]),
         ),
         if (track.canMute)
           PopupMenuItem(
             value: 'toggle_mute',
             child: Row(children: [
-              Icon(track.isMuted ? Icons.volume_up : Icons.volume_off, size: 15, color: track.isMuted ? AppColors.exportGreen : AppColors.errorRed),
+              ThemeGradientMask(role: 'success', child: Icon(track.isMuted ? Icons.volume_up : Icons.volume_off, size: 15, color: track.isMuted ? AppColors.exportGreen : AppColors.errorRed)),
               const SizedBox(width: 8),
-              Text(track.isMuted ? 'Unmute Timeline Audio' : 'Mute Timeline Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text(track.isMuted ? 'Unmute Timeline Audio' : 'Mute Timeline Audio', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
             ]),
           ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'delete_track',
-          child: Row(children: [Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete / Clear Timeline', style: TextStyle(fontSize: 12, color: AppColors.errorRed))]),
+          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Delete / Clear Timeline', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
         ),
       ],
     );
@@ -865,7 +866,9 @@ class AssetContextMenus {
           builder: (_) => AdvancedColorPickerDialog(
             title: 'Timeline Color: ${track.name}',
             initialColor: initialColor,
+            initialGradient: track.colorGradient,
             onColorChanged: (c) => notifier.setTrackColor(track.id, c.toARGB32()),
+            onGradientChanged: (g) => notifier.setTrackGradient(track.id, g),
           ),
         );
         break;
@@ -897,15 +900,15 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: Text('Create Blank Space', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+        title: ThemeGradientMask(role: 'text', child: Text('Create Blank Space', style: TextStyle(fontSize: 14, color: AppColors.textPrimary))),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            ThemeGradientMask(role: 'secondaryText', child: Text(
               'Insert blank space at ${TimeParser.formatStandard(playheadMs)}',
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-            ),
+            )),
             const SizedBox(height: 10),
             ArrowStepWrapper(
               controller: durCtrl,
@@ -925,7 +928,7 @@ class AssetContextMenus {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
           ElevatedButton(
             onPressed: () {
               final sec = double.tryParse(durCtrl.text.trim());
@@ -938,7 +941,7 @@ class AssetContextMenus {
                 Navigator.pop(ctx);
               }
             },
-            child: const Text('Create Blank'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Create Blank')),
           ),
         ],
       ),
@@ -959,7 +962,7 @@ class AssetContextMenus {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
-        title: Text('Rename Timeline', style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
+        title: ThemeGradientMask(role: 'text', child: Text('Rename Timeline', style: TextStyle(fontSize: 14, color: AppColors.textPrimary))),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -971,10 +974,10 @@ class AssetContextMenus {
           onSubmitted: (_) => submit(ctx),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
           ElevatedButton(
             onPressed: () => submit(ctx),
-            child: const Text('Save'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Save')),
           ),
         ],
       ),
@@ -989,9 +992,9 @@ class AssetContextMenus {
         backgroundColor: Theme.of(context).cardColor,
         title: Row(
           children: [
-            Icon(Icons.swap_horiz, size: 18, color: AppColors.accentPurple),
+            ThemeGradientMask(role: 'range', child: Icon(Icons.swap_horiz, size: 18, color: AppColors.accentPurple)),
             SizedBox(width: 8),
-            Text('Replace from Assets Window', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'text', child: Text('Replace from Assets Window', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
           ],
         ),
         content: SizedBox(
@@ -999,11 +1002,11 @@ class AssetContextMenus {
           height: 320,
           child: binAssets.isEmpty
               ? Center(
-                  child: Text(
+                  child: ThemeGradientMask(role: 'mutedText', child: Text(
                     'Assets Window is empty.\nAdd images or videos to the Assets tab first.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                  ),
+                  )),
                 )
               : ListView.separated(
                   itemCount: binAssets.length,
@@ -1021,7 +1024,7 @@ class AssetContextMenus {
                             );
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Replaced "${item.displayName}" with "${a.displayName}"')),
+                          SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Replaced "${item.displayName}" with "${a.displayName}"'))),
                         );
                       },
                       borderRadius: BorderRadius.circular(6),
@@ -1043,24 +1046,24 @@ class AssetContextMenus {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: a.isVideo
-                                  ? Icon(Icons.videocam, size: 18, color: Theme.of(context).colorScheme.primary)
+                                  ? ThemeGradientMask(role: 'button', child: Icon(Icons.videocam, size: 18, color: Theme.of(context).colorScheme.primary))
                                   : Image.file(
                                       File(a.filePath),
                                       fit: BoxFit.cover,
                                       cacheWidth: 96,
-                                      errorBuilder: (_, _, _) => Icon(Icons.image, size: 16, color: AppColors.textMuted),
+                                      errorBuilder: (_, _, _) => ThemeGradientMask(role: 'mutedText', child: Icon(Icons.image, size: 16, color: AppColors.textMuted)),
                                     ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
+                              child: ThemeGradientMask(role: 'text', child: Text(
                                 '#${a.orderIndex + 1} ${a.displayName}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
-                              ),
+                              )),
                             ),
-                            Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),
+                            ThemeGradientMask(role: 'mutedText', child: Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted)),
                           ],
                         ),
                       ),
@@ -1069,7 +1072,7 @@ class AssetContextMenus {
                 ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
         ],
       ),
     );
@@ -1107,12 +1110,12 @@ class AssetContextMenus {
                 Icon(Icons.style_outlined, size: 18, color: primary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: ThemeGradientMask(role: 'text', child: Text(
                     allCaptions
                         ? 'Change Style for All Captions ($totalCount)'
                         : 'Change Caption Style',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -1128,13 +1131,13 @@ class AssetContextMenus {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ChoiceChip(
-                        label: const Text('This Caption Only', style: TextStyle(fontSize: 11)),
+                        label: ThemeGradientMask(role: 'text', child: const Text('This Caption Only', style: TextStyle(fontSize: 11))),
                         selected: !allCaptions,
                         selectedColor: primary,
                         onSelected: (_) => setDialogState(() => allCaptions = false),
                       ),
                       ChoiceChip(
-                        label: Text('All Captions ($totalCount)', style: const TextStyle(fontSize: 11)),
+                        label: ThemeGradientMask(role: 'text', child: Text('All Captions ($totalCount)', style: const TextStyle(fontSize: 11))),
                         selected: allCaptions,
                         selectedColor: primary,
                         onSelected: (_) => setDialogState(() => allCaptions = true),
@@ -1145,8 +1148,8 @@ class AssetContextMenus {
                           side: BorderSide(color: primary.withValues(alpha: 0.6)),
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         ),
-                        icon: const Icon(Icons.download_for_offline_outlined, size: 14),
-                        label: const Text('Import', style: TextStyle(fontSize: 11)),
+                        icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.download_for_offline_outlined, size: 14)),
+                        label: ThemeGradientMask(role: 'buttonText', child: const Text('Import', style: TextStyle(fontSize: 11))),
                         onPressed: () async {
                           final imported = await showImportCaptionStyleDialog(ctx);
                           if (imported != null) {
@@ -1163,8 +1166,8 @@ class AssetContextMenus {
                           side: BorderSide(color: primary.withValues(alpha: 0.6)),
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         ),
-                        icon: const Icon(Icons.add, size: 14),
-                        label: const Text('Create Style', style: TextStyle(fontSize: 11)),
+                        icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.add, size: 14)),
+                        label: ThemeGradientMask(role: 'buttonText', child: const Text('Create Style', style: TextStyle(fontSize: 11))),
                         onPressed: () async {
                           final created = await showDialog<CaptionPreset>(
                             context: ctx,
@@ -1194,13 +1197,13 @@ class AssetContextMenus {
                         return Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ChoiceChip(
-                            label: Text(
+                            label: ThemeGradientMask(role: 'secondaryText', child: Text(
                               cat,
                               style: TextStyle(
                                 fontSize: 10.5,
                                 color: sel ? AppColors.textPrimary : AppColors.textSecondary,
                               ),
-                            ),
+                            )),
                             selected: sel,
                             selectedColor: primary,
                             backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
@@ -1217,7 +1220,7 @@ class AssetContextMenus {
                     style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                     decoration: const InputDecoration(
                       hintText: 'Search Captions.ai / CapCut styles...',
-                      prefixIcon: Icon(Icons.search, size: 16),
+                      prefixIcon: ThemeGradientMask(role: 'text', child: Icon(Icons.search, size: 16)),
                       isDense: true,
                       contentPadding: EdgeInsets.symmetric(vertical: 8),
                       border: OutlineInputBorder(),
@@ -1292,7 +1295,7 @@ class AssetContextMenus {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      ThemeGradientMask(role: 'text', child: Text(
                                         preset.name,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -1301,8 +1304,8 @@ class AssetContextMenus {
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.textPrimary,
                                         ),
-                                      ),
-                                      Text(
+                                      )),
+                                      ThemeGradientMask(role: 'mutedText', child: Text(
                                         '${preset.category} · ${preset.effectMode.label}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -1310,13 +1313,13 @@ class AssetContextMenus {
                                           fontSize: 9.5,
                                           color: AppColors.textMuted,
                                         ),
-                                      ),
+                                      )),
                                     ],
                                   ),
                                 ),
                                 IconButton(
                                   tooltip: 'Share Style',
-                                  icon: Icon(Icons.ios_share, size: 14, color: AppColors.textSecondary),
+                                  icon: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.ios_share, size: 14, color: AppColors.textSecondary)),
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                                   onPressed: () => showShareCaptionStyleDialog(ctx, preset),
@@ -1350,10 +1353,10 @@ class AssetContextMenus {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: ThemeGradientMask(role: 'text', child: const Text('Cancel')),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: AppColors.onAccent),
+                style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: AppColors.on(primary)),
                 onPressed: () {
                   final notifier = ref.read(projectProvider.notifier);
                   if (allCaptions) {
@@ -1368,16 +1371,16 @@ class AssetContextMenus {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         duration: const Duration(milliseconds: 1400),
-                        content: Text(
+                        content: ThemeGradientMask(role: 'text', child: Text(
                           allCaptions
                               ? 'Applied "${selectedPreset.name}" to all $totalCount captions'
                               : 'Applied "${selectedPreset.name}" to caption',
-                        ),
+                        )),
                       ),
                     );
                   }
                 },
-                child: Text(allCaptions ? 'Apply to All ($totalCount)' : 'Apply Style'),
+                child: ThemeGradientMask(role: 'text', child: Text(allCaptions ? 'Apply to All ($totalCount)' : 'Apply Style')),
               ),
             ],
           );

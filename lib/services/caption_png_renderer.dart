@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../models/gradient_spec.dart';
 import '../models/text_overlay_item.dart';
 import 'emoji_text_helper.dart';
 
@@ -84,11 +85,19 @@ class CaptionPngRenderer {
         for (int i = 0; i < words.length; i++) {
           int ws;
           int we;
-          if (i < item.wordTimings.length) {
-            ws = item.wordTimings[i].startMs.clamp(item.startMs, item.endMs);
-            we = (i + 1 < item.wordTimings.length)
-                ? item.wordTimings[i + 1].startMs.clamp(ws + 40, item.endMs)
-                : item.endMs;
+          if (item.wordTimings.isNotEmpty) {
+            // Keep the exported active word in sync with the preview: a word
+            // remains active through its cue end, and the next state begins
+            // there. Using cue starts here can overlap captions when ASR cues
+            // overlap or leave a gap at the beginning of the overlay.
+            final timedWordCount = min(words.length, item.wordTimings.length);
+            if (i >= timedWordCount) break;
+            ws = i == 0
+                ? item.startMs
+                : item.wordTimings[i - 1].endMs.clamp(item.startMs, item.endMs);
+            we = i == timedWordCount - 1
+                ? item.endMs
+                : item.wordTimings[i].endMs.clamp(ws, item.endMs);
           } else {
             final seg = item.durationMs / words.length;
             ws = item.startMs + (i * seg).round();
@@ -218,7 +227,12 @@ class CaptionPngRenderer {
         fontStyle: fStyle,
         letterSpacing: item.letterSpacing * s,
         height: item.lineHeight,
-        color: fillColor,
+        color: isAct && item.accentGradient != null ? null : fillColor,
+        foreground: isAct && item.accentGradient != null
+            ? (Paint()..shader = item.accentGradient!.withOpacity(wordOp).createShader(
+                Rect.fromLTWH(0, 0, max(1.0, words[i].length * fSize * 0.7), fSize * item.lineHeight),
+              ))
+            : null,
         shadows: shadows.isEmpty ? null : shadows,
       );
 
@@ -227,7 +241,15 @@ class CaptionPngRenderer {
           .withValues(alpha: ((isAct && item.accentOverrideOutline ? item.accentOutlineColor : item.outlineColor).a * wordOp).clamp(0.0, 1.0));
       final outWidth = (isAct && item.accentOverrideOutline ? item.accentOutlineWidth : item.outlineWidth) * s;
 
-      final fillSpan = _buildSpan(item, words[i], baseStyle, matches[i].start, s, false);
+      final fillSpan = _buildSpan(
+        item,
+        words[i],
+        baseStyle,
+        matches[i].start,
+        s,
+        false,
+        useAccentGradient: isAct && item.accentGradient != null,
+      );
       final fillPainter = TextPainter(text: fillSpan, textDirection: TextDirection.ltr)..layout();
 
       TextPainter? strokePainter;
@@ -252,8 +274,11 @@ class CaptionPngRenderer {
           (item.effectMode == CaptionEffectMode.activeWordBox && isAct);
       final chipPadX = (item.accentHasBackground && isAct) ? item.accentBackgroundPaddingX * s : (hasChipBg ? 6 * s : 0.0);
       final chipPadY = (item.accentHasBackground && isAct) ? item.accentBackgroundPaddingY * s : (hasChipBg ? 2 * s : 0.0);
+      final chipGradient = item.accentHasBackground && isAct
+          ? item.accentBackgroundGradient?.withOpacity((item.accentBackgroundOpacity * item.opacity).clamp(0.0, 1.0))
+          : null;
       final chipColor = (item.accentHasBackground && isAct)
-          ? item.accentBackgroundColor.withValues(alpha: (item.accentBackgroundOpacity * item.opacity).clamp(0.0, 1.0))
+          ? (chipGradient == null ? item.accentBackgroundColor.withValues(alpha: (item.accentBackgroundOpacity * item.opacity).clamp(0.0, 1.0)) : null)
           : (item.effectMode == CaptionEffectMode.wordChips
               ? (isAct ? item.accentColor : item.backgroundColor).withValues(alpha: 0.85 * item.opacity)
               : (item.effectMode == CaptionEffectMode.activeWordBox && isAct
@@ -269,6 +294,7 @@ class CaptionPngRenderer {
         padX: chipPadX,
         padY: chipPadY,
         chipColor: chipColor,
+        chipGradient: chipGradient,
         chipRadius: chipRadius,
         wordOp: wordOp,
         text: words[i],
@@ -370,7 +396,9 @@ class CaptionPngRenderer {
               Rect.fromLTWH(curX, wy, wb.width, wb.height),
               Radius.circular(wb.chipRadius),
             ),
-            Paint()..color = wb.chipColor!,
+            wb.chipGradient != null
+                ? (Paint()..shader = wb.chipGradient!.createShader(Rect.fromLTWH(curX, wy, wb.width, wb.height)))
+                : (Paint()..color = wb.chipColor!),
           );
         }
         if (wb.wordOp > 0.001) {
@@ -392,7 +420,8 @@ class CaptionPngRenderer {
             )..layout();
             rPainter.paint(canvas, textOffset + Offset(-2 * s, 0));
             cPainter.paint(canvas, textOffset + Offset(2 * s, 0));
-          } else if (item.effectMode == CaptionEffectMode.gradientText) {
+          } else if (item.effectMode == CaptionEffectMode.gradientText &&
+              !(wi == activeIdx && item.accentGradient != null)) {
             final gradPaint = Paint()
               ..shader = ui.Gradient.linear(
                 Offset(textOffset.dx, textOffset.dy),
@@ -412,7 +441,7 @@ class CaptionPngRenderer {
           wb.strokePainter?.paint(canvas, textOffset);
           // Words that carry a per-span colour override keep that colour.
           final hasSpanColour = item.spanStyles.any(
-            (sp) => sp.textColor != null && sp.start < wb.charStart + wb.text.length && sp.end > wb.charStart,
+            (sp) => (sp.textColor != null || sp.textGradient != null) && sp.start < wb.charStart + wb.text.length && sp.end > wb.charStart,
           );
           if (textGradient != null && wb.usesBaseFill && !hasSpanColour) {
             final gradStyle = TextStyle(
@@ -465,8 +494,11 @@ class CaptionPngRenderer {
 
     final centerX = (videoWidth / 2.0) + (item.positionX * videoWidth / 2.0);
     final centerY = (videoHeight / 2.0) + (item.positionY * videoHeight / 2.0);
-    final posX = (centerX - totalW / 2.0).round().clamp(0, max(0, videoWidth - totalW)).toInt();
-    final posY = (centerY - totalH / 2.0).round().clamp(0, max(0, videoHeight - totalH)).toInt();
+    // Keep the caption's normalized centre exactly where it is in the viewport.
+    // Clamping the cropped PNG inside the frame shifted captions at the edges,
+    // and was especially visible for large captions with a background box.
+    final posX = (centerX - totalW / 2.0).round();
+    final posY = (centerY - totalH / 2.0).round();
 
     return RenderedCaptionSlice(
       pngPath: outPath,
@@ -488,8 +520,9 @@ class CaptionPngRenderer {
     TextStyle baseStyle,
     int charOffset,
     double s,
-    bool isStroke,
-  ) {
+    bool isStroke, {
+    bool useAccentGradient = false,
+  }) {
     if (item.spanStyles.isEmpty || text.isEmpty) {
       if (EmojiTextHelper.containsEmoji(text)) {
         final emojiFontSize = EmojiTextHelper.resolveEmojiFontSize(
@@ -534,7 +567,14 @@ class CaptionPngRenderer {
             fontSize: sp.fontSize != null ? sp.fontSize! * s : seg.fontSize,
             fontWeight: sp.fontWeightValue != null ? _weightFromInt(sp.fontWeightValue!) : seg.fontWeight,
             fontStyle: sp.isItalic != null ? (sp.isItalic! ? FontStyle.italic : FontStyle.normal) : seg.fontStyle,
-            color: isStroke ? null : (sp.textColor ?? seg.color),
+            color: isStroke || useAccentGradient || sp.textGradient != null
+                ? null
+                : (sp.textColor ?? seg.color),
+            foreground: !isStroke && !useAccentGradient && sp.textGradient != null
+                ? (Paint()..shader = sp.textGradient!.withOpacity(seg.color?.a ?? 1.0).createShader(
+                    Rect.fromLTWH(0, 0, max(1.0, text.length * (seg.fontSize ?? 20) * 0.7), seg.fontSize ?? 20),
+                  ))
+                : seg.foreground,
             backgroundColor: isStroke ? null : (sp.backgroundColor ?? seg.backgroundColor),
           );
         }
@@ -553,6 +593,7 @@ class _MeasuredWord {
   final double padX;
   final double padY;
   final Color? chipColor;
+  final GradientSpec? chipGradient;
   final double chipRadius;
   final double wordOp;
   final String text;
@@ -571,6 +612,7 @@ class _MeasuredWord {
     required this.padX,
     required this.padY,
     required this.chipColor,
+    required this.chipGradient,
     required this.chipRadius,
     required this.wordOp,
     required this.text,

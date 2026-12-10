@@ -6,6 +6,7 @@ import '../../../core/utils/time_parser.dart';
 import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/playback_controller.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TimecodeDisplay extends ConsumerStatefulWidget {
   final int currentMs;
@@ -137,11 +138,11 @@ class _TimecodeDisplayState extends ConsumerState<TimecodeDisplay> {
                 ),
               ),
             ),
-          Text(
+          ThemeGradientMask(role: 'secondaryText', child: Text(
             ' / ',
             style: TextStyle(color: theme.secondaryTextColor, fontSize: 12),
-          ),
-          Text(
+          )),
+          ThemeGradientMask(role: 'secondaryText', child: Text(
             TimeParser.formatDetailed(widget.totalMs),
             style: TextStyle(
               fontFamily: 'Consolas',
@@ -149,7 +150,7 @@ class _TimecodeDisplayState extends ConsumerState<TimecodeDisplay> {
               color: theme.secondaryTextColor,
               letterSpacing: 0.5,
             ),
-          ),
+          )),
         ],
       ),
     );

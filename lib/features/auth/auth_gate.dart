@@ -7,6 +7,7 @@ import '../shell/main_layout_screen.dart';
 import 'auth_screen.dart';
 import 'upgrade_required_screen.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/theme_gradient_mask.dart';
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
@@ -31,41 +32,41 @@ class AuthGate extends ConsumerWidget {
                   width: 48,
                   height: 48,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Icon(
+                  errorBuilder: (_, _, _) => ThemeGradientMask(role: 'button', child: Icon(
                     Icons.movie_creation_outlined,
                     color: Theme.of(context).colorScheme.primary,
                     size: 40,
-                  ),
+                  )),
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
+              ThemeGradientMask(role: 'text', child: Text(
                 AppConstants.appName,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
-              ),
+              )),
               if (statusText != null) ...[
                 const SizedBox(height: 10),
-                Text(
+                ThemeGradientMask(role: 'text', child: Text(
                   statusText,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textPrimary.withValues(alpha: 0.7),
                   ),
-                ),
+                )),
               ],
               const SizedBox(height: 16),
               SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(
+                child: ThemeGradientMask(role: 'button', child: CircularProgressIndicator(
                   strokeWidth: 2,
                   color: Theme.of(context).colorScheme.primary,
-                ),
+                )),
               ),
             ],
           ),

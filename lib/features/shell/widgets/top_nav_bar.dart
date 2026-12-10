@@ -20,6 +20,7 @@ import '../../timestamps/widgets/speech_to_text_dialog.dart';
 import 'project_rename_dialog.dart';
 import 'shortcuts_dialog.dart';
 import 'theme_customizer_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TopNavBar extends ConsumerWidget {
   const TopNavBar({super.key});
@@ -32,7 +33,7 @@ class TopNavBar extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(duration: const Duration(seconds: 2), content: Text('Saved to $existingPath')),
+          SnackBar(duration: const Duration(seconds: 2), content: ThemeGradientMask(role: 'text', child: Text('Saved to $existingPath'))),
         );
       }
       return;
@@ -50,7 +51,7 @@ class TopNavBar extends ConsumerWidget {
       ref.read(savedProjectPathProvider.notifier).state = validPath;
       if (context.mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to $validPath')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Saved to $validPath'))));
       }
     }
   }
@@ -66,7 +67,7 @@ class TopNavBar extends ConsumerWidget {
       ref.read(savedProjectPathProvider.notifier).state = path;
       ref.read(selectedImageIdProvider.notifier).state = null;
       ref.read(playheadPositionProvider.notifier).state = 0;
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Loaded: ${loaded.name}')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Loaded: ${loaded.name}'))));
     }
   }
 
@@ -80,7 +81,8 @@ class TopNavBar extends ConsumerWidget {
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: theme.topPanelColor,
+        color: theme.gradientFor('topPanel') == null ? theme.topPanelColor : null,
+        gradient: theme.gradientFor('topPanel')?.toGradient(),
         border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 1)),
       ),
       child: LayoutBuilder(
@@ -108,40 +110,40 @@ class TopNavBar extends ConsumerWidget {
                     width: 22,
                     height: 22,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Icon(
+                    errorBuilder: (_, _, _) => ThemeGradientMask(role: 'button', child: Icon(
                       Icons.movie_creation_outlined,
                       color: Theme.of(context).colorScheme.primary,
                       size: 20,
-                    ),
+                    )),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               if (!isVeryCompact) ...[
-                Text(AppConstants.appName, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: theme.textColor)),
+                ThemeGradientMask(role: 'text', child: Text(AppConstants.appName, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: theme.textColor))),
                 const SizedBox(width: 8),
               ],
-              VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
+              ThemeGradientMask(role: 'border', child: VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor)),
               const SizedBox(width: 2),
 
               // File actions
-              IconButton(icon: Icon(Icons.note_add_outlined, size: 17, color: theme.iconColor('newProject', theme.textColor)), tooltip: 'New (Ctrl+N)', splashRadius: 16, onPressed: () { notifier.newProject(); ref.read(savedProjectPathProvider.notifier).state = null; }),
-              IconButton(icon: Icon(Icons.folder_open_outlined, size: 17, color: theme.iconColor('openProject', theme.textColor)), tooltip: 'Open (Ctrl+O)', splashRadius: 16, onPressed: () => _open(context, ref)),
+              IconButton(icon: theme.iconWithGradient('newProject', ThemeGradientMask(iconId: 'newProject', child: Icon(Icons.note_add_outlined, size: 17, color: theme.iconColor('newProject', theme.textColor)))), tooltip: 'New (Ctrl+N)', splashRadius: 16, onPressed: () { notifier.newProject(); ref.read(savedProjectPathProvider.notifier).state = null; }),
+              IconButton(icon: theme.iconWithGradient('openProject', ThemeGradientMask(iconId: 'openProject', child: Icon(Icons.folder_open_outlined, size: 17, color: theme.iconColor('openProject', theme.textColor)))), tooltip: 'Open (Ctrl+O)', splashRadius: 16, onPressed: () => _open(context, ref)),
               PopupMenuButton<String>(
                 tooltip: 'Save / Save As',
                 padding: EdgeInsets.zero,
                 offset: const Offset(0, 36),
                 color: AppColors.cardSurface,
-                icon: Icon(Icons.save_outlined, size: 17, color: theme.iconColor('saveProject', theme.textColor)),
+                icon: theme.iconWithGradient('saveProject', ThemeGradientMask(iconId: 'saveProject', child: Icon(Icons.save_outlined, size: 17, color: theme.iconColor('saveProject', theme.textColor)))),
                 onSelected: (val) => _save(context, ref, saveAs: val == 'save_as'),
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     value: 'save',
                     child: Row(
                       children: [
-                        Icon(Icons.save_outlined, size: 15, color: theme.iconColor('saveProject', theme.textColor)),
+                        theme.iconWithGradient('saveProject', ThemeGradientMask(iconId: 'saveProject', child: Icon(Icons.save_outlined, size: 15, color: theme.iconColor('saveProject', theme.textColor)))),
                         const SizedBox(width: 8),
-                        Text('Save (Ctrl+S)', style: TextStyle(fontSize: 12, color: theme.textColor)),
+                        ThemeGradientMask(role: 'text', child: Text('Save (Ctrl+S)', style: TextStyle(fontSize: 12, color: theme.textColor))),
                       ],
                     ),
                   ),
@@ -149,9 +151,9 @@ class TopNavBar extends ConsumerWidget {
                     value: 'save_as',
                     child: Row(
                       children: [
-                        Icon(Icons.save_as_outlined, size: 15, color: theme.iconColor('saveProject', theme.textColor)),
+                        theme.iconWithGradient('saveProject', ThemeGradientMask(iconId: 'saveProject', child: Icon(Icons.save_as_outlined, size: 15, color: theme.iconColor('saveProject', theme.textColor)))),
                         const SizedBox(width: 8),
-                        Text('Save As...', style: TextStyle(fontSize: 12, color: theme.textColor)),
+                        ThemeGradientMask(role: 'text', child: Text('Save As...', style: TextStyle(fontSize: 12, color: theme.textColor))),
                       ],
                     ),
                   ),
@@ -160,14 +162,14 @@ class TopNavBar extends ConsumerWidget {
 
               const SizedBox(width: 2),
               IconButton(
-                icon: const Icon(Icons.undo, size: 17),
+                icon: ThemeGradientMask(role: 'text', child: const Icon(Icons.undo, size: 17)),
                 tooltip: 'Undo (Ctrl+Z)',
                 splashRadius: 16,
                 onPressed: notifier.canUndo ? notifier.undo : null,
                 color: notifier.canUndo ? theme.iconColor('undo', theme.textColor) : theme.secondaryTextColor.withValues(alpha: 0.4),
               ),
               IconButton(
-                icon: const Icon(Icons.redo, size: 17),
+                icon: ThemeGradientMask(role: 'text', child: const Icon(Icons.redo, size: 17)),
                 tooltip: 'Redo (Ctrl+Y)',
                 splashRadius: 16,
                 onPressed: notifier.canRedo ? notifier.redo : null,
@@ -175,7 +177,7 @@ class TopNavBar extends ConsumerWidget {
               ),
 
               const SizedBox(width: 2),
-              VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
+              ThemeGradientMask(role: 'border', child: VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor)),
               const SizedBox(width: 6),
 
               // Project Title
@@ -192,14 +194,14 @@ class TopNavBar extends ConsumerWidget {
                     children: [
                       ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: isCompact ? 90 : 130),
-                        child: Text(
+                        child: ThemeGradientMask(role: 'secondaryText', child: Text(
                           project.name,
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: theme.secondaryTextColor),
                           overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ),
                       const SizedBox(width: 4),
-                      Icon(Icons.edit, size: 11, color: theme.secondaryTextColor),
+                      ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.edit, size: 11, color: theme.secondaryTextColor)),
                     ],
                   ),
                 ),
@@ -225,20 +227,20 @@ class TopNavBar extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        theme.iconWithGradient('timingMode', ThemeGradientMask(iconId: 'timingMode', child: Icon(
                           project.timingMode == TimingMode.automatic ? Icons.bolt : Icons.tune,
                           size: 12,
                           color: theme.iconColor('timingMode', theme.buttonColor),
-                        ),
+                        ))),
                         const SizedBox(width: 4),
-                        Text(
+                        ThemeGradientMask(role: 'button', child: Text(
                           project.timingMode.label,
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color: theme.buttonColor,
                           ),
-                        ),
+                        )),
                       ],
                     ),
                   ),
@@ -247,7 +249,7 @@ class TopNavBar extends ConsumerWidget {
 
               if (!isCompact) ...[
                 const SizedBox(width: 10),
-                VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
+                ThemeGradientMask(role: 'border', child: VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor)),
                 const SizedBox(width: 6),
 
                 // Workspace Focus Modes
@@ -268,14 +270,14 @@ class TopNavBar extends ConsumerWidget {
                     children: [
                       // Theme & Color Customizer button
               IconButton(
-                icon: Icon(Icons.palette_outlined, size: 18, color: theme.iconColor('themeCustomize', theme.buttonColor)),
+                icon: theme.iconWithGradient('themeCustomize', ThemeGradientMask(iconId: 'themeCustomize', child: Icon(Icons.palette_outlined, size: 18, color: theme.iconColor('themeCustomize', theme.buttonColor)))),
                 tooltip: 'Customize Theme & Colors',
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const ThemeCustomizerDialog()),
               ),
               // Shortcuts info button
               IconButton(
-                icon: Icon(Icons.keyboard_outlined, size: 18, color: theme.iconColor('shortcuts', AppColors.textSecondary)),
+                icon: theme.iconWithGradient('shortcuts', ThemeGradientMask(iconId: 'shortcuts', child: Icon(Icons.keyboard_outlined, size: 18, color: theme.iconColor('shortcuts', AppColors.textSecondary)))),
                 tooltip: 'Keyboard Shortcuts',
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const ShortcutsDialog()),
@@ -284,33 +286,33 @@ class TopNavBar extends ConsumerWidget {
 
               // Manual Timelines (Create, Name, Save & Apply)
               IconButton(
-                icon: Icon(
+                icon: theme.iconWithGradient('manualTimelines', ThemeGradientMask(iconId: 'manualTimelines', child: Icon(
                   Icons.bookmarks_outlined,
                   size: 18,
                   color: theme.iconColor('manualTimelines', theme.buttonColor),
-                ),
+                ))),
                 tooltip: 'Manual Timelines (Create, Save & Reuse)',
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const ManualTimelinesDialog()),
               ),
               // Offline Speech-to-Text & Auto-Captions
               IconButton(
-                icon: Icon(
+                icon: theme.iconWithGradient('autoCaptions', ThemeGradientMask(iconId: 'autoCaptions', child: Icon(
                   Icons.subtitles_outlined,
                   size: 18,
                   color: theme.iconColor('autoCaptions', theme.textTrackColor),
-                ),
+                ))),
                 tooltip: 'Offline Speech-to-Text & Auto-Captions',
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const SpeechToTextDialog()),
               ),
               // Create & Save Custom Caption Style
               IconButton(
-                icon: Icon(
+                icon: theme.iconWithGradient('createCaptionStyle', ThemeGradientMask(iconId: 'createCaptionStyle', child: Icon(
                   Icons.auto_fix_high,
                   size: 17,
                   color: theme.iconColor('createCaptionStyle', theme.buttonColor),
-                ),
+                ))),
                 tooltip: 'Create & Save Custom Caption Style',
                 splashRadius: 16,
                 onPressed: () => showDialog(context: context, builder: (_) => const CreateCaptionStyleDialog()),
@@ -320,11 +322,11 @@ class TopNavBar extends ConsumerWidget {
                 builder: (context, ref, _) {
                   final hasLastStt = ref.watch(lastGeneratedSttProvider) != null;
                   return IconButton(
-                    icon: Icon(
+                    icon: ThemeGradientMask(role: 'mutedText', child: Icon(
                       Icons.playlist_play,
                       size: 19,
                       color: hasLastStt ? theme.rangeColor : AppColors.textMuted,
-                    ),
+                    )),
                     tooltip: hasLastStt
                         ? 'View Last Generated Captions / Output'
                         : 'No Generated Captions Yet',
@@ -332,7 +334,7 @@ class TopNavBar extends ConsumerWidget {
                     onPressed: () {
                       if (!hasLastStt) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Transcribe audio first to view saved captions.')),
+                          const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Transcribe audio first to view saved captions.'))),
                         );
                         return;
                       }
@@ -351,17 +353,22 @@ class TopNavBar extends ConsumerWidget {
                 message: 'Generate Offline Timestamps from Audio + Script',
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.rangeColor,
-                    foregroundColor: theme.buttonTextColor,
+                    backgroundColor: theme.gradientFor('range') == null ? theme.rangeColor : Colors.transparent,
+                    foregroundColor: theme.buttonForegroundColor,
                     padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+                  ).copyWith(
+                    backgroundBuilder: theme.gradientFor('range') == null ? null : (context, states, child) => DecoratedBox(
+                      decoration: BoxDecoration(gradient: theme.gradientFor('range')!.toGradient()),
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                   onPressed: () => showDialog(context: context, builder: (_) => const GenerateTimestampsDialog()),
-                  icon: Icon(Icons.record_voice_over_outlined, size: 15, color: theme.buttonTextColor),
-                  label: Text(
+                  icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.record_voice_over_outlined, size: 15)),
+                  label: ThemeGradientMask(role: 'buttonText', child: Text(
                     isVeryCompact ? 'Timestamps' : 'Generate Timestamps',
                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                  ),
+                  )),
                 ),
               ),
               const SizedBox(width: 4),
@@ -370,19 +377,19 @@ class TopNavBar extends ConsumerWidget {
                 builder: (context, ref, _) {
                   final hasLast = ref.watch(lastGeneratedTimestampsProvider) != null;
                   return IconButton(
-                    icon: Icon(
+                    icon: theme.iconWithGradient('timestampHistory', ThemeGradientMask(iconId: 'timestampHistory', child: Icon(
                       Icons.table_chart_outlined,
                       size: 18,
                       color: hasLast
                           ? theme.iconColor('timestampHistory', const Color(0xFF818CF8))
                           : AppColors.textMuted,
-                    ),
+                    ))),
                     tooltip: hasLast ? 'View Last Timestamp Table' : 'No Generated Timestamps Yet',
                     splashRadius: 16,
                     onPressed: () {
                       if (!hasLast) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Generate timestamps first to view the table.')),
+                          const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Generate timestamps first to view the table.'))),
                         );
                         return;
                       }
@@ -398,22 +405,28 @@ class TopNavBar extends ConsumerWidget {
 
               // Export Video Button
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.exportColor,
-                  foregroundColor: theme.buttonTextColor,
-                  padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                style: AppTheme.withRoleGradient(
+                  ElevatedButton.styleFrom(
+                    backgroundColor: theme.gradientFor('export') == null ? theme.exportColor : Colors.transparent,
+                    foregroundColor: theme.gradientFor('export') == null
+                        ? theme.foregroundFor(theme.exportColor)
+                        : theme.foregroundForGradient(theme.gradientFor('export')!),
+                    padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 7 : 10, vertical: 7),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  ),
+                  theme,
+                  'export',
                 ),
                 onPressed: () => showDialog(context: context, builder: (_) => const ExportDialog()),
-                icon: Icon(Icons.file_upload_outlined, size: 15, color: theme.iconColor('exportVideo', theme.buttonTextColor)),
-                label: Text(
+                icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.file_upload_outlined, size: 15)),
+                label: ThemeGradientMask(role: 'buttonText', child: Text(
                   isVeryCompact ? 'Export' : 'Export Video',
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                ),
+                )),
               ),
 
               const SizedBox(width: 6),
-              VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor),
+              ThemeGradientMask(role: 'border', child: VerticalDivider(width: 1, indent: 12, endIndent: 12, color: Theme.of(context).dividerColor)),
               const SizedBox(width: 6),
 
                       // User Account Profile Pill
@@ -459,15 +472,15 @@ class TopNavBar extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              ThemeGradientMask(role: 'text', child: Text(
                 name,
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-              ),
+              )),
               const SizedBox(height: 2),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 user?.email ?? '',
                 style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-              ),
+              )),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -476,10 +489,10 @@ class TopNavBar extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: AppColors.exportGreen.withValues(alpha: 0.4), width: 0.8),
                 ),
-                child: Text(
+                child: ThemeGradientMask(role: 'success', child: Text(
                   'Plan: Free Early Access (Active)',
                   style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
-                ),
+                )),
               ),
             ],
           ),
@@ -489,9 +502,9 @@ class TopNavBar extends ConsumerWidget {
           value: 'refresh',
           child: Row(
             children: [
-              Icon(Icons.sync, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+              ThemeGradientMask(role: 'text', child: Icon(Icons.sync, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7))),
               SizedBox(width: 8),
-              Text('Sync / Refresh License', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text('Sync / Refresh License', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
             ],
           ),
         ),
@@ -499,9 +512,9 @@ class TopNavBar extends ConsumerWidget {
           value: 'sign_out',
           child: Row(
             children: [
-              Icon(Icons.logout, size: 14, color: AppColors.errorRed),
+              ThemeGradientMask(role: 'error', child: Icon(Icons.logout, size: 14, color: AppColors.errorRed)),
               SizedBox(width: 8),
-              Text('Sign Out', style: TextStyle(fontSize: 11, color: AppColors.errorRed)),
+              ThemeGradientMask(role: 'error', child: Text('Sign Out', style: TextStyle(fontSize: 11, color: AppColors.errorRed))),
             ],
           ),
         ),
@@ -519,22 +532,22 @@ class TopNavBar extends ConsumerWidget {
             CircleAvatar(
               radius: 10,
               backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
-              child: Text(
+              child: ThemeGradientMask(role: 'button', child: Text(
                 name.isNotEmpty ? name[0].toUpperCase() : 'U',
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
-              ),
+              )),
             ),
             const SizedBox(width: 6),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: isCompact ? 60 : 90),
-              child: Text(
+              child: ThemeGradientMask(role: 'text', child: Text(
                 name,
                 style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                 overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
             const SizedBox(width: 4),
-            Icon(Icons.arrow_drop_down, size: 14, color: AppColors.textSecondary),
+            ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.arrow_drop_down, size: 14, color: AppColors.textSecondary)),
           ],
         ),
       ),
@@ -565,11 +578,11 @@ class TopNavBar extends ConsumerWidget {
               width: 1,
             ),
           ),
-          child: Icon(
+          child: ThemeGradientMask(iconId: 'workspaceFocus', child: Icon(
             icon,
             size: 16,
             color: isActive ? btnColor : ref.watch(themeProvider.select((t) => t.iconColor('workspaceFocus', AppColors.textSecondary))),
-          ),
+          )),
         ),
       ),
     );

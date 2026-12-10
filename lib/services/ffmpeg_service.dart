@@ -561,17 +561,28 @@ class FFmpegService {
       }
 
       // Check text track visibility before rendering caption slices.
-      final textTrack = activeProject.effectiveTracks
+      final timelineTextTracks = activeProject.effectiveTracks
           .where((t) => t.type == TrackType.text)
-          .firstOrNull;
-      final isTextVisible = textTrack == null || textTrack.isVisible;
+          .toList();
+      final legacyTextTrackId = timelineTextTracks.firstOrNull?.id;
+      final visibleTextTracks = timelineTextTracks.where((t) => t.isVisible).toList();
+      final orderedTextOverlays = timelineTextTracks.isEmpty
+          ? activeProject.textOverlays
+          : [
+              for (final track in visibleTextTracks.reversed)
+                for (final overlay in activeProject.textOverlays)
+                  if (overlay.trackId == track.id ||
+                      (overlay.trackId == null && track.id == legacyTextTrackId))
+                    overlay,
+            ];
+      final isTextVisible = timelineTextTracks.isEmpty || visibleTextTracks.isNotEmpty;
 
       List<RenderedCaptionSlice> captionSlices = const [];
-      if (isTextVisible && activeProject.textOverlays.isNotEmpty) {
-        onProgress(0.40, 'Rendering ${activeProject.textOverlays.length} caption(s)...');
+      if (isTextVisible && orderedTextOverlays.isNotEmpty) {
+        onProgress(0.40, 'Rendering ${orderedTextOverlays.length} caption(s)...');
         try {
           captionSlices = await CaptionPngRenderer.renderAll(
-            overlays: activeProject.textOverlays,
+            overlays: orderedTextOverlays,
             videoWidth: width,
             videoHeight: height,
             tempDir: tempDir,
@@ -581,7 +592,7 @@ class FFmpegService {
         }
       }
       final textFilter = (isTextVisible && captionSlices.isEmpty)
-          ? _buildTextFilters(activeProject.textOverlays, height, tempDir)
+          ? _buildTextFilters(orderedTextOverlays, height, tempDir)
           : '';
 
       // Collect upper video/image overlay ops + caption slice overlay ops in Z-order.
@@ -703,7 +714,10 @@ class FFmpegService {
               fc.write('[$inIdx:v]setpts=PTS-STARTPTS+$s/TB[$ovLbl];');
               fc.write("[$prev][$ovLbl]overlay=x=$xExpr:y=$yExpr:eof_action=pass:enable='between(t,$s,$e)'[$next];");
             } else {
-              fc.write("[$prev][$inIdx:v]overlay=x=$xExpr:y=$yExpr:eof_action=repeat:enable='between(t,$s,$e)'[$next];");
+              // Caption slices are half-open [start, end) states. `between`
+              // is inclusive at both ends and can composite adjacent word
+              // images together on a transition frame.
+              fc.write("[$prev][$inIdx:v]overlay=x=$xExpr:y=$yExpr:eof_action=repeat:enable='gte(t,$s)*lt(t,$e)'[$next];");
             }
             prev = next;
           }
@@ -789,7 +803,13 @@ class FFmpegService {
 
       if (canDirectCopySingle) {
         await File(normPaths[0]!).copy(config.outputPath);
-      } else if (targetDurationMs >= 4000 && textFilter.isEmpty) {
+      } else if (targetDurationMs >= 4000 &&
+          textFilter.isEmpty &&
+          captionSlices.isEmpty) {
+        // Keep PNG caption overlays in one continuous FFmpeg timeline. The
+        // chunk path seeks/rebases the base video, and its per-chunk overlay
+        // timestamps can make later caption states disappear at chunk edges.
+        // Chunk only projects without rendered caption slices.
         // Parallel chunked final render: split timeline into frame-aligned
         // chunks, composite+encode each chunk directly at target CRF/codec
         // across CPU cores, then stitch with `-c:v copy` (zero quality loss).
@@ -910,7 +930,7 @@ class FFmpegService {
                     "[$prev][$ovLbl]overlay=x=$xExpr:y=$yExpr:eof_action=pass:enable='between(t,$visStartSec,$visEndSec)'[$next];");
               } else {
                 fc.write(
-                    "[$prev][$inIdx:v]overlay=x=$xExpr:y=$yExpr:eof_action=repeat:enable='between(t,$visStartSec,$visEndSec)'[$next];");
+                    "[$prev][$inIdx:v]overlay=x=$xExpr:y=$yExpr:eof_action=repeat:enable='gte(t,$visStartSec)*lt(t,$visEndSec)'[$next];");
               }
               prev = next;
             }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../utils/time_parser.dart';
 import '../theme/app_theme.dart';
+import 'theme_gradient_mask.dart';
 
 /// Wraps any numeric or timestamp [TextField] so pressing Arrow Up / Arrow Down
 /// increments or decrements its value by 1 (or 10 when holding Shift).
@@ -412,7 +413,7 @@ class _SliderNumericInputState extends State<SliderNumericInput> {
                     : Theme.of(context).dividerColor.withValues(alpha: 0.7),
               ),
             ),
-            child: Text(
+            child: ThemeGradientMask(role: 'text', child: Text(
               widget.display,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -422,7 +423,7 @@ class _SliderNumericInputState extends State<SliderNumericInput> {
                 fontSize: 10,
                 color: _hovered ? AppColors.textPrimary : AppColors.textPrimary.withValues(alpha: 0.7),
               ),
-            ),
+            )),
           ),
         ),
       ),

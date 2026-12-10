@@ -9,6 +9,7 @@ import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/timeline_arrangement_service.dart';
 import 'asset_context_menus.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TextTimelineItem extends ConsumerStatefulWidget {
   final TextOverlayItem item;
@@ -114,12 +115,24 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
 
     return Positioned(
       left: left, top: 1, bottom: 1, width: width,
-      child: Container(
+      child: ThemeGradientBorder(
+        role: isSelected ? 'button' : 'textTrack',
+        borderRadius: BorderRadius.circular(4),
+        width: isSelected ? 1.5 : 1.0,
+        child: Container(
         margin: const EdgeInsets.only(right: 2),
         decoration: BoxDecoration(
-          color: isSelected ? theme.buttonColor.withValues(alpha: 0.35) : Theme.of(context).colorScheme.surfaceContainerHighest,
+          color: isSelected
+              ? (theme.gradientFor('button') == null ? theme.buttonColor.withValues(alpha: 0.35) : null)
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
+          gradient: isSelected ? theme.gradientFor('button')?.withOpacity(0.35).toGradient() : null,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: isSelected ? theme.buttonColor : textCol.withValues(alpha: 0.6), width: isSelected ? 1.5 : 1.0),
+          border: Border.all(
+            color: theme.gradientFor(isSelected ? 'button' : 'textTrack') == null
+                ? (isSelected ? theme.buttonColor : textCol.withValues(alpha: 0.6))
+                : Colors.transparent,
+            width: isSelected ? 1.5 : 1.0,
+          ),
         ),
         child: Stack(
           children: [
@@ -223,7 +236,7 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
                             ],
                             const SizedBox(width: 4),
                           ],
-                          Expanded(child: Text(item.text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor), overflow: TextOverflow.ellipsis)),
+                          Expanded(child: ThemeGradientMask(role: 'text', child: Text(item.text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor), overflow: TextOverflow.ellipsis))),
                           if (w >= 72)
                             Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: TextStyle(fontSize: 8.5, color: textCol)),
                         ],
@@ -275,6 +288,7 @@ class _TextTimelineItemState extends ConsumerState<TextTimelineItem> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

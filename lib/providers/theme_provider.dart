@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/gradient_spec.dart';
 
 class StudioIconDef {
   final String id;
@@ -35,17 +36,19 @@ class StudioIconCatalog {
     StudioIconDef(id: 'autoCaptions', label: 'Auto-Captions (STT)', group: 'Top Bar', icon: Icons.subtitles_outlined, defaultColor: Color(0xFFF59E0B)),
     StudioIconDef(id: 'generateTimestamps', label: 'Generate Timestamps', group: 'Top Bar', icon: Icons.record_voice_over_outlined, defaultColor: Color(0xFF6366F1)),
     StudioIconDef(id: 'timestampHistory', label: 'Timestamp History Table', group: 'Top Bar', icon: Icons.history, defaultColor: Color(0xFF818CF8)),
-    StudioIconDef(id: 'exportVideo', label: 'Export Video', group: 'Top Bar', icon: Icons.file_upload_outlined, defaultColor: Color(0xFFFFFFFF)),
 
     // Left Panel
     StudioIconDef(id: 'collapseLeftPanel', label: 'Collapse Left Panel', group: 'Left Panel', icon: Icons.chevron_left, defaultColor: Color(0xFF9CA3AF)),
     StudioIconDef(id: 'assetViewToggle', label: 'Assets List / Grid Toggle', group: 'Left Panel', icon: Icons.grid_view_rounded, defaultColor: Color(0xFFF3F4F6)),
     StudioIconDef(id: 'assetSelectAll', label: 'Select All Assets', group: 'Left Panel', icon: Icons.select_all, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'importVoiceOver', label: 'Import Voice-Over', group: 'Left Panel', icon: Icons.audio_file_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'captionStyleImport', label: 'Caption Style Import Button', group: 'Caption Styles', icon: Icons.download_for_offline_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'captionStyleShare', label: 'Caption Style Share Button', group: 'Caption Styles', icon: Icons.ios_share, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'timelineAddMedia', label: 'Timeline Add Media Button', group: 'Timeline & Tracks', icon: Icons.add_photo_alternate, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'timelineImportFolder', label: 'Timeline Import Folder Button', group: 'Timeline & Tracks', icon: Icons.folder_open, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'addColorMatte', label: 'Add Color Matte', group: 'Left Panel', icon: Icons.palette_outlined, defaultColor: Colors.purpleAccent),
     StudioIconDef(id: 'bulkTimestamps', label: 'Bulk Timestamps', group: 'Left Panel', icon: Icons.playlist_add_check, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'importFolder', label: 'Import Folder', group: 'Left Panel', icon: Icons.folder_open, defaultColor: Color(0xFFFF6600)),
-    StudioIconDef(id: 'addMedia', label: 'Add Media', group: 'Left Panel', icon: Icons.add_photo_alternate, defaultColor: Color(0xFFFFFFFF)),
     StudioIconDef(id: 'addFolder', label: 'Import Assets Folder', group: 'Left Panel', icon: Icons.create_new_folder_outlined, defaultColor: Color(0xFF8B5CF6)),
     StudioIconDef(id: 'assetPreview', label: 'Asset Preview', group: 'Left Panel', icon: Icons.preview_outlined, defaultColor: Color(0xFF8B5CF6)),
     StudioIconDef(id: 'clipTrackBadge', label: 'Clip Track Badge (V1 / BG)', group: 'Left Panel', icon: Icons.label_outline, defaultColor: Color(0xFF2563EB)),
@@ -56,8 +59,6 @@ class StudioIconCatalog {
     StudioIconDef(id: 'prevCut', label: 'Previous Cut', group: 'Viewport Controls', icon: Icons.skip_previous, defaultColor: Color(0xFFF3F4F6)),
     StudioIconDef(id: 'playPause', label: 'Play / Pause', group: 'Viewport Controls', icon: Icons.play_arrow, defaultColor: Color(0xFFFFFFFF)),
     StudioIconDef(id: 'nextCut', label: 'Next Cut', group: 'Viewport Controls', icon: Icons.skip_next, defaultColor: Color(0xFFF3F4F6)),
-    StudioIconDef(id: 'stampCut', label: 'Stamp Cut (M)', group: 'Viewport Controls', icon: Icons.bookmark_add, defaultColor: Color(0xFFFF6600)),
-    StudioIconDef(id: 'splitClip', label: 'Split Clip (S)', group: 'Viewport Controls', icon: Icons.content_cut, defaultColor: Color(0xFFFF6600)),
     StudioIconDef(id: 'aspectRatio', label: 'Aspect Ratio', group: 'Viewport Controls', icon: Icons.aspect_ratio, defaultColor: Color(0xFF9CA3AF)),
     StudioIconDef(id: 'previewQuality', label: 'Preview Quality', group: 'Viewport Controls', icon: Icons.high_quality_outlined, defaultColor: Color(0xFF9CA3AF)),
 
@@ -81,7 +82,204 @@ class StudioIconCatalog {
     StudioIconDef(id: 'trackAddBg', label: 'Track Add Background', group: 'Timeline & Tracks', icon: Icons.palette_outlined, defaultColor: Colors.purpleAccent),
     StudioIconDef(id: 'trackAddMedia', label: 'Track Add Media', group: 'Timeline & Tracks', icon: Icons.add_photo_alternate_outlined, defaultColor: Color(0xFF60A5FA)),
     StudioIconDef(id: 'trackDelete', label: 'Track Delete', group: 'Timeline & Tracks', icon: Icons.delete_outline, defaultColor: Color(0xFFEF4444)),
+
+    // Remaining distinct Material glyphs used across FrameFlow, each with its own editable entry.
+    StudioIconDef(id: 'glyph_add_a_photo_outlined', label: 'Add A Photo Outlined', group: 'Additional App Icons', icon: Icons.add_a_photo_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_add_circle_outline', label: 'Add Circle Outline', group: 'Additional App Icons', icon: Icons.add_circle_outline, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_add_photo_alternate', label: 'Add Photo Alternate', group: 'Additional App Icons', icon: Icons.add_photo_alternate, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_add_to_photos_outlined', label: 'Add To Photos Outlined', group: 'Additional App Icons', icon: Icons.add_to_photos_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_air', label: 'Air', group: 'Additional App Icons', icon: Icons.air, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_align_horizontal_center_rounded', label: 'Align Horizontal Center Rounded', group: 'Additional App Icons', icon: Icons.align_horizontal_center_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_align_horizontal_left_rounded', label: 'Align Horizontal Left Rounded', group: 'Additional App Icons', icon: Icons.align_horizontal_left_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_align_horizontal_right_rounded', label: 'Align Horizontal Right Rounded', group: 'Additional App Icons', icon: Icons.align_horizontal_right_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_align_vertical_bottom_rounded', label: 'Align Vertical Bottom Rounded', group: 'Additional App Icons', icon: Icons.align_vertical_bottom_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_align_vertical_center_rounded', label: 'Align Vertical Center Rounded', group: 'Additional App Icons', icon: Icons.align_vertical_center_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_align_vertical_top_rounded', label: 'Align Vertical Top Rounded', group: 'Additional App Icons', icon: Icons.align_vertical_top_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_animation', label: 'Animation', group: 'Additional App Icons', icon: Icons.animation, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_apps', label: 'Apps', group: 'Additional App Icons', icon: Icons.apps, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_arrow_back', label: 'Arrow Back', group: 'Additional App Icons', icon: Icons.arrow_back, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_arrow_downward', label: 'Arrow Downward', group: 'Additional App Icons', icon: Icons.arrow_downward, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_arrow_drop_down', label: 'Arrow Drop Down', group: 'Additional App Icons', icon: Icons.arrow_drop_down, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_arrow_forward', label: 'Arrow Forward', group: 'Additional App Icons', icon: Icons.arrow_forward, defaultColor: Color(0xFF6B7280)),
+    StudioIconDef(id: 'glyph_arrow_upward', label: 'Arrow Upward', group: 'Additional App Icons', icon: Icons.arrow_upward, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_audiotrack', label: 'Audiotrack', group: 'Additional App Icons', icon: Icons.audiotrack, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_audiotrack_outlined', label: 'Audiotrack Outlined', group: 'Additional App Icons', icon: Icons.audiotrack_outlined, defaultColor: Color(0xFF10B981)),
+    StudioIconDef(id: 'glyph_auto_awesome_mosaic_outlined', label: 'Auto Awesome Mosaic Outlined', group: 'Additional App Icons', icon: Icons.auto_awesome_mosaic_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_auto_fix_high', label: 'Auto Fix High', group: 'Additional App Icons', icon: Icons.auto_fix_high, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_blur_linear', label: 'Blur Linear', group: 'Additional App Icons', icon: Icons.blur_linear, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_blur_on_outlined', label: 'Blur On Outlined', group: 'Additional App Icons', icon: Icons.blur_on_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_bookmark', label: 'Bookmark', group: 'Additional App Icons', icon: Icons.bookmark, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_bookmark_add', label: 'Bookmark Add', group: 'Additional App Icons', icon: Icons.bookmark_add, defaultColor: Color(0xFFEAB308)),
+    StudioIconDef(id: 'glyph_bookmark_remove', label: 'Bookmark Remove', group: 'Additional App Icons', icon: Icons.bookmark_remove, defaultColor: Color(0xFFEAB308)),
+    StudioIconDef(id: 'glyph_broken_image', label: 'Broken Image', group: 'Additional App Icons', icon: Icons.broken_image, defaultColor: Color(0xFF6B7280)),
+    StudioIconDef(id: 'glyph_broken_image_outlined', label: 'Broken Image Outlined', group: 'Additional App Icons', icon: Icons.broken_image_outlined, defaultColor: Color(0xFF6B7280)),
+    StudioIconDef(id: 'glyph_call_split', label: 'Call Split', group: 'Additional App Icons', icon: Icons.call_split, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_casino_outlined', label: 'Casino Outlined', group: 'Additional App Icons', icon: Icons.casino_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_category_outlined', label: 'Category Outlined', group: 'Additional App Icons', icon: Icons.category_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_center_focus_strong_outlined', label: 'Center Focus Strong Outlined', group: 'Additional App Icons', icon: Icons.center_focus_strong_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_check', label: 'Check', group: 'Additional App Icons', icon: Icons.check, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_check_circle', label: 'Check Circle', group: 'Additional App Icons', icon: Icons.check_circle, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_check_circle_outline', label: 'Check Circle Outline', group: 'Additional App Icons', icon: Icons.check_circle_outline, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_chevron_right', label: 'Chevron Right', group: 'Additional App Icons', icon: Icons.chevron_right, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_clear', label: 'Clear', group: 'Additional App Icons', icon: Icons.clear, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_clear_all', label: 'Clear All', group: 'Additional App Icons', icon: Icons.clear_all, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_close', label: 'Close', group: 'Additional App Icons', icon: Icons.close, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_cloud_download_outlined', label: 'Cloud Download Outlined', group: 'Additional App Icons', icon: Icons.cloud_download_outlined, defaultColor: Color(0xFF6B7280)),
+    StudioIconDef(id: 'glyph_color_lens_outlined', label: 'Color Lens Outlined', group: 'Additional App Icons', icon: Icons.color_lens_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_compare_arrows', label: 'Compare Arrows', group: 'Additional App Icons', icon: Icons.compare_arrows, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_compress', label: 'Compress', group: 'Additional App Icons', icon: Icons.compress, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_content_copy', label: 'Content Copy', group: 'Additional App Icons', icon: Icons.content_copy, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_content_cut', label: 'Content Cut', group: 'Additional App Icons', icon: Icons.content_cut, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_copy', label: 'Copy', group: 'Additional App Icons', icon: Icons.copy, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_crop_free', label: 'Crop Free', group: 'Additional App Icons', icon: Icons.crop_free, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_crop_free_outlined', label: 'Crop Free Outlined', group: 'Additional App Icons', icon: Icons.crop_free_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_delete_sweep_outlined', label: 'Delete Sweep Outlined', group: 'Additional App Icons', icon: Icons.delete_sweep_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_deselect', label: 'Deselect', group: 'Additional App Icons', icon: Icons.deselect, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_diamond_outlined', label: 'Diamond Outlined', group: 'Additional App Icons', icon: Icons.diamond_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_download', label: 'Download', group: 'Additional App Icons', icon: Icons.download, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_download_for_offline_outlined', label: 'Download For Offline Outlined', group: 'Additional App Icons', icon: Icons.download_for_offline_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_download_outlined', label: 'Download Outlined', group: 'Additional App Icons', icon: Icons.download_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_drag_indicator', label: 'Drag Indicator', group: 'Additional App Icons', icon: Icons.drag_indicator, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_edit', label: 'Edit', group: 'Additional App Icons', icon: Icons.edit, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_edit_note', label: 'Edit Note', group: 'Additional App Icons', icon: Icons.edit_note, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_edit_outlined', label: 'Edit Outlined', group: 'Additional App Icons', icon: Icons.edit_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_email_outlined', label: 'Email Outlined', group: 'Additional App Icons', icon: Icons.email_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_emoji_emotions_outlined', label: 'Emoji Emotions Outlined', group: 'Additional App Icons', icon: Icons.emoji_emotions_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_error_outline', label: 'Error Outline', group: 'Additional App Icons', icon: Icons.error_outline, defaultColor: Color(0xFFEF4444)),
+    StudioIconDef(id: 'glyph_expand_less', label: 'Expand Less', group: 'Additional App Icons', icon: Icons.expand_less, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_expand_more', label: 'Expand More', group: 'Additional App Icons', icon: Icons.expand_more, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_fast_forward', label: 'Fast Forward', group: 'Additional App Icons', icon: Icons.fast_forward, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_favorite', label: 'Favorite', group: 'Additional App Icons', icon: Icons.favorite, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_favorite_border', label: 'Favorite Border', group: 'Additional App Icons', icon: Icons.favorite_border, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_file_download_outlined', label: 'File Download Outlined', group: 'Additional App Icons', icon: Icons.file_download_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_file_open', label: 'File Open', group: 'Additional App Icons', icon: Icons.file_open, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_file_upload', label: 'File Upload', group: 'Additional App Icons', icon: Icons.file_upload, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_file_upload_outlined', label: 'File Upload Outlined', group: 'Additional App Icons', icon: Icons.file_upload_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_filter_alt_outlined', label: 'Filter Alt Outlined', group: 'Additional App Icons', icon: Icons.filter_alt_outlined, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_filter_center_focus', label: 'Filter Center Focus', group: 'Additional App Icons', icon: Icons.filter_center_focus, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_fit_screen_outlined', label: 'Fit Screen Outlined', group: 'Additional App Icons', icon: Icons.fit_screen_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_flare', label: 'Flare', group: 'Additional App Icons', icon: Icons.flare, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_flash_on', label: 'Flash On', group: 'Additional App Icons', icon: Icons.flash_on, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_folder_special', label: 'Folder Special', group: 'Additional App Icons', icon: Icons.folder_special, defaultColor: Color(0xFF60A5FA)),
+    StudioIconDef(id: 'glyph_font_download_outlined', label: 'Font Download Outlined', group: 'Additional App Icons', icon: Icons.font_download_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_format_align_center', label: 'Format Align Center', group: 'Additional App Icons', icon: Icons.format_align_center, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_format_align_right', label: 'Format Align Right', group: 'Additional App Icons', icon: Icons.format_align_right, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_format_color_text', label: 'Format Color Text', group: 'Additional App Icons', icon: Icons.format_color_text, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_format_list_numbered', label: 'Format List Numbered', group: 'Additional App Icons', icon: Icons.format_list_numbered, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_gradient', label: 'Gradient', group: 'Additional App Icons', icon: Icons.gradient, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_graphic_eq', label: 'Graphic Eq', group: 'Additional App Icons', icon: Icons.graphic_eq, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_horizontal_distribute_rounded', label: 'Horizontal Distribute Rounded', group: 'Additional App Icons', icon: Icons.horizontal_distribute_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_hourglass_top_rounded', label: 'Hourglass Top Rounded', group: 'Additional App Icons', icon: Icons.hourglass_top_rounded, defaultColor: Color(0xFF2563EB)),
+    StudioIconDef(id: 'glyph_image', label: 'Image', group: 'Additional App Icons', icon: Icons.image, defaultColor: Color(0xFF6B7280)),
+    StudioIconDef(id: 'glyph_image_outlined', label: 'Image Outlined', group: 'Additional App Icons', icon: Icons.image_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_image_rounded', label: 'Image Rounded', group: 'Additional App Icons', icon: Icons.image_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_info_outline', label: 'Info Outline', group: 'Additional App Icons', icon: Icons.info_outline, defaultColor: Color(0xFF10B981)),
+    StudioIconDef(id: 'glyph_inventory_2_outlined', label: 'Inventory 2 Outlined', group: 'Additional App Icons', icon: Icons.inventory_2_outlined, defaultColor: Color(0xFF60A5FA)),
+    StudioIconDef(id: 'glyph_ios_share', label: 'Ios Share', group: 'Additional App Icons', icon: Icons.ios_share, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_keyboard', label: 'Keyboard', group: 'Additional App Icons', icon: Icons.keyboard, defaultColor: Color(0xFF60A5FA)),
+    StudioIconDef(id: 'glyph_keyboard_arrow_down', label: 'Keyboard Arrow Down', group: 'Additional App Icons', icon: Icons.keyboard_arrow_down, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_keyboard_arrow_right', label: 'Keyboard Arrow Right', group: 'Additional App Icons', icon: Icons.keyboard_arrow_right, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_keyboard_double_arrow_down', label: 'Keyboard Double Arrow Down', group: 'Additional App Icons', icon: Icons.keyboard_double_arrow_down, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_keyboard_double_arrow_left', label: 'Keyboard Double Arrow Left', group: 'Additional App Icons', icon: Icons.keyboard_double_arrow_left, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_keyboard_double_arrow_right', label: 'Keyboard Double Arrow Right', group: 'Additional App Icons', icon: Icons.keyboard_double_arrow_right, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_keyboard_double_arrow_up', label: 'Keyboard Double Arrow Up', group: 'Additional App Icons', icon: Icons.keyboard_double_arrow_up, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_layers_clear', label: 'Layers Clear', group: 'Additional App Icons', icon: Icons.layers_clear, defaultColor: Color(0xFFEF4444)),
+    StudioIconDef(id: 'glyph_layers_outlined', label: 'Layers Outlined', group: 'Additional App Icons', icon: Icons.layers_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_library_music_outlined', label: 'Library Music Outlined', group: 'Additional App Icons', icon: Icons.library_music_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_lock', label: 'Lock', group: 'Additional App Icons', icon: Icons.lock, defaultColor: Color(0xFF6B7280)),
+    StudioIconDef(id: 'glyph_lock_clock_outlined', label: 'Lock Clock Outlined', group: 'Additional App Icons', icon: Icons.lock_clock_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_lock_open', label: 'Lock Open', group: 'Additional App Icons', icon: Icons.lock_open, defaultColor: Color(0xFF6B7280)),
+    StudioIconDef(id: 'glyph_lock_outline', label: 'Lock Outline', group: 'Additional App Icons', icon: Icons.lock_outline, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_lock_outline_rounded', label: 'Lock Outline Rounded', group: 'Additional App Icons', icon: Icons.lock_outline_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_logout', label: 'Logout', group: 'Additional App Icons', icon: Icons.logout, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_memory', label: 'Memory', group: 'Additional App Icons', icon: Icons.memory, defaultColor: Color(0xFFEAB308)),
+    StudioIconDef(id: 'glyph_mic_none_outlined', label: 'Mic None Outlined', group: 'Additional App Icons', icon: Icons.mic_none_outlined, defaultColor: Color(0xFF2563EB)),
+    StudioIconDef(id: 'glyph_movie', label: 'Movie', group: 'Additional App Icons', icon: Icons.movie, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_movie_creation', label: 'Movie Creation', group: 'Additional App Icons', icon: Icons.movie_creation, defaultColor: Color(0xFF10B981)),
+    StudioIconDef(id: 'glyph_movie_creation_outlined', label: 'Movie Creation Outlined', group: 'Additional App Icons', icon: Icons.movie_creation_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_movie_creation_rounded', label: 'Movie Creation Rounded', group: 'Additional App Icons', icon: Icons.movie_creation_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_movie_filter', label: 'Movie Filter', group: 'Additional App Icons', icon: Icons.movie_filter, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_movie_filter_outlined', label: 'Movie Filter Outlined', group: 'Additional App Icons', icon: Icons.movie_filter_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_movie_outlined', label: 'Movie Outlined', group: 'Additional App Icons', icon: Icons.movie_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_music_note', label: 'Music Note', group: 'Additional App Icons', icon: Icons.music_note, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_music_note_rounded', label: 'Music Note Rounded', group: 'Additional App Icons', icon: Icons.music_note_rounded, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'glyph_my_location', label: 'My Location', group: 'Additional App Icons', icon: Icons.my_location, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_opacity', label: 'Opacity', group: 'Additional App Icons', icon: Icons.opacity, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_open_in_full', label: 'Open In Full', group: 'Additional App Icons', icon: Icons.open_in_full, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_palette', label: 'Palette', group: 'Additional App Icons', icon: Icons.palette, defaultColor: Color(0xFFA855F7)),
+    StudioIconDef(id: 'glyph_pan_tool_alt', label: 'Pan Tool Alt', group: 'Additional App Icons', icon: Icons.pan_tool_alt, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_pause', label: 'Pause', group: 'Additional App Icons', icon: Icons.pause, defaultColor: Color(0xFFFFFFFF)),
+    StudioIconDef(id: 'glyph_pause_circle_filled', label: 'Pause Circle Filled', group: 'Additional App Icons', icon: Icons.pause_circle_filled, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'glyph_perm_media_outlined', label: 'Perm Media Outlined', group: 'Additional App Icons', icon: Icons.perm_media_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_perm_media_rounded', label: 'Perm Media Rounded', group: 'Additional App Icons', icon: Icons.perm_media_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_person_outline', label: 'Person Outline', group: 'Additional App Icons', icon: Icons.person_outline, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_photo_library_outlined', label: 'Photo Library Outlined', group: 'Additional App Icons', icon: Icons.photo_library_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_play_circle_fill_rounded', label: 'Play Circle Fill Rounded', group: 'Additional App Icons', icon: Icons.play_circle_fill_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_play_circle_filled', label: 'Play Circle Filled', group: 'Additional App Icons', icon: Icons.play_circle_filled, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'glyph_play_for_work', label: 'Play For Work', group: 'Additional App Icons', icon: Icons.play_for_work, defaultColor: Color(0xFF10B981)),
+    StudioIconDef(id: 'glyph_playlist_add', label: 'Playlist Add', group: 'Additional App Icons', icon: Icons.playlist_add, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_playlist_add_check_circle_outlined', label: 'Playlist Add Check Circle Outlined', group: 'Additional App Icons', icon: Icons.playlist_add_check_circle_outlined, defaultColor: Color(0xFFFF6600)),
+    StudioIconDef(id: 'glyph_playlist_play', label: 'Playlist Play', group: 'Additional App Icons', icon: Icons.playlist_play, defaultColor: Color(0xFF6B7280)),
+    StudioIconDef(id: 'glyph_playlist_play_rounded', label: 'Playlist Play Rounded', group: 'Additional App Icons', icon: Icons.playlist_play_rounded, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'glyph_radio_button_checked', label: 'Radio Button Checked', group: 'Additional App Icons', icon: Icons.radio_button_checked, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_radio_button_unchecked', label: 'Radio Button Unchecked', group: 'Additional App Icons', icon: Icons.radio_button_unchecked, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_refresh', label: 'Refresh', group: 'Additional App Icons', icon: Icons.refresh, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_remove', label: 'Remove', group: 'Additional App Icons', icon: Icons.remove, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_remove_circle_outline', label: 'Remove Circle Outline', group: 'Additional App Icons', icon: Icons.remove_circle_outline, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_rotate_90_degrees_ccw', label: 'Rotate 90 Degrees Ccw', group: 'Additional App Icons', icon: Icons.rotate_90_degrees_ccw, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_rotate_90_degrees_cw', label: 'Rotate 90 Degrees Cw', group: 'Additional App Icons', icon: Icons.rotate_90_degrees_cw, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_rotate_right', label: 'Rotate Right', group: 'Additional App Icons', icon: Icons.rotate_right, defaultColor: Color(0xFFFFFFFF)),
+    StudioIconDef(id: 'glyph_save_alt', label: 'Save Alt', group: 'Additional App Icons', icon: Icons.save_alt, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_save_as_outlined', label: 'Save As Outlined', group: 'Additional App Icons', icon: Icons.save_as_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_schedule', label: 'Schedule', group: 'Additional App Icons', icon: Icons.schedule, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_search', label: 'Search', group: 'Additional App Icons', icon: Icons.search, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_send', label: 'Send', group: 'Additional App Icons', icon: Icons.send, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_smart_display_rounded', label: 'Smart Display Rounded', group: 'Additional App Icons', icon: Icons.smart_display_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_space_bar', label: 'Space Bar', group: 'Additional App Icons', icon: Icons.space_bar, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_sports_volleyball', label: 'Sports Volleyball', group: 'Additional App Icons', icon: Icons.sports_volleyball, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_stop', label: 'Stop', group: 'Additional App Icons', icon: Icons.stop, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_style_outlined', label: 'Style Outlined', group: 'Additional App Icons', icon: Icons.style_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_subtitles', label: 'Subtitles', group: 'Additional App Icons', icon: Icons.subtitles, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_subtitles_off_outlined', label: 'Subtitles Off Outlined', group: 'Additional App Icons', icon: Icons.subtitles_off_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_swap_horiz', label: 'Swap Horiz', group: 'Additional App Icons', icon: Icons.swap_horiz, defaultColor: Color(0xFF8B5CF6)),
+    StudioIconDef(id: 'glyph_sync', label: 'Sync', group: 'Additional App Icons', icon: Icons.sync, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_table_chart_outlined', label: 'Table Chart Outlined', group: 'Additional App Icons', icon: Icons.table_chart_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_text_fields', label: 'Text Fields', group: 'Additional App Icons', icon: Icons.text_fields, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_text_snippet_outlined', label: 'Text Snippet Outlined', group: 'Additional App Icons', icon: Icons.text_snippet_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_timer', label: 'Timer', group: 'Additional App Icons', icon: Icons.timer, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_timer_outlined', label: 'Timer Outlined', group: 'Additional App Icons', icon: Icons.timer_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_title', label: 'Title', group: 'Additional App Icons', icon: Icons.title, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_tonality', label: 'Tonality', group: 'Additional App Icons', icon: Icons.tonality, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_tune', label: 'Tune', group: 'Additional App Icons', icon: Icons.tune, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_tune_rounded', label: 'Tune Rounded', group: 'Additional App Icons', icon: Icons.tune_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_upload_file', label: 'Upload File', group: 'Additional App Icons', icon: Icons.upload_file, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_verified', label: 'Verified', group: 'Additional App Icons', icon: Icons.verified, defaultColor: Color(0xFF10B981)),
+    StudioIconDef(id: 'glyph_vertical_align_bottom', label: 'Vertical Align Bottom', group: 'Additional App Icons', icon: Icons.vertical_align_bottom, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_vertical_distribute_rounded', label: 'Vertical Distribute Rounded', group: 'Additional App Icons', icon: Icons.vertical_distribute_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_vibration', label: 'Vibration', group: 'Additional App Icons', icon: Icons.vibration, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_videocam', label: 'Videocam', group: 'Additional App Icons', icon: Icons.videocam, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_videocam_outlined', label: 'Videocam Outlined', group: 'Additional App Icons', icon: Icons.videocam_outlined, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_videocam_rounded', label: 'Videocam Rounded', group: 'Additional App Icons', icon: Icons.videocam_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_view_list', label: 'View List', group: 'Additional App Icons', icon: Icons.view_list, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_view_list_rounded', label: 'View List Rounded', group: 'Additional App Icons', icon: Icons.view_list_rounded, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_visibility_off', label: 'Visibility Off', group: 'Additional App Icons', icon: Icons.visibility_off, defaultColor: Color(0xFF9CA3AF)),
+    StudioIconDef(id: 'glyph_volume_off', label: 'Volume Off', group: 'Additional App Icons', icon: Icons.volume_off, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_warning_amber_rounded', label: 'Warning Amber Rounded', group: 'Additional App Icons', icon: Icons.warning_amber_rounded, defaultColor: Color(0xFFEF4444)),
+    StudioIconDef(id: 'glyph_waves', label: 'Waves', group: 'Additional App Icons', icon: Icons.waves, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_zoom_out', label: 'Zoom Out', group: 'Additional App Icons', icon: Icons.zoom_out, defaultColor: Color(0xFFF3F4F6)),
+    StudioIconDef(id: 'glyph_zoom_out_map', label: 'Zoom Out Map', group: 'Additional App Icons', icon: Icons.zoom_out_map, defaultColor: Color(0xFFF3F4F6)),
   ];
+
+  /// Finds the editable theme id for any app icon glyph. The icon catalog is
+  /// generated from the application's Icons.* usage so wrapped UI icons can
+  /// receive their own overrides without coupling them to button text colors.
+  static String? idFor(IconData? icon) {
+    if (icon == null) return null;
+    for (final def in all) {
+      if (def.icon == icon) return def.id;
+    }
+    return null;
+  }
 }
 
 class StudioThemeColors {
@@ -117,6 +315,11 @@ class StudioThemeColors {
   final Color? dialogColorOverride;
   final Color? hoverColorOverride;
   final Map<String, Color> iconColors;
+  /// Per-action button foreground solids, kept separate from global Button Text.
+  final Map<String, Color> actionButtonColors;
+  final Set<String> iconGradientDisabled;
+  final Map<String, GradientSpec> colorGradients;
+  final Map<String, GradientSpec> iconGradients;
 
   const StudioThemeColors({
     required this.presetName,
@@ -148,9 +351,135 @@ class StudioThemeColors {
     this.dialogColorOverride,
     this.hoverColorOverride,
     this.iconColors = const {},
+    this.actionButtonColors = const {},
+    this.iconGradientDisabled = const {},
+    this.colorGradients = const {},
+    this.iconGradients = const {},
   });
 
   Color iconColor(String id, Color fallback) => iconColors[id] ?? themedDefault(fallback);
+
+  Color actionButtonColorFor(String key, Color fallback) => actionButtonColors[key] ?? fallback;
+
+  /// Explicit per-icon solid override, if the user chose one in the Icons tab.
+  Color? explicitIconColorFor(String id) => iconColors[id];
+
+  double _contrastRatio(Color foreground, Color background) {
+    final visible = foreground.a < 1 ? Color.alphaBlend(foreground, background) : foreground;
+    final a = visible.computeLuminance();
+    final b = background.computeLuminance();
+    return ((a > b ? a : b) + 0.05) / ((a > b ? b : a) + 0.05);
+  }
+
+  Color _contrastAdjusted(Color chosen, List<Color> backgrounds, {double minimum = 4.5}) {
+    double score(Color foreground) => backgrounds
+        .map((background) => _contrastRatio(foreground, background))
+        .reduce((a, b) => a < b ? a : b);
+    if (score(chosen) >= minimum) return chosen;
+    final target = score(Colors.white) >= score(Colors.black) ? Colors.white : Colors.black;
+    var low = 0.0;
+    var high = 1.0;
+    for (var i = 0; i < 24; i++) {
+      final amount = (low + high) / 2;
+      if (score(Color.lerp(chosen, target, amount)!) >= minimum) {
+        high = amount;
+      } else {
+        low = amount;
+      }
+    }
+    return Color.lerp(chosen, target, high)!;
+  }
+
+  List<Color> _sampleGradient(GradientSpec? gradient, Color solid) {
+    if (gradient == null) return [solid];
+    final stops = gradient.sortedStops;
+    final result = <Color>[];
+    for (var i = 0; i <= 40; i++) {
+      final t = i / 40;
+      var rightIndex = stops.indexWhere((stop) => stop.position >= t);
+      if (rightIndex < 0) rightIndex = stops.length - 1;
+      final leftIndex = (rightIndex - 1).clamp(0, stops.length - 1);
+      final left = stops[leftIndex];
+      final right = stops[rightIndex];
+      final span = right.position - left.position;
+      final amount = span <= 0 ? 0.0 : ((t - left.position) / span).clamp(0.0, 1.0);
+      result.add(Color.lerp(left.color, right.color, amount) ?? right.color);
+    }
+    return result;
+  }
+
+  List<Color> _surfaceBackdrops() => [
+        topPanelColor,
+        leftPanelColor,
+        rightPanelColor,
+        viewportColor,
+        viewportControlsColor,
+        timelineColor,
+        cardSurfaceColor,
+        dialogColor,
+      ];
+
+  List<Color> _foregroundBackdrops(String role) {
+    final surfaces = _surfaceBackdrops();
+    if (role == 'buttonText') {
+      final fills = _sampleGradient(gradientFor('button'), buttonColor);
+      return [
+        for (final fill in fills)
+          for (final surface in surfaces)
+            Color.alphaBlend(fill, surface),
+      ];
+    }
+    return surfaces;
+  }
+
+  Color foregroundFor(Color background) => _contrastAdjusted(buttonTextColor, [background]);
+
+  Color foregroundForGradient(GradientSpec gradient) => _contrastAdjusted(
+        buttonTextColor,
+        [
+          for (final fill in _sampleGradient(gradient, buttonColor))
+            for (final surface in _surfaceBackdrops())
+              Color.alphaBlend(fill, surface),
+        ],
+      );
+
+  /// Button text is an explicit user choice. Preserve the selected solid colour
+  /// exactly; the picker previews it against the active button backgrounds.
+  Color get buttonForegroundColor => buttonTextColor;
+
+  /// Contrast-corrected gradient for readable text or icon foregrounds. Each
+  /// stop keeps its hue as far as possible while meeting WCAG AA on all
+  /// relevant theme surfaces (or on the complete button fill for button labels).
+  GradientSpec? readableGradientFor(String role) {
+    final gradient = gradientFor(role);
+    if (gradient == null) return null;
+    // Button foreground gradients must match the user's selected stops exactly.
+    if (role == 'buttonText') return gradient;
+    final backdrops = _foregroundBackdrops(role);
+    return gradient.copyWith(
+      stops: gradient.stops
+          .map((stop) => stop.copyWith(color: _contrastAdjusted(stop.color, backdrops)))
+          .toList(),
+    );
+  }
+
+  GradientSpec? gradientFor(String key) => colorGradients[key];
+  /// Gradients on icons are per-icon overrides only. Global button-text
+  /// gradients belong to button contents, never standalone icons.
+  GradientSpec? iconGradientFor(String id) => iconGradientDisabled.contains(id) ? null : iconGradients[id];
+
+  /// Icon gradients preserve the exact stops selected for that icon.
+  GradientSpec? readableIconGradientFor(String id) => iconGradientFor(id);
+
+  Widget iconWithGradient(String id, Widget icon) {
+    final gradient = readableIconGradientFor(id);
+    if (gradient == null) return icon;
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: gradient.createShader,
+      child: icon,
+    );
+  }
 
   /// Maps the stock catalog colours onto this theme's matching roles so icons
   /// that were never customised still follow the theme (e.g. stay readable on
@@ -162,7 +491,7 @@ class StudioThemeColors {
       case 0xFF9CA3AF:
         return secondaryTextColor;
       case 0xFFFFFFFF:
-        return buttonTextColor;
+        return c; // Preserve pure-white icon defaults; button text has its own role.
       case 0xFFFF6600:
         return buttonColor;
       case 0xFF8B5CF6:
@@ -540,6 +869,10 @@ class StudioThemeColors {
     Color? dialogColor,
     Color? hoverColor,
     Map<String, Color>? iconColors,
+    Map<String, Color>? actionButtonColors,
+    Set<String>? iconGradientDisabled,
+    Map<String, GradientSpec>? colorGradients,
+    Map<String, GradientSpec>? iconGradients,
   }) {
     return StudioThemeColors(
       presetName: presetName ?? this.presetName,
@@ -571,6 +904,10 @@ class StudioThemeColors {
       dialogColorOverride: dialogColor ?? dialogColorOverride,
       hoverColorOverride: hoverColor ?? hoverColorOverride,
       iconColors: iconColors ?? this.iconColors,
+      actionButtonColors: actionButtonColors ?? this.actionButtonColors,
+      iconGradientDisabled: iconGradientDisabled ?? this.iconGradientDisabled,
+      colorGradients: colorGradients ?? this.colorGradients,
+      iconGradients: iconGradients ?? this.iconGradients,
     );
   }
 
@@ -604,6 +941,10 @@ class StudioThemeColors {
         if (dialogColorOverride != null) 'dialogColor': dialogColorOverride!.toARGB32(),
         if (hoverColorOverride != null) 'hoverColor': hoverColorOverride!.toARGB32(),
         'iconColors': iconColors.map((k, v) => MapEntry(k, v.toARGB32())),
+        'actionButtonColors': actionButtonColors.map((k, v) => MapEntry(k, v.toARGB32())),
+        'iconGradientDisabled': iconGradientDisabled.toList(),
+        'colorGradients': colorGradients.map((k, v) => MapEntry(k, v.toJson())),
+        'iconGradients': iconGradients.map((k, v) => MapEntry(k, v.toJson())),
       };
 
   factory StudioThemeColors.fromMap(Map<String, dynamic> map) {
@@ -623,6 +964,22 @@ class StudioThemeColors {
       if (e.value is int) {
         parsedIcons[e.key] = Color(e.value as int);
       }
+    }
+    final rawActionColors = map['actionButtonColors'] as Map<String, dynamic>? ?? const {};
+    final parsedActionColors = <String, Color>{};
+    for (final entry in rawActionColors.entries) {
+      if (entry.value is int) parsedActionColors[entry.key] = Color(entry.value as int);
+    }
+    final disabledIcons = (map['iconGradientDisabled'] as List<dynamic>? ?? const []).map((e) => e.toString()).toSet();
+    Map<String, GradientSpec> parseGradients(String key) {
+      final raw = map[key];
+      if (raw is! Map) return <String, GradientSpec>{};
+      final result = <String, GradientSpec>{};
+      for (final entry in raw.entries) {
+        final gradient = GradientSpec.fromJson(entry.value);
+        if (gradient != null) result[entry.key.toString()] = gradient;
+      }
+      return result;
     }
 
     return StudioThemeColors(
@@ -655,6 +1012,10 @@ class StudioThemeColors {
       dialogColorOverride: opt('dialogColor'),
       hoverColorOverride: opt('hoverColor'),
       iconColors: parsedIcons,
+      actionButtonColors: parsedActionColors,
+      iconGradientDisabled: disabledIcons,
+      colorGradients: parseGradients('colorGradients'),
+      iconGradients: parseGradients('iconGradients'),
     );
   }
 }
@@ -739,14 +1100,30 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
   }
 
   void updateIconColor(String iconId, Color color) {
-    final next = Map<String, Color>.from(state.iconColors);
-    next[iconId] = color;
-    state = state.copyWith(presetName: 'custom', iconColors: next);
+    final next = Map<String, Color>.from(state.iconColors)..[iconId] = color;
+    final gradients = Map<String, GradientSpec>.from(state.iconGradients)..remove(iconId);
+    final disabled = Set<String>.from(state.iconGradientDisabled)..add(iconId);
+    state = state.copyWith(presetName: 'custom', iconColors: next, iconGradients: gradients, iconGradientDisabled: disabled);
+    _save();
+  }
+
+  void updateIconGradient(String iconId, GradientSpec? gradient) {
+    final next = Map<String, GradientSpec>.from(state.iconGradients);
+    if (gradient == null) { next.remove(iconId); } else { next[iconId] = gradient; }
+    final disabled = Set<String>.from(state.iconGradientDisabled)..remove(iconId);
+    state = state.copyWith(presetName: 'custom', iconGradients: next, iconGradientDisabled: disabled);
     _save();
   }
 
   void resetIconColors() {
-    state = state.copyWith(presetName: 'custom', iconColors: const {});
+    state = state.copyWith(presetName: 'custom', iconColors: const {}, iconGradients: const {}, iconGradientDisabled: const {});
+    _save();
+  }
+
+  void updateGradient(String key, GradientSpec? gradient) {
+    final next = Map<String, GradientSpec>.from(state.colorGradients);
+    if (gradient == null) { next.remove(key); } else { next[key] = gradient; }
+    state = state.copyWith(presetName: 'custom', colorGradients: next);
     _save();
   }
 
@@ -821,6 +1198,16 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
       case 'warning':
         state = state.copyWith(presetName: 'custom', warningColor: color);
         break;
+      case 'captionStyleShare':
+      case 'captionStyleImport':
+      case 'voiceOverImport':
+      case 'timelineAddMedia':
+      case 'timelineImportFolder':
+        state = state.copyWith(
+          presetName: 'custom',
+          actionButtonColors: {...state.actionButtonColors, key: color},
+        );
+        break;
       case 'accent':
         state = state.copyWith(presetName: 'custom', accentColor: color);
         break;
@@ -833,6 +1220,10 @@ class ThemeNotifier extends StateNotifier<StudioThemeColors> {
       case 'hover':
         state = state.copyWith(presetName: 'custom', hoverColor: color);
         break;
+    }
+    if (state.colorGradients.containsKey(key)) {
+      final gradients = Map<String, GradientSpec>.from(state.colorGradients)..remove(key);
+      state = state.copyWith(presetName: 'custom', colorGradients: gradients);
     }
     _save();
   }

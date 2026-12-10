@@ -14,10 +14,12 @@ import 'text_timeline_item.dart';
 class TextTimelineStrip extends ConsumerWidget {
   final double pxPerSec;
   final double contentWidth;
+  final String trackId;
   const TextTimelineStrip({
     super.key,
     required this.pxPerSec,
     required this.contentWidth,
+    required this.trackId,
   });
 
   void _addTextClamped(
@@ -25,6 +27,7 @@ class TextTimelineStrip extends ConsumerWidget {
     List<TextOverlayItem> overlays,
     int startMs, {
     int? exactEndMs,
+    required String trackId,
   }) {
     final safeStart = max(0, startMs);
     int durationMs;
@@ -42,6 +45,7 @@ class TextTimelineStrip extends ConsumerWidget {
     final newOverlay = TextEditingService.createDefaultOverlay(
       startMs: safeStart,
       durationMs: durationMs,
+      trackId: trackId,
     );
     ref.read(projectProvider.notifier).addTextOverlay(newOverlay);
     SelectionHelper.selectTextOverlay(ref, newOverlay.id);
@@ -65,10 +69,12 @@ class TextTimelineStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final project = ref.watch(projectProvider);
-    final overlays = project.textOverlays;
+    final allOverlays = project.textOverlays;
+    final firstTextTrackId = project.effectiveTracks.where((t) => t.type == TrackType.text).firstOrNull?.id;
+    final overlays = allOverlays.where((o) => o.trackId == trackId || (o.trackId == null && trackId == firstTextTrackId)).toList();
     final selectedId = ref.watch(selectedTextOverlayIdProvider);
     final selectedIds = ref.watch(selectedTextOverlayIdsProvider);
-    final textTrack = project.tracks.where((t) => t.type == TrackType.text).firstOrNull;
+    final textTrack = project.effectiveTracks.where((t) => t.id == trackId && t.type == TrackType.text).firstOrNull;
     final theme = ref.watch(themeProvider);
     final textAccent = theme.textTrackColor;
 
@@ -94,8 +100,8 @@ class TextTimelineStrip extends ConsumerWidget {
                 clickMs: clickMs,
                 emptyStartMs: emptyStart,
                 emptyEndMs: emptyEnd,
-                onAddText: () => _addTextClamped(ref, overlays, clickMs),
-                onFillEmptyWithText: () => _addTextClamped(ref, overlays, emptyStart, exactEndMs: emptyEnd),
+                onAddText: () => _addTextClamped(ref, overlays, clickMs, trackId: trackId),
+                onFillEmptyWithText: () => _addTextClamped(ref, overlays, emptyStart, exactEndMs: emptyEnd, trackId: trackId),
               );
             },
       child: SizedBox(
@@ -131,7 +137,7 @@ class TextTimelineStrip extends ConsumerWidget {
                   child: Tooltip(
                     message: 'Add Text at Playhead',
                     child: InkWell(
-                      onTap: () => _addTextClamped(ref, overlays, playheadMs),
+                      onTap: () => _addTextClamped(ref, overlays, playheadMs, trackId: trackId),
                       borderRadius: BorderRadius.circular(4),
                       child: Container(
                         width: 22,

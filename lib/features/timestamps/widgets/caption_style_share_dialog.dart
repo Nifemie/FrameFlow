@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/caption_presets_library.dart';
 import 'speech_to_text_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Shows a dialog to copy a shareable caption style code or export a `.ffstyle` file.
 Future<void> showShareCaptionStyleDialog(
@@ -33,7 +34,7 @@ Future<void> showShareCaptionStyleDialog(
             Icon(Icons.ios_share, size: 18, color: primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: ThemeGradientMask(role: 'text', child: Text(
                 'Share Caption Style · ${preset.name}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -42,7 +43,7 @@ Future<void> showShareCaptionStyleDialog(
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
-              ),
+              )),
             ),
           ],
         ),
@@ -54,10 +55,10 @@ Future<void> showShareCaptionStyleDialog(
             children: [
               AnimatedCaptionPreview(preset: preset, borderColor: primary),
               const SizedBox(height: 10),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Share this code with another FrameFlow user, or export a .ffstyle file they can import.',
                 style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-              ),
+              )),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -85,15 +86,15 @@ Future<void> showShareCaptionStyleDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Close')),
           ),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               foregroundColor: primary,
               side: BorderSide(color: primary.withValues(alpha: 0.6)),
             ),
-            icon: const Icon(Icons.file_download_outlined, size: 16),
-            label: const Text('Export .ffstyle File'),
+            icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.file_download_outlined, size: 16)),
+            label: ThemeGradientMask(role: 'buttonText', child: const Text('Export .ffstyle File')),
             onPressed: () async {
               final savePath = await FilePicker.platform.saveFile(
                 dialogTitle: 'Export Caption Style',
@@ -109,21 +110,21 @@ Future<void> showShareCaptionStyleDialog(
               await File(normalizedPath).writeAsString(preset.toShareFileJson());
               if (!ctx.mounted) return;
               ScaffoldMessenger.of(ctx).showSnackBar(
-                SnackBar(content: Text('Exported "${preset.name}" to $normalizedPath')),
+                SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Exported "${preset.name}" to $normalizedPath'))),
               );
             },
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: primary,
-              foregroundColor: AppColors.onAccent,
+              foregroundColor: AppColors.on(primary),
             ),
-            icon: const Icon(Icons.copy, size: 15),
-            label: const Text('Copy Share Code'),
+            icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.copy, size: 15)),
+            label: ThemeGradientMask(role: 'buttonText', child: const Text('Copy Share Code')),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: shareCode));
               ScaffoldMessenger.of(ctx).showSnackBar(
-                SnackBar(content: Text('Copied share code for "${preset.name}"')),
+                SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Copied share code for "${preset.name}"'))),
               );
             },
           ),
@@ -180,14 +181,14 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
               Icon(Icons.download_for_offline_outlined, size: 18, color: primary),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: ThemeGradientMask(role: 'text', child: Text(
                   'Import Shared Caption Style',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
-                ),
+                )),
               ),
             ],
           ),
@@ -200,10 +201,10 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: ThemeGradientMask(role: 'secondaryText', child: Text(
                         'Paste a FrameFlow share code (FFSTYLE1:...) or load a .ffstyle file.',
                         style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-                      ),
+                      )),
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
@@ -212,8 +213,8 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
                         side: BorderSide(color: primary.withValues(alpha: 0.6)),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       ),
-                      icon: const Icon(Icons.folder_open, size: 15),
-                      label: const Text('Open .ffstyle', style: TextStyle(fontSize: 11)),
+                      icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.folder_open, size: 15)),
+                      label: ThemeGradientMask(role: 'buttonText', child: const Text('Open .ffstyle', style: TextStyle(fontSize: 11))),
                       onPressed: () async {
                         final picked = await FilePicker.platform.pickFiles(
                           dialogTitle: 'Import Caption Style (.ffstyle)',
@@ -276,15 +277,15 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: ThemeGradientMask(role: 'text', child: const Text('Cancel')),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: primary,
-                foregroundColor: AppColors.onAccent,
+                foregroundColor: AppColors.on(primary),
               ),
-              icon: const Icon(Icons.save_alt, size: 15),
-              label: const Text('Import & Save'),
+              icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.save_alt, size: 15)),
+              label: ThemeGradientMask(role: 'buttonText', child: const Text('Import & Save')),
               onPressed: parsedPreview == null
                   ? null
                   : () async {
@@ -296,7 +297,7 @@ Future<CaptionPreset?> showImportCaptionStyleDialog(BuildContext context) async 
                       Navigator.pop(ctx, imported);
                       ScaffoldMessenger.of(ctx).showSnackBar(
                         SnackBar(
-                          content: Text('Imported caption style "${imported.name}" to Saved Custom'),
+                          content: ThemeGradientMask(role: 'text', child: Text('Imported caption style "${imported.name}" to Saved Custom')),
                         ),
                       );
                     },

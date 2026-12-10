@@ -50,6 +50,7 @@ class TextSpanStyleOverride {
   final int? fontWeightValue;
   final bool? isItalic;
   final Color? textColor;
+  final GradientSpec? textGradient;
   final Color? backgroundColor;
 
   const TextSpanStyleOverride({
@@ -60,6 +61,7 @@ class TextSpanStyleOverride {
     this.fontWeightValue,
     this.isItalic,
     this.textColor,
+    this.textGradient,
     this.backgroundColor,
   });
 
@@ -71,6 +73,7 @@ class TextSpanStyleOverride {
         if (fontWeightValue != null) 'fontWeightValue': fontWeightValue,
         if (isItalic != null) 'isItalic': isItalic,
         if (textColor != null) 'textColor': textColor!.toARGB32(),
+        if (textGradient != null) 'textGradient': textGradient!.toJson(),
         if (backgroundColor != null) 'backgroundColor': backgroundColor!.toARGB32(),
       };
 
@@ -83,6 +86,7 @@ class TextSpanStyleOverride {
         fontWeightValue: json['fontWeightValue'] as int?,
         isItalic: json['isItalic'] as bool?,
         textColor: json['textColor'] != null ? Color(json['textColor'] as int) : null,
+        textGradient: GradientSpec.fromJson(json['textGradient']),
         backgroundColor:
             json['backgroundColor'] != null ? Color(json['backgroundColor'] as int) : null,
       );
@@ -91,6 +95,8 @@ class TextSpanStyleOverride {
 @immutable
 class TextOverlayItem {
   final String id;
+  /// Timeline text track that owns this overlay. Null preserves legacy projects.
+  final String? trackId;
   final String text;
   final int startMs;
   final int durationMs;
@@ -135,6 +141,7 @@ class TextOverlayItem {
   final Color backgroundBorderColor;
   final double backgroundBorderWidth;
   final Color accentColor;
+  final GradientSpec? accentGradient;
   final double accentOpacity;
   final String? accentFontFamily;
   final int? accentFontWeightValue;
@@ -142,6 +149,8 @@ class TextOverlayItem {
   final double accentScale;
   final bool accentHasBackground;
   final Color accentBackgroundColor;
+  /// Optional gradient fill for the active/action-word background pill.
+  final GradientSpec? accentBackgroundGradient;
   final double accentBackgroundOpacity;
   final double accentBackgroundRadius;
   final double accentBackgroundPaddingX;
@@ -180,6 +189,7 @@ class TextOverlayItem {
 
   const TextOverlayItem({
     required this.id,
+    this.trackId,
     required this.text,
     required this.startMs,
     this.durationMs = 3000,
@@ -220,6 +230,7 @@ class TextOverlayItem {
     this.backgroundBorderColor = const Color(0x66FFFFFF),
     this.backgroundBorderWidth = 1.2,
     this.accentColor = const Color(0xFFFACC15),
+    this.accentGradient,
     this.accentOpacity = 1.0,
     this.accentFontFamily,
     this.accentFontWeightValue,
@@ -227,6 +238,7 @@ class TextOverlayItem {
     this.accentScale = 1.0,
     this.accentHasBackground = false,
     this.accentBackgroundColor = const Color(0xFF6366F1),
+    this.accentBackgroundGradient,
     this.accentBackgroundOpacity = 0.9,
     this.accentBackgroundRadius = 6.0,
     this.accentBackgroundPaddingX = 6.0,
@@ -285,6 +297,7 @@ class TextOverlayItem {
 
   TextOverlayItem copyWith({
     String? id,
+    String? trackId,
     String? text,
     int? startMs,
     int? durationMs,
@@ -328,6 +341,8 @@ class TextOverlayItem {
     Color? backgroundBorderColor,
     double? backgroundBorderWidth,
     Color? accentColor,
+    GradientSpec? accentGradient,
+    bool clearAccentGradient = false,
     double? accentOpacity,
     String? accentFontFamily,
     bool clearAccentFont = false,
@@ -336,6 +351,8 @@ class TextOverlayItem {
     double? accentScale,
     bool? accentHasBackground,
     Color? accentBackgroundColor,
+    GradientSpec? accentBackgroundGradient,
+    bool clearAccentBackgroundGradient = false,
     double? accentBackgroundOpacity,
     double? accentBackgroundRadius,
     double? accentBackgroundPaddingX,
@@ -374,6 +391,7 @@ class TextOverlayItem {
   }) {
     return TextOverlayItem(
       id: id ?? this.id,
+      trackId: trackId ?? this.trackId,
       text: text ?? this.text,
       startMs: startMs ?? this.startMs,
       durationMs: durationMs ?? this.durationMs,
@@ -414,6 +432,7 @@ class TextOverlayItem {
       backgroundBorderColor: backgroundBorderColor ?? this.backgroundBorderColor,
       backgroundBorderWidth: backgroundBorderWidth ?? this.backgroundBorderWidth,
       accentColor: accentColor ?? this.accentColor,
+      accentGradient: clearAccentGradient ? null : (accentGradient ?? this.accentGradient),
       accentOpacity: accentOpacity ?? this.accentOpacity,
       accentFontFamily: clearAccentFont ? null : (accentFontFamily ?? this.accentFontFamily),
       accentFontWeightValue: accentFontWeightValue ?? this.accentFontWeightValue,
@@ -421,6 +440,7 @@ class TextOverlayItem {
       accentScale: accentScale ?? this.accentScale,
       accentHasBackground: accentHasBackground ?? this.accentHasBackground,
       accentBackgroundColor: accentBackgroundColor ?? this.accentBackgroundColor,
+      accentBackgroundGradient: clearAccentBackgroundGradient ? null : (accentBackgroundGradient ?? this.accentBackgroundGradient),
       accentBackgroundOpacity: accentBackgroundOpacity ?? this.accentBackgroundOpacity,
       accentBackgroundRadius: accentBackgroundRadius ?? this.accentBackgroundRadius,
       accentBackgroundPaddingX: accentBackgroundPaddingX ?? this.accentBackgroundPaddingX,
@@ -461,6 +481,7 @@ class TextOverlayItem {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    if (trackId != null) 'trackId': trackId,
     'text': text,
     'startMs': startMs,
     'durationMs': durationMs,
@@ -501,6 +522,7 @@ class TextOverlayItem {
     'backgroundBorderColor': backgroundBorderColor.toARGB32(),
     'backgroundBorderWidth': backgroundBorderWidth,
     'accentColor': accentColor.toARGB32(),
+    if (accentGradient != null) 'accentGradient': accentGradient!.toJson(),
     'accentOpacity': accentOpacity,
     if (accentFontFamily != null) 'accentFontFamily': accentFontFamily,
     if (accentFontWeightValue != null) 'accentFontWeightValue': accentFontWeightValue,
@@ -508,6 +530,7 @@ class TextOverlayItem {
     'accentScale': accentScale,
     'accentHasBackground': accentHasBackground,
     'accentBackgroundColor': accentBackgroundColor.toARGB32(),
+    if (accentBackgroundGradient != null) 'accentBackgroundGradient': accentBackgroundGradient!.toJson(),
     'accentBackgroundOpacity': accentBackgroundOpacity,
     'accentBackgroundRadius': accentBackgroundRadius,
     'accentBackgroundPaddingX': accentBackgroundPaddingX,
@@ -547,6 +570,7 @@ class TextOverlayItem {
 
   factory TextOverlayItem.fromJson(Map<String, dynamic> json) => TextOverlayItem(
     id: json['id'] as String,
+    trackId: json['trackId'] as String?,
     text: json['text'] as String,
     startMs: json['startMs'] as int,
     durationMs: json['durationMs'] as int? ?? 3000,
@@ -587,6 +611,7 @@ class TextOverlayItem {
     backgroundBorderColor: json['backgroundBorderColor'] != null ? Color(json['backgroundBorderColor'] as int) : const Color(0x66FFFFFF),
     backgroundBorderWidth: (json['backgroundBorderWidth'] as num?)?.toDouble() ?? 1.2,
     accentColor: json['accentColor'] != null ? Color(json['accentColor'] as int) : const Color(0xFFFACC15),
+    accentGradient: GradientSpec.fromJson(json['accentGradient']),
     accentOpacity: (json['accentOpacity'] as num?)?.toDouble() ?? 1.0,
     accentFontFamily: json['accentFontFamily'] as String?,
     accentFontWeightValue: json['accentFontWeightValue'] as int?,
@@ -594,6 +619,7 @@ class TextOverlayItem {
     accentScale: (json['accentScale'] as num?)?.toDouble() ?? 1.0,
     accentHasBackground: json['accentHasBackground'] as bool? ?? false,
     accentBackgroundColor: json['accentBackgroundColor'] != null ? Color(json['accentBackgroundColor'] as int) : const Color(0xFF6366F1),
+    accentBackgroundGradient: GradientSpec.fromJson(json['accentBackgroundGradient']),
     accentBackgroundOpacity: (json['accentBackgroundOpacity'] as num?)?.toDouble() ?? 0.9,
     accentBackgroundRadius: (json['accentBackgroundRadius'] as num?)?.toDouble() ?? 6.0,
     accentBackgroundPaddingX: (json['accentBackgroundPaddingX'] as num?)?.toDouble() ?? 6.0,

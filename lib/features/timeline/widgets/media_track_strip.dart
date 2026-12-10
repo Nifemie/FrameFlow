@@ -13,11 +13,13 @@ import '../../../models/timeline_track_item.dart';
 import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../services/playback_controller.dart';
 import '../../../services/timeline_arrangement_service.dart';
 import 'asset_context_menus.dart';
 import 'timeline_clip.dart';
 import 'timeline_gap_item.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class MediaTrackStrip extends ConsumerStatefulWidget {
   final TimelineTrackItem track;
@@ -115,14 +117,14 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                     color: Theme.of(context).colorScheme.primary,
                     borderRadius: BorderRadius.circular(3),
                   ),
-                  child: Text(
+                  child: ThemeGradientMask(role: 'text', child: Text(
                     'Drop @ $label',
                     style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
                     ),
-                  ),
+                  )),
                 ),
               ),
             ],
@@ -203,7 +205,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
     if (mediaAssets.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Assets Window has no images or videos yet.')),
+          const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Assets Window has no images or videos yet.'))),
         );
       }
       return;
@@ -217,16 +219,16 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text(
+        title: ThemeGradientMask(role: 'text', child: Text(
           'Fill Space ($rangeLabel) from Assets',
           style: TextStyle(fontSize: 13.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-        ),
+        )),
         content: SizedBox(
           width: 360,
           height: 300,
           child: ListView.separated(
             itemCount: mediaAssets.length,
-            separatorBuilder: (_, _) => Divider(height: 1, color: Theme.of(context).dividerColor),
+            separatorBuilder: (_, _) => ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
             itemBuilder: (_, idx) {
               final asset = mediaAssets[idx];
               return ListTile(
@@ -239,26 +241,26 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                     color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(
+                  child: ThemeGradientMask(role: 'button', child: Text(
                     '#${asset.orderIndex + 1}',
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.primary,
                     ),
-                  ),
+                  )),
                 ),
-                title: Text(
+                title: ThemeGradientMask(role: 'text', child: Text(
                   asset.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
-                ),
-                subtitle: Text(
+                )),
+                subtitle: ThemeGradientMask(role: 'secondaryText', child: Text(
                   asset.isVideo ? 'Video' : 'Image',
                   style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-                ),
-                trailing: Icon(Icons.add_circle_outline, size: 16, color: Theme.of(context).colorScheme.primary),
+                )),
+                trailing: ThemeGradientMask(role: 'button', child: Icon(Icons.add_circle_outline, size: 16, color: Theme.of(context).colorScheme.primary)),
                 onTap: () => Navigator.of(ctx).pop(asset),
               );
             },
@@ -267,7 +269,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: ThemeGradientMask(role: 'text', child: const Text('Cancel')),
           ),
         ],
       ),
@@ -339,9 +341,15 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
   Widget build(BuildContext context) {
     final selectedId = ref.watch(selectedImageIdProvider);
     final selectedIds = ref.watch(selectedClipIdsProvider);
+    final activeTheme = ref.watch(themeProvider);
     final bool isAnyHover = _isBinHover || _isClipHover;
 
     if (images.isEmpty) {
+      final accent = Theme.of(context).colorScheme.primary;
+      final addMediaColor = activeTheme.actionButtonColorFor('timelineAddMedia', accent);
+      final importFolderColor = activeTheme.actionButtonColorFor('timelineImportFolder', accent);
+      final addMediaIconColor = activeTheme.iconColors['trackAddMedia'] ?? addMediaColor;
+      final importFolderIconColor = activeTheme.iconColors['importFolder'] ?? importFolderColor;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapUp: (details) => _openTimelineMenuAt(context, ref, details),
@@ -420,11 +428,8 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         ),
                         onPressed: onAdd,
-                        icon: Icon(Icons.add_photo_alternate, size: 14, color: accent),
-                        label: Text(
-                          emptyLabel,
-                          style: TextStyle(fontSize: 10.5, color: accent, fontWeight: FontWeight.bold),
-                        ),
+                        icon: ThemeGradientMask(role: 'timelineAddMedia', iconId: 'trackAddMedia', child: Icon(Icons.add_photo_alternate, size: 14, color: addMediaIconColor)),
+                        label: ThemeGradientMask(role: 'timelineAddMedia', child: Text(emptyLabel, style: TextStyle(fontSize: 10.5, color: addMediaColor, fontWeight: FontWeight.bold))),
                       ),
                       if (onAddFolder != null) ...[
                         const SizedBox(width: 8),
@@ -434,11 +439,8 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           ),
                           onPressed: onAddFolder,
-                          icon: Icon(Icons.folder_open, size: 14, color: accent),
-                          label: Text(
-                            'Import Folder',
-                            style: TextStyle(fontSize: 10.5, color: accent, fontWeight: FontWeight.bold),
-                          ),
+                          icon: ThemeGradientMask(role: 'timelineImportFolder', iconId: 'importFolder', child: Icon(Icons.folder_open, size: 14, color: importFolderIconColor)),
+                          label: ThemeGradientMask(role: 'timelineImportFolder', child: Text('Import Folder', style: TextStyle(fontSize: 10.5, color: importFolderColor, fontWeight: FontWeight.bold))),
                         ),
                       ],
                     ],

@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/natural_sort.dart';
 import 'folder_image_tile.dart';
 import 'import_timestamp_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class FolderImportDialog extends StatefulWidget {
   final String directoryPath;
@@ -91,13 +92,13 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Row(
         children: [
-          Icon(Icons.folder_special, color: AppColors.clipBlueLight, size: 20),
+          ThemeGradientMask(role: 'clip', child: Icon(Icons.folder_special, color: AppColors.clipBlueLight, size: 20)),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('Import Folder: $folderName',
+            child: ThemeGradientMask(role: 'text', child: Text('Import Folder: $folderName',
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-            ),
+            )),
           ),
         ],
       ),
@@ -116,21 +117,21 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
                     _scanDirectory();
                   },
                 ),
-                Text('Include subfolders', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                ThemeGradientMask(role: 'secondaryText', child: Text('Include subfolders', style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
                 const Spacer(),
                 if (!_isScanning)
-                  Text('${_foundImagePaths.length} images found',
+                  ThemeGradientMask(role: 'success', child: Text('${_foundImagePaths.length} images found',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
-                  ),
+                  )),
               ],
             ),
-            Divider(height: 1, color: Theme.of(context).dividerColor),
+            ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
             const SizedBox(height: 6),
             Expanded(
               child: _isScanning
-                  ? Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.clipBlue))
+                  ? Center(child: ThemeGradientMask(role: 'clip', child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.clipBlue)))
                   : _foundImagePaths.isEmpty
-                      ? Center(child: Text('No supported images found.', style: TextStyle(color: AppColors.textMuted)))
+                      ? Center(child: ThemeGradientMask(role: 'mutedText', child: Text('No supported images found.', style: TextStyle(color: AppColors.textMuted))))
                       : GridView.builder(
                           itemCount: _foundImagePaths.length,
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -156,23 +157,27 @@ class _FolderImportDialogState extends State<FolderImportDialog> {
                 foregroundColor: _appliedTimestamps.isNotEmpty ? AppColors.exportGreen : Theme.of(context).colorScheme.primary,
                 side: BorderSide(color: _appliedTimestamps.isNotEmpty ? AppColors.exportGreen : Theme.of(context).colorScheme.primary),
               ),
-              icon: const Icon(Icons.timer_outlined, size: 14),
-              label: Text(_appliedTimestamps.isEmpty ? 'Set Timestamps' : 'Timestamps (${_appliedTimestamps.length})'),
+              icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.timer_outlined, size: 14)),
+              label: ThemeGradientMask(role: 'buttonText', child: Text(_appliedTimestamps.isEmpty ? 'Set Timestamps' : 'Timestamps (${_appliedTimestamps.length})')),
               onPressed: (_isScanning || _foundImagePaths.isEmpty) ? null : _openTimestamps,
             ),
             const Spacer(),
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
             const SizedBox(width: 8),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue, foregroundColor: AppColors.onAccent),
+              style: AppTheme.withRoleGradient(
+                ElevatedButton.styleFrom(backgroundColor: AppColors.clipBlue, foregroundColor: AppColors.on(AppColors.clipBlue)),
+                AppColors.current,
+                'clip',
+              ),
               onPressed: (_isScanning || _foundImagePaths.isEmpty)
                   ? null
                   : () {
                       widget.onImportConfirmed(_foundImagePaths, _appliedTimestamps);
                       Navigator.of(context).pop();
                     },
-              icon: const Icon(Icons.check, size: 16),
-              label: Text('Import ${_foundImagePaths.length} Images'),
+              icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.check, size: 16)),
+              label: ThemeGradientMask(role: 'buttonText', child: Text('Import ${_foundImagePaths.length} Images')),
             ),
           ],
         ),

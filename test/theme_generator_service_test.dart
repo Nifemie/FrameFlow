@@ -17,7 +17,9 @@ void main() {
       expect(generated.presetName, equals('custom'));
       expect(generated.viewportColor.computeLuminance(), lessThan(0.1));
       expect(generated.textColor.computeLuminance(), greaterThan(0.7));
-      expect(generated.iconColors.length, equals(StudioIconCatalog.all.length - 2));
+      // Button companion icons are no longer separate icon-color settings;
+      // they inherit the same contrast-safe foreground as the button label.
+      expect(generated.iconColors.length, equals(StudioIconCatalog.all.length));
       expect(generated.iconColors['trackDelete'], equals(const Color(0xFFEF4444)));
       expect(generated.iconColors.containsKey('exportVideo'), isFalse);
       expect(

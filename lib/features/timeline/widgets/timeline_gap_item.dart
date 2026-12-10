@@ -8,6 +8,7 @@ import '../../../models/image_item.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/timeline_arrangement_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TimelineGapItem extends ConsumerWidget {
   final String? gapId;
@@ -92,11 +93,11 @@ class TimelineGapItem extends ConsumerWidget {
                 color: Theme.of(context).cardColor,
                 position: RelativeRect.fromLTRB(details.globalPosition.dx, details.globalPosition.dy, details.globalPosition.dx, details.globalPosition.dy),
                 items: [
-                  PopupMenuItem(value: 'seek', child: Row(children: [Icon(Icons.play_arrow, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7)), const SizedBox(width: 8), Text('Seek to $durationSec s', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))])),
-                  PopupMenuItem(value: 'color', child: Row(children: [Icon(Icons.palette_outlined, size: 14, color: AppColors.matte), const SizedBox(width: 8), Text('Fill Empty Space with Color ($durationSec s)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))])),
-                  PopupMenuItem(value: 'image', child: Row(children: [Icon(Icons.add_photo_alternate, size: 14, color: AppColors.clipBlue), const SizedBox(width: 8), Text('Fill Empty Space with Image ($durationSec s)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))])),
+                  PopupMenuItem(value: 'seek', child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.play_arrow, size: 14, color: AppColors.textPrimary.withValues(alpha: 0.7))), const SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Seek to $durationSec s', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))])),
+                  PopupMenuItem(value: 'color', child: Row(children: [ThemeGradientMask(role: 'underlay', child: Icon(Icons.palette_outlined, size: 14, color: AppColors.matte)), const SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Fill Empty Space with Color ($durationSec s)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))])),
+                  PopupMenuItem(value: 'image', child: Row(children: [ThemeGradientMask(role: 'clip', child: Icon(Icons.add_photo_alternate, size: 14, color: AppColors.clipBlue)), const SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Fill Empty Space with Image ($durationSec s)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))])),
                   if (gapId != null)
-                    PopupMenuItem(value: 'delete_gap', child: Row(children: [Icon(Icons.delete_outline, size: 14, color: AppColors.errorRed), SizedBox(width: 8), Text('Delete Blank (Close Gap)', style: TextStyle(fontSize: 11, color: AppColors.errorRed))])),
+                    PopupMenuItem(value: 'delete_gap', child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 14, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Delete Blank (Close Gap)', style: TextStyle(fontSize: 11, color: AppColors.errorRed)))])),
                 ],
               );
               if (val == 'image') _pickImageToFill(ref);
@@ -118,14 +119,14 @@ class TimelineGapItem extends ConsumerWidget {
               ),
               child: Center(
                 child: width > 55
-                    ? Text(
+                    ? ThemeGradientMask(role: 'text', child: Text(
                         isTargeted ? 'Drop Here' : '${durationSec}s',
                         style: TextStyle(
                           fontSize: 8.5,
                           color: isTargeted ? AppColors.textPrimary : AppColors.textPrimary.withValues(alpha: 0.3),
                           fontWeight: FontWeight.w500,
                         ),
-                      )
+                      ))
                     : null,
               ),
             ),

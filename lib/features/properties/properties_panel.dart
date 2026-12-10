@@ -16,6 +16,7 @@ import 'widgets/inline_color_picker.dart';
 import 'widgets/text_properties_editor.dart';
 import 'widgets/timestamp_editor.dart';
 import 'widgets/video_range_dialog.dart';
+import '../../core/widgets/theme_gradient_mask.dart';
 
 class PropertiesPanel extends ConsumerWidget {
   const PropertiesPanel({super.key});
@@ -34,7 +35,7 @@ class PropertiesPanel extends ConsumerWidget {
       if (audioClip != null) {
         return Container(
           width: 280,
-          decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
+          decoration: BoxDecoration(color: theme.gradientFor('rightPanel') == null ? theme.rightPanelColor : null, gradient: theme.gradientFor('rightPanel')?.toGradient(), border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
           child: AudioPropertiesEditor(clip: audioClip),
         );
       }
@@ -45,7 +46,7 @@ class PropertiesPanel extends ConsumerWidget {
       if (textItem != null) {
         return Container(
           width: 280,
-          decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
+          decoration: BoxDecoration(color: theme.gradientFor('rightPanel') == null ? theme.rightPanelColor : null, gradient: theme.gradientFor('rightPanel')?.toGradient(), border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
           child: TextPropertiesEditor(item: textItem),
         );
       }
@@ -63,9 +64,9 @@ class PropertiesPanel extends ConsumerWidget {
 
     return Container(
       width: 280,
-      decoration: BoxDecoration(color: theme.rightPanelColor, border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
+      decoration: BoxDecoration(color: theme.gradientFor('rightPanel') == null ? theme.rightPanelColor : null, gradient: theme.gradientFor('rightPanel')?.toGradient(), border: Border(left: BorderSide(color: Theme.of(context).dividerColor, width: 1))),
       child: selectedItem == null
-          ? Center(child: Padding(padding: EdgeInsets.all(16), child: Text('Select an image, background, or text overlay', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textMuted))))
+          ? Center(child: Padding(padding: EdgeInsets.all(16), child: ThemeGradientMask(role: 'mutedText', child: Text('Select an image, background, or text overlay', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.textMuted)))))
           : ListView(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
               children: [
@@ -74,7 +75,7 @@ class PropertiesPanel extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      ThemeGradientMask(role: 'button', child: Text(
                         selectedItem.isColorBackground
                             ? 'Color Background #${selectedItem.orderIndex + 1}'
                             : 'Clip #${selectedItem.orderIndex + 1}',
@@ -84,14 +85,14 @@ class PropertiesPanel extends ConsumerWidget {
                           letterSpacing: 0.4,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                      ),
+                      )),
                       const SizedBox(height: 2),
-                      Text(
+                      ThemeGradientMask(role: 'text', child: Text(
                         selectedItem.isColorBackground ? 'Solid Color Background' : selectedItem.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                      ),
+                      )),
                     ],
                   ),
                 ),
@@ -121,7 +122,7 @@ class PropertiesPanel extends ConsumerWidget {
                   icon: selectedItem.isColorBackground ? Icons.palette_outlined : Icons.crop_free,
                   children: [
                     if (selectedItem.isColorBackground) ...[
-                      Text('Background Color', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary.withValues(alpha: 0.7))),
+                      ThemeGradientMask(role: 'text', child: Text('Background Color', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
                       const SizedBox(height: 6),
                       InlineColorPicker(
                         title: 'Background Color',
@@ -156,19 +157,19 @@ class PropertiesPanel extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Source Range', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                          ThemeGradientMask(role: 'button', child: Text('Source Range', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary))),
                           if (selectedItem.sourceDurationMs != null && selectedItem.sourceDurationMs! > 0)
-                            Text(
+                            ThemeGradientMask(role: 'mutedText', child: Text(
                               'Total: ${TimeParser.formatStandard(selectedItem.sourceDurationMs!)}',
                               style: TextStyle(fontSize: 9.5, color: AppColors.textMuted),
-                            ),
+                            )),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      ThemeGradientMask(role: 'text', child: Text(
                         '${TimeParser.formatStandard(selectedItem.sourceStartOffsetMs)} → ${TimeParser.formatStandard(selectedItem.sourceStartOffsetMs + selectedItem.durationMs)}',
                         style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                      ),
+                      )),
                       const SizedBox(height: 8),
                       SizedBox(
                         width: double.infinity,
@@ -178,8 +179,8 @@ class PropertiesPanel extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             side: BorderSide(color: Theme.of(context).colorScheme.primary),
                           ),
-                          icon: Icon(Icons.movie_filter_outlined, size: 13, color: Theme.of(context).colorScheme.primary),
-                          label: Text('Cut / Set Range (In - Out)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+                          icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.movie_filter_outlined, size: 13, color: Theme.of(context).colorScheme.primary)),
+                          label: ThemeGradientMask(role: 'buttonText', child: Text('Cut / Set Range (In - Out)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary, fontWeight: FontWeight.bold))),
                           onPressed: () => showDialog(context: context, builder: (_) => VideoRangeDialog(item: selectedItem!)),
                         ),
                       ),
@@ -195,7 +196,9 @@ class PropertiesPanel extends ConsumerWidget {
                                 backgroundColor: isMuted
                                     ? AppColors.errorRed.withValues(alpha: 0.15)
                                     : Theme.of(context).colorScheme.surfaceContainerHighest,
-                                foregroundColor: isMuted ? AppColors.errorRed : AppColors.textPrimary,
+                                foregroundColor: AppColors.on(isMuted
+                                    ? AppColors.errorRed.withValues(alpha: 0.15)
+                                    : Theme.of(context).colorScheme.surfaceContainerHighest),
                                 side: BorderSide(
                                   color: isMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
                                   width: 1.2,
@@ -203,19 +206,11 @@ class PropertiesPanel extends ConsumerWidget {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 elevation: 0,
                               ),
-                              icon: Icon(
-                                isMuted ? Icons.volume_off : Icons.volume_up,
-                                size: 16,
-                                color: isMuted ? AppColors.errorRed : Theme.of(context).colorScheme.primary,
-                              ),
-                              label: Text(
+                              icon: ThemeGradientMask(role: 'buttonText', child: Icon(isMuted ? Icons.volume_off : Icons.volume_up, size: 16)),
+                              label: ThemeGradientMask(role: 'buttonText', child: Text(
                                 isMuted ? 'Unmute Video Audio' : 'Mute Video Audio',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: isMuted ? AppColors.errorRed : AppColors.textPrimary,
-                                ),
-                              ),
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                              )),
                               onPressed: () {
                                 if (isMuted) {
                                   if (project.isTrackMuted(selectedItem!.trackId)) {
@@ -226,13 +221,13 @@ class PropertiesPanel extends ConsumerWidget {
                                   }
                                   VideoPlaybackEngine.setVolume(100.0);
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('🔊 Video audio unmuted'), duration: Duration(seconds: 1)),
+                                    const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('🔊 Video audio unmuted')), duration: Duration(seconds: 1)),
                                   );
                                 } else {
                                   ref.read(projectProvider.notifier).toggleImageMute(selectedItem!.id);
                                   VideoPlaybackEngine.setVolume(0.0);
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('🔇 Video audio muted'), duration: Duration(seconds: 1)),
+                                    const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('🔇 Video audio muted')), duration: Duration(seconds: 1)),
                                   );
                                 }
                               },
@@ -254,12 +249,12 @@ class PropertiesPanel extends ConsumerWidget {
                         Expanded(
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 7), side: BorderSide(color: Theme.of(context).colorScheme.primary)),
-                            icon: Icon(Icons.content_cut, size: 12, color: Theme.of(context).colorScheme.primary),
-                            label: Text('Split (S)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary)),
+                            icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.content_cut, size: 12, color: Theme.of(context).colorScheme.primary)),
+                            label: ThemeGradientMask(role: 'buttonText', child: Text('Split (S)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary))),
                             onPressed: () {
                               final playhead = ref.read(playheadPositionProvider);
                               final ok = ref.read(projectProvider.notifier).splitAtPlayhead(playhead);
-                              if (!ok) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Position playhead inside clip (>100ms from edges) to split')));
+                              if (!ok) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Position playhead inside clip (>100ms from edges) to split'))));
                             },
                           ),
                         ),
@@ -267,8 +262,8 @@ class PropertiesPanel extends ConsumerWidget {
                         Expanded(
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 7), side: BorderSide(color: Theme.of(context).dividerColor)),
-                            icon: Icon(Icons.copy, size: 12, color: AppColors.textSecondary),
-                            label: Text('Copy (D)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary)),
+                            icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.copy, size: 12, color: AppColors.textSecondary)),
+                            label: ThemeGradientMask(role: 'buttonText', child: Text('Copy (D)', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary))),
                             onPressed: () => ref.read(projectProvider.notifier).duplicateImage(selectedItem!.id),
                           ),
                         ),
@@ -279,8 +274,8 @@ class PropertiesPanel extends ConsumerWidget {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 7), side: BorderSide(color: AppColors.errorRed.withValues(alpha: 0.5))),
-                        icon: Icon(Icons.delete_outline, size: 13, color: AppColors.errorRed),
-                        label: Text('Delete Clip (Del)', style: TextStyle(fontSize: 10.5, color: AppColors.errorRed)),
+                        icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.delete_outline, size: 13, color: AppColors.errorRed)),
+                        label: ThemeGradientMask(role: 'buttonText', child: Text('Delete Clip (Del)', style: TextStyle(fontSize: 10.5, color: AppColors.errorRed))),
                         onPressed: () {
                           ref.read(projectProvider.notifier).removeImage(selectedItem!.id);
                           ref.read(selectedImageIdProvider.notifier).state = null;
@@ -315,9 +310,9 @@ class PropertiesPanel extends ConsumerWidget {
           decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(4), border: Border.all(color: Theme.of(context).dividerColor)),
           child: Column(
             children: [
-              Text(label, style: TextStyle(fontSize: 9, color: AppColors.textMuted)),
+              ThemeGradientMask(role: 'mutedText', child: Text(label, style: TextStyle(fontSize: 9, color: AppColors.textMuted))),
               const SizedBox(height: 2),
-              Text(value, style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              ThemeGradientMask(role: 'text', child: Text(value, style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
             ],
           ),
         ),
@@ -372,7 +367,7 @@ class _CollapsibleInspectorSectionState extends State<_CollapsibleInspectorSecti
                   Icon(widget.icon, size: 13, color: accent),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
+                    child: ThemeGradientMask(role: 'secondaryText', child: Text(
                       widget.title.toUpperCase(),
                       style: TextStyle(
                         fontSize: 10,
@@ -380,13 +375,13 @@ class _CollapsibleInspectorSectionState extends State<_CollapsibleInspectorSecti
                         letterSpacing: 0.8,
                         color: _expanded ? AppColors.textPrimary : AppColors.textSecondary,
                       ),
-                    ),
+                    )),
                   ),
-                  Icon(
+                  ThemeGradientMask(role: 'secondaryText', child: Icon(
                     _expanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
                     size: 16,
                     color: _expanded ? accent : AppColors.textSecondary,
-                  ),
+                  )),
                 ],
               ),
             ),

@@ -1,5 +1,6 @@
 import '../models/audio_clip_item.dart';
 import 'offline_timestamp_service.dart';
+import 'sentence_segmentation_service.dart';
 
 class CustomTimestampLine {
   final List<AudioWordCue> words;
@@ -26,8 +27,9 @@ class CustomTimestampLine {
 }
 
 class TimestampCustomiseService {
-  /// Builds initial [CustomTimestampLine]s from [wordCues], preserving
-  /// [existingRows] boundaries when available.
+  /// Builds initial editor lines. When [existingRows] are supplied, their
+  /// sentence boundaries are authoritative, so customisation opens with the
+  /// same number and order of lines as the generated sentence table.
   static List<CustomTimestampLine> buildInitialLines(
     List<AudioWordCue> wordCues, {
     List<GeneratedTimestampRow>? existingRows,
@@ -36,47 +38,57 @@ class TimestampCustomiseService {
 
     if (existingRows != null && existingRows.isNotEmpty) {
       final lines = <CustomTimestampLine>[];
-      int cursor = 0;
-      for (int rIdx = 0; rIdx < existingRows.length; rIdx++) {
-        final row = existingRows[rIdx];
-        final isLastRow = rIdx == existingRows.length - 1;
-        final bucket = <AudioWordCue>[];
-        while (cursor < wordCues.length) {
-          final w = wordCues[cursor];
-          if (!isLastRow && w.startMs > row.endMs + 40 && bucket.isNotEmpty) {
-            break;
-          }
-          bucket.add(w);
-          cursor++;
-        }
-        if (bucket.isNotEmpty) {
-          lines.add(CustomTimestampLine(words: bucket));
-        }
+      var cursor = 0;
+      for (var rowIndex = 0; rowIndex < existingRows.length; rowIndex++) {
+        final row = existingRows[rowIndex];
+        final expectedCount = _spokenWordCount(row.text);
+        if (expectedCount == 0 || cursor >= wordCues.length) continue;
+        final remaining = wordCues.length - cursor;
+        final count = rowIndex == existingRows.length - 1
+            ? remaining
+            : (expectedCount < remaining ? expectedCount : remaining);
+        final end = cursor + count;
+        lines.add(CustomTimestampLine(words: wordCues.sublist(cursor, end)));
+        cursor = end;
       }
       if (cursor < wordCues.length) {
+        // Keep unmatched cues visible rather than silently dropping any words.
         lines.add(CustomTimestampLine(words: wordCues.sublist(cursor)));
       }
       if (lines.isNotEmpty) return lines;
     }
 
-    // Fallback: sentence grouping by punctuation / pause
+    // Without generated rows, use the same punctuation/line-break parser rather
+    // than pause- or word-count heuristics.
+    final sentences = SentenceSegmentationService.splitSentences(
+      wordCues.map((cue) => cue.text).join(' '),
+    );
     final lines = <CustomTimestampLine>[];
-    var buf = <AudioWordCue>[];
-    for (final w in wordCues) {
-      if (buf.isNotEmpty) {
-        final pause = w.startMs - buf.last.endMs;
-        if (RegExp(r'[.!?]$').hasMatch(buf.last.text) || pause > 650 || buf.length >= 12) {
-          lines.add(CustomTimestampLine(words: buf));
-          buf = <AudioWordCue>[];
-        }
-      }
-      buf.add(w);
+    var cursor = 0;
+    for (var i = 0; i < sentences.length; i++) {
+      if (cursor >= wordCues.length) break;
+      final expected = _spokenWordCount(sentences[i]);
+      if (expected == 0) continue;
+      final remaining = wordCues.length - cursor;
+      final count = i == sentences.length - 1
+          ? remaining
+          : (expected < remaining ? expected : remaining);
+      final end = cursor + count;
+      lines.add(CustomTimestampLine(words: wordCues.sublist(cursor, end)));
+      cursor = end;
     }
-    if (buf.isNotEmpty) {
-      lines.add(CustomTimestampLine(words: buf));
+    if (cursor < wordCues.length) {
+      lines.add(CustomTimestampLine(words: wordCues.sublist(cursor)));
     }
-    return lines;
+    return lines.isEmpty ? [CustomTimestampLine(words: List<AudioWordCue>.from(wordCues))] : lines;
   }
+
+  static int _spokenWordCount(String text) => text
+      .replaceAll(RegExp(r'<[^>]*>'), ' ')
+      .split(RegExp(r'\s+'))
+      .where((word) => word.trim().isNotEmpty &&
+          word.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '').isNotEmpty)
+      .length;
 
   /// Splits [lineIdx] so it ends at [wordIdx] (inclusive), placing the
   /// remaining words into a new line immediately underneath.

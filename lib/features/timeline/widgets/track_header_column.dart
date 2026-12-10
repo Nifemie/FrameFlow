@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/timeline_track_item.dart';
+import '../../../models/gradient_spec.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
@@ -14,6 +15,7 @@ import '../../../services/video_playback_engine.dart';
 import '../../timestamps/widgets/bulk_timestamp_dialog.dart';
 import 'animation_randomisation_dialog.dart';
 import 'asset_context_menus.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class TrackHeaderColumn extends ConsumerWidget {
   final ScrollController? scrollController;
@@ -52,13 +54,13 @@ class TrackHeaderColumn extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('TRACKS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.secondaryTextColor, letterSpacing: 0.5)),
+                ThemeGradientMask(role: 'secondaryText', child: Text('TRACKS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.secondaryTextColor, letterSpacing: 0.5))),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
                       tooltip: 'Randomise Animations',
-                      icon: Icon(Icons.auto_awesome, size: 14, color: theme.iconColor('randomiseAnim', theme.buttonColor)),
+                      icon: theme.iconWithGradient('randomiseAnim', ThemeGradientMask(iconId: 'randomiseAnim', child: Icon(Icons.auto_awesome, size: 14, color: theme.iconColor('randomiseAnim', theme.buttonColor)))),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: () => showDialog(context: context, builder: (_) => const AnimationRandomisationDialog()),
@@ -66,26 +68,28 @@ class TrackHeaderColumn extends ConsumerWidget {
                     const SizedBox(width: 6),
                     PopupMenuButton<String>(
                       tooltip: 'Add Track Layer',
-                      icon: Icon(Icons.add, size: 16, color: theme.iconColor('addTrack', theme.buttonColor)),
+                      icon: theme.iconWithGradient('addTrack', ThemeGradientMask(iconId: 'addTrack', child: Icon(Icons.add, size: 16, color: theme.iconColor('addTrack', theme.buttonColor)))),
                       padding: EdgeInsets.zero,
                       color: Theme.of(context).cardColor,
                       onSelected: (val) {
                         if (val == 'main') notifier.addTrack(name: 'Assets 1', type: TrackType.mainVideo, insertAtTop: true);
                         if (val == 'audio') notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
-                        if (val == 'text') notifier.addTrack(name: 'Text / Titles', type: TrackType.text);
+                        if (val == 'text') {
+                          final count = tracks.where((t) => t.type == TrackType.text).length + 1;
+                          notifier.addTrack(name: 'Text / Titles $count', type: TrackType.text);
+                        }
                         if (val == 'underlay') notifier.addTrack(name: 'BG (Underlay)', type: TrackType.backgroundUnderlay);
                         if (val == 'overlay') notifier.addTrack(name: 'Assets', type: TrackType.overlayVideo);
                       },
                       itemBuilder: (_) => [
                         if (!tracks.any((t) => t.type == TrackType.mainVideo))
-                          PopupMenuItem(value: 'main', child: Text('+ Assets 1 Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
+                          PopupMenuItem(value: 'main', child: ThemeGradientMask(role: 'text', child: Text('+ Assets 1 Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
                         if (!tracks.any((t) => t.type == TrackType.audio))
-                          PopupMenuItem(value: 'audio', child: Text('+ Audio / Music Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
-                        if (!tracks.any((t) => t.type == TrackType.text))
-                          PopupMenuItem(value: 'text', child: Text('+ Text / Titles Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
+                          PopupMenuItem(value: 'audio', child: ThemeGradientMask(role: 'text', child: Text('+ Audio / Music Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
+                        PopupMenuItem(value: 'text', child: ThemeGradientMask(role: 'text', child: Text('+ Text / Titles Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
                         if (!tracks.any((t) => t.type == TrackType.backgroundUnderlay))
-                          PopupMenuItem(value: 'underlay', child: Text('+ Background Underlay Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
-                        PopupMenuItem(value: 'overlay', child: Text('+ Assets Track (Videos & Images)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary))),
+                          PopupMenuItem(value: 'underlay', child: ThemeGradientMask(role: 'text', child: Text('+ Background Underlay Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
+                        PopupMenuItem(value: 'overlay', child: ThemeGradientMask(role: 'text', child: Text('+ Assets Track (Videos & Images)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
                       ],
                     ),
                   ],
@@ -124,7 +128,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 4),
                     child: _buildRow(
                       context: context, label: tr.name, height: isVideo ? 64 : (tr.type == TrackType.text ? 32 : (showAudioCues ? 60 : 38)),
-                      isVisible: tr.isVisible, isMuted: tr.isMuted, badgeColor: badgeColor, customColor: tr.customColor,
+                      isVisible: tr.isVisible, isMuted: tr.isMuted, badgeColor: badgeColor, customColor: tr.customColor, customGradient: tr.colorGradient,
                       hasWordCues: hasAudioCues,
                       showWordCues: showAudioCues,
                       onToggleWordCues: hasAudioCues
@@ -187,7 +191,7 @@ class TrackHeaderColumn extends ConsumerWidget {
 
   Widget _buildRow({
     required BuildContext context, required String label, required double height, required bool isVisible,
-    required bool isMuted, required Color badgeColor, Color? customColor, required VoidCallback onToggleVis, VoidCallback? onToggleMute,
+    required bool isMuted, required Color badgeColor, Color? customColor, GradientSpec? customGradient, required VoidCallback onToggleVis, VoidCallback? onToggleMute,
     VoidCallback? onAddMedia, VoidCallback? onAddBg, VoidCallback? onAutoArrange, VoidCallback? onTimestamp, VoidCallback? onDelete,
     VoidCallback? onTap, VoidCallback? onRename, void Function(TapUpDetails)? onSecondaryTapUp,
     bool hasWordCues = false, bool showWordCues = false, VoidCallback? onToggleWordCues,
@@ -210,7 +214,7 @@ class TrackHeaderColumn extends ConsumerWidget {
           borderRadius: BorderRadius.circular(4),
       child: Container(
         height: height, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(4), border: Border.all(color: cardBorder, width: customColor != null ? 1.0 : 0.5)),
+        decoration: BoxDecoration(color: customGradient == null ? cardBg : null, gradient: customGradient?.withOpacity(0.35).toGradient(), borderRadius: BorderRadius.circular(4), border: Border.all(color: cardBorder, width: customColor != null || customGradient != null ? 1.0 : 0.5)),
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -218,26 +222,26 @@ class TrackHeaderColumn extends ConsumerWidget {
             children: [
               MouseRegion(
                 cursor: SystemMouseCursors.grab,
-                child: Icon(Icons.drag_indicator, size: 12, color: theme.secondaryTextColor.withValues(alpha: 0.7)),
+                child: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.drag_indicator, size: 12, color: theme.secondaryTextColor.withValues(alpha: 0.7))),
               ),
               const SizedBox(width: 2),
-              Container(width: 3, height: 12, decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(1.5))),
+              Container(width: 3, height: 12, decoration: BoxDecoration(color: customGradient == null ? badgeColor : null, gradient: customGradient?.toGradient(), borderRadius: BorderRadius.circular(1.5))),
               const SizedBox(width: 4),
               Expanded(
                 child: GestureDetector(
                   onDoubleTap: onRename,
                   child: Tooltip(
                     message: '$label (Double-click to rename)',
-                    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor)),
+                    child: ThemeGradientMask(role: 'text', child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.textColor))),
                   ),
                 ),
               ),
-              IconButton(icon: Icon(isVisible ? Icons.visibility : Icons.visibility_off, size: 13, color: isVisible ? theme.iconColor('trackVisibility', theme.textColor) : AppColors.textMuted), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onToggleVis),
+              IconButton(icon: theme.iconWithGradient('trackVisibility', ThemeGradientMask(iconId: 'trackVisibility', child: Icon(isVisible ? Icons.visibility : Icons.visibility_off, size: 13, color: isVisible ? theme.iconColor('trackVisibility', theme.textColor) : AppColors.textMuted))), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onToggleVis),
               if (height <= 40 && onToggleWordCues != null) ...[
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: showWordCues ? 'Hide Spoken Words' : 'Show Spoken Words',
-                  icon: Icon(showWordCues ? Icons.subtitles : Icons.subtitles_outlined, size: 13, color: showWordCues ? theme.iconColor('audioWordCues', theme.waveformColor) : AppColors.textMuted),
+                  icon: theme.iconWithGradient('audioWordCues', ThemeGradientMask(iconId: 'audioWordCues', child: Icon(showWordCues ? Icons.subtitles : Icons.subtitles_outlined, size: 13, color: showWordCues ? theme.iconColor('audioWordCues', theme.waveformColor) : AppColors.textMuted))),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onToggleWordCues,
@@ -247,7 +251,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Set / Import Timestamps',
-                  icon: Icon(Icons.access_time, size: 13, color: theme.iconColor('trackTimestamp', theme.buttonColor)),
+                  icon: theme.iconWithGradient('trackTimestamp', ThemeGradientMask(iconId: 'trackTimestamp', child: Icon(Icons.access_time, size: 13, color: theme.iconColor('trackTimestamp', theme.buttonColor)))),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onTimestamp,
@@ -257,7 +261,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Auto-Rearrange from Left (Pack)',
-                  icon: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', AppColors.accentBlue)),
+                  icon: theme.iconWithGradient('packLeft', ThemeGradientMask(iconId: 'packLeft', child: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', AppColors.accentBlue)))),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onAutoArrange,
@@ -267,7 +271,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: isMuted ? 'Unmute Track' : 'Mute Track',
-                  icon: Icon(isMuted ? Icons.volume_off : Icons.volume_up, size: 13, color: isMuted ? theme.errorColor : theme.iconColor('trackMute', theme.textColor)),
+                  icon: theme.iconWithGradient('trackMute', ThemeGradientMask(iconId: 'trackMute', child: Icon(isMuted ? Icons.volume_off : Icons.volume_up, size: 13, color: isMuted ? theme.errorColor : theme.iconColor('trackMute', theme.textColor)))),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onToggleMute,
@@ -277,7 +281,7 @@ class TrackHeaderColumn extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Delete / Clear Track',
-                  icon: Icon(Icons.delete_outline, size: 12, color: theme.iconColor('trackDelete', theme.errorColor)),
+                  icon: theme.iconWithGradient('trackDelete', ThemeGradientMask(iconId: 'trackDelete', child: Icon(Icons.delete_outline, size: 12, color: theme.iconColor('trackDelete', theme.errorColor)))),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: onDelete,
@@ -289,24 +293,24 @@ class TrackHeaderColumn extends ConsumerWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                if (onTimestamp != null) IconButton(tooltip: 'Import Timestamps', icon: Icon(Icons.access_time, size: 13, color: theme.iconColor('trackTimestamp', theme.buttonColor)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onTimestamp),
+                if (onTimestamp != null) IconButton(tooltip: 'Import Timestamps', icon: theme.iconWithGradient('trackTimestamp', ThemeGradientMask(iconId: 'trackTimestamp', child: Icon(Icons.access_time, size: 13, color: theme.iconColor('trackTimestamp', theme.buttonColor)))), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onTimestamp),
                 if (onAddBg != null) ...[
                   const SizedBox(width: 6),
-                  IconButton(tooltip: 'Add Solid Color Background', icon: Icon(Icons.palette_outlined, size: 13, color: theme.iconColor('trackAddBg', theme.underlayColor)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAddBg),
+                  IconButton(tooltip: 'Add Solid Color Background', icon: theme.iconWithGradient('trackAddBg', ThemeGradientMask(iconId: 'trackAddBg', child: Icon(Icons.palette_outlined, size: 13, color: theme.iconColor('trackAddBg', theme.underlayColor)))), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAddBg),
                 ],
                 if (onAddMedia != null) ...[
                   const SizedBox(width: 6),
-                  IconButton(tooltip: 'Add Media / Images', icon: Icon(Icons.add_photo_alternate_outlined, size: 13, color: theme.iconColor('trackAddMedia', theme.clipColor)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAddMedia),
+                  IconButton(tooltip: 'Add Media / Images', icon: theme.iconWithGradient('trackAddMedia', ThemeGradientMask(iconId: 'trackAddMedia', child: Icon(Icons.add_photo_alternate_outlined, size: 13, color: theme.iconColor('trackAddMedia', theme.clipColor)))), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAddMedia),
                 ],
                 if (onAutoArrange != null) ...[
                   const SizedBox(width: 6),
-                  IconButton(tooltip: 'Auto-Rearrange from Left (Pack)', icon: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', AppColors.accentBlue)), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAutoArrange),
+                  IconButton(tooltip: 'Auto-Rearrange from Left (Pack)', icon: theme.iconWithGradient('packLeft', ThemeGradientMask(iconId: 'packLeft', child: Icon(Icons.format_align_left, size: 13, color: theme.iconColor('packLeft', AppColors.accentBlue)))), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onAutoArrange),
                 ],
                 if (hasWordCues && onToggleWordCues != null) ...[
                   const SizedBox(width: 6),
                   IconButton(
                     tooltip: showWordCues ? 'Hide Spoken Words Above Audio' : 'Show Spoken Words Above Audio',
-                    icon: Icon(showWordCues ? Icons.subtitles : Icons.subtitles_outlined, size: 13, color: showWordCues ? theme.iconColor('audioWordCues', theme.waveformColor) : AppColors.textMuted),
+                    icon: theme.iconWithGradient('audioWordCues', ThemeGradientMask(iconId: 'audioWordCues', child: Icon(showWordCues ? Icons.subtitles : Icons.subtitles_outlined, size: 13, color: showWordCues ? theme.iconColor('audioWordCues', theme.waveformColor) : AppColors.textMuted))),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     onPressed: onToggleWordCues,
@@ -326,24 +330,24 @@ class TrackHeaderColumn extends ConsumerWidget {
                                     value: m,
                                     child: Row(
                                       children: [
-                                        Icon(
+                                        ThemeGradientMask(role: 'secondaryText', child: Icon(
                                           mode == m ? Icons.check : Icons.filter_alt_outlined,
                                           size: 13,
                                           color: mode == m ? theme.waveformColor : theme.secondaryTextColor,
-                                        ),
+                                        )),
                                         const SizedBox(width: 8),
-                                        Text(m.label, style: TextStyle(fontSize: 11.5, color: theme.textColor)),
+                                        ThemeGradientMask(role: 'text', child: Text(m.label, style: TextStyle(fontSize: 11.5, color: theme.textColor))),
                                       ],
                                     ),
                                   ))
                               .toList(),
-                          child: Icon(
+                          child: ThemeGradientMask(role: 'secondaryText', child: Icon(
                             Icons.filter_alt_outlined,
                             size: 13,
                             color: mode == AudioWordCueDisplayMode.allWords
                                 ? theme.secondaryTextColor
                                 : theme.waveformColor,
-                          ),
+                          )),
                         );
                       },
                     ),

@@ -8,9 +8,11 @@ class TextEditingService {
     required int startMs,
     int durationMs = 3000,
     String text = 'FrameFlow Title',
+    String? trackId,
   }) {
     return TextOverlayItem(
       id: _uuid.v4(),
+      trackId: trackId,
       text: text,
       startMs: startMs,
       durationMs: durationMs,
@@ -24,8 +26,13 @@ class TextEditingService {
     String? anchorId,
   }) {
     if (list.length <= 1) return list;
-    final sorted = List<TextOverlayItem>.from(list)
-      ..sort((a, b) {
+    final byTrack = <String?, List<TextOverlayItem>>{};
+    for (final item in list) {
+      byTrack.putIfAbsent(item.trackId, () => []).add(item);
+    }
+    final resolvedById = <String, TextOverlayItem>{};
+    for (final group in byTrack.values) {
+      final sorted = List<TextOverlayItem>.from(group)..sort((a, b) {
         final cmp = a.startMs.compareTo(b.startMs);
         if (cmp != 0) return cmp;
         if (anchorId != null) {
@@ -34,18 +41,17 @@ class TextEditingService {
         }
         return a.id.compareTo(b.id);
       });
-
-    final result = <TextOverlayItem>[];
-    int prevEndMs = 0;
-    for (int i = 0; i < sorted.length; i++) {
-      final item = sorted[i];
-      final safeStart = item.startMs < 0 ? 0 : item.startMs;
-      final clampedStart = i == 0 ? safeStart : (safeStart < prevEndMs ? prevEndMs : safeStart);
-      final updated = clampedStart == item.startMs ? item : item.copyWith(startMs: clampedStart);
-      result.add(updated);
-      prevEndMs = updated.endMs;
+      var prevEndMs = 0;
+      for (var i = 0; i < sorted.length; i++) {
+        final item = sorted[i];
+        final safeStart = item.startMs < 0 ? 0 : item.startMs;
+        final clampedStart = i == 0 ? safeStart : (safeStart < prevEndMs ? prevEndMs : safeStart);
+        final updated = clampedStart == item.startMs ? item : item.copyWith(startMs: clampedStart);
+        resolvedById[updated.id] = updated;
+        prevEndMs = updated.endMs;
+      }
     }
-    return result;
+    return list.map((item) => resolvedById[item.id] ?? item).toList();
   }
 
   static List<TextOverlayItem> addOverlay(List<TextOverlayItem> list, TextOverlayItem item) {

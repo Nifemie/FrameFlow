@@ -10,6 +10,7 @@ import '../../../models/voice_over.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/audio_probe_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class AudioDropCard extends ConsumerWidget {
   const AudioDropCard({super.key});
@@ -52,13 +53,13 @@ class AudioDropCard extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.audiotrack, color: Theme.of(context).colorScheme.primary, size: 24),
+            ThemeGradientMask(role: 'button', child: Icon(Icons.audiotrack, color: Theme.of(context).colorScheme.primary, size: 24)),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  ThemeGradientMask(role: 'text', child: Text(
                     voiceOver.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -67,16 +68,16 @@ class AudioDropCard extends ConsumerWidget {
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
-                  ),
-                  Text(
+                  )),
+                  ThemeGradientMask(role: 'button', child: Text(
                     'Duration: ${TimeParser.formatStandard(voiceOver.durationMs)}',
                     style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary),
-                  ),
+                  )),
                 ],
               ),
             ),
             IconButton(
-              icon: Icon(Icons.close, size: 16, color: AppColors.textMuted),
+              icon: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.close, size: 16, color: AppColors.textMuted)),
               splashRadius: 16,
               tooltip: 'Remove audio',
               onPressed: () => ref.read(projectProvider.notifier).removeVoiceOver(),
@@ -87,6 +88,9 @@ class AudioDropCard extends ConsumerWidget {
     }
 
     final theme = ref.watch(themeProvider);
+    final actionTextColor = theme.actionButtonColorFor('voiceOverImport', theme.textColor);
+    final actionIconColor = theme.iconColors['importVoiceOver'] ??
+        theme.actionButtonColorFor('voiceOverImport', theme.buttonColor);
     return Container(
       margin: const EdgeInsets.all(8),
       child: OutlinedButton.icon(
@@ -98,11 +102,11 @@ class AudioDropCard extends ConsumerWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
         onPressed: () => _pickAudio(context, ref),
-        icon: Icon(Icons.audio_file_outlined, color: theme.iconColor('importVoiceOver', theme.buttonColor), size: 18),
-        label: Text(
+        icon: ThemeGradientMask(role: 'voiceOverImport', iconId: 'importVoiceOver', child: Icon(Icons.audio_file_outlined, color: actionIconColor, size: 18)),
+        label: ThemeGradientMask(role: 'voiceOverImport', child: Text(
           'Import Voice-Over Audio',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.textColor),
-        ),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: actionTextColor),
+        )),
       ),
     );
   }

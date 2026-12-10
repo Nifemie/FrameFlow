@@ -7,6 +7,7 @@ import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../timeline/services/timeline_zoom_controller.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class BottomStatusBar extends ConsumerWidget {
   const BottomStatusBar({super.key});
@@ -42,7 +43,7 @@ class BottomStatusBar extends ConsumerWidget {
         children: [
           // Zoom out button
           IconButton(
-            icon: Icon(Icons.remove, size: 14, color: theme.iconColor('zoomOutIn', theme.secondaryTextColor)),
+            icon: theme.iconWithGradient('zoomOutIn', ThemeGradientMask(iconId: 'zoomOutIn', child: Icon(Icons.remove, size: 14, color: theme.iconColor('zoomOutIn', theme.secondaryTextColor)))),
             splashRadius: 14,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
@@ -76,7 +77,7 @@ class BottomStatusBar extends ConsumerWidget {
 
           // Zoom in button
           IconButton(
-            icon: Icon(Icons.add, size: 14, color: theme.iconColor('zoomOutIn', theme.secondaryTextColor)),
+            icon: theme.iconWithGradient('zoomOutIn', ThemeGradientMask(iconId: 'zoomOutIn', child: Icon(Icons.add, size: 14, color: theme.iconColor('zoomOutIn', theme.secondaryTextColor)))),
             splashRadius: 14,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
@@ -94,17 +95,17 @@ class BottomStatusBar extends ConsumerWidget {
             borderRadius: BorderRadius.circular(3),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Text(
+              child: ThemeGradientMask(role: 'secondaryText', child: Text(
                 '$zoomPercent%',
                 style: TextStyle(fontSize: 10, fontFamily: 'Consolas', color: theme.secondaryTextColor),
-              ),
+              )),
             ),
           ),
 
           const SizedBox(width: 6),
           // Fit timeline button
           IconButton(
-            icon: Icon(Icons.fit_screen_rounded, size: 14, color: theme.iconColor('zoomFit', theme.secondaryTextColor)),
+            icon: theme.iconWithGradient('zoomFit', ThemeGradientMask(iconId: 'zoomFit', child: Icon(Icons.fit_screen_rounded, size: 14, color: theme.iconColor('zoomFit', theme.secondaryTextColor)))),
             splashRadius: 14,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
@@ -113,7 +114,7 @@ class BottomStatusBar extends ConsumerWidget {
           ),
 
           const SizedBox(width: 16),
-          VerticalDivider(width: 1, indent: 8, endIndent: 8, color: Theme.of(context).dividerColor),
+          ThemeGradientMask(role: 'border', child: VerticalDivider(width: 1, indent: 8, endIndent: 8, color: Theme.of(context).dividerColor)),
           const SizedBox(width: 16),
 
           Container(
@@ -123,10 +124,10 @@ class BottomStatusBar extends ConsumerWidget {
               borderRadius: BorderRadius.circular(5),
               border: Border.all(color: theme.borderColor),
             ),
-            child: Text(
+            child: ThemeGradientMask(role: 'secondaryText', child: Text(
               'Total: ${TimeParser.formatStandard(project.totalDurationMs)}',
               style: TextStyle(fontSize: 10.5, fontFamily: 'Consolas', color: theme.secondaryTextColor),
-            ),
+            )),
           ),
 
           const Spacer(),
@@ -138,10 +139,10 @@ class BottomStatusBar extends ConsumerWidget {
               borderRadius: BorderRadius.circular(5),
               border: Border.all(color: theme.borderColor),
             ),
-            child: Text(
+            child: ThemeGradientMask(role: 'secondaryText', child: Text(
               '${project.resolution.label} • ${project.fps} FPS',
               style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: theme.secondaryTextColor),
-            ),
+            )),
           ),
         ],
       ),

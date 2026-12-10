@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/audio_clip_item.dart';
 import '../models/keyframe_item.dart';
 import '../models/text_overlay_item.dart';
+import '../models/gradient_spec.dart';
 
 @immutable
 class CaptionPreset {
@@ -21,8 +22,10 @@ class CaptionPreset {
   final double lineHeight;
   final TextAlign textAlign;
   final Color textColor;
+  final GradientSpec? textGradient;
   final double textOpacity;
   final Color accentColor;
+  final GradientSpec? accentGradient;
   final double accentOpacity;
   final String? accentFontFamily;
   final int? accentFontWeightValue;
@@ -30,6 +33,7 @@ class CaptionPreset {
   final double accentScale;
   final bool accentHasBackground;
   final Color accentBackgroundColor;
+  final GradientSpec? accentBackgroundGradient;
   final double accentBackgroundOpacity;
   final double accentBackgroundRadius;
   final double accentBackgroundPaddingX;
@@ -61,6 +65,7 @@ class CaptionPreset {
   final double glowBlur;
   final bool hasBackground;
   final Color backgroundColor;
+  final GradientSpec? backgroundGradient;
   final double backgroundOpacity;
   final double backgroundRadius;
   final double backgroundPaddingX;
@@ -97,8 +102,10 @@ class CaptionPreset {
     this.lineHeight = 1.2,
     this.textAlign = TextAlign.center,
     this.textColor = Colors.white,
+    this.textGradient,
     this.textOpacity = 1.0,
     this.accentColor = const Color(0xFFFACC15),
+    this.accentGradient,
     this.accentOpacity = 1.0,
     this.accentFontFamily,
     this.accentFontWeightValue,
@@ -106,6 +113,7 @@ class CaptionPreset {
     this.accentScale = 1.0,
     this.accentHasBackground = false,
     this.accentBackgroundColor = const Color(0xFF6366F1),
+    this.accentBackgroundGradient,
     this.accentBackgroundOpacity = 0.9,
     this.accentBackgroundRadius = 6.0,
     this.accentBackgroundPaddingX = 6.0,
@@ -137,6 +145,7 @@ class CaptionPreset {
     this.glowBlur = 14.0,
     this.hasBackground = false,
     this.backgroundColor = Colors.black,
+    this.backgroundGradient,
     this.backgroundOpacity = 0.78,
     this.backgroundRadius = 8.0,
     this.backgroundPaddingX = 14.0,
@@ -186,8 +195,10 @@ class CaptionPreset {
       lineHeight: lineHeight,
       textAlign: textAlign,
       textColor: textColor,
+      textGradient: textGradient,
       textOpacity: textOpacity,
       accentColor: accentColor,
+      accentGradient: accentGradient,
       accentOpacity: accentOpacity,
       accentFontFamily: accentFontFamily,
       accentFontWeightValue: accentFontWeightValue,
@@ -195,6 +206,7 @@ class CaptionPreset {
       accentScale: accentScale,
       accentHasBackground: accentHasBackground,
       accentBackgroundColor: accentBackgroundColor,
+      accentBackgroundGradient: accentBackgroundGradient,
       accentBackgroundOpacity: accentBackgroundOpacity,
       accentBackgroundRadius: accentBackgroundRadius,
       accentBackgroundPaddingX: accentBackgroundPaddingX,
@@ -226,6 +238,7 @@ class CaptionPreset {
       glowBlur: glowBlur,
       hasBackground: hasBackground,
       backgroundColor: backgroundColor,
+      backgroundGradient: backgroundGradient,
       backgroundOpacity: backgroundOpacity,
       backgroundRadius: backgroundRadius,
       backgroundPaddingX: backgroundPaddingX,
@@ -257,9 +270,6 @@ class CaptionPreset {
         : (lowercase ? existing.text.toLowerCase() : existing.text);
     return existing.copyWith(
       text: formatted,
-      // Presets define solid colours; drop any gradients so the preset shows as designed.
-      clearTextGradient: true,
-      clearBackgroundGradient: true,
       fontFamily: fontFamily,
       fontSize: fontSize,
       fontWeightValue: fontWeightValue,
@@ -271,12 +281,24 @@ class CaptionPreset {
       lineHeight: lineHeight,
       textAlign: textAlign,
       textColor: textColor,
+      textGradient: textGradient,
+      clearTextGradient: textGradient == null,
       accentColor: accentColor,
+      accentGradient: accentGradient,
+      clearAccentGradient: accentGradient == null,
       accentFontFamily: accentFontFamily,
       clearAccentFont: accentFontFamily == null,
       accentFontWeightValue: accentFontWeightValue,
       accentIsItalic: accentIsItalic,
       accentScale: accentScale,
+      accentHasBackground: accentHasBackground,
+      accentBackgroundColor: accentBackgroundColor,
+      accentBackgroundGradient: accentBackgroundGradient,
+      clearAccentBackgroundGradient: accentBackgroundGradient == null,
+      accentBackgroundOpacity: accentBackgroundOpacity,
+      accentBackgroundRadius: accentBackgroundRadius,
+      accentBackgroundPaddingX: accentBackgroundPaddingX,
+      accentBackgroundPaddingY: accentBackgroundPaddingY,
       hasOutline: hasOutline,
       outlineColor: outlineColor,
       outlineWidth: outlineWidth,
@@ -290,6 +312,8 @@ class CaptionPreset {
       glowBlur: glowBlur,
       hasBackground: hasBackground,
       backgroundColor: backgroundColor,
+      backgroundGradient: backgroundGradient,
+      clearBackgroundGradient: backgroundGradient == null,
       backgroundOpacity: backgroundOpacity,
       backgroundRadius: backgroundRadius,
       backgroundPaddingX: backgroundPaddingX,
@@ -393,8 +417,10 @@ class CaptionPreset {
         'lineHeight': lineHeight,
         'textAlign': textAlign.name,
         'textColor': textColor.toARGB32(),
+        if (textGradient != null) 'textGradient': textGradient!.toJson(),
         'textOpacity': textOpacity,
         'accentColor': accentColor.toARGB32(),
+        if (accentGradient != null) 'accentGradient': accentGradient!.toJson(),
         'accentOpacity': accentOpacity,
         if (accentFontFamily != null) 'accentFontFamily': accentFontFamily,
         if (accentFontWeightValue != null) 'accentFontWeightValue': accentFontWeightValue,
@@ -402,6 +428,7 @@ class CaptionPreset {
         'accentScale': accentScale,
         'accentHasBackground': accentHasBackground,
         'accentBackgroundColor': accentBackgroundColor.toARGB32(),
+        if (accentBackgroundGradient != null) 'accentBackgroundGradient': accentBackgroundGradient!.toJson(),
         'accentBackgroundOpacity': accentBackgroundOpacity,
         'accentBackgroundRadius': accentBackgroundRadius,
         'accentBackgroundPaddingX': accentBackgroundPaddingX,
@@ -433,6 +460,7 @@ class CaptionPreset {
         'glowBlur': glowBlur,
         'hasBackground': hasBackground,
         'backgroundColor': backgroundColor.toARGB32(),
+        if (backgroundGradient != null) 'backgroundGradient': backgroundGradient!.toJson(),
         'backgroundOpacity': backgroundOpacity,
         'backgroundRadius': backgroundRadius,
         'backgroundPaddingX': backgroundPaddingX,
@@ -473,8 +501,10 @@ class CaptionPreset {
           orElse: () => TextAlign.center,
         ),
         textColor: j['textColor'] != null ? Color(j['textColor'] as int) : Colors.white,
+        textGradient: GradientSpec.fromJson(j['textGradient']),
         textOpacity: (j['textOpacity'] as num?)?.toDouble() ?? 1.0,
         accentColor: j['accentColor'] != null ? Color(j['accentColor'] as int) : const Color(0xFFFACC15),
+        accentGradient: GradientSpec.fromJson(j['accentGradient']),
         accentOpacity: (j['accentOpacity'] as num?)?.toDouble() ?? 1.0,
         accentFontFamily: j['accentFontFamily'] as String?,
         accentFontWeightValue: j['accentFontWeightValue'] as int?,
@@ -482,6 +512,7 @@ class CaptionPreset {
         accentScale: (j['accentScale'] as num?)?.toDouble() ?? 1.0,
         accentHasBackground: j['accentHasBackground'] as bool? ?? false,
         accentBackgroundColor: j['accentBackgroundColor'] != null ? Color(j['accentBackgroundColor'] as int) : const Color(0xFF6366F1),
+        accentBackgroundGradient: GradientSpec.fromJson(j['accentBackgroundGradient']),
         accentBackgroundOpacity: (j['accentBackgroundOpacity'] as num?)?.toDouble() ?? 0.9,
         accentBackgroundRadius: (j['accentBackgroundRadius'] as num?)?.toDouble() ?? 6.0,
         accentBackgroundPaddingX: (j['accentBackgroundPaddingX'] as num?)?.toDouble() ?? 6.0,
@@ -519,6 +550,7 @@ class CaptionPreset {
         glowBlur: (j['glowBlur'] as num?)?.toDouble() ?? 14.0,
         hasBackground: j['hasBackground'] as bool? ?? false,
         backgroundColor: j['backgroundColor'] != null ? Color(j['backgroundColor'] as int) : Colors.black,
+        backgroundGradient: GradientSpec.fromJson(j['backgroundGradient']),
         backgroundOpacity: (j['backgroundOpacity'] as num?)?.toDouble() ?? 0.78,
         backgroundRadius: (j['backgroundRadius'] as num?)?.toDouble() ?? 8.0,
         backgroundPaddingX: (j['backgroundPaddingX'] as num?)?.toDouble() ?? 14.0,

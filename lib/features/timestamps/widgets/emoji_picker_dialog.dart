@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unicode_emojis/unicode_emojis.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 final Map<String, bool> _emojiSupportCache = {};
 
@@ -48,14 +49,14 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
               Icon(Icons.emoji_emotions_outlined, size: 18, color: primary),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: ThemeGradientMask(role: 'text', child: Text(
                   'Emoji Library (${supportedAll.length} Emojis)',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
-                ),
+                )),
               ),
             ],
           ),
@@ -71,7 +72,7 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
                   style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                   decoration: const InputDecoration(
                     hintText: 'Search emojis (e.g. fire, laugh, money, rocket)...',
-                    prefixIcon: Icon(Icons.search, size: 16),
+                    prefixIcon: ThemeGradientMask(role: 'text', child: Icon(Icons.search, size: 16)),
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 8),
                     border: OutlineInputBorder(),
@@ -84,13 +85,13 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
                   children: [
                     for (final cat in ['All', ...Category.values.map((c) => c.description)])
                       ChoiceChip(
-                        label: Text(
+                        label: ThemeGradientMask(role: 'secondaryText', child: Text(
                           cat,
                           style: TextStyle(
                             fontSize: 10.5,
                             color: selectedCategory == cat ? AppColors.textPrimary : AppColors.textSecondary,
                           ),
-                        ),
+                        )),
                         selected: selectedCategory == cat,
                         selectedColor: primary,
                         backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
@@ -104,10 +105,10 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
                 Expanded(
                   child: filtered.isEmpty
                       ? Center(
-                          child: Text(
+                          child: ThemeGradientMask(role: 'mutedText', child: Text(
                             'No matching emojis found',
                             style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                          ),
+                          )),
                         )
                       : GridView.builder(
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -129,10 +130,10 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
                                     color: Theme.of(ctx).scaffoldBackgroundColor,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: Text(
+                                  child: ThemeGradientMask(role: 'text', child: Text(
                                     emoji.emoji,
                                     style: const TextStyle(fontSize: 22),
-                                  ),
+                                  )),
                                 ),
                               ),
                             );
@@ -145,7 +146,7 @@ Future<String?> showEmojiPickerDialog(BuildContext context) async {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close'),
+              child: ThemeGradientMask(role: 'text', child: const Text('Close')),
             ),
           ],
         );

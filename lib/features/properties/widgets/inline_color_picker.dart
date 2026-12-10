@@ -7,6 +7,7 @@ import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../core/widgets/gradient_editor.dart';
 import '../../../models/gradient_spec.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class InlineColorPicker extends ConsumerStatefulWidget {
   final Color currentColor;
@@ -164,7 +165,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
               compact: true,
             ),
             const SizedBox(height: 8),
-            Text('Selected Stop Colour', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+            ThemeGradientMask(role: 'secondaryText', child: Text('Selected Stop Colour', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
             const SizedBox(height: 6),
           ],
           Row(
@@ -297,19 +298,19 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Recommended',
                 style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
-              ),
+              )),
               InkWell(
                 onTap: () => recNotifier.addColor(_color),
                 borderRadius: BorderRadius.circular(4),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Text(
+                  child: ThemeGradientMask(role: 'button', child: Text(
                     '+ Add',
                     style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
-                  ),
+                  )),
                 ),
               ),
             ],
@@ -351,7 +352,7 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
                           shape: BoxShape.circle,
                           border: Border.all(color: Theme.of(context).dividerColor, width: 0.7),
                         ),
-                        child: Icon(Icons.close, size: 8, color: AppColors.textSecondary),
+                        child: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.close, size: 8, color: AppColors.textSecondary)),
                       ),
                     ),
                   ),
@@ -380,14 +381,14 @@ class _InlineColorPickerState extends ConsumerState<InlineColorPicker> {
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor),
           ),
-          child: Text(
+          child: ThemeGradientMask(role: 'secondaryText', child: Text(
             label,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
               color: active ? Theme.of(context).colorScheme.primary : AppColors.textSecondary,
             ),
-          ),
+          )),
         ),
       ),
     );
@@ -419,8 +420,8 @@ class _InlineSlider extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: TextStyle(fontSize: 9.5, color: AppColors.textSecondary)),
-            Text(valueText, style: TextStyle(fontFamily: 'Consolas', fontSize: 9.5, color: AppColors.textPrimary)),
+            ThemeGradientMask(role: 'secondaryText', child: Text(label, style: TextStyle(fontSize: 9.5, color: AppColors.textSecondary))),
+            ThemeGradientMask(role: 'text', child: Text(valueText, style: TextStyle(fontFamily: 'Consolas', fontSize: 9.5, color: AppColors.textPrimary))),
           ],
         ),
         SizedBox(

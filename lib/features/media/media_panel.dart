@@ -15,6 +15,7 @@ import 'widgets/assets_bin_view.dart';
 import 'widgets/audio_drop_card.dart';
 import 'widgets/image_list_view.dart';
 import 'widgets/media_drop_target.dart';
+import '../../core/widgets/theme_gradient_mask.dart';
 
 class MediaPanel extends ConsumerWidget {
   const MediaPanel({super.key});
@@ -74,10 +75,10 @@ class MediaPanel extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.errorRed,
-          content: Text(
+          content: ThemeGradientMask(role: 'text', child: Text(
             '⚠️ ${unsupportedFiles.length} unsupported file(s) skipped: ${unsupportedFiles.take(3).join(", ")}${unsupportedFiles.length > 3 ? "..." : ""}',
             style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-          ),
+          )),
         ),
       );
     }
@@ -90,7 +91,8 @@ class MediaPanel extends ConsumerWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.leftPanelColor,
+        color: theme.gradientFor('leftPanel') == null ? theme.leftPanelColor : null,
+        gradient: theme.gradientFor('leftPanel')?.toGradient(),
         border: Border(
           right: BorderSide(color: Theme.of(context).dividerColor, width: 1),
         ),
@@ -115,7 +117,7 @@ class MediaPanel extends ConsumerWidget {
                   Tooltip(
                     message: 'Collapse Clips & Assets Panel',
                     child: IconButton(
-                      icon: Icon(Icons.chevron_left, size: 17, color: theme.iconColor('collapseLeftPanel', AppColors.textSecondary)),
+                      icon: theme.iconWithGradient('collapseLeftPanel', ThemeGradientMask(iconId: 'collapseLeftPanel', child: Icon(Icons.chevron_left, size: 17, color: theme.iconColor('collapseLeftPanel', AppColors.textSecondary)))),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                       splashRadius: 14,
@@ -127,7 +129,7 @@ class MediaPanel extends ConsumerWidget {
             ),
             if (activeTab == 0) ...[
               const AudioDropCard(),
-              Divider(height: 1, color: Theme.of(context).dividerColor),
+              ThemeGradientMask(role: 'border', child: Divider(height: 1, color: Theme.of(context).dividerColor)),
               const Expanded(child: ImageListView()),
             ] else
               const Expanded(child: AssetsBinView()),
@@ -157,16 +159,16 @@ class MediaPanel extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 13, color: selected ? accent : theme.secondaryTextColor),
+              ThemeGradientMask(role: 'secondaryText', child: Icon(icon, size: 13, color: selected ? accent : theme.secondaryTextColor)),
               const SizedBox(width: 4),
-              Text(
+              ThemeGradientMask(role: 'secondaryText', child: Text(
                 label,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                   color: selected ? theme.textColor : theme.secondaryTextColor,
                 ),
-              ),
+              )),
             ],
           ),
         ),

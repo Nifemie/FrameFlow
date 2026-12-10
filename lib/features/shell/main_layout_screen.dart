@@ -24,6 +24,7 @@ import '../timeline/widgets/animation_randomisation_dialog.dart';
 import 'widgets/bottom_status_bar.dart';
 import 'widgets/top_nav_bar.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/theme_gradient_mask.dart';
 
 class MainLayoutScreen extends ConsumerStatefulWidget {
   const MainLayoutScreen({super.key});
@@ -111,10 +112,10 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         content: Row(
           children: [
             const Expanded(
-              child: Text('Unsaved project — save & name your file to enable direct file autosave.'),
+              child: ThemeGradientMask(role: 'text', child: Text('Unsaved project — save & name your file to enable direct file autosave.')),
             ),
             IconButton(
-              icon: Icon(Icons.close, size: 16, color: AppColors.textPrimary.withValues(alpha: 0.7)),
+              icon: ThemeGradientMask(role: 'text', child: Icon(Icons.close, size: 16, color: AppColors.textPrimary.withValues(alpha: 0.7))),
               tooltip: 'Dismiss temporarily',
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
@@ -161,12 +162,12 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         if (isShift) {
           if (notifier.redo() && mounted) {
             ScaffoldMessenger.of(context).clearSnackBars();
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(milliseconds: 800), content: Text('↪️ Redo')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(milliseconds: 800), content: ThemeGradientMask(role: 'text', child: Text('↪️ Redo'))));
           }
         } else {
           if (notifier.undo() && mounted) {
             ScaffoldMessenger.of(context).clearSnackBars();
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(milliseconds: 800), content: Text('↩️ Undo')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(milliseconds: 800), content: ThemeGradientMask(role: 'text', child: Text('↩️ Undo'))));
           }
         }
         return true;
@@ -174,7 +175,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       if (event.logicalKey == LogicalKeyboardKey.keyY) {
         if (notifier.redo() && mounted) {
           ScaffoldMessenger.of(context).clearSnackBars();
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(milliseconds: 800), content: Text('↪️ Redo')));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(milliseconds: 800), content: ThemeGradientMask(role: 'text', child: Text('↪️ Redo'))));
         }
         return true;
       }
@@ -228,9 +229,9 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             duration: const Duration(milliseconds: 1000),
-            content: Text(ok
+            content: ThemeGradientMask(role: 'text', child: Text(ok
                 ? '✂️ Deleted before ${TimeParser.formatDetailed(ms)} on active asset'
-                : 'Place playhead inside an asset (>100ms from edges) to trim start'),
+                : 'Place playhead inside an asset (>100ms from edges) to trim start')),
           ),
         );
       }
@@ -250,9 +251,9 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             duration: const Duration(milliseconds: 1000),
-            content: Text(ok
+            content: ThemeGradientMask(role: 'text', child: Text(ok
                 ? '✂️ Cut & deleted after ${TimeParser.formatDetailed(ms)} on active asset'
-                : 'Place playhead inside an asset (>100ms from edges) to trim end'),
+                : 'Place playhead inside an asset (>100ms from edges) to trim end')),
           ),
         );
       }
@@ -303,7 +304,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           duration: Duration(milliseconds: 1000),
-          content: Text('Removed selected timeline item(s)'),
+          content: ThemeGradientMask(role: 'text', child: Text('Removed selected timeline item(s)')),
         ));
       }
       return deletedAny;
@@ -344,7 +345,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(milliseconds: 1200),
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        content: Text('✂️ Cut "$fileName" at $timeStr', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+        content: ThemeGradientMask(role: 'button', child: Text('✂️ Cut "$fileName" at $timeStr', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold))),
       ));
     }
   }
@@ -357,7 +358,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(milliseconds: 1200),
-        content: Text(ok ? '✂️ Clip split at ${TimeParser.formatDetailed(playhead)}' : 'Cannot split: place playhead inside clip (>100ms from edges)'),
+        content: ThemeGradientMask(role: 'text', child: Text(ok ? '✂️ Clip split at ${TimeParser.formatDetailed(playhead)}' : 'Cannot split: place playhead inside clip (>100ms from edges)')),
       ));
     }
   }
@@ -370,7 +371,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(duration: const Duration(seconds: 2), content: Text('Saved to $existingPath')),
+          SnackBar(duration: const Duration(seconds: 2), content: ThemeGradientMask(role: 'text', child: Text('Saved to $existingPath'))),
         );
       }
       return;
@@ -385,7 +386,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       ref.read(savedProjectPathProvider.notifier).state = validPath;
       if (context.mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to $validPath')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Saved to $validPath'))));
       }
     }
   }
@@ -412,7 +413,8 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
     return Container(
       width: 32,
       decoration: BoxDecoration(
-        color: theme.leftPanelColor,
+        color: theme.gradientFor('leftPanel') == null ? theme.leftPanelColor : null,
+        gradient: theme.gradientFor('leftPanel')?.toGradient(),
         border: Border(right: BorderSide(color: Theme.of(context).dividerColor, width: 1)),
       ),
       child: Column(
@@ -421,7 +423,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
           Tooltip(
             message: 'Expand Clips & Assets Panel',
             child: IconButton(
-              icon: Icon(Icons.chevron_right, size: 18, color: theme.buttonColor),
+              icon: ThemeGradientMask(role: 'button', child: Icon(Icons.chevron_right, size: 18, color: theme.buttonColor)),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
               onPressed: () => ref.read(isLeftPanelCollapsedProvider.notifier).state = false,
@@ -430,7 +432,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
           const SizedBox(height: 12),
           RotatedBox(
             quarterTurns: 3,
-            child: Text(
+            child: ThemeGradientMask(role: 'text', child: Text(
               'CLIPS / ASSETS',
               style: TextStyle(
                 fontSize: 10,
@@ -438,7 +440,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
                 letterSpacing: 1.2,
                 color: theme.textColor.withValues(alpha: 0.6),
               ),
-            ),
+            )),
           ),
         ],
       ),

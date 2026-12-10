@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/theme_provider.dart';
 import 'advanced_color_picker_dialog.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class IconColorsDialog extends ConsumerWidget {
   const IconColorsDialog({super.key});
@@ -23,10 +24,10 @@ class IconColorsDialog extends ConsumerWidget {
       backgroundColor: Theme.of(context).cardColor,
       title: Row(
         children: [
-          Icon(Icons.apps, size: 18, color: theme.buttonColor),
+          ThemeGradientMask(role: 'button', child: Icon(Icons.apps, size: 18, color: theme.buttonColor)),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('Customize Icon Colors', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: theme.textColor)),
+            child: ThemeGradientMask(role: 'text', child: Text('Customize Icon Colors', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: theme.textColor))),
           ),
         ],
       ),
@@ -40,10 +41,10 @@ class IconColorsDialog extends ConsumerWidget {
               for (final entry in groups.entries) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 10, bottom: 6),
-                  child: Text(
+                  child: ThemeGradientMask(role: 'secondaryText', child: Text(
                     entry.key,
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: theme.secondaryTextColor),
-                  ),
+                  )),
                 ),
                 for (final def in entry.value)
                   Padding(
@@ -56,7 +57,9 @@ class IconColorsDialog extends ConsumerWidget {
                           builder: (_) => AdvancedColorPickerDialog(
                             title: 'Icon: ${def.label}',
                             initialColor: current,
+                            initialGradient: theme.iconGradientFor(def.id),
                             onColorChanged: (c) => notifier.updateIconColor(def.id, c),
+                            onGradientChanged: (g) => notifier.updateIconGradient(def.id, g),
                           ),
                         );
                       },
@@ -70,25 +73,29 @@ class IconColorsDialog extends ConsumerWidget {
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              def.icon,
-                              size: 18,
-                              color: theme.iconColor(def.id, def.defaultColor),
-                            ),
+                            if (theme.readableIconGradientFor(def.id) case final gradient?)
+                              ShaderMask(
+                                blendMode: BlendMode.srcIn,
+                                shaderCallback: gradient.createShader,
+                                child: Icon(def.icon, size: 18, color: Colors.white),
+                              )
+                            else
+                              Icon(def.icon, size: 18, color: theme.iconColor(def.id, def.defaultColor)),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(def.label, style: TextStyle(fontSize: 12, color: theme.textColor)),
+                              child: ThemeGradientMask(role: 'text', child: Text(def.label, style: TextStyle(fontSize: 12, color: theme.textColor))),
                             ),
-                            Text(
-                              _hex(theme.iconColor(def.id, def.defaultColor)),
+                            ThemeGradientMask(role: 'secondaryText', child: Text(
+                              _hex(theme.iconGradientFor(def.id)?.stops.first.color ?? theme.iconColor(def.id, def.defaultColor)),
                               style: TextStyle(fontFamily: 'Consolas', fontSize: 11, color: theme.secondaryTextColor),
-                            ),
+                            )),
                             const SizedBox(width: 10),
                             Container(
                               width: 22,
                               height: 22,
                               decoration: BoxDecoration(
-                                color: theme.iconColor(def.id, def.defaultColor),
+                                color: theme.iconGradientFor(def.id) == null ? theme.iconColor(def.id, def.defaultColor) : null,
+                                gradient: theme.iconGradientFor(def.id)?.toGradient(),
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(color: Theme.of(context).dividerColor),
                               ),
@@ -106,12 +113,12 @@ class IconColorsDialog extends ConsumerWidget {
       actions: [
         TextButton(
           onPressed: notifier.resetIconColors,
-          child: Text('Reset Icons', style: TextStyle(color: theme.secondaryTextColor)),
+          child: ThemeGradientMask(role: 'secondaryText', child: Text('Reset Icons', style: TextStyle(color: theme.secondaryTextColor))),
         ),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: theme.buttonTextColor),
+          style: ElevatedButton.styleFrom(backgroundColor: theme.buttonColor, foregroundColor: theme.buttonForegroundColor),
           onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
+          child: ThemeGradientMask(role: 'text', child: const Text('Done')),
         ),
       ],
     );

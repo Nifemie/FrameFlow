@@ -7,6 +7,7 @@ import '../../../providers/project_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/offline_timestamp_service.dart';
 import 'highlighted_search_text.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class MatchToTimestampDialog extends ConsumerStatefulWidget {
   final ImageItem item;
@@ -83,32 +84,11 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
     final clips = ref.read(projectProvider).effectiveAudioClips;
     final cues = clips.expand((c) => c.wordCues).toList();
     if (cues.isEmpty) return const [];
-    final rows = <GeneratedTimestampRow>[];
-    var buf = <dynamic>[];
-    for (final w in cues) {
-      if (buf.isNotEmpty) {
-        final pause = w.startMs - (buf.last.endMs as int);
-        if (RegExp(r'[.!?]$').hasMatch(buf.last.text as String) || pause >= 400 || buf.length >= 10) {
-          rows.add(GeneratedTimestampRow(
-            index: rows.length + 1,
-            startMs: buf.first.startMs as int,
-            endMs: buf.last.endMs as int,
-            text: buf.map((e) => e.text).join(' ').replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1').trim(),
-          ));
-          buf = [];
-        }
-      }
-      buf.add(w);
-    }
-    if (buf.isNotEmpty) {
-      rows.add(GeneratedTimestampRow(
-        index: rows.length + 1,
-        startMs: buf.first.startMs as int,
-        endMs: buf.last.endMs as int,
-        text: buf.map((e) => e.text).join(' ').replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1').trim(),
-      ));
-    }
-    return rows;
+    final transcript = cues.map((cue) => cue.text).join(' ');
+    return OfflineTimestampService.sentenceRowsFromWordCues(
+      scriptText: transcript,
+      wordCues: cues,
+    );
   }
 
   @override
@@ -142,10 +122,10 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.cardSurfaceColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text(
+        title: ThemeGradientMask(role: 'text', child: Text(
           'Match "${widget.item.displayName}" to #${row.index}',
           style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.textColor),
-        ),
+        )),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,34 +140,34 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  ThemeGradientMask(role: 'button', child: Text(
                     _displayTimestamp(rowIdx, row),
                     style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: theme.buttonColor),
-                  ),
+                  )),
                   const SizedBox(height: 3),
-                  Text(row.text, style: TextStyle(fontSize: 12, color: theme.textColor)),
+                  ThemeGradientMask(role: 'text', child: Text(row.text, style: TextStyle(fontSize: 12, color: theme.textColor))),
                 ],
               ),
             ),
             const SizedBox(height: 12),
             ListTile(
               dense: true,
-              leading: Icon(Icons.swap_horiz, color: theme.buttonColor, size: 20),
-              title: Text('Switch Places', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.textColor)),
-              subtitle: Text(
+              leading: ThemeGradientMask(role: 'button', child: Icon(Icons.swap_horiz, color: theme.buttonColor, size: 20)),
+              title: ThemeGradientMask(role: 'text', child: Text('Switch Places', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.textColor))),
+              subtitle: ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Move this asset to #${row.index} and switch with any asset currently on that timestamp.',
                 style: TextStyle(fontSize: 10.5, color: theme.secondaryTextColor),
-              ),
+              )),
               onTap: () => Navigator.pop(ctx, 'switch'),
             ),
             ListTile(
               dense: true,
-              leading: Icon(Icons.playlist_play_rounded, color: theme.rangeColor, size: 20),
-              title: Text('Align All After', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.textColor)),
-              subtitle: Text(
+              leading: ThemeGradientMask(role: 'range', child: Icon(Icons.playlist_play_rounded, color: theme.rangeColor, size: 20)),
+              title: ThemeGradientMask(role: 'text', child: Text('Align All After', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.textColor))),
+              subtitle: ThemeGradientMask(role: 'secondaryText', child: Text(
                 'Align this asset to #${row.index} and every following asset to the timestamps after it (excess assets pushed past audio).',
                 style: TextStyle(fontSize: 10.5, color: theme.secondaryTextColor),
-              ),
+              )),
               onTap: () => Navigator.pop(ctx, 'align_after'),
             ),
           ],
@@ -195,7 +175,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: TextStyle(color: theme.secondaryTextColor)),
+            child: ThemeGradientMask(role: 'secondaryText', child: Text('Cancel', style: TextStyle(color: theme.secondaryTextColor))),
           ),
         ],
       ),
@@ -212,7 +192,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
       );
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Switched "${widget.item.displayName}" to #${row.index}')),
+        SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Switched "${widget.item.displayName}" to #${row.index}'))),
       );
     } else if (action == 'align_after') {
       notifier.matchClipAlignAllAfter(
@@ -223,7 +203,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
       );
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Aligned "${widget.item.displayName}" and following assets from #${row.index}')),
+        SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Aligned "${widget.item.displayName}" and following assets from #${row.index}'))),
       );
     }
   }
@@ -244,21 +224,21 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
           children: [
             Row(
               children: [
-                Icon(Icons.vertical_align_center, size: 18, color: theme.buttonColor),
+                ThemeGradientMask(role: 'button', child: Icon(Icons.vertical_align_center, size: 18, color: theme.buttonColor)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      ThemeGradientMask(role: 'text', child: Text(
                         'Match "${widget.item.displayName}" to Timestamp',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: theme.textColor),
-                      ),
-                      Text(
+                      )),
+                      ThemeGradientMask(role: 'secondaryText', child: Text(
                         'Current: ${TimeParser.formatStandard(widget.item.startMs)} - ${TimeParser.formatStandard(widget.item.endMs)} • Highlighted row shows where this asset sits',
                         style: TextStyle(fontSize: 10.5, color: theme.secondaryTextColor),
-                      ),
+                      )),
                     ],
                   ),
                 ),
@@ -281,11 +261,11 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
                   const SizedBox(width: 4),
                   IconButton(
                     tooltip: 'Search timestamps or words',
-                    icon: Icon(
+                    icon: ThemeGradientMask(role: 'secondaryText', child: Icon(
                       Icons.search,
                       size: 18,
                       color: _showSearch || _searchQuery.isNotEmpty ? theme.buttonColor : theme.secondaryTextColor,
-                    ),
+                    )),
                     onPressed: () {
                       setState(() {
                         _showSearch = !_showSearch;
@@ -298,7 +278,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
                   ),
                 ],
                 IconButton(
-                  icon: Icon(Icons.close, size: 18, color: theme.secondaryTextColor),
+                  icon: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.close, size: 18, color: theme.secondaryTextColor)),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -315,10 +295,10 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
                   decoration: InputDecoration(
                     hintText: 'Search sentences, words, or timestamps...',
                     hintStyle: TextStyle(fontSize: 11, color: theme.secondaryTextColor),
-                    prefixIcon: Icon(Icons.search, size: 15, color: theme.buttonColor),
+                    prefixIcon: ThemeGradientMask(role: 'button', child: Icon(Icons.search, size: 15, color: theme.buttonColor)),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: Icon(Icons.clear, size: 14, color: theme.secondaryTextColor),
+                            icon: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.clear, size: 14, color: theme.secondaryTextColor)),
                             onPressed: () => setState(() {
                               _searchCtrl.clear();
                               _searchQuery = '';
@@ -339,11 +319,11 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 28),
                 child: Center(
-                  child: Text(
+                  child: ThemeGradientMask(role: 'secondaryText', child: Text(
                     'No generated timestamps found yet.\nRun "Generate Timestamps" or "Auto-Captions" first.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: theme.secondaryTextColor),
-                  ),
+                  )),
                 ),
               )
             else
@@ -373,7 +353,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text('Close', style: TextStyle(color: theme.secondaryTextColor)),
+                child: ThemeGradientMask(role: 'secondaryText', child: Text('Close', style: TextStyle(color: theme.secondaryTextColor))),
               ),
             ),
           ],
@@ -393,14 +373,14 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
           color: active ? theme.buttonColor : Colors.transparent,
           borderRadius: BorderRadius.circular(4),
         ),
-        child: Text(
+        child: ThemeGradientMask(role: 'secondaryText', child: Text(
           label,
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: active ? FontWeight.bold : FontWeight.w500,
-            color: active ? theme.buttonTextColor : theme.secondaryTextColor,
+            color: active ? theme.buttonForegroundColor : theme.secondaryTextColor,
           ),
-        ),
+        )),
       ),
     );
   }
@@ -429,7 +409,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
             children: [
               SizedBox(
                 width: 30,
-                child: Text(
+                child: ThemeGradientMask(role: 'secondaryText', child: Text(
                   '#${row.index}',
                   style: TextStyle(
                     fontFamily: 'Consolas',
@@ -437,7 +417,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
                     fontWeight: FontWeight.bold,
                     color: isCurrent ? theme.buttonColor : theme.secondaryTextColor,
                   ),
-                ),
+                )),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -446,7 +426,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: isCurrent ? theme.buttonColor.withValues(alpha: 0.6) : theme.borderColor),
                 ),
-                child: Text(
+                child: ThemeGradientMask(role: 'text', child: Text(
                   tsText,
                   style: TextStyle(
                     fontFamily: 'Consolas',
@@ -454,7 +434,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
                     fontWeight: FontWeight.w600,
                     color: theme.textColor,
                   ),
-                ),
+                )),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -467,7 +447,7 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
                     color: theme.textColor,
                   ),
                   highlightBackground: theme.buttonColor,
-                  highlightForeground: theme.buttonTextColor,
+                  highlightForeground: theme.buttonForegroundColor,
                 ),
               ),
               if (isCurrent) ...[
@@ -478,10 +458,10 @@ class _MatchToTimestampDialogState extends ConsumerState<MatchToTimestampDialog>
                     color: theme.buttonColor,
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(
+                  child: ThemeGradientMask(role: 'buttonText', child: Text(
                     'CURRENT',
-                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: theme.buttonTextColor),
-                  ),
+                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: theme.buttonForegroundColor),
+                  )),
                 ),
               ],
             ],

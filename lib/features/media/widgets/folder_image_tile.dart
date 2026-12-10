@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/video_metadata_service.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class FolderImageTile extends StatelessWidget {
   final int index;
@@ -32,7 +33,7 @@ class FolderImageTile extends StatelessWidget {
         color: Colors.black54,
         child: Center(
           child: Builder(
-            builder: (context) => Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary),
+            builder: (context) => ThemeGradientMask(role: 'button', child: Icon(Icons.videocam_rounded, size: 20, color: Theme.of(context).colorScheme.primary)),
           ),
         ),
       );
@@ -41,7 +42,7 @@ class FolderImageTile extends StatelessWidget {
       File(path),
       cacheWidth: 150,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => const Icon(Icons.broken_image, size: 16),
+      errorBuilder: (_, _, _) => ThemeGradientMask(role: 'text', child: const Icon(Icons.broken_image, size: 16)),
     );
   }
 
@@ -74,7 +75,7 @@ class FolderImageTile extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                     decoration: BoxDecoration(color: AppColors.exportGreen, borderRadius: BorderRadius.circular(3)),
-                    child: Text(timestamp!, style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: AppColors.on(AppColors.exportGreen))),
+                    child: ThemeGradientMask(role: 'success', child: Text(timestamp!, style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: AppColors.on(AppColors.exportGreen)))),
                   ),
                 ),
               Positioned(

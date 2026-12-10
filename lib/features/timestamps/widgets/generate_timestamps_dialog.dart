@@ -19,6 +19,7 @@ import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import 'customise_timestamps_dialog.dart';
 import 'highlighted_search_text.dart';
+import '../../../core/widgets/theme_gradient_mask.dart';
 
 class GenerateTimestampsDialog extends ConsumerStatefulWidget {
   final bool showLastResults;
@@ -49,6 +50,9 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
   String? _error;
 
   List<GeneratedTimestampRow>? _rows;
+  List<GeneratedTimestampRow>? _sentenceRows;
+  List<GeneratedTimestampRow>? _wordRows;
+  TimestampGranularity _tableGranularity = TimestampGranularity.sentence;
   String? _activeAudioPath;
   String? _selectedTargetTrackId;
 
@@ -93,6 +97,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       final last = ref.read(lastGeneratedTimestampsProvider);
       if (last != null && last.rows.isNotEmpty) {
         _rows = last.rows;
+        _sentenceRows = last.sentenceRows ??
+            (last.granularity == TimestampGranularity.sentence ? last.rows : null);
+        _wordRows = last.wordRows ??
+            (last.granularity == TimestampGranularity.word ? last.rows : null);
+        _tableGranularity = last.granularity;
         _activeAudioPath = last.audioPath;
         _scriptCtrl.text = last.scriptText;
         _granularity = last.granularity;
@@ -192,7 +201,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         );
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Cleared cached memory for "${p.basename(audioPath)}"')),
+      SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Cleared cached memory for "${p.basename(audioPath)}"'))),
     );
   }
 
@@ -229,7 +238,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
   Future<void> _openCustomise() async {
     final audioPath = _activeAudioPath ?? _resolveAudioPath();
     var cues = _resolveWordCuesForCustomise(audioPath);
-    if (cues.isEmpty && _scriptCtrl.text.trim().isNotEmpty && audioPath != null) {
+    if ((_rows == null || cues.isEmpty) && _scriptCtrl.text.trim().isNotEmpty && audioPath != null) {
       await _runGeneration();
       if (!mounted) return;
       cues = _resolveWordCuesForCustomise(_activeAudioPath ?? audioPath);
@@ -237,7 +246,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     if (cues.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Paste your script and generate timestamps first to customise word blocks.')),
+          const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Paste your script and generate timestamps first to customise word blocks.'))),
         );
       }
       return;
@@ -247,7 +256,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       context: context,
       builder: (_) => CustomiseTimestampsDialog(
         wordCues: cues,
-        initialRows: _rows,
+        initialRows: _sentenceRows ?? _rows,
         initialFormatMode: _formatMode,
       ),
     );
@@ -255,6 +264,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       final activePath = _activeAudioPath ?? audioPath ?? '';
       setState(() {
         _rows = res.rows;
+        _sentenceRows = res.rows;
+        _tableGranularity = TimestampGranularity.sentence;
         _formatMode = res.formatMode;
         _activeAudioPath = activePath;
       });
@@ -264,6 +275,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         granularity: TimestampGranularity.sentence,
         formatMode: res.formatMode,
         rows: res.rows,
+        sentenceRows: res.rows,
+        wordRows: _wordRows,
       );
     }
   }
@@ -284,45 +297,20 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     if (cached != null && cached.wordCues.isNotEmpty) {
       final synced = OfflineSttService.instantSyncWords(cached.wordCues, script);
       if (synced.isNotEmpty) {
-        final List<GeneratedTimestampRow> instantRows;
-        if (_granularity == TimestampGranularity.word) {
-          instantRows = [
-            for (int i = 0; i < synced.length; i++)
-              GeneratedTimestampRow(
-                index: i + 1,
-                startMs: synced[i].startMs,
-                endMs: synced[i].endMs,
-                text: synced[i].text,
-              ),
-          ];
-        } else {
-          // Sentence grouping from synced words
-          instantRows = [];
-          final buf = <AudioWordCue>[];
-          void flush() {
-            if (buf.isEmpty) return;
-            final txt = buf.map((w) => w.text).join(' ').replaceAll(RegExp(r'\s+([.,!?;:])'), r'$1').trim();
-            if (txt.isNotEmpty) {
-              instantRows.add(GeneratedTimestampRow(
-                index: instantRows.length + 1,
-                startMs: buf.first.startMs,
-                endMs: buf.last.endMs,
-                text: txt,
-              ));
-            }
-            buf.clear();
-          }
-          for (final w in synced) {
-            if (buf.isNotEmpty) {
-              final pause = w.startMs - buf.last.endMs;
-              if (RegExp(r'[.!?]$').hasMatch(buf.last.text) || pause > 650 || buf.length >= 12) {
-                flush();
-              }
-            }
-            buf.add(w);
-          }
-          flush();
-        }
+        final wordRows = [
+          for (int i = 0; i < synced.length; i++)
+            GeneratedTimestampRow(
+              index: i + 1,
+              startMs: synced[i].startMs,
+              endMs: synced[i].endMs,
+              text: synced[i].text,
+            ),
+        ];
+        final sentenceRows = OfflineTimestampService.sentenceRowsFromWordCues(
+          scriptText: script,
+          wordCues: synced,
+        );
+        final instantRows = _granularity == TimestampGranularity.word ? wordRows : sentenceRows;
         final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
           ref.read(audioTranscriptCacheProvider),
         );
@@ -339,10 +327,15 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           granularity: _granularity,
           formatMode: _formatMode,
           rows: instantRows,
+          sentenceRows: sentenceRows,
+          wordRows: wordRows,
         );
         setState(() {
           _isGenerating = false;
           _rows = instantRows;
+          _sentenceRows = sentenceRows;
+          _wordRows = wordRows;
+          _tableGranularity = _granularity;
           _activeAudioPath = audioPath;
         });
         return;
@@ -366,6 +359,19 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         },
       );
       if (mounted) {
+        final wordRows = [
+          for (int i = 0; i < result.wordCues.length; i++)
+            GeneratedTimestampRow(
+              index: i + 1,
+              startMs: result.wordCues[i].startMs,
+              endMs: result.wordCues[i].endMs,
+              text: result.wordCues[i].text,
+            ),
+        ];
+        final sentenceRows = OfflineTimestampService.sentenceRowsFromWordCues(
+          scriptText: script,
+          wordCues: result.wordCues,
+        );
         final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
           ref.read(audioTranscriptCacheProvider),
         );
@@ -382,10 +388,15 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           granularity: _granularity,
           formatMode: _formatMode,
           rows: result.rows,
+          sentenceRows: sentenceRows,
+          wordRows: wordRows,
         );
         setState(() {
           _isGenerating = false;
           _rows = result.rows;
+          _sentenceRows = sentenceRows;
+          _wordRows = wordRows;
+          _tableGranularity = _granularity;
           _activeAudioPath = audioPath;
         });
       }
@@ -431,7 +442,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       if (mounted) {
         setState(() => _playingRowIndex = null);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Audio slice playback error: $e')),
+          SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Audio slice playback error: $e'))),
         );
       }
     }
@@ -454,7 +465,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     final tsStr = r.formatTimestamp(_formatMode);
     Clipboard.setData(ClipboardData(text: tsStr));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(duration: const Duration(milliseconds: 1000), content: Text('Copied "$tsStr"')),
+      SnackBar(duration: const Duration(milliseconds: 1000), content: ThemeGradientMask(role: 'text', child: Text('Copied "$tsStr"'))),
     );
   }
 
@@ -463,7 +474,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     final tracks = project.effectiveTracks.where((t) => t.isVideoOrBg).toList();
     if (tracks.isEmpty || project.images.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one image or video to the timeline first.')),
+        const SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Add at least one image or video to the timeline first.'))),
       );
       return;
     }
@@ -486,9 +497,9 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             backgroundColor: Theme.of(context).cardColor,
             title: Row(
               children: [
-                Icon(Icons.vertical_align_center, size: 18, color: Theme.of(context).colorScheme.primary),
+                ThemeGradientMask(role: 'button', child: Icon(Icons.vertical_align_center, size: 18, color: Theme.of(context).colorScheme.primary)),
                 SizedBox(width: 8),
-                Text('Align Timestamp to Asset', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                ThemeGradientMask(role: 'text', child: Text('Align Timestamp to Asset', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
               ],
             ),
             content: SizedBox(
@@ -497,16 +508,16 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  ThemeGradientMask(role: 'button', child: Text(
                     'Timestamp #${row.index}: ${row.formatTimestamp(_formatMode)}',
                     style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
-                  ),
+                  )),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: selectedTrackId,
                     decoration: const InputDecoration(labelText: 'Select Timeline Track', isDense: true),
                     items: tracks
-                        .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 12))))
+                        .map((t) => DropdownMenuItem(value: t.id, child: ThemeGradientMask(role: 'text', child: Text(t.name, style: const TextStyle(fontSize: 12)))))
                         .toList(),
                     onChanged: (v) {
                       if (v == null) return;
@@ -518,7 +529,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                   ),
                   const SizedBox(height: 12),
                   if (trackAssets.isEmpty)
-                    Text('No assets on this track.', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted))
+                    ThemeGradientMask(role: 'mutedText', child: Text('No assets on this track.', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)))
                   else
                     DropdownButtonFormField<String>(
                       initialValue: selectedAssetId,
@@ -526,11 +537,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                       items: trackAssets
                           .map((a) => DropdownMenuItem(
                                 value: a.id,
-                                child: Text(
+                                child: ThemeGradientMask(role: 'text', child: Text(
                                   '#${a.orderIndex + 1} ${a.displayName}',
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 12),
-                                ),
+                                )),
                               ))
                           .toList(),
                       onChanged: (v) => setDlgState(() => selectedAssetId = v),
@@ -539,9 +550,9 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.onAccent),
+                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.on(Theme.of(context).colorScheme.primary)),
                 onPressed: selectedAssetId == null
                     ? null
                     : () {
@@ -559,10 +570,10 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                         }
                         Navigator.of(ctx).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Aligned "${target.displayName}" to ${row.formatTimestamp(_formatMode)}')),
+                          SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Aligned "${target.displayName}" to ${row.formatTimestamp(_formatMode)}'))),
                         );
                       },
-                child: const Text('Align Asset'),
+                child: ThemeGradientMask(role: 'text', child: const Text('Align Asset')),
               ),
             ],
           );
@@ -571,13 +582,35 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     );
   }
 
+  void _setTableGranularity(TimestampGranularity granularity) {
+    final nextRows = granularity == TimestampGranularity.word ? _wordRows : _sentenceRows;
+    if (nextRows == null) return;
+    setState(() {
+      _tableGranularity = granularity;
+      _granularity = granularity;
+      _rows = nextRows;
+    });
+    final previous = ref.read(lastGeneratedTimestampsProvider);
+    if (previous != null) {
+      ref.read(lastGeneratedTimestampsProvider.notifier).state = LastGeneratedTimestamps(
+        audioPath: previous.audioPath,
+        scriptText: previous.scriptText,
+        granularity: granularity,
+        formatMode: _formatMode,
+        rows: nextRows,
+        sentenceRows: _sentenceRows,
+        wordRows: _wordRows,
+      );
+    }
+  }
+
   void _copyTimestamps() {
     final rows = _rows;
     if (rows == null || rows.isEmpty) return;
     final text = rows.map((r) => r.formatTimestamp(_formatMode)).join('\n');
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Copied ${rows.length} timestamp(s) to clipboard!')),
+      SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Copied ${rows.length} timestamp(s) to clipboard!'))),
     );
   }
 
@@ -602,7 +635,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       }
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Added ${rows.length} text title(s) to "${track.name}"')),
+        SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Added ${rows.length} text title(s) to "${track.name}"'))),
       );
       return;
     }
@@ -623,7 +656,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     notifier.applyBulkTimestamps(lines, trackId: trackId);
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Applied timestamps to "${track.name}"')),
+      SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Applied timestamps to "${track.name}"'))),
     );
   }
 
@@ -647,6 +680,23 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     );
   }
 
+  Widget _themedChoiceLabel(String label, bool selected) {
+    final foreground = Theme.of(context).colorScheme.onSurface;
+    return ThemeGradientMask(
+      role: 'text',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (selected) ...[
+            Icon(Icons.check, size: 14, color: foreground),
+            const SizedBox(width: 4),
+          ],
+          Text(label, style: TextStyle(fontSize: 11, color: foreground)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSetupView(List<AudioClipItem> audioClips, List<ImageItem> videoClips) {
     final hasTimelineMedia = audioClips.isNotEmpty || videoClips.isNotEmpty;
     return SingleChildScrollView(
@@ -656,27 +706,28 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         children: [
           Row(
             children: [
-              Icon(Icons.record_voice_over_outlined, color: Theme.of(context).colorScheme.primary, size: 20),
+              ThemeGradientMask(role: 'button', child: Icon(Icons.record_voice_over_outlined, color: Theme.of(context).colorScheme.primary, size: 20)),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Generate Offline Timestamps', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                child: ThemeGradientMask(role: 'text', child: Text('Generate Offline Timestamps', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
               ),
               IconButton(
-                icon: Icon(Icons.close, size: 18, color: AppColors.textMuted),
+                icon: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.close, size: 18, color: AppColors.textMuted)),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),
           const SizedBox(height: 12),
 
-          Text('1. Choose Audio / Video Source', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+          ThemeGradientMask(role: 'secondaryText', child: Text('1. Choose Audio / Video Source', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
           const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
                 child: ChoiceChip(
-                  label: const Text('Pick from Timeline', style: TextStyle(fontSize: 11)),
+                  label: _themedChoiceLabel('Pick from Timeline', _useTimelineAudio),
                   selected: _useTimelineAudio,
+                  showCheckmark: false,
                   selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
                   onSelected: !hasTimelineMedia ? null : (_) => setState(() => _useTimelineAudio = true),
                 ),
@@ -684,8 +735,9 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               const SizedBox(width: 8),
               Expanded(
                 child: ChoiceChip(
-                  label: const Text('Upload Audio / Video', style: TextStyle(fontSize: 11)),
+                  label: _themedChoiceLabel('Upload Audio / Video', !_useTimelineAudio),
                   selected: !_useTimelineAudio,
+                  showCheckmark: false,
                   selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
                   onSelected: (_) => setState(() => _useTimelineAudio = false),
                 ),
@@ -701,11 +753,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               items: [
                 ...audioClips.map((c) => DropdownMenuItem(
                       value: c.id,
-                      child: Text('[Audio] ${c.fileName} (${TimeParser.formatStandard(c.durationMs)})', style: const TextStyle(fontSize: 11.5)),
+                      child: ThemeGradientMask(role: 'text', child: Text('[Audio] ${c.fileName} (${TimeParser.formatStandard(c.durationMs)})', style: const TextStyle(fontSize: 11.5))),
                     )),
                 ...videoClips.map((v) => DropdownMenuItem(
                       value: v.id,
-                      child: Text('[Video] ${v.displayName} (${TimeParser.formatStandard(v.durationMs)})', style: const TextStyle(fontSize: 11.5)),
+                      child: ThemeGradientMask(role: 'text', child: Text('[Video] ${v.displayName} (${TimeParser.formatStandard(v.durationMs)})', style: const TextStyle(fontSize: 11.5))),
                     )),
               ],
               onChanged: (v) => setState(() => _selectedTimelineAudioId = v),
@@ -713,18 +765,27 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           else
             Row(
               children: [
-                ElevatedButton.icon(
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  ),
                   onPressed: _pickAudioFile,
-                  icon: const Icon(Icons.audio_file_outlined, size: 15),
-                  label: const Text('Browse Media...', style: TextStyle(fontSize: 11.5)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.audio_file_outlined, size: 15),
+                      const SizedBox(width: 6),
+                      const Text('Browse Media...', style: TextStyle(fontSize: 11.5)),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
+                  child: ThemeGradientMask(role: 'secondaryText', child: Text(
                     _uploadedAudioPath != null ? p.basename(_uploadedAudioPath!) : 'No audio or video selected',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -744,15 +805,15 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.memory, size: 14, color: AppColors.warningYellow),
+                    ThemeGradientMask(role: 'warning', child: Icon(Icons.memory, size: 14, color: AppColors.warningYellow)),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
+                      child: ThemeGradientMask(role: 'secondaryText', child: Text(
                         wordCount > 0
                             ? 'Cached memory found ($wordCount words) for this audio'
                             : 'Cached memory found for this audio',
                         style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                      ),
+                      )),
                     ),
                     TextButton.icon(
                       style: TextButton.styleFrom(
@@ -762,8 +823,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       onPressed: _isGenerating ? null : () => _clearMemoryForAudio(currentPath),
-                      icon: const Icon(Icons.delete_sweep_outlined, size: 14),
-                      label: const Text('Clear Memory', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.delete_sweep_outlined, size: 14)),
+                      label: ThemeGradientMask(role: 'buttonText', child: const Text('Clear Memory', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
                     ),
                   ],
                 ),
@@ -775,11 +836,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('2. Script (Every Spoken Word)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              ThemeGradientMask(role: 'secondaryText', child: Text('2. Script (Every Spoken Word)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
               TextButton.icon(
                 onPressed: _pickScriptFile,
-                icon: Icon(Icons.upload_file, size: 14, color: Theme.of(context).colorScheme.primary),
-                label: Text('Upload .txt', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary)),
+                icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.upload_file, size: 14, color: Theme.of(context).colorScheme.primary)),
+                label: ThemeGradientMask(role: 'buttonText', child: Text('Upload .txt', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary))),
               ),
             ],
           ),
@@ -794,7 +855,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           ),
 
           const SizedBox(height: 12),
-          Text('3. Timestamp Options', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+          ThemeGradientMask(role: 'secondaryText', child: Text('3. Timestamp Options', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -803,8 +864,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                   initialValue: _granularity,
                   decoration: const InputDecoration(labelText: 'Split By', isDense: true),
                   items: const [
-                    DropdownMenuItem(value: TimestampGranularity.sentence, child: Text('Every Sentence', style: TextStyle(fontSize: 11.5))),
-                    DropdownMenuItem(value: TimestampGranularity.word, child: Text('Every Word', style: TextStyle(fontSize: 11.5))),
+                    DropdownMenuItem(value: TimestampGranularity.sentence, child: ThemeGradientMask(role: 'text', child: Text('Every Sentence', style: TextStyle(fontSize: 11.5)))),
+                    DropdownMenuItem(value: TimestampGranularity.word, child: ThemeGradientMask(role: 'text', child: Text('Every Word', style: TextStyle(fontSize: 11.5)))),
                   ],
                   onChanged: (v) { if (v != null) setState(() => _granularity = v); },
                 ),
@@ -815,20 +876,26 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                   initialValue: _formatMode,
                   decoration: const InputDecoration(labelText: 'Timestamp Type', isDense: true),
                   items: TimestampFormatMode.values
-                      .map((m) => DropdownMenuItem(value: m, child: Text(m.label, style: const TextStyle(fontSize: 11.5))))
+                      .map((m) => DropdownMenuItem(value: m, child: ThemeGradientMask(role: 'text', child: Text(m.label, style: const TextStyle(fontSize: 11.5)))))
                       .toList(),
                   onChanged: (v) { if (v != null) setState(() => _formatMode = v); },
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 4),
+          ThemeGradientMask(role: 'mutedText', child: Text(
+            'Sentence rules: . ! ? … and explicit line breaks end a sentence; decimals, titles, initials, and e.g./i.e. stay intact. Commas and semicolons do not split.',
+            style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+          )),
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: ChoiceChip(
-                  label: const Text('Fast', style: TextStyle(fontSize: 11)),
+                  label: _themedChoiceLabel('Fast', !_highAccuracy),
                   selected: !_highAccuracy,
+                  showCheckmark: false,
                   selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
                   onSelected: (_) => setState(() => _highAccuracy = false),
                 ),
@@ -836,8 +903,9 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               const SizedBox(width: 8),
               Expanded(
                 child: ChoiceChip(
-                  label: const Text('High Accuracy', style: TextStyle(fontSize: 11)),
+                  label: _themedChoiceLabel('High Accuracy', _highAccuracy),
                   selected: _highAccuracy,
+                  showCheckmark: false,
                   selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
                   onSelected: (_) => setState(() => _highAccuracy = true),
                 ),
@@ -847,7 +915,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
 
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(fontSize: 11.5, color: AppColors.errorRed)),
+            ThemeGradientMask(role: 'error', child: Text(_error!, style: TextStyle(fontSize: 11.5, color: AppColors.errorRed))),
           ],
           if (_isGenerating) ...[
             const SizedBox(height: 12),
@@ -855,7 +923,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               children: [
                 SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.primary)),
                 const SizedBox(width: 10),
-                Expanded(child: Text(_status, style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.primary))),
+                Expanded(child: ThemeGradientMask(role: 'button', child: Text(_status, style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.primary)))),
               ],
             ),
           ],
@@ -864,19 +932,19 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(onPressed: _isGenerating ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+              TextButton(onPressed: _isGenerating ? null : () => Navigator.of(context).pop(), child: ThemeGradientMask(role: 'text', child: const Text('Cancel'))),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: _isGenerating ? null : _openCustomise,
-                icon: Icon(Icons.tune_rounded, size: 15, color: Theme.of(context).colorScheme.primary),
-                label: const Text('Customise', style: TextStyle(fontSize: 12)),
+                icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.tune_rounded, size: 15, color: Theme.of(context).colorScheme.primary)),
+                label: ThemeGradientMask(role: 'buttonText', child: const Text('Customise', style: TextStyle(fontSize: 12))),
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.onAccent),
+                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: AppColors.on(Theme.of(context).colorScheme.primary)),
                 onPressed: _isGenerating ? null : _runGeneration,
-                icon: const Icon(Icons.auto_awesome, size: 15),
-                label: const Text('Generate Timestamps', style: TextStyle(fontWeight: FontWeight.bold)),
+                icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.auto_awesome, size: 15)),
+                label: ThemeGradientMask(role: 'buttonText', child: const Text('Generate Timestamps', style: TextStyle(fontWeight: FontWeight.bold))),
               ),
             ],
           ),
@@ -898,23 +966,23 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       children: [
         Row(
           children: [
-            Icon(Icons.table_chart_outlined, color: Theme.of(context).colorScheme.primary, size: 18),
+            ThemeGradientMask(role: 'button', child: Icon(Icons.table_chart_outlined, color: Theme.of(context).colorScheme.primary, size: 18)),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: ThemeGradientMask(role: 'text', child: Text(
                 'Generated Timestamps (${rows.length})',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-              ),
+              )),
             ),
             IconButton(
               tooltip: 'Search timestamps or words',
-              icon: Icon(
+              icon: ThemeGradientMask(role: 'secondaryText', child: Icon(
                 Icons.search,
                 size: 18,
                 color: _showSearch || _searchQuery.isNotEmpty
                     ? Theme.of(context).colorScheme.primary
                     : AppColors.textSecondary,
-              ),
+              )),
               onPressed: () {
                 setState(() {
                   _showSearch = !_showSearch;
@@ -927,8 +995,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             ),
             OutlinedButton.icon(
               onPressed: _openCustomise,
-              icon: Icon(Icons.tune_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
-              label: const Text('Customise', style: TextStyle(fontSize: 12)),
+              icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.tune_rounded, size: 14, color: Theme.of(context).colorScheme.primary)),
+              label: ThemeGradientMask(role: 'buttonText', child: const Text('Customise', style: TextStyle(fontSize: 12))),
             ),
             const SizedBox(width: 8),
             TextButton.icon(
@@ -936,11 +1004,31 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 _stopAudioSlice();
                 setState(() => _rows = null);
               },
-              icon: const Icon(Icons.arrow_back, size: 14),
-              label: const Text('Back', style: TextStyle(fontSize: 12)),
+              icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.arrow_back, size: 14)),
+              label: ThemeGradientMask(role: 'buttonText', child: const Text('Back', style: TextStyle(fontSize: 12))),
             ),
           ],
         ),
+        if (_sentenceRows != null && _wordRows != null) ...[
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            children: [
+              ChoiceChip(
+                label: ThemeGradientMask(role: 'text', child: Text('Sentences (${_sentenceRows!.length})', style: const TextStyle(fontSize: 10.5))),
+                selected: _tableGranularity == TimestampGranularity.sentence,
+                onSelected: (_) => _setTableGranularity(TimestampGranularity.sentence),
+                visualDensity: VisualDensity.compact,
+              ),
+              ChoiceChip(
+                label: ThemeGradientMask(role: 'text', child: Text('Words (${_wordRows!.length})', style: const TextStyle(fontSize: 10.5))),
+                selected: _tableGranularity == TimestampGranularity.word,
+                onSelected: (_) => _setTableGranularity(TimestampGranularity.word),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 10),
         if (_showSearch) ...[
           SizedBox(
@@ -953,10 +1041,10 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               decoration: InputDecoration(
                 hintText: 'Search words or timestamps...',
                 hintStyle: TextStyle(fontSize: 11, color: AppColors.textMuted),
-                prefixIcon: Icon(Icons.search, size: 15, color: Theme.of(context).colorScheme.primary),
+                prefixIcon: ThemeGradientMask(role: 'button', child: Icon(Icons.search, size: 15, color: Theme.of(context).colorScheme.primary)),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: Icon(Icons.clear, size: 14, color: AppColors.textMuted),
+                        icon: ThemeGradientMask(role: 'mutedText', child: Icon(Icons.clear, size: 14, color: AppColors.textMuted)),
                         onPressed: () => setState(() {
                           _searchCtrl.clear();
                           _searchQuery = '';
@@ -984,12 +1072,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           ),
           child: Row(
             children: [
-              SizedBox(width: 32, child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
-              SizedBox(width: tsColWidth, child: Text('Timestamp', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
+              SizedBox(width: 32, child: ThemeGradientMask(role: 'secondaryText', child: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)))),
+              SizedBox(width: tsColWidth, child: ThemeGradientMask(role: 'secondaryText', child: Text('Timestamp', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)))),
               const SizedBox(width: 10),
-              Expanded(child: Text('Word / Sentence', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
+              Expanded(child: ThemeGradientMask(role: 'secondaryText', child: Text('Word / Sentence', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)))),
               const SizedBox(width: 10),
-              SizedBox(width: 80, child: Text('Audio', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
+              SizedBox(width: 80, child: ThemeGradientMask(role: 'secondaryText', child: Text('Audio', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary)))),
             ],
           ),
         ),
@@ -1010,7 +1098,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               shrinkWrap: true,
               padding: const EdgeInsets.symmetric(vertical: 4),
               itemCount: filteredRows.length,
-              separatorBuilder: (_, _) => Divider(height: 1, color: AppColors.surfaceBorderSubtle),
+              separatorBuilder: (_, _) => ThemeGradientMask(role: 'border', child: Divider(height: 1, color: AppColors.surfaceBorderSubtle)),
               itemBuilder: (ctx, idx) {
                 final r = filteredRows[idx];
                 final isPlayingThis = _playingRowIndex == r.index;
@@ -1020,7 +1108,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                     children: [
                       SizedBox(
                         width: 32,
-                        child: Text('${r.index}', style: TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+                        child: ThemeGradientMask(role: 'button', child: Text('${r.index}', style: TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold))),
                       ),
                       SizedBox(
                         width: tsColWidth,
@@ -1058,7 +1146,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                       Tooltip(
                         message: 'Copy this timestamp',
                         child: IconButton(
-                          icon: Icon(Icons.content_copy, size: 14, color: AppColors.textSecondary),
+                          icon: ThemeGradientMask(role: 'secondaryText', child: Icon(Icons.content_copy, size: 14, color: AppColors.textSecondary)),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                           splashRadius: 14,
@@ -1068,7 +1156,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                       Tooltip(
                         message: 'Align a timeline asset to this timestamp',
                         child: IconButton(
-                          icon: Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary),
+                          icon: ThemeGradientMask(role: 'button', child: Icon(Icons.vertical_align_center, size: 15, color: Theme.of(context).colorScheme.primary)),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                           splashRadius: 14,
@@ -1113,13 +1201,13 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                           onPressed: () => _playAudioSlice(r),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: isPlayingThis ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
-                            foregroundColor: AppColors.onAccent,
+                            foregroundColor: AppColors.on(isPlayingThis ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest),
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
                           ),
-                          icon: Icon(isPlayingThis ? Icons.stop : Icons.play_arrow, size: 14, color: isPlayingThis ? AppColors.textPrimary : Theme.of(context).colorScheme.primary),
-                          label: Text(isPlayingThis ? 'Stop' : 'Play', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                          icon: ThemeGradientMask(role: 'buttonText', child: Icon(isPlayingThis ? Icons.stop : Icons.play_arrow, size: 14)),
+                          label: ThemeGradientMask(role: 'buttonText', child: Text(isPlayingThis ? 'Stop' : 'Play', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))),
                         ),
                       ),
                     ],
@@ -1135,8 +1223,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           children: [
             OutlinedButton.icon(
               onPressed: _copyTimestamps,
-              icon: Icon(Icons.copy, size: 14, color: Theme.of(context).colorScheme.primary),
-              label: Text('Copy Timestamps', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary)),
+              icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.copy, size: 14, color: Theme.of(context).colorScheme.primary)),
+              label: ThemeGradientMask(role: 'buttonText', child: Text('Copy Timestamps', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1144,17 +1232,26 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 initialValue: _selectedTargetTrackId,
                 decoration: const InputDecoration(labelText: 'Match Timeline', isDense: true),
                 items: targetTracks
-                    .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 11.5))))
+                    .map((t) => DropdownMenuItem(value: t.id, child: ThemeGradientMask(role: 'text', child: Text(t.name, style: const TextStyle(fontSize: 11.5)))))
                     .toList(),
                 onChanged: (v) => setState(() => _selectedTargetTrackId = v),
               ),
             ),
             const SizedBox(width: 10),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.exportGreen, foregroundColor: AppColors.onAccent),
+              style: AppTheme.withRoleGradient(
+                ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.current.gradientFor('success') == null ? AppColors.exportGreen : Colors.transparent,
+                  foregroundColor: AppColors.current.gradientFor('success') == null
+                      ? AppColors.on(AppColors.exportGreen)
+                      : AppColors.current.foregroundForGradient(AppColors.current.gradientFor('success')!),
+                ),
+                AppColors.current,
+                'success',
+              ),
               onPressed: _applyToTimeline,
-              icon: const Icon(Icons.check, size: 15),
-              label: const Text('Apply to Timeline', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+              icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.check, size: 15)),
+              label: ThemeGradientMask(role: 'buttonText', child: const Text('Apply to Timeline', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
             ),
           ],
         ),

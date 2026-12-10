@@ -151,11 +151,7 @@ class ThemeGeneratorService {
     final underlayColor = _hsl(h + 265, roleSat * 0.85, isLight ? 0.48 : 0.65);
 
     for (final def in StudioIconCatalog.all) {
-      if (def.id == 'exportVideo' || def.id == 'addMedia') {
-        // Leave unset in iconColors so they share buttonTextColor globally
-        // unless the user explicitly overrides them in Icon Colors.
-        continue;
-      } else if (def.id == 'trackDelete') {
+      if (def.id == 'trackDelete') {
         iconColors[def.id] = errorColor;
       } else if (def.id == 'trackAddBg' || def.id == 'addColorMatte') {
         iconColors[def.id] = underlayColor;
