@@ -16,7 +16,10 @@ import '../../../models/timeline_track_item.dart';
 import '../../../providers/asset_bin_provider.dart';
 import '../../../providers/export_range_provider.dart';
 import '../../../providers/project_provider.dart';
+import '../../../providers/property_copy_provider.dart';
 import '../../../providers/selection_provider.dart';
+import '../../../services/image_property_copy_service.dart';
+import '../../../services/property_copy_service.dart';
 import '../../../services/audio_probe_service.dart';
 import '../../../services/caption_presets_library.dart';
 import '../../../services/ffmpeg_service.dart';
@@ -39,13 +42,131 @@ import '../../../core/widgets/theme_gradient_mask.dart';
 
 /// Unified right-click context menu builder for all asset types (Images, Videos, Text, Audio).
 class AssetContextMenus {
+  static PropertyCopyPayload? _imageClipboard(WidgetRef ref) {
+    final payload = ref.read(propertyCopyProvider);
+    const sections = {
+      'Framing & Alignment',
+      'Motion & Effects',
+      'Background',
+      'All Changed Settings',
+    };
+    if (payload == null ||
+        payload.values.isEmpty ||
+        !sections.contains(payload.section) ||
+        payload.kind != (payload.section == 'All Changed Settings'
+            ? 'image:all'
+            : 'image:${payload.section}')) {
+      return null;
+    }
+    return payload;
+  }
+
+  static PropertyCopyPayload? _textClipboard(
+    WidgetRef ref,
+    TextOverlayItem item,
+  ) {
+    final payload = ref.read(propertyCopyProvider);
+    const sections = {
+      'Typography & Layout',
+      'Caption Style & Action Word',
+      'Background & Effects',
+      'Animation & Timing',
+      'Word / Letter Overrides',
+      'All Changed Settings',
+    };
+    if (payload == null ||
+        payload.values.isEmpty ||
+        !sections.contains(payload.section)) {
+      return null;
+    }
+    final expectedKind = switch (payload.section) {
+      'Word / Letter Overrides' =>
+        'text:${payload.section}:${item.text}',
+      'All Changed Settings' => 'text:all',
+      _ => 'text:${payload.section}',
+    };
+    return payload.kind == expectedKind ? payload : null;
+  }
+
+  static String _pasteLabel(String section) => switch (section) {
+    'Motion & Effects' || 'Background & Effects' => 'Paste Effects',
+    'Framing & Alignment' => 'Paste Framing & Alignment',
+    'Background' => 'Paste Background Settings',
+    'Typography & Layout' => 'Paste Typography & Layout',
+    'Caption Style & Action Word' => 'Paste Caption Style',
+    'Animation & Timing' => 'Paste Animation & Timing',
+    'Word / Letter Overrides' => 'Paste Word / Letter Overrides',
+    'All Changed Settings' => 'Paste All Copied Settings / Effects',
+    _ => 'Paste Copied Settings',
+  };
+
+  static int _pasteImageClipboard(WidgetRef ref, ImageItem clickedItem) {
+    final payload = _imageClipboard(ref);
+    if (payload == null) return 0;
+    final selectedIds = ref.read(selectedClipIdsProvider);
+    final targetIds = selectedIds.contains(clickedItem.id)
+        ? selectedIds
+        : {clickedItem.id};
+    final updates = <String, ImageItem>{};
+    for (final target in ref.read(projectProvider).images) {
+      if (!targetIds.contains(target.id)) continue;
+      if (payload.section == 'Background' && !target.isColorBackground) {
+        continue;
+      }
+      final fields = Map<String, dynamic>.from(payload.values);
+      if (!target.isColorBackground) {
+        fields.remove('backgroundColorValue');
+        fields.remove('backgroundGradient');
+      }
+      if (fields.isEmpty) continue;
+      updates[target.id] = ImagePropertyCopyService.applyFields(
+        target,
+        fields,
+      );
+    }
+    ref.read(projectProvider.notifier).updateImagesById(updates);
+    return updates.length;
+  }
+
+  static int _pasteTextClipboard(WidgetRef ref, TextOverlayItem clickedItem) {
+    final payload = _textClipboard(ref, clickedItem);
+    if (payload == null) return 0;
+    final selectedIds = ref.read(selectedTextOverlayIdsProvider);
+    final targetIds = selectedIds.contains(clickedItem.id)
+        ? selectedIds
+        : {clickedItem.id};
+    final updates = <String, TextOverlayItem>{};
+    for (final target in ref.read(projectProvider).textOverlays) {
+      if (!targetIds.contains(target.id)) continue;
+      if (payload.section == 'Word / Letter Overrides' &&
+          target.text != clickedItem.text) {
+        continue;
+      }
+      final fields = Map<String, dynamic>.from(payload.values);
+      if (payload.section == 'All Changed Settings' &&
+          payload.sourceText != target.text) {
+        fields.remove('spanStyles');
+      }
+      updates[target.id] = PropertyCopyService.applyTextFields(
+        target,
+        fields,
+      );
+    }
+    ref.read(projectProvider.notifier).updateTextOverlaysById(updates);
+    return updates.length;
+  }
+
   static Future<void> showMediaClipMenu({
     required BuildContext context,
     required WidgetRef ref,
     required Offset globalPosition,
     required ImageItem item,
   }) async {
-    SelectionHelper.selectImage(ref, item.id);
+    if (!ref.read(selectedClipIdsProvider).contains(item.id)) {
+      SelectionHelper.selectImage(ref, item.id);
+    }
+    final pastePayload = _imageClipboard(ref);
+    final allChangedFields = ImagePropertyCopyService.allChangedFields(item);
     final notifier = ref.read(projectProvider.notifier);
     final playhead = ref.read(playheadPositionProvider);
 
@@ -58,6 +179,24 @@ class AssetContextMenus {
           value: 'properties',
           child: Row(children: [ThemeGradientMask(role: 'clip', child: Icon(Icons.tune, size: 15, color: AppColors.clipBlueLight)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Show Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
+        if (allChangedFields.isNotEmpty)
+          PopupMenuItem(
+            value: 'copy_all_changed',
+            child: Row(children: [
+              ThemeGradientMask(role: 'button', child: Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary)),
+              const SizedBox(width: 8),
+              ThemeGradientMask(role: 'text', child: Text('Copy All Changed Settings / Effects', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            ]),
+          ),
+        if (pastePayload != null)
+          PopupMenuItem(
+            value: 'paste_copied_properties',
+            child: Row(children: [
+              ThemeGradientMask(role: 'button', child: Icon(Icons.content_paste, size: 15, color: Theme.of(context).colorScheme.primary)),
+              const SizedBox(width: 8),
+              ThemeGradientMask(role: 'text', child: Text(_pasteLabel(pastePayload.section), style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            ]),
+          ),
         PopupMenuItem(
           value: 'edit_time',
           child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Start / End Time...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
@@ -140,6 +279,24 @@ class AssetContextMenus {
 
     if (!context.mounted || selected == null) return;
     switch (selected) {
+      case 'copy_all_changed':
+        ref.read(propertyCopyProvider.notifier).state = PropertyCopyPayload(
+          kind: 'image:all',
+          section: 'All Changed Settings',
+          values: allChangedFields,
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Copied ${allChangedFields.length} changed setting${allChangedFields.length == 1 ? '' : 's'}')),
+        );
+        break;
+      case 'paste_copied_properties':
+        final pastedCount = _pasteImageClipboard(ref, item);
+        if (pastedCount > 0 && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Pasted settings to $pastedCount clip${pastedCount == 1 ? '' : 's'}')),
+          );
+        }
+        break;
       case 'edit_time':
         _showEditClipTimeDialog(context, ref, item);
         break;
@@ -276,6 +433,8 @@ class AssetContextMenus {
     }
     final selectedIds = ref.read(selectedTextOverlayIdsProvider);
     final multiCount = selectedIds.length;
+    final pastePayload = _textClipboard(ref, item);
+    final allChangedFields = PropertyCopyService.allChangedTextFields(item);
     final notifier = ref.read(projectProvider.notifier);
 
     final selected = await showMenu<String>(
@@ -302,6 +461,24 @@ class AssetContextMenus {
           value: 'properties',
           child: Row(children: [ThemeGradientMask(role: 'warning', child: Icon(Icons.tune, size: 15, color: AppColors.warningYellow)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Show Text Properties', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
+        if (allChangedFields.isNotEmpty)
+          PopupMenuItem(
+            value: 'copy_all_changed',
+            child: Row(children: [
+              ThemeGradientMask(role: 'button', child: Icon(Icons.content_copy, size: 15, color: Theme.of(context).colorScheme.primary)),
+              const SizedBox(width: 8),
+              ThemeGradientMask(role: 'text', child: Text('Copy All Changed Settings / Effects', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            ]),
+          ),
+        if (pastePayload != null)
+          PopupMenuItem(
+            value: 'paste_copied_properties',
+            child: Row(children: [
+              ThemeGradientMask(role: 'button', child: Icon(Icons.content_paste, size: 15, color: Theme.of(context).colorScheme.primary)),
+              const SizedBox(width: 8),
+              ThemeGradientMask(role: 'text', child: Text(_pasteLabel(pastePayload.section), style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+            ]),
+          ),
         PopupMenuItem(
           value: 'edit_time',
           child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Start / Duration...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
@@ -332,6 +509,25 @@ class AssetContextMenus {
 
     if (!context.mounted || selected == null) return;
     switch (selected) {
+      case 'copy_all_changed':
+        ref.read(propertyCopyProvider.notifier).state = PropertyCopyPayload(
+          kind: 'text:all',
+          section: 'All Changed Settings',
+          values: allChangedFields,
+          sourceText: item.text,
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Copied ${allChangedFields.length} changed setting${allChangedFields.length == 1 ? '' : 's'}')),
+        );
+        break;
+      case 'paste_copied_properties':
+        final pastedCount = _pasteTextClipboard(ref, item);
+        if (pastedCount > 0 && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Pasted settings to $pastedCount caption${pastedCount == 1 ? '' : 's'}')),
+          );
+        }
+        break;
       case 'style_one':
         _showCaptionStylePickerDialog(context: context, ref: ref, item: item, applyToAll: false);
         break;

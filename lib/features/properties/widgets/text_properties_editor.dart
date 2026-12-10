@@ -8,13 +8,16 @@ import '../../../core/widgets/arrow_step_wrapper.dart';
 import '../../../models/keyframe_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../providers/project_provider.dart';
+import '../../../providers/property_copy_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../services/emoji_text_helper.dart';
 import '../../../services/font_loader_service.dart';
+import '../../../services/property_copy_service.dart';
 import '../../../services/timing_engine.dart';
 import '../../timestamps/widgets/emoji_picker_dialog.dart';
 import 'inline_color_picker.dart';
+import 'property_copy_paste_actions.dart';
 import '../../../models/gradient_spec.dart';
 import '../../../core/widgets/theme_gradient_mask.dart';
 
@@ -145,6 +148,46 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
       );
   }
 
+  Widget _copyPasteActions(TextOverlayItem item, String section) {
+    final changed = PropertyCopyService.changedTextFields(item, section);
+    final kind = section == 'Word / Letter Overrides'
+        ? 'text:$section:${item.text}'
+        : 'text:$section';
+    return PropertyCopyPasteActions(
+      kind: kind,
+      section: section,
+      hasChangedValues: changed.isNotEmpty,
+      onCopy: () {
+        ref.read(propertyCopyProvider.notifier).state = PropertyCopyPayload(kind: kind, section: section, values: changed);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Copied ${changed.length} changed caption setting${changed.length == 1 ? '' : 's'}')),
+        );
+      },
+      onPaste: () {
+        final payload = ref.read(propertyCopyProvider);
+        if (payload == null || payload.kind != kind || payload.section != section) return;
+        final selectedIds = ref.read(selectedTextOverlayIdsProvider);
+        final targets = ref.read(projectProvider).textOverlays.where((target) {
+          final selected = selectedIds.isEmpty
+              ? target.id == item.id
+              : selectedIds.contains(target.id);
+          final compatible = section != 'Word / Letter Overrides' ||
+              target.text == item.text;
+          return selected && compatible;
+        });
+        final updates = <String, TextOverlayItem>{
+          for (final target in targets) target.id: PropertyCopyService.applyTextFields(target, payload.values),
+        };
+        ref.read(projectProvider.notifier).updateTextOverlaysById(updates);
+        if (updates.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Pasted settings to ${updates.length} caption${updates.length == 1 ? '' : 's'}')),
+          );
+        }
+      },
+    );
+  }
+
   Widget _buildColorButton(String target, String label, Color color, Color accent) {
     final open = _activeColorTarget == target;
     final supportsGradient = target == 'text' || target == 'bg' || target == 'accent' || target == 'accentBg' || target == 'span';
@@ -247,40 +290,46 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: () => setState(() {
-              if (isExpanded) {
-                _expandedSections.remove(title);
-              } else {
-                _expandedSections.add(title);
-              }
-            }),
-            borderRadius: BorderRadius.circular(5),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  Icon(icon, size: 13, color: accent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: ThemeGradientMask(role: 'secondaryText', child: Text(
-                      title.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                        color: isExpanded ? AppColors.textPrimary : AppColors.textSecondary,
-                      ),
-                    )),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() {
+                      if (isExpanded) {
+                        _expandedSections.remove(title);
+                      } else {
+                        _expandedSections.add(title);
+                      }
+                    }),
+                    borderRadius: BorderRadius.circular(5),
+                    child: Row(
+                      children: [
+                        Icon(icon, size: 13, color: accent),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: ThemeGradientMask(role: 'secondaryText', child: Text(
+                            title.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                              color: isExpanded ? AppColors.textPrimary : AppColors.textSecondary,
+                            ),
+                          )),
+                        ),
+                        ThemeGradientMask(role: 'secondaryText', child: Icon(
+                          isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
+                          size: 16,
+                          color: isExpanded ? accent : AppColors.textSecondary,
+                        )),
+                      ],
+                    ),
                   ),
-                  if (isExpanded) ?trailing,
-                  ThemeGradientMask(role: 'secondaryText', child: Icon(
-                    isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
-                    size: 16,
-                    color: isExpanded ? accent : AppColors.textSecondary,
-                  )),
-                ],
-              ),
+                ),
+                ?trailing,
+              ],
             ),
           ),
           if (isExpanded) ...[
@@ -590,6 +639,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           title: 'Typography & Layout',
           icon: Icons.font_download_outlined,
           accent: accent,
+          trailing: _copyPasteActions(item, 'Typography & Layout'),
           children: [
             Row(
               children: [
@@ -876,6 +926,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           title: 'Caption Style & Action Word',
           icon: Icons.auto_awesome,
           accent: accent,
+          trailing: _copyPasteActions(item, 'Caption Style & Action Word'),
           children: [
             _buildColorButton('text', 'Text Color', item.textColor, accent),
             const SizedBox(height: 10),
@@ -1069,6 +1120,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           title: 'Background & Effects',
           icon: Icons.layers_outlined,
           accent: accent,
+          trailing: _copyPasteActions(item, 'Background & Effects'),
           children: [
             _buildSwitchRow(
               'Text Background',
@@ -1155,6 +1207,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           title: 'Animation & Timing',
           icon: Icons.animation,
           accent: accent,
+          trailing: _copyPasteActions(item, 'Animation & Timing'),
           children: [
             DropdownButtonFormField<TextAnimationType>(
               initialValue: item.animationType,
@@ -1262,8 +1315,12 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
       title: 'Word / Letter Overrides',
       icon: Icons.format_color_text,
       accent: accent,
-      trailing: item.spanStyles.isNotEmpty
-          ? TextButton(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _copyPasteActions(item, 'Word / Letter Overrides'),
+          if (item.spanStyles.isNotEmpty)
+            TextButton(
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 minimumSize: const Size(0, 20),
@@ -1271,8 +1328,9 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
               ),
               onPressed: () => notifier.updateTextOverlay(item.copyWith(spanStyles: const [])),
               child: ThemeGradientMask(role: 'error', child: Text('Clear', style: TextStyle(fontSize: 10, color: AppColors.errorRed))),
-            )
-          : null,
+            ),
+        ],
+      ),
       children: [
           Wrap(
             spacing: 4,

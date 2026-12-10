@@ -139,9 +139,15 @@ class Project {
     return const [];
   }
   int get totalImageDurationMs => images.isNotEmpty ? images.map((i) => i.endMs).reduce((a, b) => a > b ? a : b) : 0;
+  /// End time of the latest timeline item across media, audio, and text tracks.
+  /// This prevents long captions or overlays from being cut off at the ruler end.
   int get totalDurationMs {
-    final i = totalImageDurationMs, a = totalAudioDurationMs;
-    return i > a ? i : a;
+    final imageEnd = totalImageDurationMs;
+    final audioEnd = totalAudioDurationMs;
+    final textEnd = textOverlays.isEmpty
+        ? 0
+        : textOverlays.map((item) => item.startMs + item.durationMs).reduce((a, b) => a > b ? a : b);
+    return [imageEnd, audioEnd, textEnd].reduce((a, b) => a > b ? a : b);
   }
 
   Project copyWith({

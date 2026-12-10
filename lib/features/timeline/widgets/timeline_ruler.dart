@@ -21,7 +21,7 @@ class TimelineRuler extends StatelessWidget {
   });
 
   int _msAt(double localDx) {
-    final maxSec = totalDurationMs > 0 ? (totalDurationMs / 1000.0) : 3600.0;
+    final maxSec = totalDurationMs > 0 ? (totalDurationMs / 1000.0) : 1.0;
     final sec = (localDx / pixelsPerSecond).clamp(0.0, maxSec);
     return (sec * 1000).round();
   }
@@ -37,8 +37,8 @@ class TimelineRuler extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalSeconds = (totalDurationMs / 1000).ceil().clamp(10, 3600);
-    final totalWidth = totalSeconds * pixelsPerSecond;
+    final durationSeconds = totalDurationMs > 0 ? totalDurationMs / 1000.0 : 1.0;
+    final totalWidth = durationSeconds * pixelsPerSecond;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -54,7 +54,7 @@ class TimelineRuler extends StatelessWidget {
         child: CustomPaint(
           size: Size(totalWidth, 24),
           painter: _RulerPainter(
-            totalSeconds: totalSeconds,
+            totalDurationMs: totalDurationMs,
             pixelsPerSecond: pixelsPerSecond,
             borderColor: Theme.of(context).dividerColor,
           ),
@@ -65,12 +65,12 @@ class TimelineRuler extends StatelessWidget {
 }
 
 class _RulerPainter extends CustomPainter {
-  final int totalSeconds;
+  final int totalDurationMs;
   final double pixelsPerSecond;
   final Color borderColor;
 
   _RulerPainter({
-    required this.totalSeconds,
+    required this.totalDurationMs,
     required this.pixelsPerSecond,
     required this.borderColor,
   });
@@ -99,7 +99,9 @@ class _RulerPainter extends CustomPainter {
       fontFamily: 'Consolas',
     );
 
-    for (int sec = 0; sec <= totalSeconds; sec++) {
+    final durationSeconds = totalDurationMs > 0 ? totalDurationMs / 1000.0 : 1.0;
+    final wholeSeconds = durationSeconds.floor();
+    for (int sec = 0; sec <= wholeSeconds; sec++) {
       final x = sec * pixelsPerSecond;
       final isMajor = (sec % stepSeconds == 0);
 
@@ -112,11 +114,22 @@ class _RulerPainter extends CustomPainter {
         canvas.drawLine(Offset(x, size.height - 4), Offset(x, size.height), linePaint);
       }
     }
+
+    if (durationSeconds > wholeSeconds) {
+      final x = durationSeconds * pixelsPerSecond;
+      canvas.drawLine(Offset(x, size.height - 10), Offset(x, size.height), majorLinePaint);
+      final textSpan = TextSpan(
+        text: TimeParser.formatStandard(totalDurationMs),
+        style: textStyle,
+      );
+      final tp = TextPainter(text: textSpan, textDirection: TextDirection.ltr)..layout();
+      tp.paint(canvas, Offset(x + 2, 2));
+    }
   }
 
   @override
   bool shouldRepaint(covariant _RulerPainter oldDelegate) {
-    return oldDelegate.totalSeconds != totalSeconds ||
+    return oldDelegate.totalDurationMs != totalDurationMs ||
         oldDelegate.pixelsPerSecond != pixelsPerSecond;
   }
 }

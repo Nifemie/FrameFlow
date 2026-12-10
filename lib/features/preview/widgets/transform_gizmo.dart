@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/asset_transform.dart';
 import '../../../models/image_item.dart';
@@ -15,6 +16,8 @@ class TransformGizmo extends ConsumerStatefulWidget {
   final ValueChanged<AssetTransform> onTransformChanged;
   final ValueChanged<AssetTransform> onTransformCommitted;
   final ValueChanged<Offset>? onBodyTap;
+  final GestureTapUpCallback? onSecondaryTapUp;
+  final List<Offset> snapTargets;
 
   const TransformGizmo({
     super.key,
@@ -25,6 +28,8 @@ class TransformGizmo extends ConsumerStatefulWidget {
     required this.onTransformChanged,
     required this.onTransformCommitted,
     this.onBodyTap,
+    this.onSecondaryTapUp,
+    this.snapTargets = const [],
   });
 
   static Size computeBaseSize(
@@ -136,7 +141,12 @@ class _TransformGizmoState extends ConsumerState<TransformGizmo> {
       (_moveStartPosX + dx).clamp(-2.0, 2.0),
       (_moveStartPosY + dy).clamp(-2.0, 2.0),
     );
-    final snapped = grid.snapPosition(proposed, widget.canvasSize);
+    final snapped = grid.snapPosition(
+      proposed,
+      widget.canvasSize,
+      snapTargets: widget.snapTargets,
+      shiftHeld: HardwareKeyboard.instance.isShiftPressed,
+    );
     setState(() {
       _isInteracting = true;
       _current = _current.copyWith(
@@ -192,7 +202,11 @@ class _TransformGizmoState extends ConsumerState<TransformGizmo> {
     while (deltaAngle < -pi) {
       deltaAngle += 2 * pi;
     }
-    final newRot = _rotateStartValue + deltaAngle;
+    final proposedRotation = _rotateStartValue + deltaAngle;
+    final newRot = ref.read(previewGuideGridProvider).snapRotation(
+      proposedRotation,
+      shiftHeld: HardwareKeyboard.instance.isShiftPressed,
+    );
     setState(() {
       _isInteracting = true;
       _current = _current.copyWith(rotation: newRot);
@@ -247,6 +261,7 @@ class _TransformGizmoState extends ConsumerState<TransformGizmo> {
               height: boxH,
               child: GestureDetector(
                 onTapUp: (d) => widget.onBodyTap?.call(d.globalPosition),
+                onSecondaryTapUp: widget.onSecondaryTapUp,
                 onPanStart: _onMoveStart,
                 onPanUpdate: _onMoveUpdate,
                 onPanEnd: (_) => _onGestureEnd(),

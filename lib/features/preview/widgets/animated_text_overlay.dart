@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/keyframe_item.dart';
@@ -10,12 +11,14 @@ import '../../../providers/theme_provider.dart';
 import '../../../services/caption_timing_helper.dart';
 import '../../../services/emoji_text_helper.dart';
 import '../../../core/widgets/theme_gradient_mask.dart';
+import '../../timeline/widgets/asset_context_menus.dart';
 
 class AnimatedTextOverlay extends ConsumerStatefulWidget {
   final TextOverlayItem item;
   final int playheadMs;
   final GlobalKey? contentKey;
   final Size viewportSize;
+  final List<Offset> snapTargets;
 
   const AnimatedTextOverlay({
     super.key,
@@ -23,6 +26,7 @@ class AnimatedTextOverlay extends ConsumerStatefulWidget {
     required this.playheadMs,
     this.contentKey,
     this.viewportSize = const Size(500, 300),
+    this.snapTargets = const [],
   });
 
   @override
@@ -141,8 +145,12 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     while (delta < -pi) {
       delta += 2 * pi;
     }
+    final snappedRotation = ref.read(previewGuideGridProvider).snapRotation(
+      _rotateStartVal + delta,
+      shiftHeld: HardwareKeyboard.instance.isShiftPressed,
+    );
     ref.read(projectProvider.notifier).updateTextOverlay(
-          widget.item.copyWith(rotation: _rotateStartVal + delta),
+          widget.item.copyWith(rotation: snappedRotation),
           recordUndo: false,
         );
   }
@@ -321,6 +329,12 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                         onTap: () {
                           SelectionHelper.selectTextOverlay(ref, item.id);
                         },
+                        onSecondaryTapUp: (details) => AssetContextMenus.showTextOverlayMenu(
+                          context: context,
+                          ref: ref,
+                          globalPosition: details.globalPosition,
+                          item: item,
+                        ),
                         onDoubleTap: _startInlineEdit,
                         onPanStart: (_) {
                           if (_isEditingInline) return;
@@ -337,7 +351,12 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                             (_dragX + details.delta.dx / (w / 2.0)).clamp(-1.0, 1.0),
                             (_dragY + details.delta.dy / (h / 2.0)).clamp(-1.0, 1.0),
                           );
-                          final snapped = ref.read(previewGuideGridProvider).snapPosition(proposed, widget.viewportSize);
+                          final snapped = ref.read(previewGuideGridProvider).snapPosition(
+                            proposed,
+                            widget.viewportSize,
+                            snapTargets: widget.snapTargets,
+                            shiftHeld: HardwareKeyboard.instance.isShiftPressed,
+                          );
                           _dragX = snapped.dx;
                           _dragY = snapped.dy;
                           ref.read(projectProvider.notifier).updateTextOverlay(

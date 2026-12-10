@@ -44,18 +44,69 @@ class PreviewGuideGrid {
   Offset snapPosition(
     Offset normalizedPosition,
     Size viewportSize, {
-    double thresholdPx = 12,
+    List<Offset> snapTargets = const [],
+    bool shiftHeld = false,
   }) {
-    if (!snapEnabled) return normalizedPosition;
+    if (!snapEnabled || viewportSize.width <= 0 || viewportSize.height <= 0) {
+      return normalizedPosition;
+    }
+    final stepPx = shiftHeld ? 10.0 : 2.0;
+    final thresholdPx = shiftHeld ? 20.0 : 12.0;
+    var result = Offset(
+      _snapToPixelStep(normalizedPosition.dx, viewportSize.width, stepPx),
+      _snapToPixelStep(normalizedPosition.dy, viewportSize.height, stepPx),
+    );
+    result = Offset(
+      _snapAxis(result.dx, viewportSize.width, columns, thresholdPx),
+      _snapAxis(result.dy, viewportSize.height, rows, thresholdPx),
+    );
     return Offset(
-      _snapAxis(
-        normalizedPosition.dx,
+      _snapToNearestTarget(
+        result.dx,
+        snapTargets.map((target) => target.dx),
         viewportSize.width,
-        columns,
         thresholdPx,
       ),
-      _snapAxis(normalizedPosition.dy, viewportSize.height, rows, thresholdPx),
+      _snapToNearestTarget(
+        result.dy,
+        snapTargets.map((target) => target.dy),
+        viewportSize.height,
+        thresholdPx,
+      ),
     );
+  }
+
+  /// Snaps rotation to 5-degree increments normally, or 45 degrees with Shift.
+  double snapRotation(double radians, {bool shiftHeld = false}) {
+    if (!snapEnabled) return radians;
+    final step = (shiftHeld ? 45.0 : 5.0) * 3.141592653589793 / 180.0;
+    return (radians / step).round() * step;
+  }
+
+  double _snapToPixelStep(double value, double extent, double stepPx) {
+    final centerPx = extent * 0.5 + value * extent * 0.5;
+    final snappedPx = (centerPx / stepPx).round() * stepPx;
+    return ((snappedPx - extent * 0.5) * 2.0 / extent)
+        .clamp(-2.0, 2.0)
+        .toDouble();
+  }
+
+  double _snapToNearestTarget(
+    double value,
+    Iterable<double> targets,
+    double extent,
+    double thresholdPx,
+  ) {
+    var best = value;
+    var bestDistance = thresholdPx;
+    for (final target in targets) {
+      final distance = (target - value).abs() * extent * 0.5;
+      if (distance < bestDistance) {
+        best = target;
+        bestDistance = distance;
+      }
+    }
+    return best;
   }
 
   double _snapAxis(

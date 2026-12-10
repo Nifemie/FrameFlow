@@ -20,6 +20,7 @@ import 'animated_text_overlay.dart';
 import 'transform_gizmo.dart';
 import '../../../core/widgets/theme_gradient_mask.dart';
 import '../../shell/widgets/advanced_color_picker_dialog.dart';
+import '../../timeline/widgets/asset_context_menus.dart';
 
 class PreviewCanvas extends ConsumerStatefulWidget {
   final List<({ImageItem image, bool isVisible})> activeLayers;
@@ -65,6 +66,25 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
   List<TextOverlayItem> get _textOverlaysInRenderOrder {
     if (widget.textTrackIds.isEmpty) return widget.textOverlays;
     return [for (final id in widget.bottomToTopTrackIds) if (widget.textTrackIds.contains(id)) ..._overlaysForTrack(id)];
+  }
+
+  List<Offset> _snapTargetsFor({String? excludeImageId, String? excludeTextId}) {
+    final targets = <Offset>[];
+    for (final layer in widget.activeLayers) {
+      if (!layer.isVisible || layer.image.id == excludeImageId) continue;
+      targets.add(Offset(layer.image.transform.positionX, layer.image.transform.positionY));
+    }
+    for (final item in _textOverlaysInRenderOrder) {
+      if (item.id == excludeTextId) continue;
+      if (widget.visibleTextTrackIds.isNotEmpty &&
+          item.trackId != null &&
+          !widget.visibleTextTrackIds.contains(item.trackId)) {
+        continue;
+      }
+      if (widget.playheadMs < item.startMs || widget.playheadMs > item.endMs) continue;
+      targets.add(Offset(item.positionX, item.positionY));
+    }
+    return targets;
   }
 
   @override
@@ -424,10 +444,21 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
       top: centerY - (boxH * 0.5),
       width: boxW,
       height: boxH,
-      child: Transform.rotate(
-        angle: baseT.rotation,
-        child: ClipRect(
-          child: content,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onSecondaryTapUp: isSelected
+            ? null
+            : (details) => AssetContextMenus.showMediaClipMenu(
+                context: context,
+                ref: ref,
+                globalPosition: details.globalPosition,
+                item: item,
+              ),
+        child: Transform.rotate(
+          angle: baseT.rotation,
+          child: ClipRect(
+            child: content,
+          ),
         ),
       ),
     );
@@ -484,7 +515,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                 ),
               ]),
               const SizedBox(height: 8),
-              const Text('Snaps item centres to the nearest division line when within 12 px.', style: TextStyle(fontSize: 12)),
+              const Text('Snaps item centres to grid divisions and nearby items. Normal: 2 px / 5°. Hold Shift: 10 px / 45°.', style: TextStyle(fontSize: 12)),
             ],
           ),
           actions: [
@@ -548,6 +579,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                                   playheadMs: widget.playheadMs,
                                   contentKey: tKey,
                                   viewportSize: canvasSize,
+                                  snapTargets: _snapTargetsFor(excludeTextId: item.id),
                                 );
                               })
                             else
@@ -558,7 +590,13 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                         if (widget.bottomToTopTrackIds.isNotEmpty && widget.textTrackIds.isEmpty && widget.isTextTrackVisible)
                           ...widget.textOverlays.map((item) {
                             final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
-                            return AnimatedTextOverlay(item: item, playheadMs: widget.playheadMs, contentKey: tKey, viewportSize: canvasSize);
+                            return AnimatedTextOverlay(
+                              item: item,
+                              playheadMs: widget.playheadMs,
+                              contentKey: tKey,
+                              viewportSize: canvasSize,
+                              snapTargets: _snapTargetsFor(excludeTextId: item.id),
+                            );
                           })
                         else if (widget.bottomToTopTrackIds.isEmpty) ...[
                           ...visibleLayers.map((l) => _buildTransformedLayer(l.image, constraints, selectedImageId)),
@@ -570,6 +608,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                                 playheadMs: widget.playheadMs,
                                 contentKey: tKey,
                                 viewportSize: canvasSize,
+                                snapTargets: _snapTargetsFor(excludeTextId: item.id),
                               );
                             }),
                         ],
@@ -608,11 +647,23 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                   child: Material(
                     color: Colors.black.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(8),
-                    child: IconButton(
-                      tooltip: 'Viewport guides and snapping',
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.grid_on, size: 18, color: guideGrid.visible ? Colors.amberAccent : Colors.white),
-                      onPressed: () => _showGuideSettings(guideGrid),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: guideGrid.snapEnabled ? 'Turn viewport snapping off' : 'Turn viewport snapping on',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(Icons.align_horizontal_center_rounded, size: 18, color: guideGrid.snapEnabled ? Colors.amberAccent : Colors.white),
+                          onPressed: () => ref.read(previewGuideGridProvider.notifier).state =
+                              guideGrid.copyWith(snapEnabled: !guideGrid.snapEnabled),
+                        ),
+                        IconButton(
+                          tooltip: 'Viewport guides and snapping settings',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(Icons.grid_on, size: 18, color: guideGrid.visible ? Colors.amberAccent : Colors.white),
+                          onPressed: () => _showGuideSettings(guideGrid),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -622,11 +673,18 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                     canvasSize: canvasSize,
                     naturalImageSize: ImageDimensionService.getSize(selectedLayer.image.filePath),
                     fitMode: selectedLayer.image.fitMode,
+                    snapTargets: _snapTargetsFor(excludeImageId: selectedLayer.image.id),
                     onBodyTap: (globalPos) => _selectTopLayerAtGlobal(
                       globalPos,
                       canvasSize,
                       visibleLayers,
                       selectedImageId,
+                    ),
+                    onSecondaryTapUp: (details) => AssetContextMenus.showMediaClipMenu(
+                      context: context,
+                      ref: ref,
+                      globalPosition: details.globalPosition,
+                      item: selectedLayer.image,
                     ),
                     onTransformChanged: (newT) => setState(() { _ephemeralId = selectedLayer.image.id; _ephemeralTransform = newT; }),
                     onTransformCommitted: (finalT) {

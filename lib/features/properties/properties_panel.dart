@@ -5,9 +5,11 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/time_parser.dart';
 import '../../models/image_item.dart';
 import '../../providers/project_provider.dart';
+import '../../providers/property_copy_provider.dart';
 import '../../providers/selection_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/video_playback_engine.dart';
+import '../../services/image_property_copy_service.dart';
 import 'widgets/alignment_toolbar.dart';
 import 'widgets/asset_animation_editor.dart';
 import 'widgets/audio_properties_editor.dart';
@@ -16,10 +18,45 @@ import 'widgets/inline_color_picker.dart';
 import 'widgets/text_properties_editor.dart';
 import 'widgets/timestamp_editor.dart';
 import 'widgets/video_range_dialog.dart';
+import 'widgets/property_copy_paste_actions.dart';
 import '../../core/widgets/theme_gradient_mask.dart';
 
 class PropertiesPanel extends ConsumerWidget {
   const PropertiesPanel({super.key});
+
+  Widget _imageCopyPasteActions(BuildContext context, WidgetRef ref, ImageItem item, String section) {
+    final changed = ImagePropertyCopyService.changedFields(item, section);
+    final kind = 'image:$section';
+    return PropertyCopyPasteActions(
+      kind: kind,
+      section: section,
+      hasChangedValues: changed.isNotEmpty,
+      onCopy: () {
+        ref.read(propertyCopyProvider.notifier).state = PropertyCopyPayload(kind: kind, section: section, values: changed);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Copied ${changed.length} changed setting${changed.length == 1 ? '' : 's'}')),
+        );
+      },
+      onPaste: () {
+        final payload = ref.read(propertyCopyProvider);
+        if (payload == null || payload.kind != kind || payload.section != section) return;
+        final selectedIds = ref.read(selectedClipIdsProvider);
+        final targets = ref.read(projectProvider).images.where((target) {
+          final selected = selectedIds.isEmpty ? target.id == item.id : selectedIds.contains(target.id);
+          return selected && (section != 'Background' || target.isColorBackground);
+        });
+        final updates = <String, ImageItem>{
+          for (final target in targets) target.id: ImagePropertyCopyService.applyFields(target, payload.values),
+        };
+        ref.read(projectProvider.notifier).updateImagesById(updates);
+        if (updates.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Pasted settings to ${updates.length} clip${updates.length == 1 ? '' : 's'}')),
+          );
+        }
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -120,6 +157,12 @@ class PropertiesPanel extends ConsumerWidget {
                   context,
                   title: selectedItem.isColorBackground ? 'Background' : 'Framing & Alignment',
                   icon: selectedItem.isColorBackground ? Icons.palette_outlined : Icons.crop_free,
+                  trailing: _imageCopyPasteActions(
+                    context,
+                    ref,
+                    selectedItem,
+                    selectedItem.isColorBackground ? 'Background' : 'Framing & Alignment',
+                  ),
                   children: [
                     if (selectedItem.isColorBackground) ...[
                       ThemeGradientMask(role: 'text', child: Text('Background Color', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
@@ -143,6 +186,7 @@ class PropertiesPanel extends ConsumerWidget {
                   context,
                   title: 'Motion & Effects',
                   icon: Icons.animation,
+                  trailing: _imageCopyPasteActions(context, ref, selectedItem, 'Motion & Effects'),
                   children: [
                     AssetAnimationEditor(item: selectedItem),
                   ],
@@ -294,10 +338,12 @@ class PropertiesPanel extends ConsumerWidget {
     required String title,
     required IconData icon,
     required List<Widget> children,
+    Widget? trailing,
   }) {
     return _CollapsibleInspectorSection(
       title: title,
       icon: icon,
+      trailing: trailing,
       children: children,
     );
   }
@@ -325,11 +371,13 @@ class _CollapsibleInspectorSection extends StatefulWidget {
   final String title;
   final IconData icon;
   final List<Widget> children;
+  final Widget? trailing;
 
   const _CollapsibleInspectorSection({
     required this.title,
     required this.icon,
     required this.children,
+    this.trailing,
   });
 
   @override
@@ -357,33 +405,40 @@ class _CollapsibleInspectorSectionState extends State<_CollapsibleInspectorSecti
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: () => setState(() => _expanded = !_expanded),
-            borderRadius: BorderRadius.circular(5),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  Icon(widget.icon, size: 13, color: accent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: ThemeGradientMask(role: 'secondaryText', child: Text(
-                      widget.title.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                        color: _expanded ? AppColors.textPrimary : AppColors.textSecondary,
-                      ),
-                    )),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() => _expanded = !_expanded),
+                    borderRadius: BorderRadius.circular(5),
+                    child: Row(
+                      children: [
+                        Icon(widget.icon, size: 13, color: accent),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: ThemeGradientMask(role: 'secondaryText', child: Text(
+                            widget.title.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                              color: _expanded ? AppColors.textPrimary : AppColors.textSecondary,
+                            ),
+                          )),
+                        ),
+                        ThemeGradientMask(role: 'secondaryText', child: Icon(
+                          _expanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
+                          size: 16,
+                          color: _expanded ? accent : AppColors.textSecondary,
+                        )),
+                      ],
+                    ),
                   ),
-                  ThemeGradientMask(role: 'secondaryText', child: Icon(
-                    _expanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
-                    size: 16,
-                    color: _expanded ? accent : AppColors.textSecondary,
-                  )),
-                ],
-              ),
+                ),
+                if (widget.trailing != null) widget.trailing!,
+              ],
             ),
           ),
           if (_expanded) ...[

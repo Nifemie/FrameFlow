@@ -660,10 +660,13 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     final zoom = ref.watch(timelineZoomProvider);
 
     final pxPerSec = TimelineZoomController.pxPerSec(zoom);
-    final trailingPad = _scrollController.hasClients
-        ? max(800.0, _scrollController.position.viewportDimension)
-        : 1200.0;
-    final contentWidth = max(1200.0, (((totalDurationMs > 0 ? totalDurationMs : 10000) / 1000) * pxPerSec) + trailingPad);
+    final viewportWidth = _scrollController.hasClients
+        ? _scrollController.position.viewportDimension
+        : 800.0;
+    // Keep the scrollable canvas close to the real project end instead of
+    // showing a fixed 10-second/1200px tail after the final item.
+    final durationWidth = (totalDurationMs > 0 ? totalDurationMs / 1000.0 : 1.0) * pxPerSec;
+    final contentWidth = max(viewportWidth, durationWidth + 24.0);
 
     ref.listen<int>(playheadPositionProvider, (prev, current) {
       if (prev == current || _isDraggingNeedle || !_scrollController.hasClients) return;

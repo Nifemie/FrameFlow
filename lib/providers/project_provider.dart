@@ -1397,6 +1397,13 @@ class ProjectNotifier extends StateNotifier<Project> {
   void recordSnapshot() => _undoRedo.recordSnapshot(state);
   void addTextOverlay(TextOverlayItem item) { _undoRedo.recordSnapshot(state); state = state.copyWith(textOverlays: TextEditingService.addOverlay(state.textOverlays, item)); }
   void updateTextOverlay(TextOverlayItem item, {bool recordUndo = true}) { if (recordUndo) _undoRedo.recordSnapshot(state); state = state.copyWith(textOverlays: TextEditingService.updateOverlay(state.textOverlays, item)); }
+  void updateTextOverlaysById(Map<String, TextOverlayItem> updates, {bool recordUndo = true}) {
+    if (updates.isEmpty) return;
+    if (recordUndo) _undoRedo.recordSnapshot(state);
+    state = state.copyWith(
+      textOverlays: state.textOverlays.map((item) => updates[item.id] ?? item).toList(),
+    );
+  }
   void deleteTextOverlay(String id) { _undoRedo.recordSnapshot(state); state = _pruneEmptySecondaryTracks(state.copyWith(textOverlays: TextEditingService.deleteOverlay(state.textOverlays, id))); }
   void deleteTextOverlays(Set<String> ids) {
     if (ids.isEmpty) return;
@@ -1440,6 +1447,13 @@ class ProjectNotifier extends StateNotifier<Project> {
     );
   }
 
+  void updateImagesById(Map<String, ImageItem> updates, {bool recordUndo = true}) {
+    if (updates.isEmpty) return;
+    if (recordUndo) _undoRedo.recordSnapshot(state);
+    state = state.copyWith(
+      images: state.images.map((item) => updates[item.id] ?? item).toList(),
+    );
+  }
   void updateImageTransform(String imageId, AssetTransform t, {bool recordUndo = true}) { if (recordUndo) _undoRedo.recordSnapshot(state); state = AssetAnimationService.updateTransform(state, imageId, t); }
   void addImageAnimation(String imageId, AssetAnimation a) { _undoRedo.recordSnapshot(state); state = AssetAnimationService.addAnimation(state, imageId, a); }
   void removeImageAnimation(String imageId, String animId) { _undoRedo.recordSnapshot(state); state = AssetAnimationService.removeAnimation(state, imageId, animId); }
