@@ -341,6 +341,112 @@ class SilenceBoundaryAligner {
     return out;
   }
 
+  /// Wave-confirmation pass: snaps each row's start onto the exact point where
+  /// the waveform leaves the noise floor and speech begins, confirming the
+  /// placement against the audio itself after the drift-aware anchoring.
+  ///
+  /// The silence detector reports boundaries at 10 ms frame granularity using
+  /// threshold logic, leaving a small residual against the visible wave. This
+  /// pass removes it: for each row it scans a small window around the estimate
+  /// for an acoustic rise preceded by quiet, then refines down to the first
+  /// sample where the signal lifts off the floor - the point where the wave
+  /// visibly "picks up" after the silence. Rows whose window shows no clear
+  /// rise keep their estimate, and transcript order is always preserved.
+  ///
+  /// The 1 ms rule then derives from these confirmed onsets: a row ends
+  /// exactly 1 ms before the next confirmed onset (endBeforeNextRowStart) and
+  /// is applied 1 ms before its own onset (rangeStartOneMillisecondBefore),
+  /// so assets that inherit the timestamps align perfectly with the wave.
+  static List<GeneratedTimestampRow> confirmRowStartsToWaveOnsets(
+    List<GeneratedTimestampRow> rows,
+    Uint8List wavBytes, {
+    int searchBeforeMs = 150,
+    int searchAfterMs = 80,
+  }) {
+    if (rows.isEmpty || wavBytes.length <= 44 + 320) return rows;
+    final pcm = ByteData.sublistView(wavBytes, 44);
+    const samplesPerFrame = 160; // 10 ms at 16 kHz.
+    final frameCount = pcm.lengthInBytes ~/ (samplesPerFrame * 2);
+    if (frameCount < 3) return rows;
+
+    final energy = List<double>.filled(frameCount, 0);
+    for (var frame = 0; frame < frameCount; frame++) {
+      var sum = 0.0;
+      final base = frame * samplesPerFrame;
+      for (var i = 0; i < samplesPerFrame; i++) {
+        final sample = pcm.getInt16((base + i) * 2, Endian.little).toDouble();
+        sum += sample * sample;
+      }
+      energy[frame] = sqrt(sum / samplesPerFrame);
+    }
+    final sorted = List<double>.from(energy)..sort();
+    final noise = sorted[(frameCount * 0.15).floor().clamp(0, frameCount - 1)];
+    final loud = sorted[(frameCount * 0.95).floor().clamp(0, frameCount - 1)];
+    if (loud < 80) return rows;
+    final riseThresh = max(70.0, max(noise * 1.8, loud * 0.025));
+    final quietThresh = riseThresh * 0.55;
+    final edgeAmp = max(50.0, noise * 1.15);
+
+    final out = <GeneratedTimestampRow>[];
+    var prevStart = -1;
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      final est = row.startMs;
+      final low = max(max(prevStart + 25, est - searchBeforeMs), 0);
+      final high = min(
+        i + 1 < rows.length ? rows[i + 1].startMs - 15 : 1 << 30,
+        est + searchAfterMs,
+      );
+      int? onsetMs;
+      if (high > low) {
+        final firstFrame = max(1, low ~/ 10);
+        final lastFrame = min(frameCount - 1, high ~/ 10);
+        var bestFrame = -1;
+        var bestDist = 1 << 30;
+        for (var f = firstFrame; f <= lastFrame; f++) {
+          if (energy[f] < riseThresh) continue;
+          final quietBefore = (energy[f - 1] <= quietThresh) ||
+              (f >= 2 && energy[f - 2] <= quietThresh);
+          if (!quietBefore) continue;
+          final dist = (f * 10 - est).abs();
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestFrame = f;
+          }
+        }
+        if (bestFrame >= 0) {
+          // Refine to the first sample where the signal lifts off the floor.
+          final frameStart = bestFrame * samplesPerFrame;
+          final scanFrom = max(0, (bestFrame - 1) * samplesPerFrame);
+          final scanTo = min(pcm.lengthInBytes ~/ 2, frameStart + 80);
+          var onsetSample = frameStart;
+          for (var s = scanFrom; s < scanTo; s++) {
+            if (pcm.getInt16(s * 2, Endian.little).abs() >= edgeAmp) {
+              onsetSample = s;
+              break;
+            }
+          }
+          onsetMs = ((onsetSample * 1000) / 16000).round();
+        }
+      }
+      int start;
+      if (onsetMs != null && onsetMs >= low && onsetMs <= high) {
+        start = onsetMs;
+      } else {
+        start = est;
+      }
+      if (start <= prevStart) start = prevStart + 1;
+      prevStart = start;
+      out.add(GeneratedTimestampRow(
+        index: row.index,
+        startMs: start,
+        endMs: row.endMs,
+        text: row.text,
+      ));
+    }
+    return out;
+  }
+
   /// Snaps [rows] (sentences or words) to acoustic [silences] so:
   /// - No row starts or ends inside a silent region.
   /// - Sentence/word endings snap to the exact silence start (`s.startMs`)

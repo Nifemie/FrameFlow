@@ -23,8 +23,8 @@ void main() {
       expect(split[0].text, equals('This is a'));
       expect(split[0].startMs, equals(0));
       expect(split[0].endMs, equals(900));
-      expect(split[0].formatTimestamp(TimestampFormatMode.endingOnly), equals('00:00.90'));
-      expect(split[0].formatTimestamp(TimestampFormatMode.both), equals('00:00.00 - 00:00.90'));
+      expect(split[0].formatTimestamp(TimestampFormatMode.endingOnly), equals('00:00.900'));
+      expect(split[0].formatTimestamp(TimestampFormatMode.both), equals('00:00.000 - 00:00.900'));
 
       expect(split[1].text, equals('great day.'));
       expect(split[1].startMs, equals(920));

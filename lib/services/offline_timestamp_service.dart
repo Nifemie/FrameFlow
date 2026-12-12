@@ -550,8 +550,20 @@ class OfflineTimestampService {
         maxWindowMs: 80,
       );
 
+      // Wave-confirmation pass: after the sentences are identified and placed,
+      // the audio wave itself is consulted. The point where the wave starts
+      // picking up signal after a silence IS the confirmed onset: the previous
+      // sentence ends exactly 1 ms before it and the next sentence picks up
+      // there. Starts land on that sample so assets that inherit the
+      // timestamps align perfectly with the audio wave.
+      final wavBytes = await File(wavPath).readAsBytes();
+      final confirmedWordRows = SilenceBoundaryAligner.confirmRowStartsToWaveOnsets(
+        anchoredWordRows,
+        wavBytes,
+      );
+
       final wordCues = normalizeAudioWordCues(
-        anchoredWordRows
+        confirmedWordRows
             .map((r) => AudioWordCue(text: r.text, startMs: r.startMs, endMs: r.endMs))
             .toList(),
       );
@@ -559,12 +571,16 @@ class OfflineTimestampService {
       // Sentence rows are anchored straight to the detected speech onsets with
       // drift tracking, so every applied image start lands exactly on the
       // waveform onset even when the upstream estimates drift progressively
-      // late in a long recording. The 1 ms rule is applied on top of these
-      // starts by rangeStartOneMillisecondBefore.
+      // late in a long recording, then confirmed against the wave itself by
+      // confirmRowStartsToWaveOnsets. The 1 ms rule is applied on top of these
+      // confirmed starts by rangeStartOneMillisecondBefore.
       final alignedRows = normalizeTimestampRows(
         granularity == TimestampGranularity.word
-            ? anchoredWordRows
-            : SilenceBoundaryAligner.anchorRowStartsToOnsets(alignedBase, silences),
+            ? confirmedWordRows
+            : SilenceBoundaryAligner.confirmRowStartsToWaveOnsets(
+                SilenceBoundaryAligner.anchorRowStartsToOnsets(alignedBase, silences),
+                wavBytes,
+              ),
       );
 
       // Keep generated rows and cues relative to the selected clip. The source
