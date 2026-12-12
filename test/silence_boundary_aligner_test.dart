@@ -79,6 +79,25 @@ void main() {
       expect(snapped[1].endMs, equals(2200));
     });
 
+    test('Refines a recognized word start to a nearby PCM voice onset', () {
+      final wav = _buildTestWav(
+        totalMs: 700,
+        speechBursts: [
+          (startMs: 80, endMs: 170, amplitude: 6000),
+          (startMs: 220, endMs: 620, amplitude: 6000),
+        ],
+      );
+      const words = [
+        AudioWordCue(text: 'First', startMs: 80, endMs: 170),
+        AudioWordCue(text: 'second', startMs: 245, endMs: 600),
+      ];
+
+      final refined = SilenceBoundaryAligner.refineWordStartsFromPcmBytes(words, wav);
+      expect(refined.first.startMs, equals(80));
+      expect(refined[1].startMs, inInclusiveRange(220, 240));
+      expect(refined[1].endMs, equals(600));
+    });
+
     test('Aligns word cues out of silence for accurate captions', () {
       final silences = <SilenceInterval>[
         (startMs: 900, endMs: 1400),

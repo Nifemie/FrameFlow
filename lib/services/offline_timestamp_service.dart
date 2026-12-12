@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/utils/time_parser.dart';
 import '../models/audio_clip_item.dart';
@@ -49,13 +50,14 @@ class GeneratedTimestampRow {
   });
 
   String formatTimestamp(TimestampFormatMode mode) {
+    final beginningMs = max(0, startMs - 1);
     switch (mode) {
       case TimestampFormatMode.beginningOnly:
-        return TimeParser.formatStandard(startMs);
+        return TimeParser.formatMilliseconds(beginningMs);
       case TimestampFormatMode.endingOnly:
-        return TimeParser.formatStandard(endMs);
+        return TimeParser.formatMilliseconds(endMs);
       case TimestampFormatMode.both:
-        return '${TimeParser.formatStandard(startMs)} - ${TimeParser.formatStandard(endMs)}';
+        return '${TimeParser.formatMilliseconds(beginningMs)} - ${TimeParser.formatMilliseconds(endMs)}';
     }
   }
 }
@@ -70,6 +72,8 @@ class LastGeneratedTimestamps {
   /// Optional alternate views retained so the result table can switch modes.
   final List<GeneratedTimestampRow>? sentenceRows;
   final List<GeneratedTimestampRow>? wordRows;
+  final int? audioDurationMs;
+  final int audioTimelineStartMs;
 
   const LastGeneratedTimestamps({
     required this.audioPath,
@@ -79,6 +83,8 @@ class LastGeneratedTimestamps {
     required this.rows,
     this.sentenceRows,
     this.wordRows,
+    this.audioDurationMs,
+    this.audioTimelineStartMs = 0,
   });
 }
 
@@ -106,7 +112,112 @@ final audioWordCueDisplayModeProvider =
 final audioTranscriptCacheProvider = StateProvider<
     Map<String, ({String scriptText, List<AudioWordCue> wordCues})>>((ref) => const {});
 
+/// Recent text copied within timestamp tools, available for quick in-app paste.
+final appClipboardHistoryProvider = StateProvider<List<String>>((ref) => const []);
+
+class AppClipboardHistory {
+  static const _preferenceKey = 'frameflow_timestamp_clipboard_history';
+  static const _maxEntries = 30;
+
+  static Future<List<String>> load() async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getStringList(_preferenceKey) ?? const [];
+  }
+
+  static void record(WidgetRef ref, String text) {
+    if (text.trim().isEmpty) return;
+    final previous = ref.read(appClipboardHistoryProvider);
+    final next = [text, ...previous.where((entry) => entry != text)].take(_maxEntries).toList();
+    ref.read(appClipboardHistoryProvider.notifier).state = next;
+    SharedPreferences.getInstance().then((preferences) {
+      preferences.setStringList(_preferenceKey, next);
+    });
+  }
+
+  static void clear(WidgetRef ref) {
+    ref.read(appClipboardHistoryProvider.notifier).state = const [];
+    SharedPreferences.getInstance().then((preferences) => preferences.remove(_preferenceKey));
+  }
+}
+
 class OfflineTimestampService {
+  /// Normalizes generated rows in transcript order so late alignment/silence
+  /// adjustments cannot move a later word or sentence back over an earlier one.
+  /// Each non-final row extends through silence, ending 1 ms before the next row.
+  static List<GeneratedTimestampRow> normalizeTimestampRows(
+    List<GeneratedTimestampRow> rows,
+  ) {
+    if (rows.isEmpty) return const [];
+
+    final starts = <int>[];
+    var previousStart = -1;
+    for (final row in rows) {
+      var start = max(0, row.startMs);
+      if (start <= previousStart) start = previousStart + 1;
+      starts.add(start);
+      previousStart = start;
+    }
+
+    return [
+      for (int i = 0; i < rows.length; i++)
+        GeneratedTimestampRow(
+          index: rows[i].index,
+          startMs: starts[i],
+          endMs: i + 1 < rows.length
+              ? max(starts[i], starts[i + 1] - 1)
+              : max(starts[i] + 1, rows[i].endMs),
+          text: rows[i].text,
+        ),
+    ];
+  }
+
+  /// Applies the same ordered-boundary rule to word cues before captions,
+  /// exports, or generated timestamps consume transcription results.
+  static List<AudioWordCue> normalizeAudioWordCues(List<AudioWordCue> cues) {
+    if (cues.isEmpty) return const [];
+    final starts = <int>[];
+    var previousStart = -1;
+    for (final cue in cues) {
+      var start = max(0, cue.startMs);
+      if (start <= previousStart) start = previousStart + 1;
+      starts.add(start);
+      previousStart = start;
+    }
+    return [
+      for (int i = 0; i < cues.length; i++)
+        AudioWordCue(
+          text: cues[i].text,
+          startMs: starts[i],
+          // Preserve natural pauses for caption grouping, but clip any tail
+          // overlap at the next word's boundary.
+          endMs: i + 1 < cues.length
+              ? min(max(starts[i], cues[i].endMs), starts[i + 1] - 1)
+              : max(starts[i] + 1, cues[i].endMs),
+        ),
+    ];
+  }
+
+  /// Returns an inclusive end timestamp one millisecond before the next row
+  /// starts, so silence between rows remains assigned to this row without
+  /// overlapping the next one. The final row keeps its detected end.
+  static int rangeStartOneMillisecondBefore(GeneratedTimestampRow row) =>
+      max(0, row.startMs - 1);
+
+  static int endBeforeNextRowStart(
+    List<GeneratedTimestampRow> rows,
+    int index, {
+    int? audioDurationMs,
+  }) {
+    final row = rows[index];
+    if (index + 1 < rows.length) {
+      return max(row.startMs, rows[index + 1].startMs - 1);
+    }
+    if (audioDurationMs != null && audioDurationMs > row.startMs) {
+      return audioDurationMs;
+    }
+    return row.endMs;
+  }
+
   /// Detects contiguous silence intervals directly from normalized waveform [peaks].
   static List<SilenceInterval> detectSilenceIntervalsFromPeaks(
     List<double> peaks, {
@@ -289,6 +400,8 @@ class OfflineTimestampService {
     required String scriptText,
     required TimestampGranularity granularity,
     bool highAccuracy = false,
+    int sourceStartOffsetMs = 0,
+    int? sourceDurationMs,
     void Function(String status)? onStatus,
   }) async {
     final res = await generateTimestampsAndWords(
@@ -296,6 +409,8 @@ class OfflineTimestampService {
       scriptText: scriptText,
       granularity: granularity,
       highAccuracy: highAccuracy,
+      sourceStartOffsetMs: sourceStartOffsetMs,
+      sourceDurationMs: sourceDurationMs,
       onStatus: onStatus,
     );
     return res.rows;
@@ -311,6 +426,8 @@ class OfflineTimestampService {
     required String scriptText,
     required TimestampGranularity granularity,
     bool highAccuracy = false,
+    int sourceStartOffsetMs = 0,
+    int? sourceDurationMs,
     void Function(String status)? onStatus,
   }) async {
     final ffmpeg = await FFmpegService.findFFmpeg();
@@ -336,19 +453,25 @@ class OfflineTimestampService {
     try {
       onStatus?.call('Preparing audio (16kHz WAV)...');
       final wavPath = '${tempDir.path}\\audio_16k.wav';
-      final ffRes = await Process.run(ffmpeg, [
-        '-y',
-        '-i', audioPath,
+      final ffArgs = <String>['-y', '-i', audioPath];
+      if (sourceStartOffsetMs > 0) {
+        ffArgs.addAll(['-ss', (sourceStartOffsetMs / 1000.0).toStringAsFixed(3)]);
+      }
+      if (sourceDurationMs != null && sourceDurationMs > 0) {
+        ffArgs.addAll(['-t', (sourceDurationMs / 1000.0).toStringAsFixed(3)]);
+      }
+      ffArgs.addAll([
         '-ar', '16000',
         '-ac', '1',
         '-c:a', 'pcm_s16le',
         wavPath,
       ]);
+      final ffRes = await Process.run(ffmpeg, ffArgs);
       if (ffRes.exitCode != 0 || !File(wavPath).existsSync()) {
         throw Exception('Failed to decode audio for alignment.');
       }
 
-      final audioDurationMs = await AudioProbeService.getAudioDurationMs(audioPath);
+      final audioDurationMs = await AudioProbeService.getAudioDurationMs(wavPath);
 
       onStatus?.call(highAccuracy
           ? 'Aligning script with audio (High Accuracy DTW)...'
@@ -398,34 +521,54 @@ class OfflineTimestampService {
 
       final decoded = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
       final recognized = parseWhisperJsonTokens(decoded);
-      final totalMs = audioDurationMs > 0 ? audioDurationMs : 10000;
+      final totalMs = audioDurationMs > 0
+          ? audioDurationMs
+          : (sourceDurationMs != null && sourceDurationMs > 0 ? sourceDurationMs : 10000);
 
-      final alignedRows = snapToSpeechBoundaries(
-        alignScriptToTokens(
-          scriptText: scriptText,
-          recognizedTokens: recognized,
-          granularity: granularity,
-          totalAudioMs: totalMs,
-        ),
-        silences,
+      final alignedBase = alignScriptToTokens(
+        scriptText: scriptText,
+        recognizedTokens: recognized,
+        granularity: granularity,
+        totalAudioMs: totalMs,
       );
 
-      final wordRows = granularity == TimestampGranularity.word
-          ? alignedRows
-          : snapToSpeechBoundaries(
-              alignScriptToTokens(
-                scriptText: scriptText,
-                recognizedTokens: recognized,
-                granularity: TimestampGranularity.word,
-                totalAudioMs: totalMs,
-              ),
-              silences,
+      final wordRowsBase = granularity == TimestampGranularity.word
+          ? alignedBase
+          : alignScriptToTokens(
+              scriptText: scriptText,
+              recognizedTokens: recognized,
+              granularity: TimestampGranularity.word,
+              totalAudioMs: totalMs,
             );
+      // A light onset snap keeps word cues (and any rows rebuilt from them
+      // during instant re-generation) on the waveform without pulling
+      // mid-speech words off place.
+      final anchoredWordRows = SilenceBoundaryAligner.anchorRowStartsToOnsets(
+        snapToSpeechBoundaries(wordRowsBase, silences),
+        silences,
+        snapWindowMs: 80,
+        maxWindowMs: 80,
+      );
 
-      final wordCues = wordRows
-          .map((r) => AudioWordCue(text: r.text, startMs: r.startMs, endMs: r.endMs))
-          .toList();
+      final wordCues = normalizeAudioWordCues(
+        anchoredWordRows
+            .map((r) => AudioWordCue(text: r.text, startMs: r.startMs, endMs: r.endMs))
+            .toList(),
+      );
 
+      // Sentence rows are anchored straight to the detected speech onsets with
+      // drift tracking, so every applied image start lands exactly on the
+      // waveform onset even when the upstream estimates drift progressively
+      // late in a long recording. The 1 ms rule is applied on top of these
+      // starts by rangeStartOneMillisecondBefore.
+      final alignedRows = normalizeTimestampRows(
+        granularity == TimestampGranularity.word
+            ? anchoredWordRows
+            : SilenceBoundaryAligner.anchorRowStartsToOnsets(alignedBase, silences),
+      );
+
+      // Keep generated rows and cues relative to the selected clip. The source
+      // offset is used only to extract the segment, not added to its timestamps.
       return (rows: alignedRows, wordCues: wordCues);
     } finally {
       try {
@@ -471,10 +614,22 @@ class OfflineTimestampService {
           int toMs = offsets['to'] as int? ?? fromMs;
           final tDtw = tok['t_dtw'] as int? ?? -1;
           if (tDtw > 0) {
+            // whisper.cpp DTW moments arrive in 10 ms units and are anchored
+            // to the audio itself, while the heuristic offsets above drift
+            // progressively over long files. Whenever the two disagree the
+            // token span is re-anchored on the DTW moment instead of being
+            // left on the drifted offsets - the old in-range-only guard threw
+            // the correction away exactly when it was needed most.
             final dtwMs = tDtw * 10;
-            if (dtwMs >= fromMs && dtwMs <= toMs + 150) {
-              fromMs = min(fromMs, dtwMs);
-              toMs = max(toMs, dtwMs);
+            if (dtwMs >= fromMs - 5000 && dtwMs <= toMs + 5000) {
+              if (dtwMs < fromMs || dtwMs > toMs + 150) {
+                final spanMs = max(40, toMs - fromMs);
+                fromMs = dtwMs;
+                toMs = dtwMs + spanMs;
+              } else {
+                fromMs = min(fromMs, dtwMs);
+                toMs = max(toMs, dtwMs);
+              }
             }
           }
 
@@ -545,7 +700,7 @@ class OfflineTimestampService {
     if (cursor < wordCues.length && rows.isNotEmpty) {
       rows.last.endMs = wordCues.last.endMs;
     }
-    return rows;
+    return normalizeTimestampRows(rows);
   }
 
   /// Aligns the user's exact [scriptText] onto [recognizedTokens] using dynamic

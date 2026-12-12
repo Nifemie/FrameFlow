@@ -57,6 +57,24 @@ class TimeParser {
     return formatDetailed(ms);
   }
 
+  /// Formats milliseconds with full millisecond precision.
+  static String formatMilliseconds(int ms) {
+    if (ms < 0) ms = 0;
+    final totalSeconds = ms ~/ 1000;
+    final milliseconds = ms % 1000;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+
+    final mStr = minutes.toString().padLeft(2, '0');
+    final sStr = seconds.toString().padLeft(2, '0');
+    final msStr = milliseconds.toString().padLeft(3, '0');
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:$mStr:$sStr.$msStr';
+    }
+    return '$mStr:$sStr.$msStr';
+  }
+
   /// Formats milliseconds to "MM:SS.ms" (00:00.00) or "HH:MM:SS.ms" if >= 1 hour.
   static String formatDetailed(int ms) {
     if (ms < 0) ms = 0;

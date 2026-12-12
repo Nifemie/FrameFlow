@@ -43,7 +43,8 @@ class AppConstants {
     'wav',
     'aac',
     'm4a',
-    'flac'
+    'flac',
+    'ogg',
   ];
 
   static List<String> get supportedMediaExtensions => [

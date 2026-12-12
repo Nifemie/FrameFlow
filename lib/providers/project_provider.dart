@@ -636,6 +636,8 @@ class ProjectNotifier extends StateNotifier<Project> {
     required ImageItem primaryClip,
     required String targetTrackId,
     required int startMs,
+    int? groupStartMs,
+    bool compact = false,
     bool duplicate = false,
   }) {
     if (clips.length <= 1) {
@@ -668,10 +670,14 @@ class ProjectNotifier extends StateNotifier<Project> {
     }
 
     final movedGroup = <ImageItem>[];
+    var compactCursor = (groupStartMs ?? startMs).clamp(0, 36000000);
     for (final c in sortedGroup) {
       final dur = c.durationMs > 0 ? c.durationMs : TimingEngine.defaultImageDurationMs;
-      final ns = (c.startMs + rawDelta).clamp(0, 36000000);
+      final ns = compact
+          ? compactCursor
+          : (c.startMs + rawDelta).clamp(0, 36000000);
       final ne = ns + dur;
+      if (compact) compactCursor = ne;
       movedGroup.add(c.copyWith(
         id: duplicate ? _uuid.v4() : c.id,
         trackId: targetTrackId,
@@ -928,7 +934,7 @@ class ProjectNotifier extends StateNotifier<Project> {
     );
   }
   void updateStartTimestamp(String imageId, String? startInput) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: TimingEngine.updateImageStartTimestamp(images: state.images, imageId: imageId, newStartInput: startInput, voiceOverDurationMs: state.voiceOver?.durationMs)); }
-  void applyBulkTimestamps(List<String> timestampList, {String? trackId}) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: TimingEngine.applyBulkTimestamps(images: state.images, timestampList: timestampList, voiceOverDurationMs: state.voiceOver?.durationMs, trackId: trackId)); }
+  void applyBulkTimestamps(List<String> timestampList, {String? trackId, bool snapFinalImageToAudio = true}) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: TimingEngine.applyBulkTimestamps(images: state.images, timestampList: timestampList, voiceOverDurationMs: state.voiceOver?.durationMs, trackId: trackId, snapFinalImageToAudio: snapFinalImageToAudio)); }
 
   String? stampCurrentCutPoint(int currentMs) {
     if (state.images.isEmpty) return null;
@@ -1021,7 +1027,14 @@ class ProjectNotifier extends StateNotifier<Project> {
     if (cur.isEmpty && state.voiceOver != null) {
       cur = [AudioClipItem(id: _uuid.v4(), filePath: state.voiceOver!.filePath, fileName: state.voiceOver!.fileName, startTimelineMs: 0, durationMs: state.voiceOver!.durationMs, orderIndex: 0)];
     }
-    final updated = AudioEditingService.appendAudioClip(existingClips: cur, filePath: filePath, fileName: fileName, durationMs: durationMs, customStartMs: customStartMs);
+    final updated = AudioEditingService.appendAudioClip(
+      existingClips: cur,
+      filePath: filePath,
+      fileName: fileName,
+      durationMs: durationMs,
+      customStartMs: customStartMs,
+      trackId: trackId,
+    );
     state = state.copyWith(audioClips: updated, voiceOver: updated.isNotEmpty ? VoiceOver(filePath: updated.first.filePath, fileName: updated.first.fileName, durationMs: updated.fold<int>(0, (s, c) => s + c.durationMs)) : null);
   }
 

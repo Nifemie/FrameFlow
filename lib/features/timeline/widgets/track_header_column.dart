@@ -17,6 +17,8 @@ import 'animation_randomisation_dialog.dart';
 import 'asset_context_menus.dart';
 import '../../../core/widgets/theme_gradient_mask.dart';
 
+const double timelineVerticalScrollFooterExtent = 84.0;
+
 class TrackHeaderColumn extends ConsumerWidget {
   final ScrollController? scrollController;
 
@@ -72,24 +74,26 @@ class TrackHeaderColumn extends ConsumerWidget {
                       padding: EdgeInsets.zero,
                       color: Theme.of(context).cardColor,
                       onSelected: (val) {
-                        if (val == 'main') notifier.addTrack(name: 'Assets 1', type: TrackType.mainVideo, insertAtTop: true);
-                        if (val == 'audio') notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
+                        final audioCount = tracks.where((t) => t.type == TrackType.audio).length + 1;
+                        final assetCount = tracks
+                                .where((t) => t.type == TrackType.mainVideo || t.type == TrackType.overlayVideo)
+                                .length +
+                            1;
+                        if (val == 'assets') {
+                          // One user-facing Assets layer accepts both images and videos.
+                          // Keep the internal overlay type for additional visual layers.
+                          notifier.addTrack(name: 'Assets $assetCount', type: TrackType.overlayVideo);
+                        }
+                        if (val == 'audio') notifier.addTrack(name: 'Audio Track $audioCount', type: TrackType.audio);
                         if (val == 'text') {
                           final count = tracks.where((t) => t.type == TrackType.text).length + 1;
                           notifier.addTrack(name: 'Text / Titles $count', type: TrackType.text);
                         }
-                        if (val == 'underlay') notifier.addTrack(name: 'BG (Underlay)', type: TrackType.backgroundUnderlay);
-                        if (val == 'overlay') notifier.addTrack(name: 'Assets', type: TrackType.overlayVideo);
                       },
                       itemBuilder: (_) => [
-                        if (!tracks.any((t) => t.type == TrackType.mainVideo))
-                          PopupMenuItem(value: 'main', child: ThemeGradientMask(role: 'text', child: Text('+ Assets 1 Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
-                        if (!tracks.any((t) => t.type == TrackType.audio))
-                          PopupMenuItem(value: 'audio', child: ThemeGradientMask(role: 'text', child: Text('+ Audio / Music Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
+                        PopupMenuItem(value: 'assets', child: ThemeGradientMask(role: 'text', child: Text('+ Assets', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
                         PopupMenuItem(value: 'text', child: ThemeGradientMask(role: 'text', child: Text('+ Text / Titles Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
-                        if (!tracks.any((t) => t.type == TrackType.backgroundUnderlay))
-                          PopupMenuItem(value: 'underlay', child: ThemeGradientMask(role: 'text', child: Text('+ Background Underlay Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
-                        PopupMenuItem(value: 'overlay', child: ThemeGradientMask(role: 'text', child: Text('+ Assets Track (Videos & Images)', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
+                        PopupMenuItem(value: 'audio', child: ThemeGradientMask(role: 'text', child: Text('+ Audio / Music Track', style: TextStyle(fontSize: 11, color: AppColors.textPrimary)))),
                       ],
                     ),
                   ],
@@ -105,7 +109,10 @@ class TrackHeaderColumn extends ConsumerWidget {
               child: ReorderableListView.builder(
               scrollController: scrollController,
               buildDefaultDragHandles: false,
-              padding: const EdgeInsets.only(top: 14.0),
+              // Match the right timeline's 22 px top drop zone and fixed 84 px footer:
+              // the header scroll viewport starts 8 px lower because its title bar is taller
+              // than the ruler, so 14 px + 8 px = 22 px at the track row.
+              padding: const EdgeInsets.only(top: 14.0, bottom: timelineVerticalScrollFooterExtent),
               itemCount: tracks.length,
               onReorder: notifier.reorderTracks,
               proxyDecorator: (child, index, animation) => Material(

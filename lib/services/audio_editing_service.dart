@@ -10,18 +10,27 @@ class AudioEditingService {
     required String fileName,
     required int durationMs,
     int? customStartMs,
+    String trackId = 'track_a1',
   }) {
-    final defaultStart = existingClips.isEmpty ? 0 : existingClips.map((c) => c.endTimelineMs).reduce((a, b) => a > b ? a : b);
+    final targetTrackClips = existingClips
+        .where((clip) => clip.trackId == trackId)
+        .toList();
+    final defaultStart = targetTrackClips.isEmpty
+        ? 0
+        : targetTrackClips
+            .map((clip) => clip.endTimelineMs)
+            .reduce((a, b) => a > b ? a : b);
     final startMs = customStartMs != null ? customStartMs.clamp(0, 3600000) : defaultStart;
     final newClip = AudioClipItem(
       id: _uuid.v4(),
       filePath: filePath,
       fileName: fileName,
+      trackId: trackId,
       startTimelineMs: startMs,
       durationMs: durationMs,
       sourceDurationMs: durationMs,
       volume: 1.0,
-      orderIndex: existingClips.length,
+      orderIndex: targetTrackClips.length,
     );
     return [...existingClips, newClip];
   }

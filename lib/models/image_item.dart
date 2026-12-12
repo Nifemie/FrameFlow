@@ -151,14 +151,15 @@ class ImageItem {
       );
 }
 
-@immutable
 class TimelineClipDragPayload {
   final ImageItem primary;
   final List<ImageItem> clips;
+  int pointerOffsetMs;
 
-  const TimelineClipDragPayload({
+  TimelineClipDragPayload({
     required this.primary,
     required this.clips,
+    this.pointerOffsetMs = 0,
   });
 
   int get spanDurationMs {

@@ -35,6 +35,33 @@ void main() {
       expect(updated[1].startTimelineMs - updated[0].endTimelineMs, equals(12000)); // 12 second gap!
     });
 
+    test('Appends audio to the specified track without using another track end', () {
+      final initial = [
+        const AudioClipItem(
+          id: 'main',
+          filePath: 'main.mp3',
+          fileName: 'Main',
+          trackId: 'track_a1',
+          startTimelineMs: 0,
+          durationMs: 72000,
+          orderIndex: 0,
+        ),
+      ];
+
+      final updated = AudioEditingService.appendAudioClip(
+        existingClips: initial,
+        filePath: 'overlay.mp3',
+        fileName: 'Overlay',
+        durationMs: 5000,
+        trackId: 'track_a2',
+        customStartMs: 12000,
+      );
+
+      expect(updated.last.trackId, 'track_a2');
+      expect(updated.last.startTimelineMs, 12000);
+      expect(updated.first.endTimelineMs, 72000);
+    });
+
     test('Moves audio clip start time freely to reposition along timeline', () {
       final clips = [
         const AudioClipItem(id: '1', filePath: 'song.mp3', fileName: 'Song', startTimelineMs: 5000, durationMs: 20000, orderIndex: 0),

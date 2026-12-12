@@ -37,6 +37,12 @@ Source: "..\assets\bin\ffmpeg.exe"; DestDir: "{app}\assets\bin"; Flags: ignoreve
 Source: "..\assets\bin\ffprobe.exe"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
 Source: "..\assets\bin\ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\bin\ffprobe.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\assets\bin\whisper-cli.exe"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
+Source: "..\assets\bin\*.dll"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
+Source: "..\assets\bin\ggml-tiny.en.bin"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
+Source: "..\assets\bin\ggml-base.en.bin"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
+Source: "..\assets\bin\ggml-small.en-q5_1.bin"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
+Source: "..\assets\bin\ggml-medium.en-q5_0.bin"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"

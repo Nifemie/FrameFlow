@@ -150,6 +150,79 @@ class SilenceBoundaryAligner {
     return merged;
   }
 
+  /// Refines Whisper word starts using the PCM energy envelope while keeping
+  /// Whisper's token timing as the linguistic prior. A candidate onset is only
+  /// accepted close to the recognized start and inside the gap between adjacent
+  /// recognized word starts, so a nearby syllable cannot pull a word across its
+  /// neighbor.
+  static List<AudioWordCue> refineWordStartsFromPcmBytes(
+    List<AudioWordCue> words,
+    Uint8List wavBytes, {
+    int offsetMs = 0,
+    int searchBeforeMs = 90,
+    int searchAfterMs = 55,
+  }) {
+    if (words.isEmpty || wavBytes.length <= 44 + 320) return words;
+    final pcm = ByteData.sublistView(wavBytes, 44);
+    const samplesPerFrame = 160; // 10 ms at 16 kHz.
+    final frameCount = pcm.lengthInBytes ~/ (samplesPerFrame * 2);
+    if (frameCount < 3) return words;
+
+    final energy = List<double>.filled(frameCount, 0);
+    for (var frame = 0; frame < frameCount; frame++) {
+      var sum = 0.0;
+      final base = frame * samplesPerFrame;
+      for (var i = 0; i < samplesPerFrame; i++) {
+        final sample = pcm.getInt16((base + i) * 2, Endian.little).toDouble();
+        sum += sample * sample;
+      }
+      energy[frame] = sqrt(sum / samplesPerFrame);
+    }
+    final sorted = List<double>.from(energy)..sort();
+    final noise = sorted[(frameCount * 0.15).floor().clamp(0, frameCount - 1)];
+    final loud = sorted[(frameCount * 0.95).floor().clamp(0, frameCount - 1)];
+    if (loud < 80) return words;
+    final threshold = max(70.0, max(noise * 1.8, loud * 0.025));
+    final output = <AudioWordCue>[];
+
+    for (var i = 0; i < words.length; i++) {
+      final word = words[i];
+      final expected = word.startMs - offsetMs;
+      var low = max(0, expected - searchBeforeMs).toInt();
+      var high = min(frameCount * 10 - 10, expected + searchAfterMs).toInt();
+      if (i > 0) {
+        low = max(low, (words[i - 1].startMs - offsetMs) + 40).toInt();
+      }
+      if (i + 1 < words.length) {
+        high = min(high, (words[i + 1].startMs - offsetMs) - 20).toInt();
+      }
+      var best = -1;
+      var bestScore = double.infinity;
+      final firstFrame = max(1, low ~/ 10).toInt();
+      final lastFrame = min(frameCount - 1, high ~/ 10).toInt();
+      for (var frame = firstFrame; frame <= lastFrame; frame++) {
+        final before = energy[frame - 1];
+        final now = energy[frame];
+        if (now < threshold || now < before * 1.12) continue;
+        // Favor recognized timing, but reward a clear acoustic onset.
+        final distance = (frame * 10 - expected).abs().toDouble();
+        final rise = (now - before) / max(1.0, now);
+        final score = distance - rise * 22;
+        if (score < bestScore) {
+          bestScore = score;
+          best = frame;
+        }
+      }
+      final refinedStart = best < 0 ? word.startMs : offsetMs + best * 10;
+      output.add(AudioWordCue(
+        text: word.text,
+        startMs: min(refinedStart, word.endMs - 40).toInt(),
+        endMs: word.endMs,
+      ));
+    }
+    return output;
+  }
+
   /// Snaps word cues to real acoustic speech boundaries in [silences],
   /// ensuring words never sit inside silence and phrase-ending words align
   /// accurately to the silence start.
@@ -184,6 +257,88 @@ class SilenceBoundaryAligner {
           endMs: snapped[i].endMs,
         ),
     ];
+  }
+
+  /// Drift-aware onset anchoring for generated rows: snaps each row's start
+  /// onto the real acoustic speech onset (the end of the silence that precedes
+  /// it) so generated timestamps stay aligned with the audio waveform even
+  /// when upstream estimates drift progressively over long recordings.
+  ///
+  /// Whisper-style token times accumulate error toward the end of long files,
+  /// so a fixed snap window fails exactly when it is needed most. This pass
+  /// tracks the running drift (the smoothed difference between accepted
+  /// onsets and the original estimates) and searches for each row's onset near
+  /// the drift-corrected position, always preserving transcript order:
+  ///
+  /// - [snapWindowMs] is the primary search radius around the corrected
+  ///   position; the nearest onset inside it wins.
+  /// - When nothing falls inside it, a second pass out to [maxWindowMs]
+  ///   accepts the nearest onset only if it is unambiguous (at least
+  ///   [ambiguityMarginMs] closer than the next candidate), so a mid-sentence
+  ///   pause cannot steal a row whose true onset just moved out of range.
+  /// - Rows without a confident onset keep their drift-corrected position.
+  static List<GeneratedTimestampRow> anchorRowStartsToOnsets(
+    List<GeneratedTimestampRow> rows,
+    List<SilenceInterval> silences, {
+    int snapWindowMs = 500,
+    int maxWindowMs = 1600,
+    int ambiguityMarginMs = 450,
+  }) {
+    if (rows.isEmpty || silences.isEmpty) return rows;
+    final onsets = <int>[for (final s in silences) s.endMs]..sort();
+    final out = <GeneratedTimestampRow>[];
+    double drift = 0;
+    var prevStart = -1;
+
+    for (final row in rows) {
+      final prior = row.startMs;
+      final expected = (prior + drift).round();
+      final upperBound = max(expected + 1, (row.endMs + drift).round());
+
+      final candidates = <({int onset, int dist})>[];
+      for (final o in onsets) {
+        if (o <= prevStart) continue;
+        if (o > upperBound) break;
+        final d = (o - expected).abs();
+        if (d <= maxWindowMs) candidates.add((onset: o, dist: d));
+      }
+      candidates.sort((a, b) {
+        final byDist = a.dist.compareTo(b.dist);
+        return byDist != 0 ? byDist : a.onset.compareTo(b.onset);
+      });
+
+      int? chosen;
+      for (final c in candidates) {
+        if (c.dist <= snapWindowMs) {
+          chosen = c.onset;
+          break;
+        }
+      }
+      if (chosen == null && maxWindowMs > snapWindowMs && candidates.isNotEmpty) {
+        final best = candidates.first;
+        final second = candidates.length > 1 ? candidates[1] : null;
+        if (second == null || second.dist - best.dist >= ambiguityMarginMs) {
+          chosen = best.onset;
+        }
+      }
+
+      int start;
+      if (chosen != null) {
+        start = chosen;
+        drift += ((chosen - prior) - drift) * 0.35;
+      } else {
+        start = max(prevStart + 1, expected);
+      }
+      if (start <= prevStart) start = prevStart + 1;
+      prevStart = start;
+      out.add(GeneratedTimestampRow(
+        index: row.index,
+        startMs: start,
+        endMs: row.endMs,
+        text: row.text,
+      ));
+    }
+    return out;
   }
 
   /// Snaps [rows] (sentences or words) to acoustic [silences] so:

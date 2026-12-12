@@ -87,6 +87,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
   @override
   void initState() {
     super.initState();
+    AppClipboardHistory.load().then((history) {
+      if (mounted && ref.read(appClipboardHistoryProvider).isEmpty) {
+        ref.read(appClipboardHistoryProvider.notifier).state = history;
+      }
+    });
     _refreshModels();
     final project = ref.read(projectProvider);
     final tracks = project.effectiveTracks.where((t) => t.isVideoOrBg).toList();
@@ -285,6 +290,47 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     return _fallbackVideoClip?.durationMs;
   }
 
+  int? get _sourceTotalDurationMs {
+    if (_sourceMode == 'assets') {
+      final item = ref.read(assetBinProvider).where((a) => a.id == _selectedAssetBinId).firstOrNull;
+      return item?.sourceDurationMs;
+    }
+    if (_sourceMode != 'timeline') return null;
+    final project = ref.read(projectProvider);
+    if (_selectedTimelineId != null) {
+      final audio = project.effectiveAudioClips.where((clip) => clip.id == _selectedTimelineId).firstOrNull;
+      if (audio != null) return audio.sourceDurationMs;
+      final video = project.images.where((clip) => clip.id == _selectedTimelineId && clip.isVideo).firstOrNull;
+      if (video != null) return video.sourceDurationMs;
+    }
+    return widget.audioClip?.sourceDurationMs ?? widget.videoClip?.sourceDurationMs;
+  }
+
+  bool get _isRestrictedSourceRange => OfflineSttService.isRestrictedSourceRange(
+        sourceStartOffsetMs: _sourceStartMs,
+        sourceDurationMs: _sourceDurMs,
+        totalSourceDurationMs: _sourceTotalDurationMs,
+      );
+
+  void _attachWordCuesToCurrentSource({
+    required String path,
+    required String scriptText,
+    required List<AudioWordCue> wordCues,
+  }) {
+    final notifier = ref.read(projectProvider.notifier);
+    if (_isRestrictedSourceRange) {
+      final selectedId = _selectedTimelineId ?? widget.audioClip?.id;
+      final audioClip = selectedId == null
+          ? null
+          : ref.read(projectProvider).effectiveAudioClips.where((clip) => clip.id == selectedId).firstOrNull;
+      if (audioClip != null) {
+        notifier.setAudioClipWordCues(audioClip.id, scriptText: scriptText, wordCues: wordCues);
+      }
+      return;
+    }
+    notifier.attachWordCuesForAudioPath(path, scriptText: scriptText, wordCues: wordCues);
+  }
+
   int get _timelineStartMs {
     if (_sourceMode != 'timeline') return 0;
     final proj = ref.read(projectProvider);
@@ -320,11 +366,13 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     final current = _result;
     if (current != null) {
       final key = current.sourcePath.toLowerCase();
-      final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
-        ref.read(audioTranscriptCacheProvider),
-      );
-      cache.remove(key);
-      ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+      if (!_isRestrictedSourceRange) {
+        final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+          ref.read(audioTranscriptCacheProvider),
+        );
+        cache.remove(key);
+        ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+      }
 
       final lastStt = ref.read(lastGeneratedSttProvider);
       if (lastStt != null && lastStt.sourcePath.toLowerCase() == key) {
@@ -334,11 +382,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       if (lastTs != null && lastTs.audioPath.toLowerCase() == key) {
         ref.read(lastGeneratedTimestampsProvider.notifier).state = null;
       }
-      ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
-            current.sourcePath,
-            scriptText: '',
-            wordCues: const [],
-          );
+      _attachWordCuesToCurrentSource(
+        path: current.sourcePath,
+        scriptText: '',
+        wordCues: const [],
+      );
     }
     for (final c in _lineCtrls) {
       c.dispose();
@@ -426,15 +474,16 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     // Update Shared Brain cache & audio word cues
     final cacheKey = res.sourcePath.toLowerCase();
     if (finalWords.isNotEmpty) {
-      final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
-        ref.read(audioTranscriptCacheProvider),
-      );
-      cache[cacheKey] = (scriptText: newTranscript, wordCues: finalWords);
-      ref.read(audioTranscriptCacheProvider.notifier).state = cache;
-
+      if (!_isRestrictedSourceRange) {
+        final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+          ref.read(audioTranscriptCacheProvider),
+        );
+        cache[cacheKey] = (scriptText: newTranscript, wordCues: finalWords);
+        ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+      }
       if (_alsoAttachWordCues) {
-        notifier.attachWordCuesForAudioPath(
-          res.sourcePath,
+        _attachWordCuesToCurrentSource(
+          path: res.sourcePath,
           scriptText: newTranscript,
           wordCues: finalWords,
         );
@@ -476,7 +525,10 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     // Shared Brain: reuse cached words instantly unless user opted to re-transcribe
     final cacheKey = path.toLowerCase();
     final cached = ref.read(audioTranscriptCacheProvider)[cacheKey];
-    if (!_forceRetranscribe && cached != null && cached.wordCues.isNotEmpty) {
+    if (!_forceRetranscribe &&
+        !_isRestrictedSourceRange &&
+        cached != null &&
+        cached.wordCues.isNotEmpty) {
       final prevStt = ref.read(lastGeneratedSttProvider);
       final List<SttLineSegment> segs;
       if (prevStt != null && prevStt.sourcePath.toLowerCase() == cacheKey && prevStt.segments.isNotEmpty) {
@@ -553,7 +605,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       ref.read(lastGeneratedSttProvider.notifier).state = res;
 
       // Save to Shared Brain cache
-      if (res.wordCues.isNotEmpty) {
+      if (res.wordCues.isNotEmpty && !_isRestrictedSourceRange) {
         final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
           ref.read(audioTranscriptCacheProvider),
         );
@@ -562,11 +614,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       }
 
       if (_alsoAttachWordCues && res.wordCues.isNotEmpty) {
-        ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
-              path,
-              scriptText: res.transcript,
-              wordCues: res.wordCues,
-            );
+        _attachWordCuesToCurrentSource(
+          path: path,
+          scriptText: res.transcript,
+          wordCues: res.wordCues,
+        );
         ref.read(showAudioWordCuesProvider.notifier).state = true;
       }
 
@@ -695,13 +747,15 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     }
   }
 
+  void _rememberTimestampClipboardText(String text) => AppClipboardHistory.record(ref, text);
+
   void _sendToTimelineTimestamps() {
     final initialResult = _result;
     if (initialResult == null) return;
     _syncEditedToSavedProvider();
     final res = _result ?? initialResult;
 
-    final List<String> stamps;
+    late final List<String> stamps;
     final List<GeneratedTimestampRow> tableRows = [];
 
     if (_sendMode == 'word') {
@@ -714,13 +768,6 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
           text: w.text,
         ));
       }
-      stamps = res.wordCues.map((w) {
-        final s = w.startMs;
-        final e = w.endMs;
-        return _sendUseRange
-            ? '${TimeParser.formatStandard(s)} - ${TimeParser.formatStandard(e)}'
-            : TimeParser.formatStandard(e);
-      }).toList();
     } else if (_sendMode == 'caption') {
       final overlays = List.of(ref.read(projectProvider).textOverlays)
         ..sort((a, b) => a.startMs.compareTo(b.startMs));
@@ -752,11 +799,6 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
           ));
         }
       }
-      stamps = tableRows
-          .map((r) => _sendUseRange
-              ? '${TimeParser.formatStandard(r.startMs)} - ${TimeParser.formatStandard(r.endMs)}'
-              : TimeParser.formatStandard(r.endMs))
-          .toList();
     } else {
       final segs = _currentEditedSegments();
       for (int i = 0; i < segs.length; i++) {
@@ -768,9 +810,19 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
           text: seg.text,
         ));
       }
-      stamps = segs.map((seg) => _sendUseRange ? seg.rangeTimestamp : seg.endTimestamp).toList();
     }
 
+    final normalizedTableRows = OfflineTimestampService.normalizeTimestampRows(tableRows);
+    tableRows
+      ..clear()
+      ..addAll(normalizedTableRows);
+
+    stamps = [
+      for (int i = 0; i < tableRows.length; i++)
+        _sendUseRange
+            ? '${TimeParser.formatMilliseconds(OfflineTimestampService.rangeStartOneMillisecondBefore(tableRows[i]))} - ${TimeParser.formatMilliseconds(OfflineTimestampService.endBeforeNextRowStart(tableRows, i))}'
+            : TimeParser.formatMilliseconds(OfflineTimestampService.endBeforeNextRowStart(tableRows, i)),
+    ];
     if (stamps.isEmpty) return;
 
     // Preserve both granularities so the Last Timestamp Table can switch views.
@@ -802,8 +854,12 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
       granularity: _sendMode == 'word' ? TimestampGranularity.word : TimestampGranularity.sentence,
       formatMode: _sendUseRange ? TimestampFormatMode.both : TimestampFormatMode.endingOnly,
       rows: tableRows,
-      sentenceRows: sentenceRows,
-      wordRows: wordRows,
+      sentenceRows: sentenceRows == null
+          ? null
+          : OfflineTimestampService.normalizeTimestampRows(sentenceRows),
+      wordRows: wordRows == null
+          ? null
+          : OfflineTimestampService.normalizeTimestampRows(wordRows),
     );
 
     ref.read(projectProvider.notifier).applyBulkTimestamps(
@@ -1141,6 +1197,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                               OutlinedButton.icon(
                                 onPressed: () {
                                   _syncEditedToSavedProvider();
+                                  _rememberTimestampClipboardText(_result!.transcript);
                                   Clipboard.setData(ClipboardData(text: _result!.transcript));
                                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied full transcript')));
                                 },
@@ -1739,6 +1796,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                     message: 'Copy End Timestamp (${seg.endTimestamp})',
                                     child: InkWell(
                                       onTap: () {
+                                        _rememberTimestampClipboardText(seg.endTimestamp);
                                         Clipboard.setData(ClipboardData(text: seg.endTimestamp));
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(duration: const Duration(milliseconds: 900), content: Text('Copied End: ${seg.endTimestamp}')),
@@ -1769,6 +1827,7 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                     message: 'Copy Range (${seg.rangeTimestamp})',
                                     child: InkWell(
                                       onTap: () {
+                                        _rememberTimestampClipboardText(seg.rangeTimestamp);
                                         Clipboard.setData(ClipboardData(text: seg.rangeTimestamp));
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(duration: const Duration(milliseconds: 900), content: Text('Copied Range: ${seg.rangeTimestamp}')),

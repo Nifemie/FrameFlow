@@ -25,6 +25,7 @@ import '../../../services/video_metadata_service.dart';
 import '../media/widgets/folder_import_dialog.dart';
 import 'services/timeline_zoom_controller.dart';
 import 'widgets/audio_waveform_strip.dart';
+import 'widgets/external_timeline_file_drop_target.dart';
 import 'widgets/media_track_strip.dart';
 import 'widgets/playhead_needle.dart';
 import 'widgets/text_timeline_strip.dart';
@@ -601,10 +602,11 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
     final hasAudio = items.any((a) => a.isAudio);
     final hasMedia = items.any((a) => !a.isAudio);
     if (hasAudio) {
-      final hasAudioTrack = ref.read(projectProvider).effectiveTracks.any((t) => t.type == TrackType.audio);
-      if (!hasAudioTrack) {
-        notifier.addTrack(name: 'Audio Track', type: TrackType.audio);
-      }
+      final audioTrackCount = ref.read(projectProvider).effectiveTracks.where((t) => t.type == TrackType.audio).length + 1;
+      final audioTrackId = notifier.addTrack(
+        name: 'Audio Track $audioTrackCount',
+        type: TrackType.audio,
+      );
       int cursor = dropMs;
       for (final a in items.where((x) => x.isAudio)) {
         int dur = a.trimmedDurationMs ?? a.sourceDurationMs ?? 0;
@@ -612,7 +614,13 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
           dur = await AudioProbeService.getAudioDurationMs(a.filePath);
         }
         if (dur <= 0) dur = 5000;
-        notifier.addAudioClip(a.filePath, a.displayName, dur, customStartMs: cursor);
+        notifier.addAudioClip(
+          a.filePath,
+          a.displayName,
+          dur,
+          customStartMs: cursor,
+          trackId: audioTrackId,
+        );
         cursor += dur;
       }
     }
@@ -1126,9 +1134,10 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                         const SizedBox(height: 6),
                                         Expanded(
                                           child: LayoutBuilder(
-                                            builder: (context, trackAreaConstraints) {
-                                              final usedTracksHeight = tracks.length * 68.0 + 22.0;
-                                              final remainingHeight = max(84.0, trackAreaConstraints.maxHeight - usedTracksHeight);
+                                            builder: (context, _) {
+                                              // Keep the right-side scroll extent identical to the header list.
+                                              // Its matching 84 px footer prevents the two columns from drifting at scroll limits.
+                                              const remainingHeight = timelineVerticalScrollFooterExtent;
                                               return GestureDetector(
                                                 behavior: HitTestBehavior.translucent,
                                                 onPanStart: (d) {
@@ -1169,17 +1178,23 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                           ),
                                                           for (final tr in tracks) ...[
                                                             if (tr.isVideoOrBg) ...[
-                                                              Opacity(
-                                                                opacity: tr.isVisible ? 1.0 : 0.32,
-                                                                child: MediaTrackStrip(
-                                                                  track: tr,
-                                                                  images: project.imagesForTrack(tr.id),
-                                                                  contentWidth: contentWidth,
-                                                                  pxPerSec: pxPerSec,
-                                                                  zoom: zoom,
-                                                                  emptyLabel: '+ Add Videos / Images / BG to ${tr.name}',
-                                                                  onAdd: () => _pickImagesForTrack(tr.id),
-                                                                  onAddFolder: () => _pickFolderForTrack(tr.id),
+                                                              ExternalTimelineFileDropTarget(
+                                                                trackId: tr.id,
+                                                                pixelsPerSecond: pxPerSec,
+                                                                contentWidth: contentWidth,
+                                                                kind: ExternalTimelineDropKind.media,
+                                                                child: Opacity(
+                                                                  opacity: tr.isVisible ? 1.0 : 0.32,
+                                                                  child: MediaTrackStrip(
+                                                                    track: tr,
+                                                                    images: project.imagesForTrack(tr.id),
+                                                                    contentWidth: contentWidth,
+                                                                    pxPerSec: pxPerSec,
+                                                                    zoom: zoom,
+                                                                    emptyLabel: '+ Add Videos / Images / BG to ${tr.name}',
+                                                                    onAdd: () => _pickImagesForTrack(tr.id),
+                                                                    onAddFolder: () => _pickFolderForTrack(tr.id),
+                                                                  ),
                                                                 ),
                                                               ),
                                                               const SizedBox(height: 4),
@@ -1190,9 +1205,15 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                               ),
                                                               const SizedBox(height: 4),
                                                             ] else if (tr.type == TrackType.audio) ...[
-                                                              Opacity(
-                                                                opacity: tr.isVisible ? 1.0 : 0.32,
-                                                                child: AudioWaveformStrip(track: tr, pxPerSec: pxPerSec, contentWidth: contentWidth),
+                                                              ExternalTimelineFileDropTarget(
+                                                                trackId: tr.id,
+                                                                pixelsPerSecond: pxPerSec,
+                                                                contentWidth: contentWidth,
+                                                                kind: ExternalTimelineDropKind.audio,
+                                                                child: Opacity(
+                                                                  opacity: tr.isVisible ? 1.0 : 0.32,
+                                                                  child: AudioWaveformStrip(track: tr, pxPerSec: pxPerSec, contentWidth: contentWidth),
+                                                                ),
                                                               ),
                                                               const SizedBox(height: 4),
                                                             ],
@@ -1655,11 +1676,16 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
   int? _hoverMs;
   bool _isAudio = false;
 
-  int _offsetToMs(BuildContext context, Offset globalOffset) {
+  int _offsetToMs(
+    BuildContext context,
+    Offset globalOffset, {
+    int pointerOffsetMs = 0,
+  }) {
     final box = context.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize || widget.pxPerSec <= 0) return 0;
     final dx = box.globalToLocal(globalOffset).dx.clamp(0.0, widget.contentWidth);
-    return ((dx / widget.pxPerSec) * 1000).round();
+    return (((dx / widget.pxPerSec) * 1000).round() - pointerOffsetMs)
+        .clamp(0, 36000000);
   }
 
   @override
@@ -1687,7 +1713,7 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
       builder: (context, binCand, _) => DragTarget<TimelineClipDragPayload>(
         onWillAcceptWithDetails: (_) => true,
         onMove: (d) {
-          final ms = _offsetToMs(context, d.offset);
+          final ms = _offsetToMs(context, d.offset, pointerOffsetMs: d.data.pointerOffsetMs);
           if (_hoverMs != ms || _isAudio) {
             setState(() {
               _hoverMs = ms;
@@ -1699,7 +1725,7 @@ class _AutoCreateTrackDropZoneState extends State<_AutoCreateTrackDropZone> {
           if (_hoverMs != null) setState(() => _hoverMs = null);
         },
         onAcceptWithDetails: (d) {
-          final ms = _offsetToMs(context, d.offset);
+          final ms = _offsetToMs(context, d.offset, pointerOffsetMs: d.data.pointerOffsetMs);
           setState(() => _hoverMs = null);
           widget.onDropClip(d.data, ms);
         },

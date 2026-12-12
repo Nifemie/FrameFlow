@@ -150,13 +150,20 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
         .toList();
   }
 
-  int _computeDropStartMs(BuildContext context, WidgetRef ref, Offset globalOffset) {
+  int _computeDropStartMs(
+    BuildContext context,
+    WidgetRef ref,
+    Offset globalOffset, {
+    int pointerOffsetMs = 0,
+  }) {
     final box = context.findRenderObject() as RenderBox?;
     int rawMs = 0;
     if (box != null && box.hasSize) {
       // childDragAnchorStrategy anchors globalOffset at the dragged clip's exact left edge
       final local = box.globalToLocal(globalOffset);
-      rawMs = ((local.dx.clamp(0.0, box.size.width) / pxPerSec) * 1000).round();
+      rawMs = (((local.dx.clamp(0.0, box.size.width) / pxPerSec) * 1000).round() -
+              pointerOffsetMs)
+          .clamp(0, 36000000);
     }
     final snapOn = ref.read(snappingEnabledProvider);
     if (!snapOn) return rawMs;
@@ -383,7 +390,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
             return DragTarget<TimelineClipDragPayload>(
           onWillAcceptWithDetails: (_) => true,
           onMove: (details) {
-            final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+            final dropStartMs = _computeDropStartMs(context, ref, details.offset, pointerOffsetMs: details.data.pointerOffsetMs);
             final dur = details.data.spanDurationMs;
             if (!_isClipHover || _hoverDropStartMs != dropStartMs || _hoverDropDurMs != dur) {
               setState(() {
@@ -395,7 +402,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
           },
           onLeave: (_) => _clearHover(),
           onAcceptWithDetails: (details) {
-            final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+            final dropStartMs = _computeDropStartMs(context, ref, details.offset, pointerOffsetMs: details.data.pointerOffsetMs);
             final isDup = HardwareKeyboard.instance.isShiftPressed;
             _clearHover();
             ref.read(projectProvider.notifier).placeClipGroupOnTrack(
@@ -489,7 +496,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
         builder: (context, binCandidates, _) => DragTarget<TimelineClipDragPayload>(
         onWillAcceptWithDetails: (_) => true,
         onMove: (details) {
-          final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+          final dropStartMs = _computeDropStartMs(context, ref, details.offset, pointerOffsetMs: details.data.pointerOffsetMs);
           final dur = details.data.spanDurationMs;
           if (!_isClipHover || _hoverDropStartMs != dropStartMs || _hoverDropDurMs != dur) {
             setState(() {
@@ -502,7 +509,7 @@ class _MediaTrackStripState extends ConsumerState<MediaTrackStrip> {
         onLeave: (_) => _clearHover(),
         onAcceptWithDetails: (details) {
           final dropped = details.data;
-          final dropStartMs = _computeDropStartMs(context, ref, details.offset);
+          final dropStartMs = _computeDropStartMs(context, ref, details.offset, pointerOffsetMs: details.data.pointerOffsetMs);
           final isDup = HardwareKeyboard.instance.isShiftPressed;
           _clearHover();
           ref.read(projectProvider.notifier).placeClipGroupOnTrack(

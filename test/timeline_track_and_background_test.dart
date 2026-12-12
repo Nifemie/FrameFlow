@@ -174,6 +174,23 @@ void main() {
       expect(project.images.first.isColorBackground, isTrue);
     });
 
+    test('ProjectNotifier supports multiple tracks of every type', () {
+      final container = ProviderContainer();
+      final notifier = container.read(projectProvider.notifier);
+
+      for (final type in TrackType.values) {
+        notifier.addTrack(name: '${type.name} 1', type: type);
+        notifier.addTrack(name: '${type.name} 2', type: type);
+      }
+
+      final tracks = container.read(projectProvider).effectiveTracks;
+      for (final type in TrackType.values) {
+        final sameType = tracks.where((track) => track.type == type).toList();
+        expect(sameType.length, greaterThanOrEqualTo(2));
+        expect(sameType.map((track) => track.id).toSet(), hasLength(sameType.length));
+      }
+    });
+
     test('ProjectNotifier reorders all timeline tracks up and down', () {
       final container = ProviderContainer();
       final notifier = container.read(projectProvider.notifier);

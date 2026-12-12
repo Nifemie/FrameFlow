@@ -7,6 +7,7 @@ import '../../../core/utils/time_parser.dart';
 import '../../../models/project.dart';
 import '../../../providers/export_range_provider.dart';
 import '../../../providers/project_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../services/ffmpeg_service.dart';
 import '../models/export_config.dart';
 import 'export_progress_card.dart';
@@ -295,7 +296,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
   @override
   Widget build(BuildContext context) {
     final project = ref.watch(projectProvider);
-    final theme = AppColors.current;
+    final theme = ref.watch(themeProvider);
 
     final parsedStart = TimeParser.parseToMs(_startCtrl.text.trim()) ?? 0;
     final parsedEnd = TimeParser.parseToMs(_endCtrl.text.trim()) ?? 0;
@@ -325,7 +326,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      ThemeGradientMask(role: 'success', child: Icon(Icons.movie_creation, color: AppColors.exportGreen, size: 20)),
+                      ThemeGradientMask(role: 'button', child: Icon(Icons.movie_creation, color: AppColors.accentOrange, size: 20)),
                       SizedBox(width: 8),
                       ThemeGradientMask(role: 'text', child: Text('Export Video Settings', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                     ]),
@@ -351,7 +352,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         decoration: BoxDecoration(
                           color: Theme.of(context).scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.exportGreen.withValues(alpha: 0.45)),
+                          border: Border.all(color: theme.buttonColor.withValues(alpha: 0.45)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,9 +381,9 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     ThemeGradientMask(role: 'mutedText', child: Text('Duration', style: TextStyle(fontSize: 10, color: AppColors.textMuted))),
-                                    ThemeGradientMask(role: 'success', child: Text(
+                                    ThemeGradientMask(role: 'button', child: Text(
                                       TimeParser.formatStandard(rangeDurationMs),
-                                      style: TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
+                                      style: TextStyle(fontFamily: 'Consolas', fontSize: 12, fontWeight: FontWeight.bold, color: theme.buttonColor),
                                     )),
                                   ],
                                 ),
@@ -404,7 +405,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         decoration: BoxDecoration(
                           color: Theme.of(context).scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.exportGreen.withValues(alpha: 0.45)),
+                          border: Border.all(color: theme.buttonColor.withValues(alpha: 0.45)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -420,12 +421,18 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                   onPressed: () => _addEditableMultiRange(project.totalDurationMs),
                                   icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.add, size: 13)),
                                   label: ThemeGradientMask(role: 'buttonText', child: const Text('Add Range', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.exportGreen.withValues(alpha: 0.2),
-                                    foregroundColor: AppColors.on(AppColors.exportGreen.withValues(alpha: 0.2)),
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  style: AppTheme.withRoleGradient(
+                                    ElevatedButton.styleFrom(
+                                      backgroundColor: theme.gradientFor('button') == null
+                                          ? theme.buttonColor
+                                          : Colors.transparent,
+                                      foregroundColor: theme.buttonForegroundColor,
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    theme,
+                                    'button',
                                   ),
                                 ),
                               ],
@@ -450,7 +457,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
-                                                child: ThemeGradientMask(role: 'success', child: Text('#${i + 1}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.exportGreen))),
+                                                child: ThemeGradientMask(role: 'button', child: Text('#${i + 1}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: theme.buttonColor))),
                                               ),
                                               const SizedBox(width: 8),
                                               Expanded(
@@ -481,9 +488,9 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                                 final s = TimeParser.parseToMs(_multiEntries[i].startCtrl.text.trim()) ?? 0;
                                                 final e = TimeParser.parseToMs(_multiEntries[i].endCtrl.text.trim()) ?? 0;
                                                 final d = (e - s).clamp(0, project.totalDurationMs);
-                                                return ThemeGradientMask(role: 'success', child: Text(
+                                                return ThemeGradientMask(role: 'button', child: Text(
                                                   TimeParser.formatStandard(d),
-                                                  style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.exportGreen),
+                                                  style: TextStyle(fontFamily: 'Consolas', fontSize: 11, fontWeight: FontWeight.bold, color: theme.buttonColor),
                                                 ));
                                               }),
                                               const SizedBox(width: 4),
@@ -502,9 +509,9 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                                 ),
                               ),
                             if (_multiEntries.isNotEmpty)
-                              ThemeGradientMask(role: 'success', child: Text(
+                              ThemeGradientMask(role: 'button', child: Text(
                                 '${_multiEntries.length} range(s) will export one after another (_range1, _range2, ...).',
-                                style: TextStyle(fontSize: 10, color: AppColors.exportGreen),
+                                style: TextStyle(fontSize: 10, color: theme.buttonColor),
                               )),
                             if (_rangeError != null) ...[
                               const SizedBox(height: 6),
@@ -584,13 +591,11 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                         ElevatedButton.icon(
                           style: AppTheme.withRoleGradient(
                             ElevatedButton.styleFrom(
-                              backgroundColor: theme.gradientFor('success') == null ? AppColors.exportGreen : Colors.transparent,
-                              foregroundColor: theme.gradientFor('success') == null
-                                  ? theme.foregroundFor(AppColors.exportGreen)
-                                  : theme.foregroundForGradient(theme.gradientFor('success')!),
+                              backgroundColor: theme.gradientFor('button') == null ? theme.buttonColor : Colors.transparent,
+                              foregroundColor: theme.buttonForegroundColor,
                             ),
                             theme,
-                            'success',
+                            'button',
                           ),
                           onPressed: _startExport,
                           icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.file_upload_outlined, size: 16)),
@@ -607,6 +612,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
 
   Widget _scopeChip(ExportScope scope, String label) {
     final active = _scope == scope;
+    final activeColor = AppColors.accentOrange;
     return Expanded(
       child: InkWell(
         onTap: () => setState(() {
@@ -623,15 +629,15 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
           padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? AppColors.exportGreen.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
+            color: active ? activeColor.withValues(alpha: 0.2) : Theme.of(context).scaffoldBackgroundColor,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: active ? AppColors.exportGreen : Theme.of(context).dividerColor),
+            border: Border.all(color: active ? activeColor : Theme.of(context).dividerColor),
           ),
-          child: ThemeGradientMask(role: 'secondaryText', child: Text(
+          child: ThemeGradientMask(role: active ? 'button' : 'secondaryText', child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: active ? AppColors.exportGreen : AppColors.textSecondary),
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: active ? activeColor : AppColors.textSecondary),
           )),
         ),
       ),

@@ -33,6 +33,7 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
   final Set<String> _expandedSections = <String>{};
   String? _activeColorTarget;
   bool _applySizeToAll = false;
+  bool _applyTransformToAll = false;
   int _spanStart = 0;
   int _spanEnd = 1;
   String? _spanFont;
@@ -461,6 +462,29 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
     );
   }
 
+  void _updateTextTransform({
+    double? positionX,
+    double? positionY,
+    double? rotation,
+    double? scale,
+    double? opacity,
+  }) {
+    final notifier = ref.read(projectProvider.notifier);
+    final project = ref.read(projectProvider);
+    final updates = <String, TextOverlayItem>{};
+    final targets = _applyTransformToAll ? project.textOverlays : [widget.item];
+    for (final target in targets) {
+      updates[target.id] = target.copyWith(
+        positionX: positionX,
+        positionY: positionY,
+        rotation: rotation,
+        scale: scale,
+        opacity: opacity,
+      );
+    }
+    notifier.updateTextOverlaysById(updates, recordUndo: false);
+  }
+
   Widget _buildAlignBtn(IconData icon, TextAlign align, TextOverlayItem item, ProjectNotifier notifier, Color accent) {
     final active = item.textAlign == align;
     final activeFg = accent.computeLuminance() > 0.5 ? Colors.black : Colors.white;
@@ -634,6 +658,63 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
           ],
         ),
 
+        // Transform controls for the selected caption or every caption.
+        _buildSection(
+          title: 'Text / Caption Transform',
+          icon: Icons.open_with,
+          accent: accent,
+          children: [
+            if (totalCaptions > 1)
+              Row(
+                children: [
+                  ThemeGradientMask(role: 'text', child: Text('Apply to', style: TextStyle(fontSize: 10.5, color: AppColors.textPrimary.withValues(alpha: 0.7)))),
+                  const Spacer(),
+                  ChoiceChip(
+                    label: const Text('This One', style: TextStyle(fontSize: 10)),
+                    selected: !_applyTransformToAll,
+                    selectedColor: accent,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => _applyTransformToAll = false),
+                  ),
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: Text('All ($totalCaptions)', style: const TextStyle(fontSize: 10)),
+                    selected: _applyTransformToAll,
+                    selectedColor: accent,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => _applyTransformToAll = true),
+                  ),
+                ],
+              ),
+            _buildSliderRow(
+              'Position X', item.positionX, -3.0, 3.0, item.positionX.toStringAsFixed(2), accent,
+              (v) => _updateTextTransform(positionX: v),
+              onChangeStart: (_) => notifier.recordSnapshot(),
+            ),
+            _buildSliderRow(
+              'Position Y', item.positionY, -3.0, 3.0, item.positionY.toStringAsFixed(2), accent,
+              (v) => _updateTextTransform(positionY: v),
+              onChangeStart: (_) => notifier.recordSnapshot(),
+            ),
+            _buildSliderRow(
+              'Rotation', (item.rotation * 180 / math.pi).clamp(-180.0, 180.0), -180.0, 180.0,
+              '${(item.rotation * 180 / math.pi).round()}°', accent,
+              (v) => _updateTextTransform(rotation: v * math.pi / 180.0),
+              onChangeStart: (_) => notifier.recordSnapshot(),
+            ),
+            _buildSliderRow(
+              'Scale', item.scale, 0.4, 2.5, '${(item.scale * 100).round()}%', accent,
+              (v) => _updateTextTransform(scale: v),
+              onChangeStart: (_) => notifier.recordSnapshot(),
+            ),
+            _buildSliderRow(
+              'Opacity', item.opacity, 0.0, 1.0, '${(item.opacity * 100).round()}%', accent,
+              (v) => _updateTextTransform(opacity: v),
+              onChangeStart: (_) => notifier.recordSnapshot(),
+            ),
+          ],
+        ),
+
         // 2. Typography & Layout
         _buildSection(
           title: 'Typography & Layout',
@@ -802,51 +883,6 @@ class _TextPropertiesEditorState extends ConsumerState<TextPropertiesEditor> {
                   );
                 }
               },
-            ),
-            _buildSliderRow(
-              'Scale',
-              item.scale,
-              0.4,
-              2.5,
-              '${(item.scale * 100).round()}%',
-              accent,
-              (v) => _applySizeToAll
-                  ? notifier.applyTextSizeToAll(scale: v, recordUndo: false)
-                  : notifier.updateTextOverlay(item.copyWith(scale: v), recordUndo: false),
-              onChangeStart: (_) => notifier.recordSnapshot(),
-              onChangeEnd: (v) {
-                if (!_applySizeToAll && totalCaptions > 1 && mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      duration: const Duration(seconds: 4),
-                      content: Text('Scale set to ${(v * 100).round()}% for this caption'),
-                      action: SnackBarAction(
-                        label: 'Apply to All ($totalCaptions)',
-                        onPressed: () => notifier.applyTextSizeToAll(fontSize: item.fontSize, scale: v),
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-            _buildSliderRow(
-              'Rotation',
-              (item.rotation * 180 / math.pi).clamp(-180.0, 180.0),
-              -180.0,
-              180.0,
-              '${(item.rotation * 180 / math.pi).round()}°',
-              accent,
-              (deg) => notifier.updateTextOverlay(item.copyWith(rotation: deg * math.pi / 180.0), recordUndo: false),
-            ),
-            _buildSliderRow(
-              'Opacity',
-              item.opacity,
-              0.0,
-              1.0,
-              '${(item.opacity * 100).round()}%',
-              accent,
-              (v) => notifier.updateTextOverlay(item.copyWith(opacity: v), recordUndo: false),
             ),
             _buildSliderRow(
               'Text Opacity',

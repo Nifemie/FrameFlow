@@ -53,9 +53,9 @@ class SttLineSegment {
     this.words = const [],
   });
 
-  String get endTimestamp => TimeParser.formatStandard(endMs);
+  String get endTimestamp => TimeParser.formatMilliseconds(endMs);
   String get rangeTimestamp =>
-      '${TimeParser.formatStandard(startMs)} - ${TimeParser.formatStandard(endMs)}';
+      '${TimeParser.formatMilliseconds(max(0, startMs - 1))} - ${TimeParser.formatMilliseconds(endMs)}';
 
   SttLineSegment copyWith({
     String? text,
@@ -112,6 +112,18 @@ class SttResult {
 class OfflineSttService {
   static const _uuid = Uuid();
 
+  /// Whether a transcription request covers only a source subrange.
+  static bool isRestrictedSourceRange({
+    required int sourceStartOffsetMs,
+    required int? sourceDurationMs,
+    required int? totalSourceDurationMs,
+  }) {
+    return sourceStartOffsetMs > 0 ||
+        (sourceDurationMs != null &&
+            totalSourceDurationMs != null &&
+            sourceDurationMs < totalSourceDurationMs);
+  }
+
   static const List<SttModelInfo> availableModels = [
     SttModelInfo(
       id: 'tiny.en',
@@ -144,14 +156,6 @@ class OfflineSttService {
       sizeLabel: '539 MB',
       description: 'Highest English accuracy for difficult audio & complex terms.',
       downloadUrl: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.en-q5_0.bin',
-    ),
-    SttModelInfo(
-      id: 'large-v3-turbo-q5_0',
-      name: 'Multilingual',
-      fileName: 'ggml-large-v3-turbo-q5_0.bin',
-      sizeLabel: '574 MB',
-      description: 'Best multilingual & non-English model (auto-detects 99 languages).',
-      downloadUrl: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin',
     ),
   ];
 
@@ -376,16 +380,26 @@ class OfflineSttService {
         allWords,
         sourceStartOffsetMs,
       );
+      final acousticStarts = await _refineWordStartsFromPcm(
+        fullWavPath,
+        snappedWords,
+        sourceStartOffsetMs,
+      );
       final pcmSilences = await SilenceBoundaryAligner.detectSilencesFromWav(
         fullWavPath,
         minSilenceMs: 100,
         offsetMs: sourceStartOffsetMs,
       );
-      final alignedWords = SilenceBoundaryAligner.alignWordCues(snappedWords, pcmSilences);
+      final alignedWords = OfflineTimestampService.normalizeAudioWordCues(
+        SilenceBoundaryAligner.alignWordCues(acousticStarts, pcmSilences),
+      );
 
       // Group word cues into clean sentence/line segments if whisper-cli -ml 1
-      // emitted 1-word segments
-      final lineSegments = _groupIntoSentenceLines(alignedWords, allSegments);
+      // emitted 1-word segments, then enforce the same timestamp boundaries at
+      // sentence level so a late silence snap cannot reintroduce overlap.
+      final lineSegments = _normalizeSentenceSegments(
+        _groupIntoSentenceLines(alignedWords, allSegments),
+      );
       final srtText = _buildSrt(lineSegments);
 
       onProgress?.call(1.0, 'Done!');
@@ -516,6 +530,23 @@ class OfflineSttService {
         }
       }
       return out;
+    } catch (_) {
+      return words;
+    }
+  }
+
+  static Future<List<AudioWordCue>> _refineWordStartsFromPcm(
+    String wavPath,
+    List<AudioWordCue> words,
+    int offsetMs,
+  ) async {
+    try {
+      final bytes = await File(wavPath).readAsBytes();
+      return SilenceBoundaryAligner.refineWordStartsFromPcmBytes(
+        words,
+        bytes,
+        offsetMs: offsetMs,
+      );
     } catch (_) {
       return words;
     }
@@ -670,6 +701,48 @@ class OfflineSttService {
     }
 
     return _ChunkSttResult(words: words, segments: segments);
+  }
+
+  static List<TextOverlayItem> _normalizeCaptionBoundaries(
+    List<TextOverlayItem> captions,
+  ) {
+    final rows = OfflineTimestampService.normalizeTimestampRows([
+      for (int i = 0; i < captions.length; i++)
+        GeneratedTimestampRow(
+          index: i + 1,
+          startMs: captions[i].startMs,
+          endMs: captions[i].endMs,
+          text: captions[i].text,
+        ),
+    ]);
+    return [
+      for (int i = 0; i < captions.length; i++)
+        captions[i].copyWith(
+          startMs: rows[i].startMs,
+          durationMs: max(1, rows[i].endMs - rows[i].startMs),
+        ),
+    ];
+  }
+
+  static List<SttLineSegment> _normalizeSentenceSegments(
+    List<SttLineSegment> segments,
+  ) {
+    final normalized = OfflineTimestampService.normalizeTimestampRows([
+      for (int i = 0; i < segments.length; i++)
+        GeneratedTimestampRow(
+          index: i + 1,
+          startMs: segments[i].startMs,
+          endMs: segments[i].endMs,
+          text: segments[i].text,
+        ),
+    ]);
+    return [
+      for (int i = 0; i < segments.length; i++)
+        segments[i].copyWith(
+          startMs: normalized[i].startMs,
+          endMs: normalized[i].endMs,
+        ),
+    ];
   }
 
   /// Groups word cues using the shared deterministic sentence rules. Silence
@@ -832,7 +905,9 @@ class OfflineSttService {
       }
     }
 
-    return result.whereType<AudioWordCue>().toList();
+    return OfflineTimestampService.normalizeAudioWordCues(
+      result.whereType<AudioWordCue>().toList(),
+    );
   }
 
   /// Rebuilds [AudioWordCue]s from edited [segments] by distributing words across
@@ -855,7 +930,7 @@ class OfflineSttService {
         }
       }
     }
-    return out;
+    return OfflineTimestampService.normalizeAudioWordCues(out);
   }
 
   static String _buildSrt(List<SttLineSegment> segments) {
@@ -871,7 +946,7 @@ class OfflineSttService {
     for (int i = 0; i < segments.length; i++) {
       final seg = segments[i];
       buf.writeln('${i + 1}');
-      buf.writeln('${fmtSrt(seg.startMs)} --> ${fmtSrt(seg.endMs)}');
+      buf.writeln('${fmtSrt(max(0, seg.startMs - 1))} --> ${fmtSrt(seg.endMs)}');
       buf.writeln(seg.text);
       buf.writeln();
     }
@@ -889,7 +964,8 @@ class OfflineSttService {
     int? maxDurationMs,
     int? customWordsPerCaption,
   }) {
-    if (words.isEmpty) return const [];
+    final normalizedWords = OfflineTimestampService.normalizeAudioWordCues(words);
+    if (normalizedWords.isEmpty) return const [];
     final perCaption = (customWordsPerCaption ?? preset.wordsPerCaption).clamp(1, 14);
     final hasMax = maxDurationMs != null && maxDurationMs > 0;
     final captions = <TextOverlayItem>[];
@@ -927,7 +1003,7 @@ class OfflineSttService {
       chunk.clear();
     }
 
-    for (final w in words) {
+    for (final w in normalizedWords) {
       if (hasMax && (w.startMs - sourceStartOffsetMs) >= maxDurationMs) {
         continue;
       }
@@ -946,7 +1022,7 @@ class OfflineSttService {
       chunk.add(w);
     }
     flush();
-    return captions;
+    return _normalizeCaptionBoundaries(captions);
   }
 
   /// Builds timed [TextOverlayItem] captions directly from edited [segments].
@@ -957,9 +1033,10 @@ class OfflineSttService {
     required int sourceStartOffsetMs,
     int? maxDurationMs,
   }) {
+    final normalizedSegments = _normalizeSentenceSegments(segments);
     final hasMax = maxDurationMs != null && maxDurationMs > 0;
     final captions = <TextOverlayItem>[];
-    for (final seg in segments) {
+    for (final seg in normalizedSegments) {
       final text = seg.text.trim();
       if (text.isEmpty) continue;
       int relStart = max(0, seg.startMs - sourceStartOffsetMs);
@@ -984,7 +1061,7 @@ class OfflineSttService {
         wordTimings: alignedWords,
       ));
     }
-    return captions;
+    return _normalizeCaptionBoundaries(captions);
   }
 
   /// Reconstructs an [SttResult] from previously transcribed [wordCues] so
@@ -996,14 +1073,17 @@ class OfflineSttService {
     String? transcript,
     String modelName = 'Saved Transcript',
   }) {
-    final segments = _groupIntoSentenceLines(wordCues, const []);
+    final normalizedWords = OfflineTimestampService.normalizeAudioWordCues(wordCues);
+    final segments = _normalizeSentenceSegments(
+      _groupIntoSentenceLines(normalizedWords, const []),
+    );
     final resolvedTranscript = (transcript != null && transcript.trim().isNotEmpty)
         ? transcript.trim()
-        : wordCues.map((w) => w.text).join(' ');
+        : normalizedWords.map((w) => w.text).join(' ');
     return SttResult(
       sourcePath: sourcePath,
       transcript: resolvedTranscript,
-      wordCues: wordCues,
+      wordCues: normalizedWords,
       segments: segments,
       srtText: '',
       modelName: modelName,

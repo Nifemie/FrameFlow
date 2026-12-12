@@ -15,6 +15,7 @@ import '../../../models/image_item.dart';
 import '../../../models/text_overlay_item.dart';
 import '../../../models/timeline_track_item.dart';
 import '../../../providers/project_provider.dart';
+import '../../../services/audio_probe_service.dart';
 import '../../../services/offline_stt_service.dart';
 import '../../../services/offline_timestamp_service.dart';
 import 'customise_timestamps_dialog.dart';
@@ -41,6 +42,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
   String? _uploadedAudioPath;
 
   final TextEditingController _scriptCtrl = TextEditingController();
+  String? _sharedCacheScriptText;
   TimestampGranularity _granularity = TimestampGranularity.sentence;
   TimestampFormatMode _formatMode = TimestampFormatMode.both;
   bool _highAccuracy = false;
@@ -54,6 +56,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
   List<GeneratedTimestampRow>? _wordRows;
   TimestampGranularity _tableGranularity = TimestampGranularity.sentence;
   String? _activeAudioPath;
+  int? _activeAudioDurationMs;
+  int _activeAudioTimelineStartMs = 0;
   String? _selectedTargetTrackId;
 
   final AudioPlayer _slicePlayer = AudioPlayer();
@@ -69,6 +73,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
   @override
   void initState() {
     super.initState();
+    AppClipboardHistory.load().then((history) {
+      if (mounted && ref.read(appClipboardHistoryProvider).isEmpty) {
+        ref.read(appClipboardHistoryProvider.notifier).state = history;
+      }
+    });
     final project = ref.read(projectProvider);
     final audioClips = project.effectiveAudioClips;
     final videoClips = project.images.where((i) => i.isVideo).toList();
@@ -79,8 +88,16 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       _selectedTimelineAudioId = audioClips.first.id;
       _useTimelineAudio = true;
       final cached = ref.read(audioTranscriptCacheProvider)[audioClips.first.filePath.toLowerCase()];
-      if (_scriptCtrl.text.isEmpty && cached != null && cached.scriptText.isNotEmpty) {
+      final firstClip = audioClips.first;
+      final firstClipIsFullSource = firstClip.fileStartOffsetMs == 0 &&
+          firstClip.sourceDurationMs != null &&
+          firstClip.durationMs >= firstClip.sourceDurationMs!;
+      if (_scriptCtrl.text.isEmpty &&
+          cached != null &&
+          cached.scriptText.isNotEmpty &&
+          firstClipIsFullSource) {
         _scriptCtrl.text = cached.scriptText;
+        _sharedCacheScriptText = cached.scriptText;
       }
     } else if (videoClips.isNotEmpty) {
       _selectedTimelineAudioId = videoClips.first.id;
@@ -103,6 +120,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             (last.granularity == TimestampGranularity.word ? last.rows : null);
         _tableGranularity = last.granularity;
         _activeAudioPath = last.audioPath;
+        _activeAudioDurationMs = last.audioDurationMs;
+        _activeAudioTimelineStartMs = last.audioTimelineStartMs;
         _scriptCtrl.text = last.scriptText;
         _granularity = last.granularity;
         _formatMode = last.formatMode;
@@ -154,6 +173,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       final text = await File(res.files.single.path!).readAsString();
       setState(() {
         _scriptCtrl.text = text;
+        _sharedCacheScriptText = null;
         _error = null;
       });
     }
@@ -169,8 +189,57 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     return null;
   }
 
+  ({int startMs, int? durationMs, int? totalDurationMs, int timelineStartMs})? get _selectedTimelineSourceRange {
+    if (!_useTimelineAudio) return null;
+    final project = ref.read(projectProvider);
+    final audio = project.effectiveAudioClips
+        .where((clip) => clip.id == _selectedTimelineAudioId)
+        .firstOrNull;
+    if (audio != null) {
+      return (
+        startMs: audio.fileStartOffsetMs,
+        durationMs: audio.durationMs,
+        totalDurationMs: audio.sourceDurationMs,
+        timelineStartMs: audio.startTimelineMs,
+      );
+    }
+    final video = project.images
+        .where((clip) => clip.isVideo && clip.id == _selectedTimelineAudioId)
+        .firstOrNull ?? widget.initialVideoClip;
+    if (video != null) {
+      return (
+        startMs: video.sourceStartOffsetMs,
+        durationMs: video.durationMs,
+        totalDurationMs: video.sourceDurationMs,
+        timelineStartMs: video.startMs,
+      );
+    }
+    return null;
+  }
+
+  bool get _selectedTimelineRangeIsRestricted {
+    final range = _selectedTimelineSourceRange;
+    if (range == null) return false;
+    if (range.totalDurationMs == null) return true;
+    return OfflineSttService.isRestrictedSourceRange(
+      sourceStartOffsetMs: range.startMs,
+      sourceDurationMs: range.durationMs,
+      totalSourceDurationMs: range.totalDurationMs,
+    );
+  }
+
   bool _hasMemoryForAudio(String? audioPath) {
     if (audioPath == null || audioPath.isEmpty) return false;
+    if (_selectedTimelineRangeIsRestricted) {
+      final id = _selectedTimelineAudioId;
+      if (id == null) return false;
+      final selectedClip = ref
+          .read(projectProvider)
+          .effectiveAudioClips
+          .where((clip) => clip.id == id)
+          .firstOrNull;
+      return selectedClip?.wordCues.isNotEmpty ?? false;
+    }
     final key = audioPath.toLowerCase();
     final cached = ref.read(audioTranscriptCacheProvider)[key];
     if (cached != null && cached.wordCues.isNotEmpty) return true;
@@ -205,8 +274,56 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     );
   }
 
+  void _saveWordCuesForSelectedSource({
+    required String audioPath,
+    required String scriptText,
+    required List<AudioWordCue> wordCues,
+  }) {
+    final notifier = ref.read(projectProvider.notifier);
+    if (_selectedTimelineRangeIsRestricted) {
+      final id = _selectedTimelineAudioId;
+      final clip = id == null
+          ? null
+          : ref.read(projectProvider).effectiveAudioClips.where((item) => item.id == id).firstOrNull;
+      if (clip != null) {
+        final sourceOffsetMs = _selectedTimelineSourceRange?.startMs ?? 0;
+        final sourceCues = wordCues
+            .map((cue) => AudioWordCue(
+                  text: cue.text,
+                  startMs: cue.startMs + sourceOffsetMs,
+                  endMs: cue.endMs + sourceOffsetMs,
+                ))
+            .toList();
+        notifier.setAudioClipWordCues(clip.id, scriptText: scriptText, wordCues: sourceCues);
+      }
+      return;
+    }
+
+    final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
+      ref.read(audioTranscriptCacheProvider),
+    );
+    cache[audioPath.toLowerCase()] = (scriptText: scriptText, wordCues: wordCues);
+    ref.read(audioTranscriptCacheProvider.notifier).state = cache;
+    notifier.attachWordCuesForAudioPath(audioPath, scriptText: scriptText, wordCues: wordCues);
+  }
+
   List<AudioWordCue> _resolveWordCuesForCustomise(String? audioPath) {
-    if (audioPath != null) {
+    if (_selectedTimelineRangeIsRestricted) {
+      final id = _selectedTimelineAudioId;
+      final selectedClip = id == null
+          ? null
+          : ref.read(projectProvider).effectiveAudioClips.where((clip) => clip.id == id).firstOrNull;
+      if (selectedClip != null && selectedClip.wordCues.isNotEmpty) {
+        final sourceOffsetMs = _selectedTimelineSourceRange?.startMs ?? 0;
+        return selectedClip.wordCues
+            .map((cue) => AudioWordCue(
+                  text: cue.text,
+                  startMs: cue.startMs - sourceOffsetMs,
+                  endMs: cue.endMs - sourceOffsetMs,
+                ))
+            .toList();
+      }
+    } else if (audioPath != null) {
       final cached = ref.read(audioTranscriptCacheProvider)[audioPath.toLowerCase()];
       if (cached != null && cached.wordCues.isNotEmpty) {
         return cached.wordCues;
@@ -277,6 +394,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         rows: res.rows,
         sentenceRows: res.rows,
         wordRows: _wordRows,
+        audioDurationMs: _activeAudioDurationMs,
+        audioTimelineStartMs: _activeAudioTimelineStartMs,
       );
     }
   }
@@ -293,8 +412,14 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       return;
     }
 
+    final selectedRange = _selectedTimelineSourceRange;
+    final measuredAudioDurationMs = selectedRange?.durationMs ??
+        await AudioProbeService.getAudioDurationMs(audioPath);
+    final audioDurationMs = measuredAudioDurationMs > 0 ? measuredAudioDurationMs : null;
+    final audioTimelineStartMs = selectedRange?.timelineStartMs ?? 0;
+
     final cached = ref.read(audioTranscriptCacheProvider)[audioPath.toLowerCase()];
-    if (cached != null && cached.wordCues.isNotEmpty) {
+    if (!_selectedTimelineRangeIsRestricted && cached != null && cached.wordCues.isNotEmpty) {
       final synced = OfflineSttService.instantSyncWords(cached.wordCues, script);
       if (synced.isNotEmpty) {
         final wordRows = [
@@ -329,9 +454,13 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           rows: instantRows,
           sentenceRows: sentenceRows,
           wordRows: wordRows,
+          audioDurationMs: audioDurationMs,
+          audioTimelineStartMs: audioTimelineStartMs,
         );
         setState(() {
           _isGenerating = false;
+          _activeAudioDurationMs = audioDurationMs;
+          _activeAudioTimelineStartMs = audioTimelineStartMs;
           _rows = instantRows;
           _sentenceRows = sentenceRows;
           _wordRows = wordRows;
@@ -354,6 +483,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         scriptText: script,
         granularity: _granularity,
         highAccuracy: _highAccuracy,
+        sourceStartOffsetMs: selectedRange?.startMs ?? 0,
+        sourceDurationMs: selectedRange?.durationMs,
         onStatus: (s) {
           if (mounted) setState(() => _status = s);
         },
@@ -372,16 +503,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           scriptText: script,
           wordCues: result.wordCues,
         );
-        final cache = Map<String, ({String scriptText, List<AudioWordCue> wordCues})>.from(
-          ref.read(audioTranscriptCacheProvider),
+        _saveWordCuesForSelectedSource(
+          audioPath: audioPath,
+          scriptText: script,
+          wordCues: result.wordCues,
         );
-        cache[audioPath.toLowerCase()] = (scriptText: script, wordCues: result.wordCues);
-        ref.read(audioTranscriptCacheProvider.notifier).state = cache;
-        ref.read(projectProvider.notifier).attachWordCuesForAudioPath(
-              audioPath,
-              scriptText: script,
-              wordCues: result.wordCues,
-            );
         ref.read(lastGeneratedTimestampsProvider.notifier).state = LastGeneratedTimestamps(
           audioPath: audioPath,
           scriptText: script,
@@ -390,9 +516,13 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           rows: result.rows,
           sentenceRows: sentenceRows,
           wordRows: wordRows,
+          audioDurationMs: audioDurationMs,
+          audioTimelineStartMs: audioTimelineStartMs,
         );
         setState(() {
           _isGenerating = false;
+          _activeAudioDurationMs = audioDurationMs;
+          _activeAudioTimelineStartMs = audioTimelineStartMs;
           _rows = result.rows;
           _sentenceRows = sentenceRows;
           _wordRows = wordRows;
@@ -461,8 +591,99 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     }
   }
 
+  int _startTimestampForRow(GeneratedTimestampRow row) =>
+      OfflineTimestampService.rangeStartOneMillisecondBefore(row);
+
+  int _endTimestampForRow(GeneratedTimestampRow row, [List<GeneratedTimestampRow>? rows]) {
+    final sourceRows = rows ?? _rows;
+    if (sourceRows == null) return row.endMs;
+    final index = sourceRows.indexOf(row);
+    if (index < 0) return row.endMs;
+    return OfflineTimestampService.endBeforeNextRowStart(
+      sourceRows,
+      index,
+      audioDurationMs: _activeAudioDurationMs,
+    );
+  }
+
+  String _formatRowTimestamp(GeneratedTimestampRow row, [List<GeneratedTimestampRow>? rows]) {
+    switch (_formatMode) {
+      case TimestampFormatMode.beginningOnly:
+        return TimeParser.formatMilliseconds(_startTimestampForRow(row));
+      case TimestampFormatMode.endingOnly:
+        return TimeParser.formatMilliseconds(_endTimestampForRow(row, rows));
+      case TimestampFormatMode.both:
+        return '${TimeParser.formatMilliseconds(_startTimestampForRow(row))} - '
+            '${TimeParser.formatMilliseconds(_endTimestampForRow(row, rows))}';
+    }
+  }
+
+  void _rememberCopiedText(String text) => AppClipboardHistory.record(ref, text);
+
+  Future<void> _pasteClipboardToScript() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (text == null || text.isEmpty || !mounted) return;
+    setState(() {
+      _scriptCtrl.text = text;
+      _sharedCacheScriptText = null;
+      _error = null;
+    });
+    _rememberCopiedText(text);
+  }
+
+  void _showClipboardHistory() {
+    final history = ref.read(appClipboardHistoryProvider);
+    if (history.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No in-app clipboard history yet. Copy a timestamp or paste text first.')),
+      );
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clipboard History'),
+        content: SizedBox(
+          width: 480,
+          height: 360,
+          child: ListView.separated(
+            itemCount: history.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final text = history[index];
+              return ListTile(
+                dense: true,
+                title: Text(text.replaceAll('\n', '  ·  '), maxLines: 2, overflow: TextOverflow.ellipsis),
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: text));
+                  setState(() {
+                    _scriptCtrl.text = text;
+                    _sharedCacheScriptText = null;
+                  });
+                  Navigator.of(dialogContext).pop();
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              AppClipboardHistory.clear(ref);
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Clear History'),
+          ),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
   void _copySingleRowTimestamp(GeneratedTimestampRow r) {
-    final tsStr = r.formatTimestamp(_formatMode);
+    final tsStr = _formatRowTimestamp(r);
+    _rememberCopiedText(tsStr);
     Clipboard.setData(ClipboardData(text: tsStr));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(duration: const Duration(milliseconds: 1000), content: ThemeGradientMask(role: 'text', child: Text('Copied "$tsStr"'))),
@@ -509,7 +730,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ThemeGradientMask(role: 'button', child: Text(
-                    'Timestamp #${row.index}: ${row.formatTimestamp(_formatMode)}',
+                    'Timestamp #${row.index}: ${_formatRowTimestamp(row)}',
                     style: TextStyle(fontFamily: 'Consolas', fontSize: 12, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
                   )),
                   const SizedBox(height: 12),
@@ -558,19 +779,34 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                     : () {
                         final target = trackAssets.firstWhere((a) => a.id == selectedAssetId);
                         final notifier = ref.read(projectProvider.notifier);
+                        final timelineStartMs = _activeAudioTimelineStartMs;
                         if (_formatMode == TimestampFormatMode.beginningOnly) {
-                          final dur = target.durationMs;
-                          notifier.updateStartTimestamp(target.id, TimeParser.formatStandard(row.startMs));
-                          notifier.updateTimestamp(target.id, TimeParser.formatStandard(row.startMs + dur), recordUndo: false);
+                          final startMs = timelineStartMs + _startTimestampForRow(row);
+                          notifier.updateStartTimestamp(target.id, TimeParser.formatMilliseconds(startMs));
+                          notifier.updateTimestamp(
+                            target.id,
+                            TimeParser.formatMilliseconds(startMs + target.durationMs),
+                            recordUndo: false,
+                          );
                         } else if (_formatMode == TimestampFormatMode.endingOnly) {
-                          notifier.updateTimestamp(target.id, TimeParser.formatStandard(row.endMs));
+                          notifier.updateTimestamp(
+                            target.id,
+                            TimeParser.formatMilliseconds(timelineStartMs + _endTimestampForRow(row)),
+                          );
                         } else {
-                          notifier.updateStartTimestamp(target.id, TimeParser.formatStandard(row.startMs));
-                          notifier.updateTimestamp(target.id, TimeParser.formatStandard(row.endMs), recordUndo: false);
+                          notifier.updateStartTimestamp(
+                            target.id,
+                            TimeParser.formatMilliseconds(timelineStartMs + _startTimestampForRow(row)),
+                          );
+                          notifier.updateTimestamp(
+                            target.id,
+                            TimeParser.formatMilliseconds(timelineStartMs + _endTimestampForRow(row)),
+                            recordUndo: false,
+                          );
                         }
                         Navigator.of(ctx).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Aligned "${target.displayName}" to ${row.formatTimestamp(_formatMode)}'))),
+                          SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Aligned "${target.displayName}" to ${_formatRowTimestamp(row)}'))),
                         );
                       },
                 child: ThemeGradientMask(role: 'text', child: const Text('Align Asset')),
@@ -580,6 +816,25 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         },
       ),
     );
+  }
+
+  void _setFormatMode(TimestampFormatMode mode) {
+    if (_formatMode == mode) return;
+    setState(() => _formatMode = mode);
+    final previous = ref.read(lastGeneratedTimestampsProvider);
+    if (previous != null) {
+      ref.read(lastGeneratedTimestampsProvider.notifier).state = LastGeneratedTimestamps(
+        audioPath: previous.audioPath,
+        scriptText: previous.scriptText,
+        granularity: previous.granularity,
+        formatMode: mode,
+        rows: previous.rows,
+        sentenceRows: previous.sentenceRows,
+        wordRows: previous.wordRows,
+        audioDurationMs: previous.audioDurationMs,
+        audioTimelineStartMs: previous.audioTimelineStartMs,
+      );
+    }
   }
 
   void _setTableGranularity(TimestampGranularity granularity) {
@@ -600,6 +855,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
         rows: nextRows,
         sentenceRows: _sentenceRows,
         wordRows: _wordRows,
+        audioDurationMs: previous.audioDurationMs,
+        audioTimelineStartMs: previous.audioTimelineStartMs,
       );
     }
   }
@@ -607,7 +864,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
   void _copyTimestamps() {
     final rows = _rows;
     if (rows == null || rows.isEmpty) return;
-    final text = rows.map((r) => r.formatTimestamp(_formatMode)).join('\n');
+    final text = rows.map((r) => _formatRowTimestamp(r, rows)).join('\n');
+    _rememberCopiedText(text);
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Copied ${rows.length} timestamp(s) to clipboard!'))),
@@ -626,11 +884,13 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
 
     if (track.type == TrackType.text) {
       for (final r in rows) {
+        final startMs = _activeAudioTimelineStartMs + _startTimestampForRow(r);
+        final endMs = _activeAudioTimelineStartMs + _endTimestampForRow(r, rows);
         notifier.addTextOverlay(TextOverlayItem(
           id: '${DateTime.now().microsecondsSinceEpoch}_${r.index}',
           text: r.text,
-          startMs: r.startMs,
-          durationMs: (r.endMs - r.startMs).clamp(300, 600000),
+          startMs: startMs,
+          durationMs: (endMs - startMs).clamp(1, 600000),
         ));
       }
       Navigator.of(context).pop();
@@ -640,20 +900,37 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
       return;
     }
 
+    final timelineOffsetMs = _activeAudioTimelineStartMs;
     final List<String> lines;
     if (_formatMode == TimestampFormatMode.endingOnly) {
-      // Single ending timestamps -> each clip automatically starts where the previous ended (no gaps)
-      lines = rows.map((r) => TimeParser.formatStandard(r.endMs)).toList();
-    } else if (_formatMode == TimestampFormatMode.beginningOnly) {
-      // Continuous start-to-next-start ranges (no gaps)
+      // Keep clips sequential and make the final asset end at the selected audio clip's end.
       lines = [
         for (int i = 0; i < rows.length; i++)
-          '${TimeParser.formatStandard(rows[i].startMs)} - ${TimeParser.formatStandard(i + 1 < rows.length ? rows[i + 1].startMs : rows[i].endMs)}',
+          if (i == 0)
+            '${TimeParser.formatMilliseconds(timelineOffsetMs)} - '
+                '${TimeParser.formatMilliseconds(timelineOffsetMs + _endTimestampForRow(rows[i], rows))}'
+          else
+            TimeParser.formatMilliseconds(timelineOffsetMs + _endTimestampForRow(rows[i], rows)),
+      ];
+    } else if (_formatMode == TimestampFormatMode.beginningOnly) {
+      lines = [
+        for (int i = 0; i < rows.length; i++)
+          '${TimeParser.formatMilliseconds(timelineOffsetMs + _startTimestampForRow(rows[i]))} - '
+              '${TimeParser.formatMilliseconds(timelineOffsetMs +
+                  (i + 1 < rows.length ? _startTimestampForRow(rows[i + 1]) : _endTimestampForRow(rows[i], rows)))}',
       ];
     } else {
-      lines = rows.map((r) => '${TimeParser.formatStandard(r.startMs)} - ${TimeParser.formatStandard(r.endMs)}').toList();
+      lines = [
+        for (final row in rows)
+          '${TimeParser.formatMilliseconds(timelineOffsetMs + _startTimestampForRow(row))} - '
+              '${TimeParser.formatMilliseconds(timelineOffsetMs + _endTimestampForRow(row, rows))}',
+      ];
     }
-    notifier.applyBulkTimestamps(lines, trackId: trackId);
+    notifier.applyBulkTimestamps(
+      lines,
+      trackId: trackId,
+      snapFinalImageToAudio: false,
+    );
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Applied timestamps to "${track.name}"'))),
@@ -760,7 +1037,18 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                       child: ThemeGradientMask(role: 'text', child: Text('[Video] ${v.displayName} (${TimeParser.formatStandard(v.durationMs)})', style: const TextStyle(fontSize: 11.5))),
                     )),
               ],
-              onChanged: (v) => setState(() => _selectedTimelineAudioId = v),
+              onChanged: (v) {
+                if (v == null) return;
+                setState(() {
+                  _selectedTimelineAudioId = v;
+                  if (_sharedCacheScriptText != null &&
+                      _scriptCtrl.text.trim() == _sharedCacheScriptText!.trim() &&
+                      _selectedTimelineRangeIsRestricted) {
+                    _scriptCtrl.clear();
+                    _sharedCacheScriptText = null;
+                  }
+                });
+              },
             )
           else
             Row(
@@ -794,7 +1082,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               final currentPath = _resolveAudioPath();
               final hasMem = _hasMemoryForAudio(currentPath);
               if (!hasMem || currentPath == null) return const SizedBox.shrink();
-              final wordCount = ref.watch(audioTranscriptCacheProvider)[currentPath.toLowerCase()]?.wordCues.length ?? 0;
+              final wordCount = _selectedTimelineRangeIsRestricted
+                  ? ref.watch(projectProvider).effectiveAudioClips
+                      .where((clip) => clip.id == _selectedTimelineAudioId)
+                      .firstOrNull
+                      ?.wordCues.length ?? 0
+                  : ref.watch(audioTranscriptCacheProvider)[currentPath.toLowerCase()]?.wordCues.length ?? 0;
               return Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -837,10 +1130,27 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               ThemeGradientMask(role: 'secondaryText', child: Text('2. Script (Every Spoken Word)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary))),
-              TextButton.icon(
-                onPressed: _pickScriptFile,
-                icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.upload_file, size: 14, color: Theme.of(context).colorScheme.primary)),
-                label: ThemeGradientMask(role: 'buttonText', child: Text('Upload .txt', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary))),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Paste current clipboard (Ctrl+V or Windows+V)',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _pasteClipboardToScript,
+                    icon: const Icon(Icons.content_paste, size: 16),
+                  ),
+                  IconButton(
+                    tooltip: 'In-app clipboard history',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _showClipboardHistory,
+                    icon: const Icon(Icons.history, size: 17),
+                  ),
+                  TextButton.icon(
+                    onPressed: _pickScriptFile,
+                    icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.upload_file, size: 14, color: Theme.of(context).colorScheme.primary)),
+                    label: ThemeGradientMask(role: 'buttonText', child: Text('Upload .txt', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary))),
+                  ),
+                ],
               ),
             ],
           ),
@@ -883,11 +1193,6 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          ThemeGradientMask(role: 'mutedText', child: Text(
-            'Sentence rules: . ! ? … and explicit line breaks end a sentence; decimals, titles, initials, and e.g./i.e. stay intact. Commas and semicolons do not split.',
-            style: TextStyle(fontSize: 10, color: AppColors.textMuted),
-          )),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -957,7 +1262,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     final rows = _rows!;
     final filteredRows = _searchQuery.trim().isEmpty
         ? rows
-        : rows.where((r) => matchesTimestampSearch(r.text, r.formatTimestamp(_formatMode), _searchQuery)).toList();
+        : rows.where((r) => matchesTimestampSearch(r.text, _formatRowTimestamp(r, rows), _searchQuery)).toList();
     final tsColWidth = _formatMode == TimestampFormatMode.both ? 150.0 : 90.0;
 
     return Column(
@@ -993,6 +1298,11 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                 });
               },
             ),
+            IconButton(
+              tooltip: 'Clipboard history',
+              onPressed: _showClipboardHistory,
+              icon: const Icon(Icons.history, size: 17),
+            ),
             OutlinedButton.icon(
               onPressed: _openCustomise,
               icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.tune_rounded, size: 14, color: Theme.of(context).colorScheme.primary)),
@@ -1006,6 +1316,30 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               },
               icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.arrow_back, size: 14)),
               label: ThemeGradientMask(role: 'buttonText', child: const Text('Back', style: TextStyle(fontSize: 12))),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          children: [
+            ChoiceChip(
+              label: const Text('Range'),
+              selected: _formatMode == TimestampFormatMode.both,
+              onSelected: (_) => _setFormatMode(TimestampFormatMode.both),
+              visualDensity: VisualDensity.compact,
+            ),
+            ChoiceChip(
+              label: const Text('Beginning'),
+              selected: _formatMode == TimestampFormatMode.beginningOnly,
+              onSelected: (_) => _setFormatMode(TimestampFormatMode.beginningOnly),
+              visualDensity: VisualDensity.compact,
+            ),
+            ChoiceChip(
+              label: const Text('Ending'),
+              selected: _formatMode == TimestampFormatMode.endingOnly,
+              onSelected: (_) => _setFormatMode(TimestampFormatMode.endingOnly),
+              visualDensity: VisualDensity.compact,
             ),
           ],
         ),
@@ -1114,7 +1448,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                         width: tsColWidth,
                         child: TextFormField(
                           key: ValueKey('ts_${r.index}_${r.startMs}_${r.endMs}_${_formatMode.name}'),
-                          initialValue: r.formatTimestamp(_formatMode),
+                          initialValue: _formatRowTimestamp(r, rows),
                           style: TextStyle(fontFamily: 'Consolas', fontSize: 11.5, color: AppColors.textPrimary),
                           decoration: InputDecoration(
                             isDense: true,

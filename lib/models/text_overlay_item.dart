@@ -176,8 +176,8 @@ class TextOverlayItem {
   final double emojiScale;
   final List<AudioWordCue> wordTimings;
   final List<TextSpanStyleOverride> spanStyles;
-  final double positionX; // -1.0 to 1.0
-  final double positionY; // -1.0 to 1.0
+  final double positionX; // -3.0 to 3.0 (centre-based, like image layers)
+  final double positionY; // -3.0 to 3.0 (centre-based, like image layers)
   final double scale;
   final double rotation;
   final double opacity;

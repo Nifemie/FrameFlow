@@ -39,9 +39,9 @@ void main() {
       );
       expect(wordRows.length, equals(5));
       expect(wordRows[4].text, equals('FrameFlow.'));
-      expect(wordRows[4].formatTimestamp(TimestampFormatMode.beginningOnly), equals('00:01.72'));
-      expect(wordRows[4].formatTimestamp(TimestampFormatMode.endingOnly), equals('00:02.40'));
-      expect(wordRows[4].formatTimestamp(TimestampFormatMode.both), equals('00:01.72 - 00:02.40'));
+            expect(wordRows[4].formatTimestamp(TimestampFormatMode.beginningOnly), equals('00:01.719'));
+      expect(wordRows[4].formatTimestamp(TimestampFormatMode.endingOnly), equals('00:02.400'));
+      expect(wordRows[4].formatTimestamp(TimestampFormatMode.both), equals('00:01.719 - 00:02.400'));
     });
 
     test('Interpolates unmatched words smoothly between recognized anchors', () {

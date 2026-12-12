@@ -317,7 +317,8 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
 
     return DragTarget<TimelineClipDragPayload>(
       onWillAcceptWithDetails: (details) =>
-          details.data.clips.length == 1 && details.data.primary.id != item.id,
+          details.data.clips.isNotEmpty &&
+          details.data.clips.every((clip) => clip.id != item.id),
       onMove: (details) {
         final box = context.findRenderObject() as RenderBox?;
         if (box != null && box.hasSize && box.size.width > 0) {
@@ -333,7 +334,20 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
         setState(() => _dropSide = 0);
         final dragged = details.data.primary;
         final notifier = ref.read(projectProvider.notifier);
-        if (side == 1) {
+        final duplicate = HardwareKeyboard.instance.isShiftPressed;
+        if (details.data.clips.length > 1) {
+          // Insert the selected clips as one compact block at the target clip.
+          final insertionMs = side == 3 ? item.endMs : item.startMs;
+          notifier.placeClipGroupOnTrack(
+            clips: details.data.clips,
+            primaryClip: dragged,
+            targetTrackId: item.trackId,
+            startMs: insertionMs,
+            groupStartMs: insertionMs,
+            compact: true,
+            duplicate: duplicate,
+          );
+        } else if (side == 1) {
           final dur = dragged.durationMs > 0 ? dragged.durationMs : 5000;
           final targetStart = (item.startMs - dur).clamp(0, 36000000);
           notifier.placeClipOnTrack(
@@ -360,7 +374,15 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
           onExit: (_) => setState(() => _isHovered = false),
           child: Draggable<TimelineClipDragPayload>(
             data: payload,
-            dragAnchorStrategy: childDragAnchorStrategy,
+            dragAnchorStrategy: (draggable, dragContext, globalPosition) {
+              final box = dragContext.findRenderObject()! as RenderBox;
+              final localPosition = box.globalToLocal(globalPosition);
+              payload.pointerOffsetMs =
+                  ((localPosition.dx / pxPerSec) * 1000)
+                      .round()
+                      .clamp(0, item.durationMs);
+              return localPosition;
+            },
             feedback: Material(
               elevation: 8, borderRadius: BorderRadius.circular(4), color: Colors.transparent,
               child: SizedBox(

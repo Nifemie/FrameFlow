@@ -40,6 +40,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
   bool _isEditingInline = false;
   double _dragX = 0.0;
   double _dragY = 0.0;
+  Offset? _lastDragGlobalPosition;
   double _scaleStart = 1.0;
   double _scaleStartDist = 1.0;
   double _rotateStartAngle = 0.0;
@@ -307,9 +308,15 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     final progress = (elapsed / max(1, item.durationMs)).clamp(0.0, 1.0);
 
     return Align(
-      alignment: Alignment(item.positionX, item.positionY),
+      alignment: Alignment.center,
       child: Transform.translate(
-        offset: Offset(offsetX, offsetY),
+        // Centre-based placement, matching image layers and the PNG caption
+        // export: positionX/positionY of 1.0 puts the caption's centre on the
+        // frame edge; values past that carry it outside the frame (up to 3.0).
+        offset: Offset(
+          offsetX + item.positionX * widget.viewportSize.width / 2.0,
+          offsetY + item.positionY * widget.viewportSize.height / 2.0,
+        ),
         child: Transform.rotate(
           angle: rotation,
           child: Transform.scale(
@@ -336,20 +343,24 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                           item: item,
                         ),
                         onDoubleTap: _startInlineEdit,
-                        onPanStart: (_) {
+                        onPanStart: (details) {
                           if (_isEditingInline) return;
                           SelectionHelper.selectTextOverlay(ref, item.id);
                           _dragX = item.positionX;
                           _dragY = item.positionY;
+                          _lastDragGlobalPosition = details.globalPosition;
                           ref.read(projectProvider.notifier).recordSnapshot();
                         },
                         onPanUpdate: (details) {
                           if (_isEditingInline) return;
+                          final previousGlobal = _lastDragGlobalPosition ?? details.globalPosition;
+                          final globalDelta = details.globalPosition - previousGlobal;
+                          _lastDragGlobalPosition = details.globalPosition;
                           final w = widget.viewportSize.width > 50 ? widget.viewportSize.width : 500.0;
                           final h = widget.viewportSize.height > 50 ? widget.viewportSize.height : 300.0;
                           final proposed = Offset(
-                            (_dragX + details.delta.dx / (w / 2.0)).clamp(-1.0, 1.0),
-                            (_dragY + details.delta.dy / (h / 2.0)).clamp(-1.0, 1.0),
+                            (_dragX + globalDelta.dx / (w / 2.0)).clamp(-3.0, 3.0),
+                            (_dragY + globalDelta.dy / (h / 2.0)).clamp(-3.0, 3.0),
                           );
                           final snapped = ref.read(previewGuideGridProvider).snapPosition(
                             proposed,

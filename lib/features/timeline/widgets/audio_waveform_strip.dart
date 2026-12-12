@@ -105,7 +105,13 @@ class AudioWaveformStrip extends ConsumerWidget {
         final path = result.files.single.path!, name = result.files.single.name;
         final dur = await AudioProbeService.getAudioDurationMs(path);
         if (dur > 0) {
-          notifier.addAudioClip(path, name, dur, customStartMs: customStart);
+          notifier.addAudioClip(
+            path,
+            name,
+            dur,
+            customStartMs: customStart,
+            trackId: track?.id ?? 'track_a1',
+          );
           messenger?.showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('🎵 Added "$name"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!'))));
         }
       }
@@ -154,7 +160,13 @@ class AudioWaveformStrip extends ConsumerWidget {
           dur = await AudioProbeService.getAudioDurationMs(picked.filePath);
         }
         if (dur <= 0) dur = 5000;
-        notifier.addAudioClip(picked.filePath, picked.displayName, dur, customStartMs: customStart);
+        notifier.addAudioClip(
+          picked.filePath,
+          picked.displayName,
+          dur,
+          customStartMs: customStart,
+          trackId: track?.id ?? 'track_a1',
+        );
         messenger?.showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('🎵 Added "${picked.displayName}"${customStart != null ? ' at ${TimeParser.formatStandard(customStart)}' : ''}!'))));
       }
     }
@@ -180,6 +192,7 @@ class AudioWaveformStrip extends ConsumerWidget {
             item.displayName,
             dur,
             customStartMs: cursorMs,
+            trackId: track?.id ?? 'track_a1',
           );
       if (cursorMs != null) cursorMs += dur;
     }

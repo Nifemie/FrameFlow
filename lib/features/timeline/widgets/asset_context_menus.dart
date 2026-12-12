@@ -165,6 +165,11 @@ class AssetContextMenus {
     if (!ref.read(selectedClipIdsProvider).contains(item.id)) {
       SelectionHelper.selectImage(ref, item.id);
     }
+    final selectedImageIds = ref.read(selectedClipIdsProvider);
+    final imageTargetIds = selectedImageIds.contains(item.id)
+        ? selectedImageIds
+        : {item.id};
+    final imageSelectionCount = imageTargetIds.length;
     final pastePayload = _imageClipboard(ref);
     final allChangedFields = ImagePropertyCopyService.allChangedFields(item);
     final notifier = ref.read(projectProvider.notifier);
@@ -268,11 +273,11 @@ class AssetContextMenus {
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'delete_gap',
-          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Delete (Keep Blank Space)', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
+          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text(imageSelectionCount > 1 ? 'Delete Selected ($imageSelectionCount, Keep Blank Space)' : 'Delete (Keep Blank Space)', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
         ),
         PopupMenuItem(
           value: 'delete_ripple',
-          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_sweep_outlined, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Ripple Delete (Close Gap)', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
+          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_sweep_outlined, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text(imageSelectionCount > 1 ? 'Ripple Delete Selected ($imageSelectionCount)' : 'Ripple Delete (Close Gap)', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
         ),
       ],
     );
@@ -411,11 +416,13 @@ class AssetContextMenus {
         notifier.toggleAssetMark(item.id);
         break;
       case 'delete_gap':
-        notifier.removeImage(item.id, preserveGap: true);
+        notifier.removeClipsPreservingGaps(imageTargetIds);
         SelectionHelper.clearAll(ref);
         break;
       case 'delete_ripple':
-        notifier.removeImage(item.id, preserveGap: false);
+        for (final id in imageTargetIds) {
+          notifier.removeImage(id, preserveGap: false);
+        }
         SelectionHelper.clearAll(ref);
         break;
     }
@@ -574,7 +581,13 @@ class AssetContextMenus {
     required Offset globalPosition,
     required AudioClipItem clip,
   }) async {
-    SelectionHelper.selectAudioClip(ref, clip.id);
+    if (!ref.read(selectedAudioClipIdsProvider).contains(clip.id)) {
+      SelectionHelper.selectAudioClip(ref, clip.id);
+    }
+    final selectedAudioIds = ref.read(selectedAudioClipIdsProvider);
+    final audioTargetIds = selectedAudioIds.contains(clip.id)
+        ? selectedAudioIds
+        : {clip.id};
     final notifier = ref.read(projectProvider.notifier);
     final playhead = ref.read(playheadPositionProvider);
     final cachedEntry = ref.read(audioTranscriptCacheProvider)[clip.filePath.toLowerCase()];
@@ -673,7 +686,7 @@ class AssetContextMenus {
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'delete',
-          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text('Delete Audio Clip', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
+          child: Row(children: [ThemeGradientMask(role: 'error', child: Icon(Icons.delete_outline, size: 15, color: AppColors.errorRed)), SizedBox(width: 8), ThemeGradientMask(role: 'error', child: Text(audioTargetIds.length > 1 ? 'Delete Selected Audio (${audioTargetIds.length})' : 'Delete Audio Clip', style: TextStyle(fontSize: 12, color: AppColors.errorRed)))]),
         ),
       ],
     );
@@ -758,7 +771,9 @@ class AssetContextMenus {
         notifier.toggleAssetMark(clip.id);
         break;
       case 'delete':
-        notifier.deleteAudioClip(clip.id);
+        for (final id in audioTargetIds) {
+          notifier.deleteAudioClip(id);
+        }
         SelectionHelper.clearAll(ref);
         break;
     }

@@ -87,7 +87,7 @@ class PreviewGuideGrid {
     final centerPx = extent * 0.5 + value * extent * 0.5;
     final snappedPx = (centerPx / stepPx).round() * stepPx;
     return ((snappedPx - extent * 0.5) * 2.0 / extent)
-        .clamp(-2.0, 2.0)
+        .clamp(-3.0, 3.0)
         .toDouble();
   }
 
