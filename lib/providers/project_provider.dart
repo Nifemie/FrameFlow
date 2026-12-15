@@ -1457,8 +1457,14 @@ class ProjectNotifier extends StateNotifier<Project> {
     // delete options doesnt work on text / caption timeline".
     final firstTextTrackId =
         current.where((t) => t.type == TrackType.text).firstOrNull?.id;
-    final dropsUntrackedTexts =
-        target?.type == TrackType.text && trackId == firstTextTrackId;
+    // v30: "delete button on the left track dont work for the whole caption" -
+    // the deleted text track must take ALL of its captions with it: the ones
+    // pinned to it (trackId match, handled below) AND the generated ones
+    // (trackId == null) that live on the first text track or on the last text
+    // track standing - otherwise they survive and the track auto-reappears.
+    final textTrackRemains = filtered.any((t) => t.type == TrackType.text);
+    final dropsUntrackedTexts = trackId == firstTextTrackId ||
+        (target?.type == TrackType.text && !textTrackRemains);
     state = state.copyWith(
       tracks: updatedTracks,
       images: state.images.where((i) => i.trackId != trackId).toList(),

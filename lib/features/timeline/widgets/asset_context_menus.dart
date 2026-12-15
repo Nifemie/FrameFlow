@@ -487,6 +487,14 @@ class AssetContextMenus {
             ]),
           ),
         PopupMenuItem(
+          value: 'apply_settings_all',
+          child: Row(children: [
+            ThemeGradientMask(role: 'button', child: Icon(Icons.format_paint_outlined, size: 15, color: Theme.of(context).colorScheme.primary)),
+            const SizedBox(width: 8),
+            ThemeGradientMask(role: 'text', child: Text('Apply Settings / Effects to All Captions', style: TextStyle(fontSize: 12, color: AppColors.textPrimary))),
+          ]),
+        ),
+        PopupMenuItem(
           value: 'edit_time',
           child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.schedule, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Change Start / Duration...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
@@ -525,6 +533,34 @@ class AssetContextMenus {
         notifier.deleteTextOverlay(item.id);
       }
       SelectionHelper.clearAll(ref);
+      return;
+    }
+    // v30: "when i right click ... i should get option to apply setting/effects
+    // to all captions. and it affects all caption on that timeline" - copy this
+    // caption's full settings / effects onto every caption on its own track.
+    // Needs no context, so it runs even if the menu's opener unmounted.
+    if (selected == 'apply_settings_all') {
+      final project = ref.read(projectProvider);
+      final firstTextTrackId = project.effectiveTracks
+          .where((t) => t.type == TrackType.text)
+          .firstOrNull
+          ?.id;
+      String laneOf(TextOverlayItem o) => o.trackId ?? firstTextTrackId ?? '';
+      final sourceLane = laneOf(item);
+      final snapshot = PropertyCopyService.allTextFields(item);
+      final updates = <String, TextOverlayItem>{};
+      for (final t in project.textOverlays) {
+        if (t.id == item.id || laneOf(t) != sourceLane) continue;
+        updates[t.id] = PropertyCopyService.applyTextFields(t, snapshot);
+      }
+      if (updates.isNotEmpty) {
+        notifier.updateTextOverlaysById(updates);
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Applied settings to ${updates.length} caption${updates.length == 1 ? '' : 's'}')),
+        );
+      }
       return;
     }
     if (!context.mounted) return;
@@ -1018,7 +1054,16 @@ class AssetContextMenus {
       ],
     );
 
-    if (!context.mounted || selected == null) return;
+    if (selected == null) return;
+    // v30: deleting a track needs no context - run it even if the widget that
+    // opened the menu unmounted while it was open ("delete button on the left
+    // track dont work for the whole caption, also delete on right click of the
+    // track didnt work as well" - the same guard bug v28 fixed for captions).
+    if (selected == 'delete_track') {
+      notifier.removeTrack(track.id);
+      return;
+    }
+    if (!context.mounted) return;
     switch (selected) {
       case 'fill_empty_text':
         onFillEmptyWithText?.call();
@@ -1112,9 +1157,6 @@ class AssetContextMenus {
         } else {
           VideoPlaybackEngine.setVolume(willBeMuted ? 0.0 : 100.0);
         }
-        break;
-      case 'delete_track':
-        notifier.removeTrack(track.id);
         break;
     }
   }

@@ -140,6 +140,30 @@ class PropertyCopyService {
     return result;
   }
 
+  /// v30: a FULL settings / effects snapshot - every field's CURRENT value,
+  /// not just what differs from the defaults ("apply settings/effects to all
+  /// captions": a size or position set back to its default value must still
+  /// propagate). Content, timing, identity and track placement stay out.
+  static Map<String, dynamic> allTextFields(TextOverlayItem item) {
+    final current = item.toJson();
+    final result = <String, dynamic>{};
+    for (final section in const [
+      'Typography & Layout',
+      'Caption Style & Action Word',
+      'Background & Effects',
+      'Animation & Timing',
+    ]) {
+      for (final key in _textFieldsBySection[section] ?? const <String>[]) {
+        if (current.containsKey(key)) result[key] = current[key];
+      }
+    }
+    if (item.spanStyles.isNotEmpty) {
+      result['spanStyles'] =
+          item.spanStyles.map((style) => style.toJson()).toList();
+    }
+    return result;
+  }
+
   static TextOverlayItem applyTextFields(
     TextOverlayItem target,
     Map<String, dynamic> changedFields,
