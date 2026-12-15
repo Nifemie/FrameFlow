@@ -975,6 +975,58 @@ class ProjectNotifier extends StateNotifier<Project> {
   }
 
   void duplicateImage(String imageId) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: ClipEditingService.duplicateClip(images: state.images, clipId: imageId, voiceOverDurationMs: state.voiceOver?.durationMs)); }
+
+  /// Duplicates audio clips (Duplicate menu / Ctrl+D / Shift+drag).
+  /// Returns the ids of the newly created copies.
+  List<String> duplicateAudioClips(
+    List<String> clipIds, {
+    bool placeAfterOriginal = true,
+  }) {
+    _undoRedo.recordSnapshot(state);
+    final base = state.audioClips.isNotEmpty
+        ? state.audioClips
+        : state.effectiveAudioClips;
+    if (base.isEmpty || clipIds.isEmpty) return const [];
+    final before = {for (final c in base) c.id};
+    final updated = AudioEditingService.duplicateClips(
+      clips: base,
+      clipIds: clipIds,
+      placeAfterOriginal: placeAfterOriginal,
+    );
+    state = state.copyWith(audioClips: updated);
+    return [for (final c in updated) if (!before.contains(c.id)) c.id];
+  }
+
+  /// Settles freshly placed clips next to their neighbours (no overlaps).
+  void resolveAudioOverlaps(List<String> clipIds) {
+    if (clipIds.isEmpty) return;
+    final clips = state.audioClips.isNotEmpty
+        ? state.audioClips
+        : state.effectiveAudioClips;
+    final pushed = AudioEditingService.pushPastOverlaps(clips, clipIds);
+    for (var i = 0; i < clips.length; i++) {
+      if (clips[i].startTimelineMs != pushed[i].startTimelineMs) {
+        state = state.copyWith(audioClips: pushed);
+        return;
+      }
+    }
+  }
+
+  /// Moves audio clips onto another track (used when a Shift+drag leaves the
+  /// clip's lane and a new audio track is created to hold the copies).
+  void setAudioClipsTrack(List<String> clipIds, String trackId) {
+    if (clipIds.isEmpty) return;
+    _undoRedo.recordSnapshot(state);
+    final clips = state.audioClips.isNotEmpty
+        ? state.audioClips
+        : state.effectiveAudioClips;
+    state = state.copyWith(
+      audioClips: [
+        for (final c in clips)
+          clipIds.contains(c.id) ? c.copyWith(trackId: trackId) : c,
+      ],
+    );
+  }
   void updateFitMode(String imageId, ImageFitMode mode) { _undoRedo.recordSnapshot(state); state = state.copyWith(images: state.images.map((img) => img.id == imageId ? img.copyWith(fitMode: mode) : img).toList()); }
 
   void setVoiceOver(VoiceOver voiceOver) {
@@ -1219,7 +1271,9 @@ class ProjectNotifier extends StateNotifier<Project> {
   void deleteAudioClip(String clipId) {
     _undoRedo.recordSnapshot(state);
     final clips = state.audioClips.isNotEmpty ? state.audioClips : state.effectiveAudioClips;
-    final res = AudioEditingService.deleteAudioClip(clips: clips, clipId: clipId);
+    // Clip-scoped delete: removing one clip must never move the others
+    // (or re-stack clips on other tracks).
+    final res = AudioEditingService.deleteAudioClip(clips: clips, clipId: clipId, ripple: false);
     state = state.copyWith(
       audioClips: res,
       voiceOver: res.isNotEmpty ? VoiceOver(filePath: res.first.filePath, fileName: res.first.fileName, durationMs: res.fold<int>(0, (s, c) => s + c.durationMs)) : null,
@@ -1397,13 +1451,26 @@ class ProjectNotifier extends StateNotifier<Project> {
         ? [for (int i = 0; i < filtered.length; i++) filtered[i].copyWith(orderIndex: i)]
         : current;
     final isAudio = target?.type == TrackType.audio;
-    final isText = target?.type == TrackType.text;
+    // v28: generated captions carry trackId == null and belong to the FIRST
+    // text track (the same rule the timeline strip uses to show them there).
+    // "Delete / Clear Timeline" on that track must delete them too - "the
+    // delete options doesnt work on text / caption timeline".
+    final firstTextTrackId =
+        current.where((t) => t.type == TrackType.text).firstOrNull?.id;
+    final dropsUntrackedTexts =
+        target?.type == TrackType.text && trackId == firstTextTrackId;
     state = state.copyWith(
       tracks: updatedTracks,
       images: state.images.where((i) => i.trackId != trackId).toList(),
-      audioClips: isAudio ? const [] : state.audioClips,
-      clearVoiceOver: isAudio,
-      textOverlays: isText ? const [] : state.textOverlays,
+      // Clip-scoped removal: only the deleted track's clips go, never the
+      // ones sitting on the other audio tracks.
+      audioClips: state.audioClips.where((c) => c.trackId != trackId).toList(),
+      clearVoiceOver: isAudio && state.audioClips.every((c) => c.trackId == trackId),
+      textOverlays: state.textOverlays
+          .where((t) =>
+              t.trackId != trackId &&
+              !(dropsUntrackedTexts && t.trackId == null))
+          .toList(),
     );
   }
 

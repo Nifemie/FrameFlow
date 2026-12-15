@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../models/gradient_spec.dart';
 import '../models/text_overlay_item.dart';
+import 'caption_timing_helper.dart';
 import 'emoji_text_helper.dart';
 
 class RenderedCaptionSlice {
@@ -20,6 +21,11 @@ class RenderedCaptionSlice {
   final TextAnimationType animationType;
   final int animInMs;
   final int animOutMs;
+  // v23: the caption's own window, so the exporter can run the style's
+  // entrance/exit across the whole caption (time-stretched to its length)
+  // instead of re-triggering the animation on every word slice.
+  final int animAnchorStartMs;
+  final int animAnchorEndMs;
 
   const RenderedCaptionSlice({
     required this.pngPath,
@@ -32,6 +38,8 @@ class RenderedCaptionSlice {
     required this.animationType,
     required this.animInMs,
     required this.animOutMs,
+    required this.animAnchorStartMs,
+    required this.animAnchorEndMs,
   });
 }
 
@@ -64,6 +72,11 @@ class CaptionPngRenderer {
     final slices = <RenderedCaptionSlice>[];
     final scale = videoHeight / 360.0;
     int fileCounter = 0;
+    // v24: per-caption sentence-animation envelopes - the pop in starts
+    // before the first word and the pop out runs past the last one, paced by
+    // the gaps around each block (resolveAnimEnvelopes). One entrance and one
+    // exit per block.
+    final envelopes = CaptionTimingHelper.resolveAnimEnvelopes(overlays);
 
     for (final item in overlays) {
       final raw = item.isUppercase
@@ -71,6 +84,20 @@ class CaptionPngRenderer {
           : (item.isLowercase ? item.text.toLowerCase() : item.text);
       if (raw.trim().isEmpty) continue;
       if (item.opacity <= 0.001) continue;
+      final env = envelopes[item.id];
+      final envInStart = env?.inStartMs ?? item.startMs;
+      final envInEnd = env?.inEndMs ?? item.startMs;
+      final envOutStart = env?.outStartMs ?? item.endMs;
+      final envOutEnd = env?.outEndMs ?? item.endMs;
+      // v22: the exported video obeys the same silencer rule as the preview -
+      // captions show only during spoken spans, never in wordless pauses.
+      // v24: the anim windows before the first word and after the last word
+      // ARE the sentence animation, so they show even outside the spans.
+      final visSpans = <(int, int)>[
+        if (envInStart < item.startMs) (envInStart, item.startMs),
+        ...CaptionTimingHelper.speechVisibilitySpans(item),
+        if (envOutEnd > item.endMs) (item.endMs, envOutEnd),
+      ];
 
       final matches = RegExp(r'\S+').allMatches(raw).toList();
       final isWordByWord = item.layoutMode == CaptionLayoutMode.singleWord ||
@@ -79,25 +106,104 @@ class CaptionPngRenderer {
           item.effectMode == CaptionEffectMode.wordChips ||
           item.effectMode == CaptionEffectMode.underlineSweep ||
           item.effectMode == CaptionEffectMode.progressBar;
+      // v23: display cues give every visible word its own strictly-increasing
+      // slot, so the exported active word can never skip (equal/clustered
+      // onsets starved earlier words; count mismatches clamped trailing ones).
+      final displayCues = item.wordTimings.isNotEmpty
+          ? CaptionTimingHelper.buildDisplayWordCues(item, matches.length)
+          : item.wordTimings;
 
-      if (isWordByWord && matches.isNotEmpty) {
+      if (isWordByWord && displayCues.isNotEmpty && matches.isNotEmpty) {
+        // v21: the full text is on screen from the box start (the pre-v20
+        // look), and only the action-word accent changes - exactly at each
+        // cue onset. Slices tile at onsets and cue ends so every accent flip
+        // lands on its exact cue time in the exported video too.
+        final timedWordCount = min(matches.length, displayCues.length);
+        final bounds = <int>{envInStart, envOutEnd, item.startMs, item.endMs};
+        for (int i = 0; i < timedWordCount; i++) {
+          bounds.add(displayCues[i].startMs.clamp(item.startMs, item.endMs));
+          bounds.add(displayCues[i].endMs.clamp(item.startMs, item.endMs));
+        }
+        final pts = bounds.toList()..sort();
+        for (int k = 0; k + 1 < pts.length; k++) {
+          final ws = pts[k];
+          final we = pts[k + 1];
+          if (we <= ws) continue;
+          // v24: before the first cue onset no word is active yet - the pop
+          // in runs first, then "the action word instantly picks up the first
+          // said word".
+          int activeIdx = -1;
+          for (int i = 0; i < timedWordCount; i++) {
+            if (displayCues[i].startMs <= ws) {
+              activeIdx = i;
+            } else {
+              break;
+            }
+          }
+          for (final (segStart, segEnd) in _clipToSpeech(visSpans, ws, we)) {
+            final slice = await _renderState(
+              item: item,
+              rawText: raw,
+              matches: matches,
+              activeIdx: activeIdx < 0 ? -1 : activeIdx.clamp(0, matches.length - 1),
+              progress: (max(0, activeIdx) + 0.5) / max(1, matches.length),
+              startMs: segStart,
+              endMs: segEnd,
+              animInStartMs: envInStart,
+              animInEndMs: envInEnd,
+              animOutStartMs: envOutStart,
+              animOutEndMs: envOutEnd,
+              videoWidth: videoWidth,
+              videoHeight: videoHeight,
+              scale: scale,
+              outPath: '${tempDir.path}\\cap_${fileCounter++}.png',
+            );
+            if (slice != null) slices.add(slice);
+          }
+        }
+      } else if (isWordByWord && matches.isNotEmpty) {
         final words = matches.map((m) => m.group(0)!).toList();
+        // v24: the sentence animation covers the whole block - lead-in pop in
+        // before the first word (no active word yet) and pop out after the
+        // last one (the last word keeps its accent until the box leaves).
+        if (envInStart < item.startMs) {
+          for (final (segStart, segEnd) in _clipToSpeech(visSpans, envInStart, item.startMs)) {
+            final slice = await _renderState(
+              item: item,
+              rawText: raw,
+              matches: matches,
+              activeIdx: -1,
+              progress: 0,
+              startMs: segStart,
+              endMs: segEnd,
+              animInStartMs: envInStart,
+              animInEndMs: envInEnd,
+              animOutStartMs: envOutStart,
+              animOutEndMs: envOutEnd,
+              videoWidth: videoWidth,
+              videoHeight: videoHeight,
+              scale: scale,
+              outPath: '${tempDir.path}\\cap_${fileCounter++}.png',
+            );
+            if (slice != null) slices.add(slice);
+          }
+        }
         for (int i = 0; i < words.length; i++) {
           int ws;
           int we;
-          if (item.wordTimings.isNotEmpty) {
+          if (displayCues.isNotEmpty) {
             // Keep the exported active word in sync with the preview: a word
             // remains active through its cue end, and the next state begins
             // there. Using cue starts here can overlap captions when ASR cues
             // overlap or leave a gap at the beginning of the overlay.
-            final timedWordCount = min(words.length, item.wordTimings.length);
+            final timedWordCount = min(words.length, displayCues.length);
             if (i >= timedWordCount) break;
             ws = i == 0
                 ? item.startMs
-                : item.wordTimings[i - 1].endMs.clamp(item.startMs, item.endMs);
+                : displayCues[i - 1].endMs.clamp(item.startMs, item.endMs);
             we = i == timedWordCount - 1
                 ? item.endMs
-                : item.wordTimings[i].endMs.clamp(ws, item.endMs);
+                : displayCues[i].endMs.clamp(ws, item.endMs);
           } else {
             final seg = item.durationMs / words.length;
             ws = item.startMs + (i * seg).round();
@@ -107,14 +213,63 @@ class CaptionPngRenderer {
           }
           if (we <= ws) continue;
 
+          for (final (segStart, segEnd) in _clipToSpeech(visSpans, ws, we)) {
+            final slice = await _renderState(
+              item: item,
+              rawText: raw,
+              matches: matches,
+              activeIdx: i,
+              progress: (i + 0.5) / words.length,
+              startMs: segStart,
+              endMs: segEnd,
+              animInStartMs: envInStart,
+              animInEndMs: envInEnd,
+              animOutStartMs: envOutStart,
+              animOutEndMs: envOutEnd,
+              videoWidth: videoWidth,
+              videoHeight: videoHeight,
+              scale: scale,
+              outPath: '${tempDir.path}\\cap_${fileCounter++}.png',
+            );
+            if (slice != null) slices.add(slice);
+          }
+        }
+        if (envOutEnd > item.endMs) {
+          for (final (segStart, segEnd) in _clipToSpeech(visSpans, item.endMs, envOutEnd)) {
+            final slice = await _renderState(
+              item: item,
+              rawText: raw,
+              matches: matches,
+              activeIdx: max(0, words.length - 1),
+              progress: 1,
+              startMs: segStart,
+              endMs: segEnd,
+              animInStartMs: envInStart,
+              animInEndMs: envInEnd,
+              animOutStartMs: envOutStart,
+              animOutEndMs: envOutEnd,
+              videoWidth: videoWidth,
+              videoHeight: videoHeight,
+              scale: scale,
+              outPath: '${tempDir.path}\\cap_${fileCounter++}.png',
+            );
+            if (slice != null) slices.add(slice);
+          }
+        }
+      } else {
+        for (final (segStart, segEnd) in _clipToSpeech(visSpans, envInStart, envOutEnd)) {
           final slice = await _renderState(
             item: item,
             rawText: raw,
             matches: matches,
-            activeIdx: i,
-            progress: (i + 0.5) / words.length,
-            startMs: ws,
-            endMs: we,
+            activeIdx: 0,
+            progress: 0.5,
+            startMs: segStart,
+            endMs: segEnd,
+            animInStartMs: envInStart,
+            animInEndMs: envInEnd,
+            animOutStartMs: envOutStart,
+            animOutEndMs: envOutEnd,
             videoWidth: videoWidth,
             videoHeight: videoHeight,
             scale: scale,
@@ -122,24 +277,39 @@ class CaptionPngRenderer {
           );
           if (slice != null) slices.add(slice);
         }
-      } else {
-        final slice = await _renderState(
-          item: item,
-          rawText: raw,
-          matches: matches,
-          activeIdx: 0,
-          progress: 0.5,
-          startMs: item.startMs,
-          endMs: item.endMs,
-          videoWidth: videoWidth,
-          videoHeight: videoHeight,
-          scale: scale,
-          outPath: '${tempDir.path}\\cap_${fileCounter++}.png',
-        );
-        if (slice != null) slices.add(slice);
       }
     }
     return slices;
+  }
+
+  /// v22: intersects a candidate slice window with the item's spoken spans,
+  /// so a caption PNG is only ever shown while words are actually being said.
+  /// Windows in wordless pauses disappear entirely.
+  static List<(int, int)> _clipToSpeech(
+    List<(int startMs, int endMs)> visSpans,
+    int ws,
+    int we,
+  ) {
+    final out = <(int, int)>[];
+    for (final (s, e) in visSpans) {
+      final a = max(ws, s);
+      final b = min(we, e);
+      if (b > a) out.add((a, b));
+    }
+    // v25: touching pieces are ONE continuous appearance - the sentence-
+    // animation windows abut the spoken spans, and a caption that is visible
+    // without interruption must render as a single slice ("the whole block
+    // ... will pop in and pop out", one piece). Real pauses (>= the 100 ms
+    // rule inside speechVisibilitySpans) still split and stay blank.
+    final merged = <(int, int)>[];
+    for (final seg in out) {
+      if (merged.isNotEmpty && seg.$1 <= merged.last.$2) {
+        merged[merged.length - 1] = (merged.last.$1, max(merged.last.$2, seg.$2));
+      } else {
+        merged.add(seg);
+      }
+    }
+    return merged;
   }
 
   static Future<RenderedCaptionSlice?> _renderState({
@@ -150,6 +320,10 @@ class CaptionPngRenderer {
     required double progress,
     required int startMs,
     required int endMs,
+    required int animInStartMs,
+    required int animInEndMs,
+    required int animOutStartMs,
+    required int animOutEndMs,
     required int videoWidth,
     required int videoHeight,
     required double scale,
@@ -164,7 +338,10 @@ class CaptionPngRenderer {
     final words = matches.map((m) => m.group(0)!).toList();
     final isSingleWord = item.layoutMode == CaptionLayoutMode.singleWord && words.isNotEmpty;
     final indices = isSingleWord
-        ? [activeIdx.clamp(0, words.length - 1)]
+        // v24: during the pop-in (activeIdx == -1) the first word shows
+        // unaccented; "the action word instantly picks up the first said
+        // word" at its onset.
+        ? [activeIdx < 0 ? 0 : activeIdx.clamp(0, words.length - 1)]
         : List.generate(words.length, (i) => i);
 
     if (indices.isEmpty) return null;
@@ -390,7 +567,7 @@ class CaptionPngRenderer {
       for (final wi in line) {
         final wb = wordBoxes[wi]!;
         final wy = curY + (lh - wb.height) / 2.0;
-        if (wb.chipColor != null) {
+        if (wb.chipColor != null && wb.wordOp > 0.001) {
           canvas.drawRRect(
             RRect.fromRectAndRadius(
               Rect.fromLTWH(curX, wy, wb.width, wb.height),
@@ -500,6 +677,12 @@ class CaptionPngRenderer {
     final posX = (centerX - totalW / 2.0).round();
     final posY = (centerY - totalH / 2.0).round();
 
+    // v24: the slice carries the sentence-animation envelope (the pop in
+    // starts before the first word and the pop out runs past the last one),
+    // so the exporter plays ONE entrance and ONE exit across the whole block
+    // instead of re-triggering them on every word slice. The timings are the
+    // envelope's own windows: entrance [animInStartMs, animInEndMs], exit
+    // [animOutStartMs, animOutEndMs].
     return RenderedCaptionSlice(
       pngPath: outPath,
       startMs: startMs,
@@ -509,8 +692,10 @@ class CaptionPngRenderer {
       width: totalW,
       height: totalH,
       animationType: item.animationType,
-      animInMs: item.animationDurationMs,
-      animOutMs: item.animationOutDurationMs,
+      animInMs: max(1, animInEndMs - animInStartMs),
+      animOutMs: max(1, animOutEndMs - animOutStartMs),
+      animAnchorStartMs: animInStartMs,
+      animAnchorEndMs: animOutEndMs,
     );
   }
 

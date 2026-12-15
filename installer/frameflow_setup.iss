@@ -43,6 +43,7 @@ Source: "..\assets\bin\ggml-tiny.en.bin"; DestDir: "{app}\assets\bin"; Flags: ig
 Source: "..\assets\bin\ggml-base.en.bin"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
 Source: "..\assets\bin\ggml-small.en-q5_1.bin"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
 Source: "..\assets\bin\ggml-medium.en-q5_0.bin"; DestDir: "{app}\assets\bin"; Flags: ignoreversion
+Source: "vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
@@ -55,4 +56,5 @@ Root: HKCR; Subkey: "FrameFlow.Project\DefaultIcon"; ValueType: string; ValueNam
 Root: HKCR; Subkey: "FrameFlow.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
 
 [Run]
+Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing Microsoft Visual C++ Runtime..."
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

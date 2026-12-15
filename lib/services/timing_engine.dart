@@ -48,7 +48,10 @@ class TimingEngine {
       } else if (parsedUserEnd != null) {
         if (parsedUserEnd <= startMs) {
           validationError = 'End time must be after start time (${TimeParser.formatDetailed(startMs)})';
-          endMs = startMs + (item.durationMs > 0 ? item.durationMs : defaultImageDurationMs);
+          // A picked end is authoritative even when the window is tiny: a
+          // 2 ms window must take 2 ms. Never fall back to the clip's old
+          // duration here - that pushed every later clip late (the ripple).
+          endMs = startMs + 1;
         } else {
           endMs = parsedUserEnd;
         }

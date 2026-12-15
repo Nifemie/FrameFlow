@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/supabase_config.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/app_snack_messenger.dart';
 import 'features/auth/auth_gate.dart';
 import 'providers/theme_provider.dart';
 import 'services/caption_presets_library.dart';
@@ -80,6 +81,8 @@ class FrameFlowApp extends ConsumerWidget {
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.fromStudioColors(studioTheme),
+      // Every notification gets a cancel (X) icon, just like Save Now.
+      builder: (context, child) => AppSnackMessenger(child: child ?? const SizedBox.shrink()),
       home: const AuthGate(),
     );
   }

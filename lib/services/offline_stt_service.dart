@@ -11,6 +11,7 @@ import '../core/utils/time_parser.dart';
 import '../models/audio_clip_item.dart';
 import '../models/text_overlay_item.dart';
 import 'caption_presets_library.dart';
+import 'caption_timing_helper.dart';
 import 'ffmpeg_service.dart';
 import 'offline_timestamp_service.dart';
 import 'silence_boundary_aligner.dart';
@@ -384,14 +385,33 @@ class OfflineSttService {
         fullWavPath,
         snappedWords,
         sourceStartOffsetMs,
+        // v23: the backward search is bounded by the user's own nudge rule
+        // ("word cues nudged <= ~0.1s to real sound") - 150 ms could pull a
+        // caption's first word across the silence into the previous
+        // sentence's tail and flash the box early.
+        searchBeforeMs: 100,
+        searchAfterMs: 100,
+      );
+      final acousticCues = await _refineWordEndsFromPcm(
+        fullWavPath,
+        acousticStarts,
+        sourceStartOffsetMs,
       );
       final pcmSilences = await SilenceBoundaryAligner.detectSilencesFromWav(
         fullWavPath,
         minSilenceMs: 100,
         offsetMs: sourceStartOffsetMs,
       );
-      final alignedWords = OfflineTimestampService.normalizeAudioWordCues(
-        SilenceBoundaryAligner.alignWordCues(acousticStarts, pcmSilences),
+      final alignedWords = CaptionTimingHelper.nonOverlappingWordCues(
+        CaptionTimingHelper.trimCueEndsAtSilence(
+          SilenceBoundaryAligner.repairDegenerateWordCues(
+            OfflineTimestampService.normalizeAudioWordCues(
+              SilenceBoundaryAligner.alignWordCues(acousticCues, pcmSilences),
+            ),
+            pcmSilences,
+          ),
+          pcmSilences,
+        ),
       );
 
       // Group word cues into clean sentence/line segments if whisper-cli -ml 1
@@ -538,11 +558,32 @@ class OfflineSttService {
   static Future<List<AudioWordCue>> _refineWordStartsFromPcm(
     String wavPath,
     List<AudioWordCue> words,
+    int offsetMs, {
+    int searchBeforeMs = 90,
+    int searchAfterMs = 55,
+  }) async {
+    try {
+      final bytes = await File(wavPath).readAsBytes();
+      return SilenceBoundaryAligner.refineWordStartsFromPcmBytes(
+        words,
+        bytes,
+        offsetMs: offsetMs,
+        searchBeforeMs: searchBeforeMs,
+        searchAfterMs: searchAfterMs,
+      );
+    } catch (_) {
+      return words;
+    }
+  }
+
+  static Future<List<AudioWordCue>> _refineWordEndsFromPcm(
+    String wavPath,
+    List<AudioWordCue> words,
     int offsetMs,
   ) async {
     try {
       final bytes = await File(wavPath).readAsBytes();
-      return SilenceBoundaryAligner.refineWordStartsFromPcmBytes(
+      return SilenceBoundaryAligner.refineWordEndsFromPcmBytes(
         words,
         bytes,
         offsetMs: offsetMs,
@@ -715,13 +756,23 @@ class OfflineSttService {
           text: captions[i].text,
         ),
     ]);
-    return [
-      for (int i = 0; i < captions.length; i++)
-        captions[i].copyWith(
-          startMs: rows[i].startMs,
-          durationMs: max(1, rows[i].endMs - rows[i].startMs),
-        ),
-    ];
+    final out = <TextOverlayItem>[];
+    for (int i = 0; i < captions.length; i++) {
+      // v22: "places with no words should not show captions" - a caption ends
+      // where its own words end (the true spoken end) and never lingers into
+      // the silence before the next one. The 1 ms rule now only guards
+      // against overlapping the next caption's first frame.
+      final wordEnd = captions[i].wordTimings.isNotEmpty
+          ? captions[i].wordTimings.last.endMs
+          : captions[i].startMs + captions[i].durationMs;
+      final overlapLimit =
+          i + 1 < rows.length ? rows[i + 1].startMs - 1 : wordEnd;
+      out.add(captions[i].copyWith(
+        startMs: rows[i].startMs,
+        durationMs: max(1, min(wordEnd, overlapLimit) - rows[i].startMs),
+      ));
+    }
+    return out;
   }
 
   static List<SttLineSegment> _normalizeSentenceSegments(
@@ -968,61 +1019,128 @@ class OfflineSttService {
     if (normalizedWords.isEmpty) return const [];
     final perCaption = (customWordsPerCaption ?? preset.wordsPerCaption).clamp(1, 14);
     final hasMax = maxDurationMs != null && maxDurationMs > 0;
+    final usable = <AudioWordCue>[
+      for (final w in normalizedWords)
+        if (!(hasMax && (w.startMs - sourceStartOffsetMs) >= maxDurationMs)) w,
+    ];
+
     final captions = <TextOverlayItem>[];
-
-    final chunk = <AudioWordCue>[];
-    void flush() {
-      if (chunk.isEmpty) return;
+    for (final chunk in groupCaptionWords(usable, perCaption)) {
       final text = chunk.map((w) => w.text).join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-      if (text.isNotEmpty) {
-        int relStart = max(0, chunk.first.startMs - sourceStartOffsetMs);
-        int relEnd = max(relStart + 120, chunk.last.endMs - sourceStartOffsetMs);
-        if (hasMax) {
-          if (relStart >= maxDurationMs) {
-            chunk.clear();
-            return;
-          }
-          relEnd = min(maxDurationMs, relEnd);
-          if (relEnd <= relStart) relEnd = min(maxDurationMs, relStart + 60);
-        }
-        final capStart = timelineOffsetMs + relStart;
-        final capEnd = timelineOffsetMs + relEnd;
-        final alignedWords = chunk.map((w) {
-          final ws = (timelineOffsetMs + (w.startMs - sourceStartOffsetMs)).clamp(capStart, capEnd);
-          final we = (timelineOffsetMs + (w.endMs - sourceStartOffsetMs)).clamp(ws, capEnd);
-          return AudioWordCue(text: w.text, startMs: ws, endMs: we);
-        }).toList();
-        captions.add(preset.toTextOverlay(
-          id: _uuid.v4(),
-          text: text,
-          startMs: capStart,
-          durationMs: max(60, capEnd - capStart),
-          wordTimings: alignedWords,
-        ));
+      if (text.isEmpty) continue;
+      int relStart = max(0, chunk.first.startMs - sourceStartOffsetMs);
+      // v22: a caption ends where its own words end - never padded into the
+      // silence that follows ("places with no words should not show captions").
+      int relEnd = max(relStart + 1, chunk.last.endMs - sourceStartOffsetMs);
+      if (hasMax) {
+        relEnd = min(maxDurationMs, relEnd);
+        if (relEnd <= relStart) relEnd = min(maxDurationMs, relStart + 60);
       }
-      chunk.clear();
+      final capStart = timelineOffsetMs + relStart;
+      final capEnd = timelineOffsetMs + relEnd;
+      final alignedWords = chunk.map((w) {
+        final ws = (timelineOffsetMs + (w.startMs - sourceStartOffsetMs)).clamp(capStart, capEnd);
+        final we = (timelineOffsetMs + (w.endMs - sourceStartOffsetMs)).clamp(ws, capEnd);
+        return AudioWordCue(text: w.text, startMs: ws, endMs: we);
+      }).toList();
+      captions.add(preset.toTextOverlay(
+        id: _uuid.v4(),
+        text: text,
+        startMs: capStart,
+        durationMs: max(1, capEnd - capStart),
+        wordTimings: alignedWords,
+      ));
     }
+    return _normalizeCaptionBoundaries(_mergeTinyCaptionBoxes(captions, perCaption));
+  }
 
-    for (final w in normalizedWords) {
-      if (hasMax && (w.startMs - sourceStartOffsetMs) >= maxDurationMs) {
+  /// Pure caption grouping: splits [words] into runs at pauses longer than
+  /// 500 ms (the visible breaks on the audiowave) or at sentence ends, then
+  /// balances each run into boxes of at most [perCaption] words. Extra words
+  /// go to the earlier boxes (3+2+2, never 3+3+1) so captions do not end on
+  /// a one-word leftover.
+  static List<List<AudioWordCue>> groupCaptionWords(List<AudioWordCue> words, int perCaption) {
+    final limit = perCaption.clamp(1, 14);
+    final runs = <List<AudioWordCue>>[];
+    var run = <AudioWordCue>[];
+    for (final w in words) {
+      if (run.isNotEmpty) {
+        final pauseMs = w.startMs - run.last.endMs;
+        final currentText = run.map((c) => c.text).join(' ');
+        final currentSentenceCount = SentenceSegmentationService.splitSentences(currentText).length;
+        final extendedSentenceCount =
+            SentenceSegmentationService.splitSentences('$currentText ${w.text}').length;
+        final endsSentence = extendedSentenceCount > currentSentenceCount;
+        // A pause longer than half a second is a visible break on the
+        // audiowave, so the next caption starts there. (The quarter-second
+        // rule stuttered into one-word boxes at natural speaking gaps.)
+        if (pauseMs > 500 || endsSentence) {
+          runs.add(run);
+          run = <AudioWordCue>[];
+        }
+      }
+      run.add(w);
+    }
+    if (run.isNotEmpty) runs.add(run);
+
+    final groups = <List<AudioWordCue>>[];
+    for (final r in runs) {
+      final n = r.length;
+      if (n <= limit) {
+        groups.add(r);
         continue;
       }
-      if (chunk.isNotEmpty) {
-        final pauseMs = w.startMs - chunk.last.endMs;
-        final currentText = chunk.map((cue) => cue.text).join(' ');
-        final currentSentenceCount = SentenceSegmentationService.splitSentences(currentText).length;
-        final extendedSentenceCount = SentenceSegmentationService
-            .splitSentences('$currentText ${w.text}')
-            .length;
-        final endsSentence = extendedSentenceCount > currentSentenceCount;
-        if (chunk.length >= perCaption || pauseMs > 600 || endsSentence) {
-          flush();
+      final k = (n / limit).ceil();
+      final base = n ~/ k;
+      final extra = n % k;
+      var cursor = 0;
+      for (int g = 0; g < k; g++) {
+        final size = base + (g < extra ? 1 : 0);
+        groups.add(r.sublist(cursor, cursor + size));
+        cursor += size;
+      }
+    }
+    return groups;
+  }
+
+  /// A caption box that would flash for under 300 ms glues onto the box
+  /// before it (staying within [perCaption] words), so short end-words like
+  /// "rent." never appear as blink-and-miss boxes.
+  static List<TextOverlayItem> _mergeTinyCaptionBoxes(
+    List<TextOverlayItem> boxes,
+    int perCaption,
+  ) {
+    if (boxes.length < 2) return boxes;
+    final out = List<TextOverlayItem>.from(boxes);
+    bool changed = true;
+    while (changed) {
+      changed = false;
+      for (int i = 1; i < out.length; i++) {
+        final prev = out[i - 1];
+        final cur = out[i];
+        // The duration the viewer sees: until 1 ms before the next box
+        // starts (or the box's own end for the last one).
+        final effDuration =
+            i + 1 < out.length ? (out[i + 1].startMs - 1) - cur.startMs : cur.durationMs;
+        final mergedWords = RegExp(r'\S+').allMatches('${prev.text} ${cur.text}').length;
+        if (effDuration < 300 && mergedWords <= perCaption) {
+          // Keep the true spoken end: the last word's cue, not the padded
+          // box length, so the merged caption ends where the speech does.
+          final trueEnd = cur.wordTimings.isNotEmpty
+              ? cur.wordTimings.last.endMs
+              : cur.startMs + cur.durationMs;
+          out[i - 1] = prev.copyWith(
+            text: '${prev.text} ${cur.text}'.replaceAll(RegExp(r'\s+'), ' ').trim(),
+            durationMs: max(1, trueEnd - prev.startMs),
+            wordTimings: [...prev.wordTimings, ...cur.wordTimings],
+          );
+          out.removeAt(i);
+          changed = true;
+          break;
         }
       }
-      chunk.add(w);
     }
-    flush();
-    return _normalizeCaptionBoundaries(captions);
+    return out;
   }
 
   /// Builds timed [TextOverlayItem] captions directly from edited [segments].
@@ -1040,7 +1158,10 @@ class OfflineSttService {
       final text = seg.text.trim();
       if (text.isEmpty) continue;
       int relStart = max(0, seg.startMs - sourceStartOffsetMs);
-      int relEnd = max(relStart + 120, seg.endMs - sourceStartOffsetMs);
+      // v22: end at the true spoken end (the last word's cue), never padded
+      // into the following silence.
+      final segTrueEndMs = seg.words.isNotEmpty ? seg.words.last.endMs : seg.endMs;
+      int relEnd = max(relStart + 1, segTrueEndMs - sourceStartOffsetMs);
       if (hasMax) {
         if (relStart >= maxDurationMs) continue;
         relEnd = min(maxDurationMs, relEnd);
@@ -1057,7 +1178,7 @@ class OfflineSttService {
         id: _uuid.v4(),
         text: text,
         startMs: capStart,
-        durationMs: max(60, capEnd - capStart),
+        durationMs: max(1, capEnd - capStart),
         wordTimings: alignedWords,
       ));
     }

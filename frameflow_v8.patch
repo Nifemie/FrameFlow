@@ -1,0 +1,536 @@
+diff --git a/lib/services/offline_timestamp_service.dart b/lib/services/offline_timestamp_service.dart
+index 0000000..5555555 100644
+--- a/lib/services/offline_timestamp_service.dart
++++ b/lib/services/offline_timestamp_service.dart
+@@ -473,12 +473,7 @@
+ 
+       final audioDurationMs = await AudioProbeService.getAudioDurationMs(wavPath);
+ 
+-      onStatus?.call(highAccuracy
+-          ? 'Aligning script with audio (High Accuracy DTW)...'
+-          : 'Aligning script with audio offline (DTW)...');
+-      final outBase = '${tempDir.path}\\aligned';
+       final promptSnippet = scriptText.trim().replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+-      final prompt = promptSnippet.length > 220 ? promptSnippet.substring(0, 220) : promptSnippet;
+       final modelName = modelPath.toLowerCase();
+       final dtwModel = modelName.contains('base.en')
+           ? 'base.en'
+@@ -487,43 +482,55 @@
+               : (modelName.contains('base') ? 'base' : 'tiny'));
+ 
+       final threads = Platform.numberOfProcessors.clamp(2, 8);
+-      final whisperFuture = Process.run(whisperCli, [
+-        '-m', modelPath,
+-        '-f', wavPath,
+-        '-t', '$threads',
+-        '-ojf',
+-        '-of', outBase,
+-        '-ml', '1',
+-        '-sow',
+-        '-dtw', dtwModel,
+-        if (highAccuracy) ...['-bs', '5', '-bo', '5'],
+-        if (prompt.isNotEmpty) ...['--prompt', prompt],
+-      ]);
+-      final silenceFuture = _detectSilences(
++      final totalMs = audioDurationMs > 0
++          ? audioDurationMs
++          : (sourceDurationMs != null && sourceDurationMs > 0 ? sourceDurationMs : 10000);
++
++      onStatus?.call('Detecting speech pauses...');
++      final ffmpegSilences = await _detectSilences(
+         ffmpeg,
+         wavPath,
+         noiseDb: highAccuracy ? -35 : -32,
+         minSilenceSec: highAccuracy ? 0.10 : 0.16,
+       );
+-
+-      final wRes = await whisperFuture;
+-      final ffmpegSilences = await silenceFuture;
+       final pcmSilences = await SilenceBoundaryAligner.detectSilencesFromWav(
+         wavPath,
+         minSilenceMs: highAccuracy ? 80 : 120,
+       );
+       final silences = SilenceBoundaryAligner.mergeSilences(pcmSilences, ffmpegSilences);
+ 
+-      final jsonFile = File('$outBase.json');
+-      if (wRes.exitCode != 0 || !jsonFile.existsSync()) {
+-        throw Exception('Offline alignment failed (code ${wRes.exitCode}).');
+-      }
+-
+-      final decoded = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
+-      final recognized = parseWhisperJsonTokens(decoded);
+-      final totalMs = audioDurationMs > 0
+-          ? audioDurationMs
+-          : (sourceDurationMs != null && sourceDurationMs > 0 ? sourceDurationMs : 10000);
++      // Transcribe in background chunks of about ten seconds of speech.
++      // Whisper's DTW stays accurate on short windows (it drifts within long
++      // ones), so the recognized word times that feed the alignment are much
++      // tighter than one pass over the whole file. Chunks are cut only at
++      // silence midpoints, stitched back into one token stream, and if any
++      // chunk fails the whole file is transcribed in a single pass instead.
++      final chunks = SilenceBoundaryAligner.buildAnalysisChunks(silences, totalMs);
++      var recognized = chunks.length > 1
++          ? await _transcribeInChunks(
++              whisperCli: whisperCli,
++              wavPath: wavPath,
++              tempDirPath: tempDir.path,
++              modelPath: modelPath,
++              dtwModel: dtwModel,
++              threads: threads,
++              highAccuracy: highAccuracy,
++              promptSnippet: promptSnippet,
++              chunks: chunks,
++              totalMs: totalMs,
++              onStatus: onStatus,
++            )
++          : null;
++      recognized ??= await _transcribeWholeFile(
++        whisperCli: whisperCli,
++        wavPath: wavPath,
++        tempDirPath: tempDir.path,
++        modelPath: modelPath,
++        dtwModel: dtwModel,
++        threads: threads,
++        highAccuracy: highAccuracy,
++        promptSnippet: promptSnippet,
++      );
+ 
+       final alignedBase = alignScriptToTokens(
+         scriptText: scriptText,
+@@ -854,6 +861,113 @@
+ 
+   static List<String> _splitIntoSentences(String scriptText) =>
+       SentenceSegmentationService.splitSentences(scriptText);
++
++  /// Transcribes the whole [wavPath] in a single whisper pass. Used as the
++  /// fallback when chunked transcription cannot complete.
++  static Future<List<RecognizedWordToken>> _transcribeWholeFile({
++    required String whisperCli,
++    required String wavPath,
++    required String tempDirPath,
++    required String modelPath,
++    required String dtwModel,
++    required int threads,
++    required bool highAccuracy,
++    required String promptSnippet,
++  }) async {
++    final outBase = '$tempDirPath\\aligned';
++    final prompt = promptSnippet.length > 220 ? promptSnippet.substring(0, 220) : promptSnippet;
++    final wRes = await Process.run(whisperCli, [
++      '-m', modelPath,
++      '-f', wavPath,
++      '-t', '$threads',
++      '-ojf',
++      '-of', outBase,
++      '-ml', '1',
++      '-sow',
++      '-dtw', dtwModel,
++      if (highAccuracy) ...['-bs', '5', '-bo', '5'],
++      if (prompt.isNotEmpty) ...['--prompt', prompt],
++    ]);
++    final jsonFile = File('$outBase.json');
++    if (wRes.exitCode != 0 || !jsonFile.existsSync()) {
++      throw Exception('Offline alignment failed (code ${wRes.exitCode}).');
++    }
++    final decoded = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
++    return parseWhisperJsonTokens(decoded);
++  }
++
++  /// Transcribes the audio in background chunks (cut only at silence
++  /// midpoints, see [SilenceBoundaryAligner.buildAnalysisChunks]) and stitches
++  /// the recognized tokens back into one stream with absolute times. Returns
++  /// null if any chunk fails so the caller can fall back to a single pass.
++  static Future<List<RecognizedWordToken>?> _transcribeInChunks({
++    required String whisperCli,
++    required String wavPath,
++    required String tempDirPath,
++    required String modelPath,
++    required String dtwModel,
++    required int threads,
++    required bool highAccuracy,
++    required String promptSnippet,
++    required List<({int startMs, int endMs})> chunks,
++    required int totalMs,
++    void Function(String status)? onStatus,
++  }) async {
++    try {
++      final wavBytes = await File(wavPath).readAsBytes();
++      if (wavBytes.length <= 44 + 320) return null;
++      final stitched = <RecognizedWordToken>[];
++      for (var i = 0; i < chunks.length; i++) {
++        final chunk = chunks[i];
++        onStatus?.call('Analyzing audio in background: chunk ${i + 1}/${chunks.length}...');
++        // Slice the already-decoded 16 kHz mono WAV (44-byte header + s16le).
++        final startByte = 44 + (chunk.startMs * 32).clamp(0, wavBytes.length - 44);
++        final endByte = 44 + (chunk.endMs * 32).clamp(0, wavBytes.length - 44);
++        if (endByte - startByte < 320) continue;
++        final chunkWavPath = '$tempDirPath\\chunk_$i.wav';
++        await File(chunkWavPath).writeAsBytes([
++          ...wavBytes.sublist(0, 44),
++          ...wavBytes.sublist(startByte, endByte),
++        ]);
++        // A prompt slice near the chunk's expected script position keeps word
++        // spelling consistent without priming the whole script.
++        final fracStart = totalMs > 0 ? (chunk.startMs / totalMs).clamp(0.0, 1.0) : 0.0;
++        final fracEnd = totalMs > 0 ? (chunk.endMs / totalMs).clamp(0.0, 1.0) : 1.0;
++        final pStart = (promptSnippet.length * fracStart).floor();
++        final pEnd = (promptSnippet.length * fracEnd).ceil();
++        final prompt = promptSnippet
++            .substring(pStart, min(promptSnippet.length, max(pStart, pEnd)))
++            .trim();
++        final outBase = '$tempDirPath\\chunk_$i';
++        final wRes = await Process.run(whisperCli, [
++          '-m', modelPath,
++          '-f', chunkWavPath,
++          '-t', '$threads',
++          '-ojf',
++          '-of', outBase,
++          '-ml', '1',
++          '-sow',
++          '-dtw', dtwModel,
++          if (highAccuracy) ...['-bs', '5', '-bo', '5'],
++          if (prompt.isNotEmpty) ...['--prompt', prompt],
++        ]);
++        final jsonFile = File('$outBase.json');
++        if (wRes.exitCode != 0 || !jsonFile.existsSync()) return null;
++        final decoded = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
++        for (final t in parseWhisperJsonTokens(decoded)) {
++          stitched.add(RecognizedWordToken(
++            text: t.text,
++            startMs: t.startMs + chunk.startMs,
++            endMs: t.endMs + chunk.startMs,
++          ));
++        }
++      }
++      stitched.sort((a, b) => a.startMs.compareTo(b.startMs));
++      return stitched.isEmpty ? null : stitched;
++    } catch (_) {
++      return null;
++    }
++  }
+ 
+   static Future<List<({int startMs, int endMs})>> _detectSilences(
+     String ffmpeg,
+diff --git a/lib/services/silence_boundary_aligner.dart b/lib/services/silence_boundary_aligner.dart
+index 0000000..6666666 100644
+--- a/lib/services/silence_boundary_aligner.dart
++++ b/lib/services/silence_boundary_aligner.dart
+@@ -341,17 +341,98 @@
+     return out;
+   }
+ 
++  /// Splits [0, totalMs) into contiguous analysis chunks of roughly
++  /// [targetSpeechMs] of speech each, cutting only at silence midpoints so no
++  /// word is ever split across two chunks (a speech span with no silence at
++  /// all is hard-cut at [maxChunkMs] as a last resort). Chunked transcription
++  /// keeps whisper's DTW accurate: it drifts within long windows but stays
++  /// tight on short ones. A tail chunk shorter than [minChunkMs] folds into
++  /// its neighbour.
++  static List<({int startMs, int endMs})> buildAnalysisChunks(
++    List<SilenceInterval> silences,
++    int totalMs, {
++    int targetSpeechMs = 10000,
++    int maxChunkMs = 45000,
++    int minChunkMs = 1500,
++  }) {
++    if (totalMs <= 0) return const [];
++    // Speech spans = complement of the (merged, clamped) silences.
++    final spans = <({int startMs, int endMs})>[];
++    var cursor = 0;
++    for (final silence in silences) {
++      final a = silence.startMs.clamp(0, totalMs);
++      final b = silence.endMs.clamp(0, totalMs);
++      if (b <= cursor) continue;
++      final a2 = max(a, cursor);
++      if (a2 > cursor) spans.add((startMs: cursor, endMs: a2));
++      cursor = max(cursor, b);
++    }
++    if (cursor < totalMs) spans.add((startMs: cursor, endMs: totalMs));
++    if (spans.isEmpty) return [(startMs: 0, endMs: totalMs)];
++
++    // Hard-split overlong spans so the silence-midpoint rule below can cut.
++    final bounded = <({int startMs, int endMs})>[];
++    for (final span in spans) {
++      var s = span.startMs;
++      while (span.endMs - s > maxChunkMs) {
++        bounded.add((startMs: s, endMs: s + maxChunkMs));
++        s += maxChunkMs;
++      }
++      if (span.endMs > s) bounded.add((startMs: s, endMs: span.endMs));
++    }
++
++    final chunks = <({int startMs, int endMs})>[];
++    var chunkStart = 0;
++    var speechSum = 0;
++    for (var i = 0; i < bounded.length; i++) {
++      final span = bounded[i];
++      speechSum += span.endMs - span.startMs;
++      final isLast = i == bounded.length - 1;
++      final overBudget = speechSum >= targetSpeechMs;
++      final overHard = span.endMs - chunkStart >= maxChunkMs;
++      if (isLast) {
++        chunks.add((startMs: chunkStart, endMs: totalMs));
++        break;
++      }
++      if (overBudget || overHard) {
++        // Close at the midpoint of the silence after this span.
++        final next = bounded[i + 1];
++        final cut =
++            ((span.endMs + next.startMs) ~/ 2).clamp(chunkStart + 200, totalMs);
++        chunks.add((startMs: chunkStart, endMs: cut));
++        chunkStart = cut;
++        speechSum = 0;
++      }
++    }
++
++    // Fold a tiny tail chunk into its neighbour.
++    if (chunks.length > 1) {
++      final tailLen = totalMs - chunks[chunks.length - 2].endMs;
++      if (tailLen < minChunkMs) {
++        final tail = chunks.removeLast();
++        chunks[chunks.length - 1] = (
++          startMs: chunks[chunks.length - 1].startMs,
++          endMs: tail.endMs,
++        );
++      }
++    }
++    return chunks;
++  }
++
+   /// Wave-confirmation pass: snaps each row's start onto the exact point where
+   /// the waveform leaves the noise floor and speech begins, confirming the
+   /// placement against the audio itself after the drift-aware anchoring.
+   ///
+   /// The silence detector reports boundaries at 10 ms frame granularity using
+   /// threshold logic, leaving a small residual against the visible wave. This
+-  /// pass removes it: for each row it scans a small window around the estimate
+-  /// for an acoustic rise preceded by quiet, then refines down to the first
+-  /// sample where the signal lifts off the floor - the point where the wave
+-  /// visibly "picks up" after the silence. Rows whose window shows no clear
+-  /// rise keep their estimate, and transcript order is always preserved.
++  /// pass removes it: for each row it scans an adaptive window around the
++  /// estimate (large for isolated sentence rows, tight for dense word rows)
++  /// for an acoustic rise, then refines down to the first sample where the
++  /// signal lifts off the floor - the point where the wave visibly "picks up"
++  /// after the silence. When speech runs continuously across a sentence or
++  /// word split (no full silence), a pronounced jump out of a local dip is
++  /// accepted as the onset instead. Rows whose window shows no clear rise
++  /// keep their estimate, and transcript order is always preserved.
+   ///
+   /// The 1 ms rule then derives from these confirmed onsets: a row ends
+   /// exactly 1 ms before the next confirmed onset (endBeforeNextRowStart) and
+@@ -360,8 +441,8 @@
+   static List<GeneratedTimestampRow> confirmRowStartsToWaveOnsets(
+     List<GeneratedTimestampRow> rows,
+     Uint8List wavBytes, {
+-    int searchBeforeMs = 150,
+-    int searchAfterMs = 80,
++    int searchBeforeMs = 300,
++    int searchAfterMs = 160,
+   }) {
+     if (rows.isEmpty || wavBytes.length <= 44 + 320) return rows;
+     final pcm = ByteData.sublistView(wavBytes, 44);
+@@ -392,17 +473,23 @@
+     for (var i = 0; i < rows.length; i++) {
+       final row = rows[i];
+       final est = row.startMs;
+-      final low = max(max(prevStart + 25, est - searchBeforeMs), 0);
++      final gapPrev = prevStart < 0 ? 1 << 20 : est - prevStart;
++      final gapNext = i + 1 < rows.length ? rows[i + 1].startMs - est : 1 << 20;
++      final before = min(searchBeforeMs, max(120, (gapPrev * 0.45).round()));
++      final after = min(searchAfterMs, max(60, (gapNext * 0.35).round()));
++      final low = max(max(prevStart + 25, est - before), 0);
+       final high = min(
+         i + 1 < rows.length ? rows[i + 1].startMs - 15 : 1 << 30,
+-        est + searchAfterMs,
++        est + after,
+       );
+       int? onsetMs;
+       if (high > low) {
+         final firstFrame = max(1, low ~/ 10);
+         final lastFrame = min(frameCount - 1, high ~/ 10);
++        // Tier 1: a rise out of true quiet - the wave picking up after silence.
+         var bestFrame = -1;
+         var bestDist = 1 << 30;
++        var bestRefineAmp = edgeAmp;
+         for (var f = firstFrame; f <= lastFrame; f++) {
+           if (energy[f] < riseThresh) continue;
+           final quietBefore = (energy[f - 1] <= quietThresh) ||
+@@ -414,14 +501,38 @@
+             bestFrame = f;
+           }
+         }
++        // Tier 2: a phrase onset inside continuous speech - a pronounced jump
++        // out of a local dip (no full silence). The dip is judged relative to
++        // the surrounding energy so any recording level works.
++        if (bestFrame < 0) {
++          for (var f = firstFrame; f <= lastFrame; f++) {
++            if (energy[f] < riseThresh) continue;
++            var localPeak = energy[f];
++            var valley = energy[f - 1];
++            for (var k = f - 6; k <= f + 3; k++) {
++              if (k < 0 || k >= frameCount) continue;
++              final e = energy[k];
++              if (e > localPeak) localPeak = e;
++              if (k < f && e < valley) valley = e;
++            }
++            if (valley > localPeak * 0.35) continue; // no pronounced dip
++            if (energy[f] < max(riseThresh, valley * 2.0)) continue; // weak rise
++            final dist = (f * 10 - est).abs();
++            if (dist < bestDist) {
++              bestDist = dist;
++              bestFrame = f;
++              bestRefineAmp = max(edgeAmp, (valley + energy[f]) / 2);
++            }
++          }
++        }
+         if (bestFrame >= 0) {
+-          // Refine to the first sample where the signal lifts off the floor.
++          // Refine to the first sample where the signal lifts past the floor.
+           final frameStart = bestFrame * samplesPerFrame;
+           final scanFrom = max(0, (bestFrame - 1) * samplesPerFrame);
+           final scanTo = min(pcm.lengthInBytes ~/ 2, frameStart + 80);
+           var onsetSample = frameStart;
+           for (var s = scanFrom; s < scanTo; s++) {
+-            if (pcm.getInt16(s * 2, Endian.little).abs() >= edgeAmp) {
++            if (pcm.getInt16(s * 2, Endian.little).abs() >= bestRefineAmp) {
+               onsetSample = s;
+               break;
+             }
+diff --git a/test/timestamp_chunked_analysis_test.dart b/test/timestamp_chunked_analysis_test.dart
+new file mode 100644
+index 0000000..7777777
+--- /dev/null
++++ b/test/timestamp_chunked_analysis_test.dart
+@@ -0,0 +1,131 @@
++// Chunked wave-accurate generation tests (v8): buildAnalysisChunks cuts the
++// audio into contiguous chunks only at silence midpoints (or at the hard cap
++// for speech with no silence), and confirmRowStartsToWaveOnsets snaps starts
++// onto wave rises including phrase onsets inside continuous speech.
++//
++// Run: flutter test test/timestamp_chunked_analysis_test.dart
++
++import 'dart:typed_data';
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:frameflow/services/offline_timestamp_service.dart';
++import 'package:frameflow/services/silence_boundary_aligner.dart';
++
++/// Builds a 44-byte-header WAV (16-bit LE mono, 16 kHz) with constant
++/// amplitude segments and zero silence between them.
++Uint8List _synthWav(List<({int startMs, int endMs, int amplitude})> segments, int totalMs) {
++  const sampleRate = 16000;
++  final totalSamples = sampleRate * totalMs ~/ 1000;
++  final header = <int>[
++    82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69, //
++    102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, //
++    64, 31, 0, 0, 128, 62, 0, 0, 2, 0, 16, 0, //
++    100, 97, 116, 97, 0, 0, 0, 0,
++  ];
++  final pcm = ByteData(totalSamples * 2);
++  for (final seg in segments) {
++    final s = sampleRate * seg.startMs ~/ 1000;
++    final e = sampleRate * seg.endMs ~/ 1000;
++    for (var i = s; i < e && i < totalSamples; i++) {
++      pcm.setInt16(i * 2, seg.amplitude, Endian.little);
++    }
++  }
++  return Uint8List.fromList([...header, ...pcm.buffer.asUint8List()]);
++}
++
++GeneratedTimestampRow _row(int i, int startMs, int endMs) =>
++    GeneratedTimestampRow(index: i, startMs: startMs, endMs: endMs, text: 'r$i');
++
++void main() {
++  group('buildAnalysisChunks', () {
++    test('covers the timeline contiguously and cuts inside silences', () {
++      final silences = [
++        (startMs: 3000, endMs: 3600),
++        (startMs: 7000, endMs: 7600),
++        (startMs: 11000, endMs: 11600),
++        (startMs: 15000, endMs: 15600),
++        (startMs: 19000, endMs: 19600),
++        (startMs: 23000, endMs: 23600),
++        (startMs: 27000, endMs: 27600),
++      ];
++      final chunks = SilenceBoundaryAligner.buildAnalysisChunks(
++        silences,
++        30000,
++        targetSpeechMs: 5000,
++      );
++      expect(chunks.first.startMs, 0);
++      expect(chunks.last.endMs, 30000);
++      expect(chunks.length, greaterThan(1));
++      for (var i = 1; i < chunks.length; i++) {
++        expect(chunks[i].startMs, chunks[i - 1].endMs); // contiguous
++      }
++      for (final cut in chunks.skip(1)) {
++        final insideSilence =
++            silences.any((s) => cut.startMs > s.startMs && cut.startMs < s.endMs);
++        expect(insideSilence, isTrue, reason: 'cut at ${cut.startMs}');
++      }
++    });
++
++    test('speech with no silence is hard-cut at the chunk cap', () {
++      final chunks = SilenceBoundaryAligner.buildAnalysisChunks(
++        const [],
++        60000,
++        targetSpeechMs: 10000,
++        maxChunkMs: 45000,
++      );
++      expect(chunks, [
++        (startMs: 0, endMs: 45000),
++        (startMs: 45000, endMs: 60000),
++      ]);
++    });
++
++    test('a tiny tail chunk folds into its neighbour', () {
++      final chunks = SilenceBoundaryAligner.buildAnalysisChunks(
++        const [
++          (startMs: 3000, endMs: 3600),
++          (startMs: 11000, endMs: 11600),
++        ],
++        12700,
++        targetSpeechMs: 5000,
++      );
++      expect(chunks, [(startMs: 0, endMs: 12700)]);
++    });
++
++    test('short audio becomes a single chunk', () {
++      final chunks = SilenceBoundaryAligner.buildAnalysisChunks(
++        const [(startMs: 1000, endMs: 1500)],
++        4000,
++      );
++      expect(chunks, [(startMs: 0, endMs: 4000)]);
++    });
++  });
++
++  group('confirmRowStartsToWaveOnsets phrase onsets', () {
++    test('snaps to the wave lift after a local dip inside continuous speech', () {
++      // Speech 300-900, shallow dip (amp 200) 900-1020, speech 1020-1800.
++      final wav = _synthWav([
++        (startMs: 300, endMs: 900, amplitude: 3000),
++        (startMs: 900, endMs: 1020, amplitude: 200),
++        (startMs: 1020, endMs: 1800, amplitude: 3000),
++      ], 2100);
++      final rows = [_row(0, 1010, 1790)];
++      final out = SilenceBoundaryAligner.confirmRowStartsToWaveOnsets(rows, wav);
++      expect(out[0].startMs, 1020);
++    });
++
++    test('vowel-like modulation is not a dip and keeps the estimate', () {
++      final segments = <({int startMs, int endMs, int amplitude})>[];
++      for (var t = 300; t < 1800; t += 100) {
++        segments.add((
++          startMs: t,
++          endMs: t + 100,
++          amplitude: (t ~/ 100).isEven ? 3000 : 2200,
++        ));
++      }
++      final wav = _synthWav(segments, 2100);
++      final rows = [_row(0, 1010, 1790)];
++      final out = SilenceBoundaryAligner.confirmRowStartsToWaveOnsets(rows, wav);
++      expect(out[0].startMs, 1010);
++    });
++  });
++}

@@ -19,6 +19,14 @@ class AnimatedTextOverlay extends ConsumerStatefulWidget {
   final GlobalKey? contentKey;
   final Size viewportSize;
   final List<Offset> snapTargets;
+  // v24: the sentence-animation envelope - the entrance window starts before
+  // the first word and the exit window ends after the last word ("the pop in
+  // animation should happen before the first word ... so that the action word
+  // can pick it up"). Null = no choreography, show exactly for the words.
+  final int? animInStartMs;
+  final int? animInEndMs;
+  final int? animOutStartMs;
+  final int? animOutEndMs;
 
   const AnimatedTextOverlay({
     super.key,
@@ -27,6 +35,10 @@ class AnimatedTextOverlay extends ConsumerStatefulWidget {
     this.contentKey,
     this.viewportSize = const Size(500, 300),
     this.snapTargets = const [],
+    this.animInStartMs,
+    this.animInEndMs,
+    this.animOutStartMs,
+    this.animOutEndMs,
   });
 
   @override
@@ -160,8 +172,30 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final isSelected = ref.watch(selectedTextOverlayIdProvider) == item.id;
-    final isWithinTime = widget.playheadMs >= item.startMs && widget.playheadMs <= item.endMs;
-    if (!isWithinTime && !isSelected) return const SizedBox.shrink();
+    // v24: the sentence animation covers the whole block of text - the box
+    // lives on an envelope that starts BEFORE the first word and ends after
+    // the last ("the pop in animation should happen before the first word ...
+    // so that the action word can pick it up"). Null envelope = plain box.
+    final hasAnimEnvelope = widget.animInStartMs != null && widget.animOutEndMs != null;
+    final envelopeStart =
+        hasAnimEnvelope ? min(widget.animInStartMs!, item.startMs) : item.startMs;
+    final envelopeEnd =
+        hasAnimEnvelope ? max(widget.animOutEndMs!, item.endMs) : item.endMs;
+    final isWithinTime = widget.playheadMs >= envelopeStart && widget.playheadMs <= envelopeEnd;
+    // v22 - the silencer rule: "places with no words should not show
+    // captions". Inside the words' own window the caption hides during
+    // wordless pauses; the anim windows before the first word and after the
+    // last word ARE the sentence animation (the pop in / pop out). The
+    // caption being edited always stays visible.
+    final inWordWindow =
+        widget.playheadMs >= item.startMs && widget.playheadMs <= item.endMs;
+    final isSpeaking =
+        !inWordWindow || CaptionTimingHelper.isSpeechActive(item, widget.playheadMs);
+    if ((!isWithinTime || !isSpeaking) && !isSelected) return const SizedBox.shrink();
+
+    // Sub-millisecond clock: the playhead in microseconds (falls back to the
+    // millisecond playhead so nothing ever goes stale).
+    final int playheadUs = max(ref.watch(playheadMicrosProvider), widget.playheadMs * 1000);
 
     // Keep the actively edited text visible in the preview even when the
     // playhead is outside its timeline interval. This is preview-only; the
@@ -170,17 +204,35 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         ? widget.playheadMs
         : item.startMs +
             min(max(0, item.animationDurationMs), max(0, item.durationMs - 1)).toInt();
-    final elapsed = previewPlayheadMs - item.startMs;
-    final remaining = item.endMs - previewPlayheadMs;
-    final scaledDur = CaptionTimingHelper.resolveRelativeAnimDurations(
-      animInMs: item.animationDurationMs,
-      animOutMs: item.animationOutDurationMs,
-      actualDurationMs: item.durationMs,
-    );
-    final inMs = max(1, scaledDur.inMs);
-    final outMs = max(1, scaledDur.outMs);
-    final rawIn = scaledDur.inMs <= 0 ? 1.0 : (elapsed / inMs).clamp(0.0, 1.0);
-    final rawOut = scaledDur.outMs <= 0 ? 1.0 : (remaining / outMs).clamp(0.0, 1.0);
+    final int previewPlayheadUs =
+        isWithinTime ? playheadUs : previewPlayheadMs * 1000;
+    // v24: the entrance and exit windows come from the envelope (already
+    // time-stretched to the block and flexed to the gaps around it by
+    // CaptionTimingHelper.resolveAnimEnvelopes): ONE pop in and ONE pop out
+    // per block - "the whole block ... will pop in and pop out for that 2
+    // seconds, not popping in and out multiple times in that 2 secs".
+    final inStart =
+        hasAnimEnvelope ? widget.animInStartMs! : item.startMs;
+    final inEnd =
+        hasAnimEnvelope ? max(widget.animInEndMs ?? item.startMs, item.startMs) : item.startMs;
+    final outStart =
+        hasAnimEnvelope ? min(widget.animOutStartMs ?? item.endMs, item.endMs) : item.endMs;
+    final outEnd =
+        hasAnimEnvelope ? widget.animOutEndMs! : item.endMs;
+    // Action-word timing stays pinned to the WORDS (the display cues' own
+    // clock), never to the anim envelope: "the action word instantly picks up
+    // the first said word, so that it doesnt get ommited".
+    final wordElapsedMs = previewPlayheadMs - item.startMs;
+    final inMs = max(1, inEnd - inStart);
+    final outMs = max(1, outEnd - outStart);
+    // v26: when a neighbour's exit consumed all the gap there is no room for
+    // this block's gesture - report it as already done so the box never
+    // re-runs its entrance at the first word ("the action word instantly
+    // picks up the first said word" - nothing re-triggers inside the block).
+    final elapsed = inEnd > inStart ? previewPlayheadMs - inStart : inMs;
+    final remaining = outEnd > outStart ? outEnd - previewPlayheadMs : outMs;
+    final rawIn = (elapsed / inMs).clamp(0.0, 1.0);
+    final rawOut = (remaining / outMs).clamp(0.0, 1.0);
     final pIn = item.easing.curve.transform(rawIn);
     final pOut = item.easing.curve.transform(rawOut);
 
@@ -305,7 +357,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       height: item.lineHeight,
       shadows: shadows.isEmpty ? null : shadows,
     );
-    final progress = (elapsed / max(1, item.durationMs)).clamp(0.0, 1.0);
+    final progress = (wordElapsedMs / max(1, item.durationMs)).clamp(0.0, 1.0);
 
     return Align(
       alignment: Alignment.center,
@@ -418,7 +470,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                                     onSubmitted: (_) => setState(() => _isEditingInline = false),
                                   ),
                                 )
-                              : _buildEffectCaption(item, displayText, style, progress, elapsed),
+                              : _buildEffectCaption(item, displayText, style, progress, wordElapsedMs, previewPlayheadUs),
                         ),
                       ),
                     ),
@@ -490,8 +542,9 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     int charOffset = 0,
     bool isStroke = false,
     bool useAccentGradient = false,
+    List<(int, int)> hiddenRanges = const [],
   }) {
-    if (item.spanStyles.isEmpty || text.isEmpty) {
+    if ((item.spanStyles.isEmpty && hiddenRanges.isEmpty) || text.isEmpty) {
       return TextSpan(text: text, style: baseStyle);
     }
     final endOffset = charOffset + text.length;
@@ -503,6 +556,10 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         cuts.add(localStart);
         cuts.add(localEnd);
       }
+    }
+    for (final r in hiddenRanges) {
+      cuts.add(r.$1.clamp(0, text.length));
+      cuts.add(r.$2.clamp(0, text.length));
     }
     if (cuts.length <= 2 &&
         !item.spanStyles.any((s) => s.start <= charOffset && s.end >= endOffset)) {
@@ -516,27 +573,43 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       if (a >= b) continue;
       final absMid = charOffset + a;
       TextStyle segStyle = baseStyle;
-      for (final s in item.spanStyles) {
-        if (s.start <= absMid && s.end > absMid) {
-          segStyle = segStyle.copyWith(
-            fontFamily: s.fontFamily ?? segStyle.fontFamily,
-            fontSize: s.fontSize ?? segStyle.fontSize,
-            fontWeight: s.fontWeightValue != null
-                ? _weightFromInt(s.fontWeightValue!)
-                : segStyle.fontWeight,
-            fontStyle: s.isItalic != null
-                ? (s.isItalic! ? FontStyle.italic : FontStyle.normal)
-                : segStyle.fontStyle,
-            color: isStroke || useAccentGradient || s.textGradient != null
-                ? null
-                : (s.textColor ?? segStyle.color),
-            foreground: !isStroke && !useAccentGradient && s.textGradient != null
-                ? (Paint()..shader = s.textGradient!.withOpacity(segStyle.color?.a ?? 1.0).createShader(
-                    Rect.fromLTWH(0, 0, max(1.0, text.length * (segStyle.fontSize ?? 20) * 0.7), segStyle.fontSize ?? 20),
-                  ))
-                : segStyle.foreground,
-            backgroundColor: isStroke ? null : (s.backgroundColor ?? segStyle.backgroundColor),
-          );
+      final isHidden = hiddenRanges.any((r) => r.$1 <= absMid && absMid < r.$2);
+      if (isHidden) {
+        // Words show when they are being said: an unspoken word keeps its
+        // space in the layout but paints nothing - fill, stroke or shadow.
+        segStyle = TextStyle(
+          fontFamily: baseStyle.fontFamily,
+          fontSize: baseStyle.fontSize,
+          fontWeight: baseStyle.fontWeight,
+          fontStyle: baseStyle.fontStyle,
+          letterSpacing: baseStyle.letterSpacing,
+          height: baseStyle.height,
+          color: Colors.transparent,
+          foreground: Paint()..color = Colors.transparent,
+        );
+      } else {
+        for (final s in item.spanStyles) {
+          if (s.start <= absMid && s.end > absMid) {
+            segStyle = segStyle.copyWith(
+              fontFamily: s.fontFamily ?? segStyle.fontFamily,
+              fontSize: s.fontSize ?? segStyle.fontSize,
+              fontWeight: s.fontWeightValue != null
+                  ? _weightFromInt(s.fontWeightValue!)
+                  : segStyle.fontWeight,
+              fontStyle: s.isItalic != null
+                  ? (s.isItalic! ? FontStyle.italic : FontStyle.normal)
+                  : segStyle.fontStyle,
+              color: isStroke || useAccentGradient || s.textGradient != null
+                  ? null
+                  : (s.textColor ?? segStyle.color),
+              foreground: !isStroke && !useAccentGradient && s.textGradient != null
+                  ? (Paint()..shader = s.textGradient!.withOpacity(segStyle.color?.a ?? 1.0).createShader(
+                      Rect.fromLTWH(0, 0, max(1.0, text.length * (segStyle.fontSize ?? 20) * 0.7), segStyle.fontSize ?? 20),
+                    ))
+                  : segStyle.foreground,
+              backgroundColor: isStroke ? null : (s.backgroundColor ?? segStyle.backgroundColor),
+            );
+          }
         }
       }
       children.add(TextSpan(text: text.substring(a, b), style: segStyle));
@@ -551,6 +624,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     int charOffset = 0,
     double opacityFactor = 1.0,
     bool isActiveWord = false,
+    List<(int, int)> hiddenRanges = const [],
   }) {
     final op = opacityFactor.clamp(0.0, 1.0);
     if (op <= 0.001) {
@@ -604,7 +678,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       customEmojiScale: item.emojiScale,
     );
     Widget buildText(TextStyle s, {bool isStroke = false}) {
-      if (hasSpans) {
+      if (hasSpans || hiddenRanges.isNotEmpty) {
         return Text.rich(
           _buildRichSpan(
             item,
@@ -613,6 +687,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
             charOffset: charOffset,
             isStroke: isStroke,
             useAccentGradient: isActiveWord && item.accentGradient != null && !isStroke,
+            hiddenRanges: hiddenRanges,
           ),
           textAlign: item.textAlign,
         );
@@ -689,44 +764,75 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
     TextStyle style,
     double progress,
     int elapsedMs,
+    int playheadUs,
   ) {
     final matches = RegExp(r'\S+').allMatches(displayText).toList();
+    // v21: the whole caption text is visible from the moment its box starts
+    // (the pre-v20 look). Only the action-word accent moves word by word,
+    // and each one lands exactly at its own cue onset on the microsecond
+    // clock - "the action words come at the exact time".
+    final visibleCount = matches.length;
+    final hiddenRanges = const <(int, int)>[];
+    // v23: every word must get its accent moment ("it is a beautiful day" -
+    // "day"/"it" were omitted). Display cues are strictly increasing with one
+    // slot per visible word, and the style's action-word anims time-stretch
+    // with the same rate as the box anims so the whole choreography keeps its
+    // feel at any caption length.
+    final stretch = CaptionTimingHelper.stretchStyleAnim(
+      animInMs: item.animationDurationMs,
+      animOutMs: item.animationOutDurationMs,
+      durationMs: max(1, item.endMs - item.startMs),
+    );
+    final displayItem = item.wordTimings.isNotEmpty
+        ? item.copyWith(
+            wordTimings:
+                CaptionTimingHelper.buildDisplayWordCues(item, matches.length),
+          )
+        : item;
+    final accentInMs = max(1, (item.accentAnimInMs * stretch.scale).round());
+    final accentOutMs = max(1, (item.accentAnimOutMs * stretch.scale).round());
     if (item.layoutMode == CaptionLayoutMode.singleWord && matches.isNotEmpty) {
       final words = matches.map((m) => m.group(0)!).toList();
       final wordTiming = CaptionTimingHelper.resolveActiveWordTiming(
-        item: item,
+        item: displayItem,
         wordCount: words.length,
         elapsedMs: elapsedMs,
+        playheadUs: playheadUs,
       );
-      final activeIdx = wordTiming.activeIdx;
+      // Hold the last spoken word until the next one's onset. v24: during the
+      // pop-in (before the first onset) the first word shows unaccented -
+      // "the action word instantly picks up the first said word" at its onset.
+      final activeIdx = elapsedMs < 0 ? 0 : min(wordTiming.activeIdx, max(0, visibleCount - 1));
+      final leadPhase = elapsedMs < 0;
       final isAccentMode = item.effectMode == CaptionEffectMode.activeWordColor ||
           item.effectMode == CaptionEffectMode.activeWordBox ||
           item.effectMode == CaptionEffectMode.wordChips;
-      final wordOp = (isAccentMode ? item.accentOpacity : item.textOpacity).clamp(0.0, 1.0);
+      final wordOp = ((isAccentMode && !leadPhase) ? item.accentOpacity : item.textOpacity)
+          .clamp(0.0, 1.0);
       final wordDurationMs = wordTiming.wordDurationMs;
       final wordElapsedMs = wordTiming.wordElapsedMs;
       return _wrapActionWordAnim(
-        isActive: true,
+        isActive: elapsedMs >= 0,
         animType: item.accentAnimationType,
         easing: item.accentEasing,
         wordElapsedMs: wordElapsedMs,
         wordDurationMs: wordDurationMs,
-        animInMs: item.accentAnimInMs,
-        animOutMs: item.accentAnimOutMs,
+        animInMs: accentInMs,
+        animOutMs: accentOutMs,
         child: Container(
-          padding: item.accentHasBackground
+          padding: item.accentHasBackground && !leadPhase
               ? EdgeInsets.symmetric(horizontal: item.accentBackgroundPaddingX, vertical: item.accentBackgroundPaddingY)
-              : ((item.effectMode == CaptionEffectMode.activeWordBox ||
+              : (!leadPhase && (item.effectMode == CaptionEffectMode.activeWordBox ||
                       item.effectMode == CaptionEffectMode.wordChips)
                   ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
                   : EdgeInsets.zero),
-          decoration: item.accentHasBackground
+          decoration: item.accentHasBackground && !leadPhase
               ? BoxDecoration(
                   color: item.accentBackgroundGradient == null ? item.accentBackgroundColor.withValues(alpha: item.accentBackgroundOpacity.clamp(0.0, 1.0)) : null,
                   gradient: item.accentBackgroundGradient?.withOpacity(item.accentBackgroundOpacity.clamp(0.0, 1.0)).toGradient(),
                   borderRadius: BorderRadius.circular(item.accentBackgroundRadius),
                 )
-              : ((item.effectMode == CaptionEffectMode.activeWordBox || item.effectMode == CaptionEffectMode.wordChips)
+              : (!leadPhase && (item.effectMode == CaptionEffectMode.activeWordBox || item.effectMode == CaptionEffectMode.wordChips)
                   ? BoxDecoration(
                       color: item.accentColor,
                       borderRadius: BorderRadius.circular(5),
@@ -744,16 +850,18 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
               fontStyle: item.accentIsItalic != null
                   ? (item.accentIsItalic! ? FontStyle.italic : FontStyle.normal)
                   : style.fontStyle,
-              color: (item.effectMode == CaptionEffectMode.activeWordColor
-                      ? item.accentColor
-                      : ((item.effectMode == CaptionEffectMode.activeWordBox || item.effectMode == CaptionEffectMode.wordChips)
-                          ? (item.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
-                          : item.textColor))
+              color: (leadPhase
+                      ? item.textColor
+                      : (item.effectMode == CaptionEffectMode.activeWordColor
+                          ? item.accentColor
+                          : ((item.effectMode == CaptionEffectMode.activeWordBox || item.effectMode == CaptionEffectMode.wordChips)
+                              ? (item.accentColor.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                              : item.textColor)))
                   .withValues(alpha: wordOp),
             ),
             charOffset: matches[activeIdx].start,
             opacityFactor: wordOp,
-            isActiveWord: true,
+            isActiveWord: !leadPhase,
           ),
         ),
       );
@@ -766,24 +874,32 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
         if (matches.isEmpty) return _buildPlainOrOutlined(item, displayText, style, opacityFactor: item.textOpacity);
         final words = matches.map((m) => m.group(0)!).toList();
         final wordTiming = CaptionTimingHelper.resolveActiveWordTiming(
-          item: item,
+          item: displayItem,
           wordCount: words.length,
           elapsedMs: elapsedMs,
+          playheadUs: playheadUs,
         );
-        final activeIdx = wordTiming.activeIdx;
+        // v24: during the pop-in (before the first word onset) no word is
+        // active yet - "the action word instantly picks up the first said
+        // word" at its onset, never before.
+        final activeIdx = elapsedMs < 0 ? -1 : wordTiming.activeIdx;
         final wordDurationMs = wordTiming.wordDurationMs;
         final wordElapsedMs = wordTiming.wordElapsedMs;
         Widget buildWord(int i) {
           final isAct = i == activeIdx;
           final wordOp = (isAct ? item.accentOpacity : item.textOpacity).clamp(0.0, 1.0);
-          return _wrapActionWordAnim(
+          // Unspoken words keep their space but stay invisible until their
+          // exact cue onset (the sub-millisecond reveal).
+          return Opacity(
+            opacity: i < visibleCount ? 1.0 : 0.0,
+            child: _wrapActionWordAnim(
             isActive: isAct,
             animType: item.accentAnimationType,
             easing: item.accentEasing,
             wordElapsedMs: wordElapsedMs,
             wordDurationMs: wordDurationMs,
-            animInMs: item.accentAnimInMs,
-            animOutMs: item.accentAnimOutMs,
+            animInMs: accentInMs,
+            animOutMs: accentOutMs,
             child: Container(
               padding: (item.accentHasBackground && isAct)
                   ? EdgeInsets.symmetric(horizontal: item.accentBackgroundPaddingX, vertical: item.accentBackgroundPaddingY)
@@ -835,6 +951,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                 isActiveWord: isAct,
               ),
             ),
+          ),
           );
         }
 
@@ -881,7 +998,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildPlainOrOutlined(item, displayText, style),
+              _buildPlainOrOutlined(item, displayText, style, hiddenRanges: hiddenRanges),
               const SizedBox(height: 3),
               Align(
                 alignment: Alignment.centerLeft,
@@ -906,7 +1023,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildPlainOrOutlined(item, displayText, style),
+              _buildPlainOrOutlined(item, displayText, style, hiddenRanges: hiddenRanges),
               const SizedBox(height: 5),
               ClipRRect(
                 borderRadius: BorderRadius.circular(2),
@@ -935,7 +1052,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              Flexible(child: _buildPlainOrOutlined(item, displayText, style)),
+              Flexible(child: _buildPlainOrOutlined(item, displayText, style, hiddenRanges: hiddenRanges)),
             ],
           ),
         );
@@ -946,7 +1063,12 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           shaderCallback: (bounds) => LinearGradient(
             colors: [item.textColor, item.accentColor],
           ).createShader(bounds),
-          child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.white)),
+          child: hiddenRanges.isEmpty
+              ? Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.white))
+              : Text.rich(
+                  _buildRichSpan(item, displayText, style.copyWith(color: Colors.white), hiddenRanges: hiddenRanges),
+                  textAlign: item.textAlign,
+                ),
         );
 
       case CaptionEffectMode.extrude3d:
@@ -954,13 +1076,17 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           children: [
             Transform.translate(
               offset: const Offset(3, 3),
-              child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: item.accentColor, shadows: null)),
+              child: hiddenRanges.isEmpty
+                  ? Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: item.accentColor, shadows: null))
+                  : Text.rich(_buildRichSpan(item, displayText, style.copyWith(color: item.accentColor, shadows: null), hiddenRanges: hiddenRanges), textAlign: item.textAlign),
             ),
             Transform.translate(
               offset: const Offset(1.5, 1.5),
-              child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: item.accentColor.withValues(alpha: 0.7), shadows: null)),
+              child: hiddenRanges.isEmpty
+                  ? Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: item.accentColor.withValues(alpha: 0.7), shadows: null))
+                  : Text.rich(_buildRichSpan(item, displayText, style.copyWith(color: item.accentColor.withValues(alpha: 0.7), shadows: null), hiddenRanges: hiddenRanges), textAlign: item.textAlign),
             ),
-            _buildPlainOrOutlined(item, displayText, style),
+            _buildPlainOrOutlined(item, displayText, style, hiddenRanges: hiddenRanges),
           ],
         );
 
@@ -969,13 +1095,17 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           children: [
             Transform.translate(
               offset: const Offset(-2, 0),
-              child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.redAccent.withValues(alpha: 0.75), shadows: null)),
+              child: hiddenRanges.isEmpty
+                  ? Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.redAccent.withValues(alpha: 0.75), shadows: null))
+                  : Text.rich(_buildRichSpan(item, displayText, style.copyWith(color: Colors.redAccent.withValues(alpha: 0.75), shadows: null), hiddenRanges: hiddenRanges), textAlign: item.textAlign),
             ),
             Transform.translate(
               offset: const Offset(2, 0),
-              child: Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.cyanAccent.withValues(alpha: 0.75), shadows: null)),
+              child: hiddenRanges.isEmpty
+                  ? Text(displayText, textAlign: item.textAlign, style: style.copyWith(color: Colors.cyanAccent.withValues(alpha: 0.75), shadows: null))
+                  : Text.rich(_buildRichSpan(item, displayText, style.copyWith(color: Colors.cyanAccent.withValues(alpha: 0.75), shadows: null), hiddenRanges: hiddenRanges), textAlign: item.textAlign),
             ),
-            _buildPlainOrOutlined(item, displayText, style),
+            _buildPlainOrOutlined(item, displayText, style, hiddenRanges: hiddenRanges),
           ],
         );
 
@@ -985,13 +1115,22 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           final mid = (words.length / 2).ceil();
           final topText = words.sublist(0, mid).join(' ');
           final bottomText = words.sublist(mid).join(' ');
+          final topMatches = RegExp(r'\S+').allMatches(topText).toList();
+          final bottomMatches = RegExp(r'\S+').allMatches(bottomText).toList();
+          final topHidden = <(int, int)>[
+            for (int t = visibleCount; t < topMatches.length; t++) (topMatches[t].start, topMatches[t].end),
+          ];
+          final bottomHidden = <(int, int)>[
+            for (int t = max(0, visibleCount - mid); t < bottomMatches.length; t++)
+              (bottomMatches[t].start, bottomMatches[t].end),
+          ];
           final styled = style.copyWith(color: item.textColor.withValues(alpha: (item.textColor.a * item.textOpacity).clamp(0.0, 1.0)));
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildPlainOrOutlined(item, topText, styled, opacityFactor: item.textOpacity),
+              _buildPlainOrOutlined(item, topText, styled, opacityFactor: item.textOpacity, hiddenRanges: topHidden),
               SizedBox(height: item.lineGap),
-              _buildPlainOrOutlined(item, bottomText, styled, opacityFactor: item.textOpacity),
+              _buildPlainOrOutlined(item, bottomText, styled, opacityFactor: item.textOpacity, hiddenRanges: bottomHidden),
             ],
           );
         }
@@ -1000,6 +1139,7 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
           displayText,
           style.copyWith(color: item.textColor.withValues(alpha: (item.textColor.a * item.textOpacity).clamp(0.0, 1.0))),
           opacityFactor: item.textOpacity,
+          hiddenRanges: hiddenRanges,
         );
     }
   }
@@ -1021,15 +1161,22 @@ class _AnimatedTextOverlayState extends ConsumerState<AnimatedTextOverlay> {
       actualDurationMs: wordDurationMs,
       maxBudgetRatio: 0.70,
     );
-    final inMs = max(1, scaled.inMs);
+    // v29: the accent must LAND exactly with the spoken word - "the action
+    // words appear a little late or doesn't appear exactly when the word was
+    // spoken"; "the action word instantly picks up the said word". The
+    // entrance gesture is snapped to its landing state AT the cue onset (no
+    // slide/fade arriving after the word started); the exit release at the
+    // word's own end keeps the style's feel.
+    final inMs = 1;
     final outMs = max(1, scaled.outMs);
     final remainingMs = max(0, wordDurationMs - wordElapsedMs);
-    final rawIn = scaled.inMs <= 0 ? 1.0 : (wordElapsedMs / inMs).clamp(0.0, 1.0);
+    const rawIn = 1.0;
     final rawOut = scaled.outMs <= 0 ? 1.0 : (remainingMs / outMs).clamp(0.0, 1.0);
     final pIn = easing.curve.transform(rawIn);
     final pOut = easing.curve.transform(rawOut);
-    // Keep active spoken words visible immediately so they never leave black gaps.
-    final safeInOp = (0.35 + 0.65 * pIn).clamp(0.0, 1.0);
+    // The accent is fully present from its first instant - it snaps on with
+    // the spoken word and never leaves a dim/offset gap.
+    final safeInOp = 1.0;
     final safeOutOp = (0.35 + 0.65 * pOut).clamp(0.0, 1.0);
 
     switch (animType) {

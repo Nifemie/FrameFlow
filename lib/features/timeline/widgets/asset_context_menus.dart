@@ -514,7 +514,20 @@ class AssetContextMenus {
       ],
     );
 
-    if (!context.mounted || selected == null) return;
+    if (selected == null) return;
+    // v28: deleting needs no context - run it even if the widget that opened
+    // the menu unmounted while it was open ("the delete options doesnt work
+    // on text / caption timeline").
+    if (selected == 'delete') {
+      if (multiCount > 1) {
+        notifier.deleteTextOverlays(selectedIds);
+      } else {
+        notifier.deleteTextOverlay(item.id);
+      }
+      SelectionHelper.clearAll(ref);
+      return;
+    }
+    if (!context.mounted) return;
     switch (selected) {
       case 'copy_all_changed':
         ref.read(propertyCopyProvider.notifier).state = PropertyCopyPayload(
@@ -563,14 +576,6 @@ class AssetContextMenus {
         break;
       case 'mark':
         notifier.toggleAssetMark(item.id);
-        break;
-      case 'delete':
-        if (multiCount > 1) {
-          notifier.deleteTextOverlays(selectedIds);
-        } else {
-          notifier.deleteTextOverlay(item.id);
-        }
-        SelectionHelper.clearAll(ref);
         break;
     }
   }
@@ -668,6 +673,10 @@ class AssetContextMenus {
           child: Row(children: [ThemeGradientMask(role: 'button', child: Icon(Icons.volume_up, size: 15, color: Theme.of(context).colorScheme.primary)), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Adjust Volume...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
         PopupMenuItem(
+          value: 'duplicate',
+          child: Row(children: [ThemeGradientMask(role: 'text', child: Icon(Icons.copy, size: 15, color: AppColors.textPrimary.withValues(alpha: 0.7))), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Duplicate Audio Clip (Ctrl+D)', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
+        ),
+        PopupMenuItem(
           value: 'replace_audio_pc',
           child: Row(children: [Icon(Icons.swap_horiz, size: 15, color: AppColors.accentBlue), SizedBox(width: 8), ThemeGradientMask(role: 'text', child: Text('Replace Audio from PC...', style: TextStyle(fontSize: 12, color: AppColors.textPrimary)))]),
         ),
@@ -710,6 +719,12 @@ class AssetContextMenus {
       return;
     }
     switch (selected) {
+      case 'duplicate':
+        final newCopyIds = notifier.duplicateAudioClips([clip.id]);
+        if (newCopyIds.isNotEmpty) {
+          SelectionHelper.selectAudioClip(ref, newCopyIds.first);
+        }
+        break;
       case 'toggle_word_cues':
         if (clip.wordCues.isEmpty && cachedEntry != null && cachedEntry.wordCues.isNotEmpty) {
           notifier.attachWordCuesForAudioPath(

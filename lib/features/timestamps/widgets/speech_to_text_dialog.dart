@@ -876,6 +876,80 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
     );
   }
 
+  /// Writes a timing debug report next to the source file so any remaining
+  /// misalignment can be traced to the exact layer (words, rows, or stamps).
+  Future<void> _saveDebugReport() async {
+    final res = _result;
+    if (res == null) return;
+    final segs = _currentEditedSegments();
+    final rows = OfflineTimestampService.normalizeTimestampRows([
+      for (int i = 0; i < segs.length; i++)
+        GeneratedTimestampRow(
+          index: i + 1,
+          startMs: segs[i].startMs,
+          endMs: segs[i].endMs,
+          text: segs[i].text,
+        ),
+    ]);
+    final b = StringBuffer();
+    b.write(OfflineTimestampService.buildTimingDebugReport(
+      sourcePath: res.sourcePath,
+      wordCues: res.wordCues,
+      rows: rows,
+      mode: _sendMode,
+      useRange: _sendUseRange,
+    ));
+    // Captions: the boxes this dialog generates with the current settings,
+    // each with its own words, then the overlays actually on the timeline.
+    final caps = OfflineSttService.buildCaptionsFromWords(
+      words: res.wordCues,
+      preset: _selectedPreset,
+      timelineOffsetMs: _timelineStartMs,
+      sourceStartOffsetMs: _sourceStartMs,
+      customWordsPerCaption: _wordsPerCaptionOverride,
+    );
+    b.writeln();
+    b.writeln(
+        'CAPTION BOXES (preset: ${_selectedPreset.name}, ${_wordsPerCaptionOverride ?? _selectedPreset.wordsPerCaption} words per box):');
+    if (caps.isEmpty) {
+      b.writeln('(none)');
+    }
+    for (int i = 0; i < caps.length; i++) {
+      final c = caps[i];
+      b.writeln('box ${i + 1}\t${c.startMs}\t${c.endMs}\t${c.text}');
+      for (final w in c.wordTimings) {
+        b.writeln('   word\t${w.startMs}\t${w.endMs}\t${w.text}');
+      }
+    }
+    b.writeln();
+    b.writeln('TIMELINE TEXT OVERLAYS (what is on the timeline now):');
+    final overlays = List.of(ref.read(projectProvider).textOverlays)
+      ..sort((a, x) => a.startMs.compareTo(x.startMs));
+    if (overlays.isEmpty) {
+      b.writeln('(none)');
+    }
+    for (int i = 0; i < overlays.length; i++) {
+      final o = overlays[i];
+      b.writeln('${i + 1}\t${o.startMs}\t${o.endMs}\t${o.text}');
+    }
+    final report = b.toString();
+    final outPath = '${res.sourcePath}_timing_debug.txt';
+    try {
+      await File(outPath).writeAsString(report);
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 6),
+          content: Text('Debug report saved next to your audio:\n$outPath'),
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save report: $e')));
+      }
+    }
+  }
+
   Future<void> _exportSrt() async {
     final srt = _result?.srtText;
     if (srt == null || srt.isEmpty) return;
@@ -1208,6 +1282,11 @@ class _SpeechToTextDialogState extends ConsumerState<SpeechToTextDialog> {
                                 onPressed: _exportSrt,
                                 icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.subtitles, size: 12)),
                                 label: ThemeGradientMask(role: 'buttonText', child: const Text('Export .SRT', style: TextStyle(fontSize: 10.5))),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: _isTranscribing ? null : _saveDebugReport,
+                                icon: ThemeGradientMask(role: 'buttonText', child: const Icon(Icons.bug_report_outlined, size: 12)),
+                                label: ThemeGradientMask(role: 'buttonText', child: const Text('Debug Report', style: TextStyle(fontSize: 10.5))),
                               ),
                               OutlinedButton.icon(
                                 onPressed: _isTranscribing
@@ -1989,10 +2068,14 @@ class _AnimatedCaptionPreviewState extends State<AnimatedCaptionPreview>
               builder: (_, _) {
                 final elapsed = (_ctrl.value * _cycleMs).round();
                 final remaining = _cycleMs - elapsed;
-                final scaled = CaptionTimingHelper.resolveRelativeAnimDurations(
+                // v23: the style's animation time-stretches to the caption it
+                // is used in, so the editor preview shows the same stretched
+                // choreography the real captions will play (a 10 s design in a
+                // 5 s caption runs twice as fast, in 20 s twice as slow).
+                final scaled = CaptionTimingHelper.stretchStyleAnim(
                   animInMs: p.animInMs,
                   animOutMs: p.animOutMs,
-                  actualDurationMs: _cycleMs,
+                  durationMs: _cycleMs,
                 );
                 final inMs = math.max(1, scaled.inMs);
                 final outMs = math.max(1, scaled.outMs);

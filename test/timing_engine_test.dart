@@ -191,15 +191,55 @@ void main() {
       expect(calculated[0].validationError, isNull);
 
       // Image 02: starts at 10s; user entered 5s which is <= 10s.
-      // Must generate validation error and keep sequence forward-moving (10s -> 15s)
+      // Generates a validation error and takes a minimal 1 ms slot - a picked
+      // end is authoritative and the clip must never keep its old duration
+      // (that shifted every later clip late: the ripple effect).
       expect(calculated[1].startMs, equals(10000));
-      expect(calculated[1].endMs, equals(15000));
+      expect(calculated[1].endMs, equals(10001));
       expect(calculated[1].validationError, contains('End time must be after start time'));
 
-      // Image 03: starts at 15s and ends at 20s
-      expect(calculated[2].startMs, equals(15000));
+      // Image 03: starts right after image 02 and keeps its own picked end.
+      expect(calculated[2].startMs, equals(10001));
       expect(calculated[2].endMs, equals(20000));
-      expect(calculated[2].durationMs, equals(5000));
+      expect(calculated[2].durationMs, equals(9999));
+    });
+
+    test('A 2 ms picked window stays 2 ms even with long old durations', () {
+      final images = [
+        const ImageItem(id: '1', filePath: 'img1.jpg', displayName: 'Image 01', orderIndex: 0, userEndTimestampInput: '00:00.002', durationMs: 5000),
+        const ImageItem(id: '2', filePath: 'img2.jpg', displayName: 'Image 02', orderIndex: 1, userEndTimestampInput: '00:00.004', durationMs: 5000),
+      ];
+
+      final calculated = TimingEngine.calculateSequence(
+        images: images,
+        snapFinalImageToAudio: false,
+      );
+
+      expect(calculated[0].startMs, equals(0));
+      expect(calculated[0].endMs, equals(2));
+      expect(calculated[0].durationMs, equals(2));
+      expect(calculated[1].startMs, equals(2));
+      expect(calculated[1].endMs, equals(4));
+      expect(calculated[1].durationMs, equals(2));
+    });
+
+    test('A rejected end does not ripple into later clips', () {
+      final images = [
+        const ImageItem(id: '1', filePath: 'img1.jpg', displayName: 'Image 01', orderIndex: 0, userEndTimestampInput: '00:05'),
+        // Stale tiny end behind the chain: rejected, but must not push later
+        // clips late.
+        const ImageItem(id: '2', filePath: 'img2.jpg', displayName: 'Image 02', orderIndex: 1, userEndTimestampInput: '00:00.002', durationMs: 5000),
+        const ImageItem(id: '3', filePath: 'img3.jpg', displayName: 'Image 03', orderIndex: 2, userEndTimestampInput: '00:07', durationMs: 5000),
+      ];
+
+      final calculated = TimingEngine.calculateSequence(
+        images: images,
+        snapFinalImageToAudio: false,
+      );
+
+      expect(calculated[1].endMs, equals(calculated[1].startMs + 1));
+      expect(calculated[2].startMs, equals(calculated[1].endMs));
+      expect(calculated[2].endMs, equals(7000));
     });
   });
 }

@@ -145,6 +145,73 @@ class AudioEditingService {
     }).toList();
   }
 
+  /// Duplicates the given clips. Each copy keeps the same source file so
+  /// cached transcripts and word cues still apply. When [placeAfterOriginal]
+  /// the copy starts where the original ends and is pushed clear of anything
+  /// else on its track (Duplicate menu); otherwise it starts at the same
+  /// position and is meant to be dragged away (Shift+drag).
+  static List<AudioClipItem> duplicateClips({
+    required List<AudioClipItem> clips,
+    required List<String> clipIds,
+    bool placeAfterOriginal = true,
+  }) {
+    final updated = List<AudioClipItem>.from(clips);
+    for (final id in clipIds) {
+      final idx = updated.indexWhere((c) => c.id == id);
+      if (idx < 0) continue;
+      final src = updated[idx];
+      final copy = src.copyWith(
+        id: _uuid.v4(),
+        fileName: '${src.fileName} (Copy)',
+        startTimelineMs: placeAfterOriginal
+            ? src.startTimelineMs + src.durationMs
+            : src.startTimelineMs,
+        orderIndex: src.orderIndex + 1,
+      );
+      updated.insert(idx + 1, copy);
+      if (placeAfterOriginal) {
+        final settled = pushPastOverlaps(updated, [copy.id]);
+        updated
+          ..clear()
+          ..addAll(settled);
+      }
+    }
+    return updated;
+  }
+
+  /// Nudges each clip in [clipIds] forward in time until it no longer overlaps
+  /// any other clip on the same track, so duplicates sit NEXT to their
+  /// neighbours instead of falling on top of them.
+  static List<AudioClipItem> pushPastOverlaps(
+    List<AudioClipItem> clips,
+    List<String> clipIds,
+  ) {
+    final updated = List<AudioClipItem>.from(clips);
+    for (final id in clipIds) {
+      var moved = true;
+      var guard = 0;
+      while (moved && guard++ < 200) {
+        moved = false;
+        final idx = updated.indexWhere((c) => c.id == id);
+        if (idx < 0) break;
+        final cur = updated[idx];
+        for (final other in updated) {
+          if (other.id == id) continue;
+          if (other.trackId != cur.trackId) continue;
+          final overlaps =
+              cur.startTimelineMs < other.endTimelineMs &&
+              other.startTimelineMs < cur.endTimelineMs;
+          if (overlaps) {
+            updated[idx] = cur.copyWith(startTimelineMs: other.endTimelineMs);
+            moved = true;
+            break;
+          }
+        }
+      }
+    }
+    return updated;
+  }
+
   static List<AudioClipItem> moveClipStart({
     required List<AudioClipItem> clips,
     required String clipId,

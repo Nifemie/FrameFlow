@@ -781,17 +781,36 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
                         final notifier = ref.read(projectProvider.notifier);
                         final timelineStartMs = _activeAudioTimelineStartMs;
                         if (_formatMode == TimestampFormatMode.beginningOnly) {
+                          // The asset takes exactly its timestamp window - from
+                          // this row's start to one millisecond before the next
+                          // row starts - never the asset's old duration.
+                          final alignRows = _rows ?? const <GeneratedTimestampRow>[];
+                          final alignIdx = alignRows.indexOf(row);
                           final startMs = timelineStartMs + _startTimestampForRow(row);
+                          final endMs = timelineStartMs +
+                              (alignIdx >= 0 && alignIdx + 1 < alignRows.length
+                                  ? _startTimestampForRow(alignRows[alignIdx + 1])
+                                  : _endTimestampForRow(row, alignRows));
                           notifier.updateStartTimestamp(target.id, TimeParser.formatMilliseconds(startMs));
                           notifier.updateTimestamp(
                             target.id,
-                            TimeParser.formatMilliseconds(startMs + target.durationMs),
+                            TimeParser.formatMilliseconds(endMs),
                             recordUndo: false,
                           );
                         } else if (_formatMode == TimestampFormatMode.endingOnly) {
+                          // Ending mode: the asset spans from the previous
+                          // row's end boundary to this row's end boundary, so
+                          // it ends exactly one millisecond before the next
+                          // word or sentence starts (the 1 ms condition).
+                          final alignRows = _rows ?? const <GeneratedTimestampRow>[];
+                          final alignIdx = alignRows.indexOf(row);
+                          final startMs = timelineStartMs +
+                              (alignIdx > 0 ? _endTimestampForRow(alignRows[alignIdx - 1], alignRows) : 0);
+                          notifier.updateStartTimestamp(target.id, TimeParser.formatMilliseconds(startMs));
                           notifier.updateTimestamp(
                             target.id,
-                            TimeParser.formatMilliseconds(timelineStartMs + _endTimestampForRow(row)),
+                            TimeParser.formatMilliseconds(timelineStartMs + _endTimestampForRow(row, alignRows)),
+                            recordUndo: false,
                           );
                         } else {
                           notifier.updateStartTimestamp(
@@ -870,6 +889,70 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Copied ${rows.length} timestamp(s) to clipboard!'))),
     );
+  }
+
+  /// Saves a timing debug report (word/row times and the exact stamp text the
+  /// Copy button produces) next to the audio file, so any misalignment can be
+  /// traced to the exact layer on a real recording.
+  Future<void> _saveDebugReport() async {
+    final rows = _rows;
+    if (rows == null || rows.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Generate timestamps first, then click Debug Report.')),
+      );
+      return;
+    }
+    final last = ref.read(lastGeneratedTimestampsProvider);
+    final audioPath = _resolveAudioPath() ?? last?.audioPath ?? 'audio';
+    final b = StringBuffer();
+    b.writeln('FrameFlow timing debug report');
+    b.writeln('source: $audioPath');
+    b.writeln('generated: ${DateTime.now().toIso8601String()}');
+    b.writeln('format: $_formatMode');
+    b.writeln('');
+    final wordRows = last?.wordRows ?? const <GeneratedTimestampRow>[];
+    if (wordRows.isNotEmpty) {
+      b.writeln('WORD TIMES (startMs<TAB>endMs<TAB>text):');
+      for (final w in wordRows) {
+        b.writeln('${w.startMs}\t${w.endMs}\t${w.text}');
+      }
+      b.writeln('');
+    }
+    b.writeln('ROWS (startMs<TAB>endMs<TAB>text):');
+    for (final r in rows) {
+      b.writeln('${r.startMs}\t${r.endMs}\t${r.text}');
+    }
+    b.writeln('');
+    b.writeln('STAMP TEXT (exactly what Copy Timestamps produces):');
+    for (final r in rows) {
+      b.writeln('${r.index}\t${_formatRowTimestamp(r, rows)}\t${r.text}');
+    }
+    b.writeln();
+    b.writeln('TIMELINE TEXT OVERLAYS (what is on the timeline now):');
+    final overlays = List.of(ref.read(projectProvider).textOverlays)
+      ..sort((a, x) => a.startMs.compareTo(x.startMs));
+    if (overlays.isEmpty) {
+      b.writeln('(none)');
+    }
+    for (int i = 0; i < overlays.length; i++) {
+      final o = overlays[i];
+      b.writeln('${i + 1}\t${o.startMs}\t${o.endMs}\t${o.text}');
+    }
+    final outPath = '${audioPath}_timing_debug.txt';
+    try {
+      await File(outPath).writeAsString(b.toString());
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 6),
+          content: Text('Debug report saved next to your audio:\n$outPath'),
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save report: $e')));
+      }
+    }
   }
 
   void _applyToTimeline() {
@@ -1416,7 +1499,8 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
           ),
         ),
 
-        ConstrainedBox(
+        Flexible(
+          child: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 460),
           child: Container(
             decoration: BoxDecoration(
@@ -1550,6 +1634,7 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               },
             ),
           ),
+          ),
         ),
 
         const SizedBox(height: 12),
@@ -1559,6 +1644,12 @@ class _GenerateTimestampsDialogState extends ConsumerState<GenerateTimestampsDia
               onPressed: _copyTimestamps,
               icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.copy, size: 14, color: Theme.of(context).colorScheme.primary)),
               label: ThemeGradientMask(role: 'buttonText', child: Text('Copy Timestamps', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
+            ),
+            const SizedBox(width: 10),
+            OutlinedButton.icon(
+              onPressed: _saveDebugReport,
+              icon: ThemeGradientMask(role: 'buttonText', child: Icon(Icons.bug_report_outlined, size: 14, color: Theme.of(context).colorScheme.primary)),
+              label: ThemeGradientMask(role: 'buttonText', child: Text('Debug Report', style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary))),
             ),
             const SizedBox(width: 10),
             Expanded(

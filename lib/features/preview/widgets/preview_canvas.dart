@@ -10,6 +10,7 @@ import '../../../models/image_item.dart';
 import '../../../models/project.dart';
 import '../../../models/preview_guide_grid.dart';
 import '../../../models/text_overlay_item.dart';
+import '../../../services/caption_timing_helper.dart';
 import '../../../providers/project_provider.dart';
 import '../../../providers/selection_provider.dart';
 import '../../../services/animation_transform_evaluator.dart';
@@ -540,6 +541,9 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     final selectedImageId = ref.watch(selectedImageIdProvider);
     final visibleLayers = widget.activeLayers.where((l) => l.isVisible).toList();
     final selectedLayer = visibleLayers.where((l) => l.image.id == selectedImageId).firstOrNull;
+    // v24: per-caption sentence-animation envelopes (pop in before the first
+    // word, pop out after the last, paced by the gaps around each block).
+    final animEnvelopes = CaptionTimingHelper.resolveAnimEnvelopes(widget.textOverlays);
 
     return Center(
       child: AspectRatio(
@@ -574,12 +578,17 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                             if (widget.textTrackIds.contains(tid) && widget.visibleTextTrackIds.contains(tid))
                               ..._overlaysForTrack(tid).map((item) {
                                 final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
+                                final env = animEnvelopes[item.id];
                                 return AnimatedTextOverlay(
                                   item: item,
                                   playheadMs: widget.playheadMs,
                                   contentKey: tKey,
                                   viewportSize: canvasSize,
                                   snapTargets: _snapTargetsFor(excludeTextId: item.id),
+                                  animInStartMs: env?.inStartMs,
+                                  animInEndMs: env?.inEndMs,
+                                  animOutStartMs: env?.outStartMs,
+                                  animOutEndMs: env?.outEndMs,
                                 );
                               })
                             else
@@ -590,12 +599,17 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                         if (widget.bottomToTopTrackIds.isNotEmpty && widget.textTrackIds.isEmpty && widget.isTextTrackVisible)
                           ...widget.textOverlays.map((item) {
                             final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
+                            final env = animEnvelopes[item.id];
                             return AnimatedTextOverlay(
                               item: item,
                               playheadMs: widget.playheadMs,
                               contentKey: tKey,
                               viewportSize: canvasSize,
                               snapTargets: _snapTargetsFor(excludeTextId: item.id),
+                              animInStartMs: env?.inStartMs,
+                              animInEndMs: env?.inEndMs,
+                              animOutStartMs: env?.outStartMs,
+                              animOutEndMs: env?.outEndMs,
                             );
                           })
                         else if (widget.bottomToTopTrackIds.isEmpty) ...[
@@ -603,12 +617,17 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                           if (widget.textTrackIds.isEmpty && widget.isTextTrackVisible)
                             ...widget.textOverlays.map((item) {
                               final tKey = _textKeys.putIfAbsent(item.id, () => GlobalKey());
+                              final env = animEnvelopes[item.id];
                               return AnimatedTextOverlay(
                                 item: item,
                                 playheadMs: widget.playheadMs,
                                 contentKey: tKey,
                                 viewportSize: canvasSize,
                                 snapTargets: _snapTargetsFor(excludeTextId: item.id),
+                                animInStartMs: env?.inStartMs,
+                                animInEndMs: env?.inEndMs,
+                                animOutStartMs: env?.outStartMs,
+                                animOutEndMs: env?.outEndMs,
                               );
                             }),
                         ],

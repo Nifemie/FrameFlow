@@ -224,15 +224,22 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: item.isVideo
-                                ? theme.buttonColor
-                                : (item.isColorBackground ? AppColors.matte : theme.clipColor),
-                            borderRadius: BorderRadius.circular(2),
+                        Flexible(
+                          fit: FlexFit.loose,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: item.isVideo
+                                    ? theme.buttonColor
+                                    : (item.isColorBackground ? AppColors.matte : theme.clipColor),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                              child: ThemeGradientMask(role: 'text', child: Text('#${item.orderIndex + 1}', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
+                            ),
                           ),
-                          child: ThemeGradientMask(role: 'text', child: Text('#${item.orderIndex + 1}', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
                         ),
                         if (isHoveredOrSelected && width >= 75) ...[
                           const SizedBox(width: 2),
@@ -246,21 +253,27 @@ class _TimelineClipState extends ConsumerState<TimelineClip> {
                       ],
                     ),
                     if (width >= 55)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          if (item.isMarked)
-                            Padding(
-                              padding: EdgeInsets.only(right: 4),
-                              child: ThemeGradientMask(role: 'warning', child: Icon(Icons.bookmark, size: 12, color: AppColors.warningYellow)),
-                            ),
-                          Container(
-                            constraints: const BoxConstraints(maxWidth: 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 1),
-                            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(2)),
-                            child: FittedBox(fit: BoxFit.scaleDown, child: Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white))),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (item.isMarked)
+                                Padding(
+                                  padding: EdgeInsets.only(right: 4),
+                                  child: ThemeGradientMask(role: 'warning', child: Icon(Icons.bookmark, size: 12, color: AppColors.warningYellow)),
+                                ),
+                              Container(
+                                constraints: const BoxConstraints(maxWidth: 36),
+                                padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 1),
+                                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(2)),
+                                child: FittedBox(fit: BoxFit.scaleDown, child: Text('${(item.durationMs / 1000).toStringAsFixed(1)}s', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white))),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                   ],
                 ),

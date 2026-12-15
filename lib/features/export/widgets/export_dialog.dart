@@ -567,13 +567,31 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 6,
-                      children: VideoResolution.values.map((res) => ChoiceChip(
-                        label: ThemeGradientMask(role: 'text', child: Text(res.label, style: const TextStyle(fontSize: 10))),
-                        selected: _resolution == res,
-                        selectedColor: AppColors.clipBlue,
-                        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                        onSelected: (_) => setState(() => _resolution = res),
-                      )).toList(),
+                      children: VideoResolution.values.map((res) {
+                        final selected = _resolution == res;
+                        return ElevatedButton.icon(
+                          style: AppTheme.withRoleGradient(
+                            ElevatedButton.styleFrom(
+                              backgroundColor: theme.gradientFor('button') == null ? theme.buttonColor : Colors.transparent,
+                              foregroundColor: theme.buttonForegroundColor,
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              visualDensity: VisualDensity.compact,
+                              textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                            ),
+                            theme,
+                            'button',
+                          ),
+                          onPressed: () => setState(() => _resolution = res),
+                          icon: ThemeGradientMask(
+                            role: 'buttonText',
+                            child: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 13),
+                          ),
+                          label: ThemeGradientMask(
+                            role: 'buttonText',
+                            child: Text(res.label, style: const TextStyle(fontSize: 10)),
+                          ),
+                        );
+                      }).toList(),
                     ),
                     const SizedBox(height: 12),
                     ThemeGradientMask(role: 'mutedText', child: Text(

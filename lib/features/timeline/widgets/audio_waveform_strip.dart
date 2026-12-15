@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -420,6 +421,8 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
   int _initialStartMs = 0;
   int _currentDragStartMs = 0;
   Map<String, int> _multiAudioDragStarts = const {};
+  double _dragVerticalAccum = 0;
+  bool _dragWasDuplicate = false;
   int _initialDurationMs = 0;
   int _currentTrimEndDurMs = 0;
   int _currentTrimStartMs = 0;
@@ -503,50 +506,91 @@ class _AudioClipCardState extends ConsumerState<_AudioClipCard> {
                   clip: clip,
                 ),
                 onDoubleTap: () => showDialog(context: context, builder: (_) => AudioVolumeDialog(clip: clip)),
-                onHorizontalDragStart: (details) {
+                onPanStart: (details) {
                   ref.read(projectProvider.notifier).recordSnapshot();
                   setState(() => _isDragging = true);
                   _dragStartGlobalX = details.globalPosition.dx;
                   _initialStartMs = clip.startTimelineMs;
                   _currentDragStartMs = clip.startTimelineMs;
+                  _dragVerticalAccum = 0;
+                  _dragWasDuplicate = false;
+                  final isDup = HardwareKeyboard.instance.isShiftPressed;
                   final selIds = ref.read(selectedAudioClipIdsProvider);
-                  if (selIds.length > 1 && selIds.contains(clip.id)) {
+                  final multi = selIds.length > 1 && selIds.contains(clip.id);
+                  if (isDup) {
+                    _dragWasDuplicate = true;
+                    // Shift+drag duplicates first, then drags the copies
+                    // while the originals stay in place (same as images).
+                    final newIds = ref
+                        .read(projectProvider.notifier)
+                        .duplicateAudioClips(
+                          multi ? selIds.toList() : [clip.id],
+                          placeAfterOriginal: false,
+                        );
+                    final all = ref.read(projectProvider).effectiveAudioClips;
+                    _multiAudioDragStarts = {
+                      for (final a in all)
+                        if (newIds.contains(a.id)) a.id: a.startTimelineMs,
+                    };
+                    if (newIds.isNotEmpty) {
+                      SelectionHelper.selectAudioClip(ref, newIds.first);
+                    }
+                  } else if (multi) {
                     final all = ref.read(projectProvider).effectiveAudioClips;
                     _multiAudioDragStarts = {
                       for (final a in all)
                         if (selIds.contains(a.id)) a.id: a.startTimelineMs,
                     };
                   } else {
-                    _multiAudioDragStarts = const {};
+                    _multiAudioDragStarts = {clip.id: clip.startTimelineMs};
                     _selectThisClip();
                   }
                 },
-                onHorizontalDragUpdate: (details) {
+                onPanUpdate: (details) {
+                  _dragVerticalAccum += details.delta.dy;
                   final deltaX = details.globalPosition.dx - _dragStartGlobalX;
                   final deltaMs = ((deltaX / widget.pxPerSec) * 1000).round();
                   int targetMs = max(0, _initialStartMs + deltaMs);
                   targetMs = _snapToNearest(targetMs, thresholdMs: 150);
                   if (targetMs != _currentDragStartMs) {
                     _currentDragStartMs = targetMs;
-                    if (_multiAudioDragStarts.length > 1) {
-                      final appliedDelta = targetMs - _initialStartMs;
-                      for (final entry in _multiAudioDragStarts.entries) {
-                        ref.read(projectProvider.notifier).moveAudioClipStart(
-                              entry.key,
-                              max(0, entry.value + appliedDelta),
-                              recordUndo: false,
-                            );
-                      }
-                    } else {
-                      ref.read(projectProvider.notifier).moveAudioClipStart(clip.id, targetMs, recordUndo: false);
+                    final appliedDelta = targetMs - _initialStartMs;
+                    for (final entry in _multiAudioDragStarts.entries) {
+                      ref.read(projectProvider.notifier).moveAudioClipStart(
+                            entry.key,
+                            max(0, entry.value + appliedDelta),
+                            recordUndo: false,
+                          );
                     }
                   }
                 },
-                onHorizontalDragEnd: (_) {
+                onPanEnd: (_) {
                   setState(() => _isDragging = false);
                   ref.read(activeSnapLineMsProvider.notifier).state = null;
+                  final ids = _multiAudioDragStarts.keys.toList();
+                  if (ids.isEmpty) return;
+                  final notifier = ref.read(projectProvider.notifier);
+                  if (_dragWasDuplicate && _dragVerticalAccum.abs() > 48) {
+                    // A Shift+drag that left the lane creates a new audio
+                    // track for the copies.
+                    final st = ref.read(projectProvider);
+                    final n = st.effectiveTracks
+                            .where((t) => t.type == TrackType.audio)
+                            .length +
+                        1;
+                    final newTrackId = notifier.addTrack(
+                      name: 'Audio Track $n',
+                      type: TrackType.audio,
+                      insertAfterTrackId: clip.trackId,
+                    );
+                    notifier.setAudioClipsTrack(ids, newTrackId);
+                  } else if (_dragWasDuplicate) {
+                    // A duplicate dropped back on the lane must never rest on
+                    // top of another clip — settle it next to it.
+                    notifier.resolveAudioOverlaps(ids);
+                  }
                 },
-                onHorizontalDragCancel: () {
+                onPanCancel: () {
                   setState(() => _isDragging = false);
                   ref.read(activeSnapLineMsProvider.notifier).state = null;
                 },
@@ -1096,3 +1140,4 @@ class _WordCuesPainter extends CustomPainter {
         oldDelegate.accentColor != accentColor;
   }
 }
+

@@ -38,6 +38,11 @@ final selectedTextOverlayIdsProvider = StateProvider<Set<String>>((ref) => {});
 /// Holds the current playhead position in milliseconds (0 to project total duration).
 final playheadPositionProvider = StateProvider<int>((ref) => 0);
 
+/// Holds the current playhead position in MICROSECONDS. The playback clock
+/// accumulates microseconds (never truncated whole milliseconds), so caption
+/// word reveals can land finer than a millisecond against the real audio.
+final playheadMicrosProvider = StateProvider<int>((ref) => 0);
+
 /// Tracks whether preview playback is currently playing.
 final isPlayingProvider = StateProvider<bool>((ref) => false);
 

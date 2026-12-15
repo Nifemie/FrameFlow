@@ -67,6 +67,7 @@ class TopNavBar extends ConsumerWidget {
       ref.read(savedProjectPathProvider.notifier).state = path;
       ref.read(selectedImageIdProvider.notifier).state = null;
       ref.read(playheadPositionProvider.notifier).state = 0;
+      ref.read(playheadMicrosProvider.notifier).state = 0;
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: ThemeGradientMask(role: 'text', child: Text('Loaded: ${loaded.name}'))));
     }
   }

@@ -1,55 +1,51 @@
 import 'dart:async';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio/just_audio.dart';
+import 'dart:math';
 
-import '../models/audio_clip_item.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/image_item.dart';
 import '../models/project.dart';
 import '../providers/project_provider.dart';
 import '../providers/selection_provider.dart';
-import 'audio_editing_service.dart';
+import 'audio_mix_bus.dart';
 import 'video_playback_engine.dart';
 
+/// Drives timeline playback.
+///
+/// Every audible source (audio clips on all audio tracks plus the audio of
+/// video clips) is mixed together by [AudioMixBus] and kept aligned to the
+/// software timeline clock; the previewed video keeps hardware playback
+/// through [VideoPlaybackEngine] and carries its own audio so A/V sync stays
+/// exact. Muting a track or clip silences only that source - everything else
+/// keeps playing together.
 class PlaybackController {
   final Ref _ref;
-  final AudioPlayer _player = AudioPlayer();
+  final AudioMixBus _mix = AudioMixBus();
   Timer? _timer;
-  String? _loadedAudioPath;
-  DateTime _lastAudioSeek = DateTime.now();
-  AudioClipItem? _activeClip;
-  bool _isTransitioning = false;
   bool _isTicking = false;
   DateTime? _lastClockTick;
   DateTime _lastVideoDriftSync = DateTime.now();
+  DateTime _lastAudioSeek = DateTime.now();
+  double _masterVolume = 1.0;
 
   PlaybackController(this._ref) {
-    _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed && _ref.read(isPlayingProvider) && !_isTransitioning && _activeClip != null) {
-        _handleClipTransition();
-      }
-    });
-    _ref.listen<List<AudioClipItem>>(projectProvider.select((p) => p.effectiveAudioClips), (_, next) => _syncAudioStateWithProject(next));
-    _ref.listen<bool>(projectProvider.select((p) => p.isAudioMuted), (_, muted) {
-      if (muted) {
-        _player.setVolume(0.0);
-      } else if (_activeClip != null) {
-        _player.setVolume(_activeClip!.volume.clamp(0.0, 1.0));
-      }
-    });
-    _ref.listen<Project>(projectProvider, (_, next) {
-      final activeVid = _findActiveVideoClip(next, _ref.read(playheadPositionProvider));
-      if (activeVid != null && VideoPlaybackEngine.currentClipId == activeVid.id) {
-        final isVideoMuted = !next.isTrackVisible(activeVid.trackId) || next.isTrackMuted(activeVid.trackId) || activeVid.isMuted;
+    // Keep the previewed video's volume live when tracks/clips are muted.
+    _ref.listen<Project>(projectProvider, (_, _) {
+      final project = _ref.read(projectProvider);
+      final activeVid = _findActiveVideoClip(
+        project,
+        _ref.read(playheadPositionProvider),
+      );
+      if (activeVid != null &&
+          VideoPlaybackEngine.currentClipId == activeVid.id) {
+        final isVideoMuted = !AudioMixBus.isVideoAudible(project, activeVid);
         VideoPlaybackEngine.setVolume(isVideoMuted ? 0.0 : 100.0);
       }
     });
   }
 
   void stopAudioIfActive(String clipId) {
-    if (_activeClip?.id == clipId) {
-      _activeClip = null;
-      try { _player.pause(); } catch (_) {}
-    }
+    _mix.stopClip(clipId);
   }
 
   ImageItem? _findActiveVideoClip(Project project, int timelineMs) {
@@ -61,145 +57,92 @@ class PlaybackController {
     return null;
   }
 
-  void _syncAudioStateWithProject(List<AudioClipItem> currentClips) {
-    if (currentClips.isEmpty || (_activeClip != null && !currentClips.any((c) => c.id == _activeClip!.id))) {
-      _activeClip = null;
-      try { _player.pause(); } catch (_) {}
-      final curMs = _ref.read(playheadPositionProvider);
-      final newClip = AudioEditingService.findClipAt(currentClips, curMs);
-      if (newClip != null && _ref.read(isPlayingProvider)) _playClipAt(newClip, curMs);
-    }
-  }
-
   void scrub(int targetMs) {
     if (_ref.read(isPlayingProvider)) pause();
     final total = _ref.read(projectProvider).totalDurationMs;
     final clamped = targetMs.clamp(0, total);
     _ref.read(playheadPositionProvider.notifier).state = clamped;
+    _ref.read(playheadMicrosProvider.notifier).state = clamped * 1000;
     _syncVideoAudioSeek(clamped, false);
   }
 
   void setLiveVolume(double volume) {
-    try { _player.setVolume(volume.clamp(0.0, 1.0)); } catch (_) {}
-  }
-
-  Future<void> _playClipAt(AudioClipItem clip, int timelineMs) async {
-    _activeClip = clip;
-    final fileOffsetMs = clip.fileStartOffsetMs + (timelineMs - clip.startTimelineMs);
-    try {
-      if (_loadedAudioPath != clip.filePath) await _player.setFilePath(_loadedAudioPath = clip.filePath);
-      final muted = _ref.read(projectProvider).isAudioMuted;
-      await _player.setVolume(muted ? 0.0 : clip.volume.clamp(0.0, 1.0));
-      await _player.seek(Duration(milliseconds: fileOffsetMs));
-      await _player.play();
-    } catch (_) {
-      _activeClip = null;
-    }
-  }
-
-  Future<void> _handleClipTransition() async {
-    if (_isTransitioning) return;
-    _isTransitioning = true;
-    try {
-      final project = _ref.read(projectProvider);
-      final int endMs = _activeClip != null ? _activeClip!.endTimelineMs : _ref.read(playheadPositionProvider);
-      _activeClip = null;
-      if (endMs >= project.totalDurationMs - 100) {
-        await pause();
-        _ref.read(playheadPositionProvider.notifier).state = 0;
-        return;
-      }
-      _ref.read(playheadPositionProvider.notifier).state = endMs;
-      AudioClipItem? nextClip;
-      for (final c in project.effectiveAudioClips) {
-        if (c.startTimelineMs >= endMs) { nextClip = c; break; }
-      }
-      if (nextClip != null && nextClip.startTimelineMs <= endMs + 50) {
-        await _playClipAt(nextClip, nextClip.startTimelineMs);
-      } else {
-        try { await _player.pause(); await _player.seek(Duration.zero); } catch (_) {}
-      }
-    } finally {
-      _isTransitioning = false;
-    }
+    _masterVolume = volume.clamp(0.0, 1.0);
+    _mix.setMasterVolume(_masterVolume);
   }
 
   void _startClock() {
     _timer?.cancel();
     _lastClockTick = DateTime.now();
     _timer = Timer.periodic(const Duration(milliseconds: 16), (timer) async {
-      if (_isTicking || !_ref.read(isPlayingProvider) || _isTransitioning) return;
+      if (!_ref.read(isPlayingProvider)) return;
+      // v22: the clock advances on EVERY tick - action words flip exactly on
+      // their cue even while the audio mixer is still busy (a slow sync used
+      // to stall the clock and make words arrive late "sometimes"). Truncating
+      // to whole milliseconds would run it behind the real audio; millionths
+      // of a second keep the captions locked to what is being said.
+      final now = DateTime.now();
+      final elapsedUs = _lastClockTick != null
+          ? now.difference(_lastClockTick!).inMicroseconds
+          : 50000;
+      _lastClockTick = now;
+      final project = _ref.read(projectProvider);
+      final totalMs = project.totalDurationMs;
+
+      final int curUs = max(_ref.read(playheadMicrosProvider), _ref.read(playheadPositionProvider) * 1000) + elapsedUs;
+      int cur = curUs ~/ 1000;
+      if (cur >= totalMs) {
+        await pause();
+        _ref.read(playheadPositionProvider.notifier).state = 0;
+        _ref.read(playheadMicrosProvider.notifier).state = 0;
+        return;
+      }
+      _ref.read(playheadPositionProvider.notifier).state = cur;
+      _ref.read(playheadMicrosProvider.notifier).state = curUs;
+
+      // Mixing + video housekeeping is single-flight so it can never stall
+      // the clock above.
+      if (_isTicking) return;
       _isTicking = true;
       try {
-        final now = DateTime.now();
-        final elapsed = _lastClockTick != null ? now.difference(_lastClockTick!).inMilliseconds : 50;
-        _lastClockTick = now;
-        final project = _ref.read(projectProvider);
-        final totalMs = project.totalDurationMs;
+        // Mix every audible source at the playhead (audio clips + video
+        // audio), except the previewed video which keeps its own hardware
+        // audio below.
+        final activeVid = _findActiveVideoClip(project, cur);
+        await _mix.syncAt(
+          timelineMs: cur,
+          project: project,
+          playing: true,
+          previewVideoClipId: activeVid?.id,
+        );
 
-        int cur;
-        if (_activeClip != null) {
-          // Voice-over / music track drives the timeline
-          final audioPos = _player.position.inMilliseconds;
-          final offsetInClip = audioPos - _activeClip!.fileStartOffsetMs;
-          if (offsetInClip >= _activeClip!.durationMs) { await _handleClipTransition(); return; }
-          cur = (_activeClip!.startTimelineMs + offsetInClip).clamp(0, totalMs);
-          _ref.read(playheadPositionProvider.notifier).state = cur;
+        // Keep hardware video playback tightly synchronized with the timeline
+        // clock (v22: the old 600 ms slop let the heard words drift away from
+        // the captions; 200 ms bounds the worst-case slip).
+        if (activeVid != null) {
+          final isVideoMuted = !AudioMixBus.isVideoAudible(project, activeVid);
+          final expectedOffset = _calculateVideoSourceOffset(activeVid, cur);
 
-          // Keep video in sync with audio clock
-          final activeVid = _findActiveVideoClip(project, cur);
-          if (activeVid != null) {
-            final fileOffset = _calculateVideoSourceOffset(activeVid, cur);
-            if (VideoPlaybackEngine.currentClipId != activeVid.id) {
-              final isVideoMuted = !project.isTrackVisible(activeVid.trackId) || project.isTrackMuted(activeVid.trackId) || activeVid.isMuted;
-              await VideoPlaybackEngine.playVideo(activeVid, fileOffset, isMuted: isVideoMuted);
-            } else {
-              final vidOffset = VideoPlaybackEngine.positionMs;
-              if ((vidOffset - fileOffset).abs() > 800 && now.difference(_lastVideoDriftSync).inMilliseconds > 2000) {
-                _lastVideoDriftSync = now;
-                await VideoPlaybackEngine.seekVideo(fileOffset);
-              }
+          if (VideoPlaybackEngine.currentClipId != activeVid.id ||
+              (!VideoPlaybackEngine.isPlaying &&
+                  !VideoPlaybackEngine.isOpening)) {
+            // Open a new clip (or resume a stalled one).
+            await VideoPlaybackEngine.playVideo(
+              activeVid,
+              expectedOffset,
+              isMuted: isVideoMuted,
+            );
+          } else if (VideoPlaybackEngine.isPlaying) {
+            final vidOffset = VideoPlaybackEngine.positionMs;
+            if ((vidOffset - expectedOffset).abs() > 200 &&
+                now.difference(_lastVideoDriftSync).inMilliseconds > 800) {
+              _lastVideoDriftSync = now;
+              await VideoPlaybackEngine.seekVideo(expectedOffset);
             }
-          } else {
-            await VideoPlaybackEngine.pauseVideo();
           }
         } else {
-          // No voice-over audio track: Software timeline clock drives the playback
-          final prevPlayhead = _ref.read(playheadPositionProvider);
-          cur = prevPlayhead + elapsed;
-          if (cur >= totalMs) {
-            await pause();
-            _ref.read(playheadPositionProvider.notifier).state = 0;
-            return;
-          }
-          _ref.read(playheadPositionProvider.notifier).state = cur;
-
-          final nextClip = AudioEditingService.findClipAt(project.effectiveAudioClips, cur);
-          if (nextClip != null) await _playClipAt(nextClip, cur);
-
-          // Keep hardware video engine synchronized with the timeline clock
-          final activeVid = _findActiveVideoClip(project, cur);
-          if (activeVid != null) {
-            final isVideoMuted = !project.isTrackVisible(activeVid.trackId) || project.isTrackMuted(activeVid.trackId) || activeVid.isMuted;
-            final expectedOffset = _calculateVideoSourceOffset(activeVid, cur);
-
-            if (VideoPlaybackEngine.currentClipId != activeVid.id) {
-              // Smoothly transition to new video clip
-              await VideoPlaybackEngine.playVideo(activeVid, expectedOffset, isMuted: isVideoMuted);
-            } else if (!VideoPlaybackEngine.isPlaying && !VideoPlaybackEngine.isOpening) {
-              await VideoPlaybackEngine.playVideo(activeVid, expectedOffset, isMuted: isVideoMuted);
-            } else if (VideoPlaybackEngine.isPlaying) {
-              final vidOffset = VideoPlaybackEngine.positionMs;
-              if ((vidOffset - expectedOffset).abs() > 600 &&
-                  now.difference(_lastVideoDriftSync).inMilliseconds > 1500) {
-                _lastVideoDriftSync = now;
-                await VideoPlaybackEngine.seekVideo(expectedOffset);
-              }
-            }
-          } else {
-            if (VideoPlaybackEngine.isPlaying) {
-              await VideoPlaybackEngine.pauseVideo();
-            }
+          if (VideoPlaybackEngine.isPlaying) {
+            await VideoPlaybackEngine.pauseVideo();
           }
         }
       } finally {
@@ -208,7 +151,8 @@ class PlaybackController {
     });
   }
 
-  Future<void> togglePlayPause() async => _ref.read(isPlayingProvider) ? await pause() : await play();
+  Future<void> togglePlayPause() async =>
+      _ref.read(isPlayingProvider) ? await pause() : await play();
 
   Future<void> play() async {
     final project = _ref.read(projectProvider);
@@ -216,18 +160,27 @@ class PlaybackController {
     final cur = _ref.read(playheadPositionProvider);
     final startMs = cur >= project.totalDurationMs ? 0 : cur;
     _ref.read(playheadPositionProvider.notifier).state = startMs;
+    _ref.read(playheadMicrosProvider.notifier).state = startMs * 1000;
     _ref.read(isPlayingProvider.notifier).state = true;
 
-    // Start audio track clip (voice-over / music)
-    final clip = AudioEditingService.findClipAt(project.effectiveAudioClips, startMs);
-    if (clip != null) await _playClipAt(clip, startMs);
-
-    // Start hardware-accelerated video playback
+    _mix.setMasterVolume(_masterVolume);
     final video = _findActiveVideoClip(project, startMs);
+    await _mix.syncAt(
+      timelineMs: startMs,
+      project: project,
+      playing: true,
+      previewVideoClipId: video?.id,
+    );
+
+    // Start hardware-accelerated video playback.
     if (video != null) {
-      final isVideoMuted = !project.isTrackVisible(video.trackId) || project.isTrackMuted(video.trackId) || video.isMuted;
+      final isVideoMuted = !AudioMixBus.isVideoAudible(project, video);
       final offsetMs = _calculateVideoSourceOffset(video, startMs);
-      await VideoPlaybackEngine.playVideo(video, offsetMs, isMuted: isVideoMuted);
+      await VideoPlaybackEngine.playVideo(
+        video,
+        offsetMs,
+        isMuted: isVideoMuted,
+      );
     }
 
     _startClock();
@@ -236,8 +189,9 @@ class PlaybackController {
   Future<void> pause() async {
     _timer?.cancel();
     _timer = null;
-    _isTransitioning = false;
-    try { await _player.pause(); } catch (_) {}
+    try {
+      await _mix.pauseAll();
+    } catch (_) {}
     await VideoPlaybackEngine.pauseVideo();
     _ref.read(isPlayingProvider.notifier).state = false;
   }
@@ -246,10 +200,14 @@ class PlaybackController {
     final project = _ref.read(projectProvider);
     final video = _findActiveVideoClip(project, clamped);
     if (video != null) {
-      final isVideoMuted = !project.isTrackVisible(video.trackId) || project.isTrackMuted(video.trackId) || video.isMuted;
+      final isVideoMuted = !AudioMixBus.isVideoAudible(project, video);
       final offsetMs = _calculateVideoSourceOffset(video, clamped);
       if (isPlaying) {
-        await VideoPlaybackEngine.playVideo(video, offsetMs, isMuted: isVideoMuted);
+        await VideoPlaybackEngine.playVideo(
+          video,
+          offsetMs,
+          isMuted: isVideoMuted,
+        );
       } else {
         await VideoPlaybackEngine.prepareVideo(video, offsetMs);
       }
@@ -271,25 +229,20 @@ class PlaybackController {
     final project = _ref.read(projectProvider);
     final clamped = targetMs.clamp(0, project.totalDurationMs);
     _ref.read(playheadPositionProvider.notifier).state = clamped;
+    _ref.read(playheadMicrosProvider.notifier).state = clamped * 1000;
     final isPlaying = _ref.read(isPlayingProvider);
-    final clip = AudioEditingService.findClipAt(project.effectiveAudioClips, clamped);
+    final video = _findActiveVideoClip(project, clamped);
 
-    if (clip != null) {
-      if (isPlaying) {
-        await _playClipAt(clip, clamped);
-      } else {
-        final now = DateTime.now();
-        if (syncAudioImmediately || now.difference(_lastAudioSeek).inMilliseconds > 75) {
-          _lastAudioSeek = now;
-          try {
-            if (_loadedAudioPath != clip.filePath) await _player.setFilePath(_loadedAudioPath = clip.filePath);
-            await _player.seek(Duration(milliseconds: clip.fileStartOffsetMs + (clamped - clip.startTimelineMs)));
-          } catch (_) {}
-        }
-      }
-    } else {
-      _activeClip = null;
-      try { await _player.pause(); await _player.seek(Duration.zero); } catch (_) {}
+    if (isPlaying ||
+        syncAudioImmediately ||
+        DateTime.now().difference(_lastAudioSeek).inMilliseconds > 75) {
+      _lastAudioSeek = DateTime.now();
+      await _mix.syncAt(
+        timelineMs: clamped,
+        project: project,
+        playing: isPlaying,
+        previewVideoClipId: video?.id,
+      );
     }
 
     await _syncVideoAudioSeek(clamped, isPlaying);
@@ -322,7 +275,7 @@ class PlaybackController {
 
   void dispose() {
     _timer?.cancel();
-    _player.dispose();
+    _mix.dispose();
     VideoPlaybackEngine.dispose();
   }
 }

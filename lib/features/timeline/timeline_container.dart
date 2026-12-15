@@ -1168,13 +1168,18 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                         crossAxisAlignment: CrossAxisAlignment.start,
                                                         children: [
                                                           // Top drop zone: drag above existing tracks to create an Assets track above
-                                                          _AutoCreateTrackDropZone(
+                                                          ExternalTimelineFileDropTarget(
+                                                            pixelsPerSecond: pxPerSec,
                                                             contentWidth: contentWidth,
-                                                            height: 22.0,
-                                                            pxPerSec: pxPerSec,
-                                                            isTopZone: true,
-                                                            onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: true),
-                                                            onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: true),
+                                                            kind: ExternalTimelineDropKind.any,
+                                                            child: _AutoCreateTrackDropZone(
+                                                              contentWidth: contentWidth,
+                                                              height: 22.0,
+                                                              pxPerSec: pxPerSec,
+                                                              isTopZone: true,
+                                                              onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: true),
+                                                              onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: true),
+                                                            ),
                                                           ),
                                                           for (final tr in tracks) ...[
                                                             if (tr.isVideoOrBg) ...[
@@ -1219,12 +1224,17 @@ class _TimelineContainerState extends ConsumerState<TimelineContainer> {
                                                             ],
                                                           ],
                                                           // Auto-create track when dragging media or audio below existing tracks
-                                                          _AutoCreateTrackDropZone(
+                                                          ExternalTimelineFileDropTarget(
+                                                            pixelsPerSecond: pxPerSec,
                                                             contentWidth: contentWidth,
-                                                            height: remainingHeight,
-                                                            pxPerSec: pxPerSec,
-                                                            onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: false),
-                                                            onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: false),
+                                                            kind: ExternalTimelineDropKind.any,
+                                                            child: _AutoCreateTrackDropZone(
+                                                              contentWidth: contentWidth,
+                                                              height: remainingHeight,
+                                                              pxPerSec: pxPerSec,
+                                                              onDropBinItems: (items, dropMs) => _handleAutoCreateDropBin(items, dropMs, insertAtTop: false),
+                                                              onDropClip: (payload, dropMs) => _handleAutoCreateDropClip(payload, dropMs, insertAtTop: false),
+                                                            ),
                                                           ),
                                                         ],
                                                       ),

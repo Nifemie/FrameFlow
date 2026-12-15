@@ -604,6 +604,9 @@ class FFmpegService {
         int y,
         TextAnimationType animType,
         int animInMs,
+        int animOutMs,
+        int animAnchorStartMs,
+        int animAnchorEndMs,
         bool isVideoClip,
       })>[];
 
@@ -619,6 +622,9 @@ class FFmpegService {
           y: 0,
           animType: TextAnimationType.none,
           animInMs: 0,
+          animOutMs: 0,
+          animAnchorStartMs: clip.startMs,
+          animAnchorEndMs: clip.endMs,
           isVideoClip: true,
         ));
       }
@@ -631,6 +637,9 @@ class FFmpegService {
           y: sl.y,
           animType: sl.animationType,
           animInMs: sl.animInMs,
+          animOutMs: sl.animOutMs,
+          animAnchorStartMs: sl.animAnchorStartMs,
+          animAnchorEndMs: sl.animAnchorEndMs,
           isVideoClip: false,
         ));
       }
@@ -672,39 +681,39 @@ class FFmpegService {
             final next = (i == opsBatch.length - 1) ? 'vout' : 'v${i + 1}';
             final s = ((op.startMs as int) / 1000.0).toStringAsFixed(3);
             final e = ((op.endMs as int) / 1000.0).toStringAsFixed(3);
-            final opDurMs = max(60, (op.endMs as int) - (op.startMs as int));
-            final scaledOpAnim = CaptionTimingHelper.resolveRelativeAnimDurations(
-              animInMs: op.animInMs as int,
-              animOutMs: 0,
-              actualDurationMs: opDurMs,
-              maxBudgetRatio: 0.75,
-            );
-            final inS = (max(30, scaledOpAnim.inMs) / 1000.0).toStringAsFixed(3);
+            // v23: the style's animation runs across the whole caption
+            // (time-stretched to its length) instead of re-triggering on
+            // every word slice. $aS/$aE anchor the entrance/exit to the
+            // caption's own window; the slice window still gates visibility.
+            final inS = (max(30, op.animInMs as int) / 1000.0).toStringAsFixed(3);
+            final outS = (max(1, op.animOutMs as int) / 1000.0).toStringAsFixed(3);
+            final aS = ((op.animAnchorStartMs as int) / 1000.0).toStringAsFixed(3);
+            final aE = ((op.animAnchorEndMs as int) / 1000.0).toStringAsFixed(3);
             String xExpr = '${op.x}';
             String yExpr = '${op.y}';
             switch (op.animType as TextAnimationType) {
               case TextAnimationType.slideUp:
-                yExpr = "'${op.y}+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*36,0)'";
+                yExpr = "'${op.y}+if(lt(t,$aS+$inS),(1-(t-$aS)/$inS)*36,0)-if(gt(t,$aE-$outS),((t-($aE-$outS))/$outS)*36,0)'";
                 break;
               case TextAnimationType.slideDown:
-                yExpr = "'${op.y}-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*36,0)'";
+                yExpr = "'${op.y}-if(lt(t,$aS+$inS),(1-(t-$aS)/$inS)*36,0)-if(gt(t,$aE-$outS),((t-($aE-$outS))/$outS)*36,0)'";
                 break;
               case TextAnimationType.slideLeft:
-                xExpr = "'${op.x}+if(lt(t,$s+$inS),(1-(t-$s)/$inS)*50,0)'";
+                xExpr = "'${op.x}+if(lt(t,$aS+$inS),(1-(t-$aS)/$inS)*50,0)-if(gt(t,$aE-$outS),((t-($aE-$outS))/$outS)*50,0)'";
                 break;
               case TextAnimationType.slideRight:
               case TextAnimationType.skewSlide:
-                xExpr = "'${op.x}-if(lt(t,$s+$inS),(1-(t-$s)/$inS)*50,0)'";
+                xExpr = "'${op.x}-if(lt(t,$aS+$inS),(1-(t-$aS)/$inS)*50,0)-if(gt(t,$aE-$outS),((t-($aE-$outS))/$outS)*50,0)'";
                 break;
               case TextAnimationType.bounce:
               case TextAnimationType.dropBounce:
-                yExpr = "'${op.y}-if(lt(t,$s+$inS),abs(sin((t-$s)/$inS*PI*2))*(1-(t-$s)/$inS)*28,0)'";
+                yExpr = "'${op.y}-if(lt(t,$aS+$inS),abs(sin((t-$aS)/$inS*PI*2))*(1-(t-$aS)/$inS)*28,0)'";
                 break;
               case TextAnimationType.float:
-                yExpr = "'${op.y}+sin((t-$s)*4)*6'";
+                yExpr = "'${op.y}+sin((t-$aS)*4)*6'";
                 break;
               case TextAnimationType.shake:
-                xExpr = "'${op.x}+if(lt(t,$s+$inS),sin((t-$s)*35)*10*(1-(t-$s)/$inS),0)'";
+                xExpr = "'${op.x}+if(lt(t,$aS+$inS),sin((t-$aS)*35)*10*(1-(t-$aS)/$inS),0)'";
                 break;
               default:
                 break;

@@ -78,6 +78,20 @@ class ThemeGradientMask extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).extension<StudioThemeGradients>();
+    // Button contents (labels and icons wrapped with the 'buttonText' role)
+    // always follow the Btn Text setting together: the shared button
+    // foreground or gradient wins over any per-icon override, so a button's
+    // icon can never disagree with its label. Standalone icons are unaffected
+    // and keep their per-icon Colors-tab overrides.
+    if (role == 'buttonText') {
+      final gradient = theme?.gradientFor('buttonText');
+      if (gradient == null) return child;
+      return ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: gradient.createShader,
+        child: child,
+      );
+    }
     final iconChild = child;
     final inferredIconId = iconChild is Icon ? StudioIconCatalog.idFor(iconChild.icon) : null;
     final effectiveIconId = iconId ?? inferredIconId;

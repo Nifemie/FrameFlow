@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -12,6 +13,7 @@ import 'audio_probe_service.dart';
 import 'ffmpeg_service.dart';
 import 'silence_boundary_aligner.dart';
 import 'sentence_segmentation_service.dart';
+import 'wave_vad_service.dart';
 
 enum TimestampGranularity { sentence, word }
 
@@ -164,7 +166,7 @@ class OfflineTimestampService {
           index: rows[i].index,
           startMs: starts[i],
           endMs: i + 1 < rows.length
-              ? max(starts[i], starts[i + 1] - 1)
+              ? max(starts[i], min(rows[i].endMs, starts[i + 1] - 1))
               : max(starts[i] + 1, rows[i].endMs),
           text: rows[i].text,
         ),
@@ -216,6 +218,42 @@ class OfflineTimestampService {
       return audioDurationMs;
     }
     return row.endMs;
+  }
+
+  /// Builds a plain-text timing report (word cues, rows, and the exact stamps
+  /// that would be sent) so a misalignment on a real recording can be traced
+  /// to the exact layer instead of guessed at.
+  static String buildTimingDebugReport({
+    required String sourcePath,
+    required List<AudioWordCue> wordCues,
+    required List<GeneratedTimestampRow> rows,
+    String mode = 'sentence',
+    bool useRange = false,
+  }) {
+    final b = StringBuffer();
+    b.writeln('FrameFlow timing debug report');
+    b.writeln('source: $sourcePath');
+    b.writeln('generated: ${DateTime.now().toIso8601String()}');
+    b.writeln('mode: $mode  range: $useRange');
+    b.writeln('');
+    b.writeln('WORD CUES (startMs<TAB>endMs<TAB>text):');
+    for (final w in wordCues) {
+      b.writeln('${w.startMs}\t${w.endMs}\t${w.text}');
+    }
+    b.writeln('');
+    b.writeln('ROWS (startMs<TAB>endMs<TAB>text):');
+    for (final r in rows) {
+      b.writeln('${r.startMs}\t${r.endMs}\t${r.text}');
+    }
+    b.writeln('');
+    b.writeln('SENT STAMPS (exactly what goes to the timeline):');
+    for (int i = 0; i < rows.length; i++) {
+      final stamp = useRange
+          ? '${rangeStartOneMillisecondBefore(rows[i])} - ${endBeforeNextRowStart(rows, i)}'
+          : '${endBeforeNextRowStart(rows, i)}';
+      b.writeln('$i\t$stamp\t${rows[i].text}');
+    }
+    return b.toString();
   }
 
   /// Detects contiguous silence intervals directly from normalized waveform [peaks].
@@ -473,12 +511,7 @@ class OfflineTimestampService {
 
       final audioDurationMs = await AudioProbeService.getAudioDurationMs(wavPath);
 
-      onStatus?.call(highAccuracy
-          ? 'Aligning script with audio (High Accuracy DTW)...'
-          : 'Aligning script with audio offline (DTW)...');
-      final outBase = '${tempDir.path}\\aligned';
       final promptSnippet = scriptText.trim().replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-      final prompt = promptSnippet.length > 220 ? promptSnippet.substring(0, 220) : promptSnippet;
       final modelName = modelPath.toLowerCase();
       final dtwModel = modelName.contains('base.en')
           ? 'base.en'
@@ -487,49 +520,78 @@ class OfflineTimestampService {
               : (modelName.contains('base') ? 'base' : 'tiny'));
 
       final threads = Platform.numberOfProcessors.clamp(2, 8);
-      final whisperFuture = Process.run(whisperCli, [
-        '-m', modelPath,
-        '-f', wavPath,
-        '-t', '$threads',
-        '-ojf',
-        '-of', outBase,
-        '-ml', '1',
-        '-sow',
-        '-dtw', dtwModel,
-        if (highAccuracy) ...['-bs', '5', '-bo', '5'],
-        if (prompt.isNotEmpty) ...['--prompt', prompt],
-      ]);
-      final silenceFuture = _detectSilences(
+      final totalMs = audioDurationMs > 0
+          ? audioDurationMs
+          : (sourceDurationMs != null && sourceDurationMs > 0 ? sourceDurationMs : 10000);
+
+      onStatus?.call('Detecting speech pauses...');
+      final ffmpegSilences = await _detectSilences(
         ffmpeg,
         wavPath,
         noiseDb: highAccuracy ? -35 : -32,
         minSilenceSec: highAccuracy ? 0.10 : 0.16,
       );
-
-      final wRes = await whisperFuture;
-      final ffmpegSilences = await silenceFuture;
       final pcmSilences = await SilenceBoundaryAligner.detectSilencesFromWav(
         wavPath,
         minSilenceMs: highAccuracy ? 80 : 120,
       );
-      final silences = SilenceBoundaryAligner.mergeSilences(pcmSilences, ffmpegSilences);
-
-      final jsonFile = File('$outBase.json');
-      if (wRes.exitCode != 0 || !jsonFile.existsSync()) {
-        throw Exception('Offline alignment failed (code ${wRes.exitCode}).');
+      final vadSilences = await WaveVadService.detectSilenceIntervals(
+        await File(wavPath).readAsBytes(),
+      );
+      var silences = SilenceBoundaryAligner.mergeSilences(
+        pcmSilences,
+        ffmpegSilences,
+      );
+      if (vadSilences != null && vadSilences.isNotEmpty) {
+        silences = SilenceBoundaryAligner.mergeSilences(silences, vadSilences);
       }
 
-      final decoded = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
-      final recognized = parseWhisperJsonTokens(decoded);
-      final totalMs = audioDurationMs > 0
-          ? audioDurationMs
-          : (sourceDurationMs != null && sourceDurationMs > 0 ? sourceDurationMs : 10000);
+      // Transcribe in background chunks of about ten seconds of speech.
+      // Whisper's DTW stays accurate on short windows (it drifts within long
+      // ones), so the recognized word times that feed the alignment are much
+      // tighter than one pass over the whole file. Chunks are cut only at
+      // silence midpoints, stitched back into one token stream, and if any
+      // chunk fails the whole file is transcribed in a single pass instead.
+      final chunks = SilenceBoundaryAligner.buildAnalysisChunks(
+        silences,
+        totalMs,
+        targetSpeechMs: 30000,
+      );
+      var recognized = chunks.length > 1
+          ? await _transcribeInChunks(
+              whisperCli: whisperCli,
+              wavPath: wavPath,
+              tempDirPath: tempDir.path,
+              modelPath: modelPath,
+              dtwModel: dtwModel,
+              threads: threads,
+              highAccuracy: highAccuracy,
+              promptSnippet: promptSnippet,
+              chunks: chunks,
+              totalMs: totalMs,
+              onStatus: onStatus,
+            )
+          : null;
+      if (recognized == null) {
+        onStatus?.call('Retrying as a single analysis pass...');
+      }
+      recognized ??= await _transcribeWholeFile(
+        whisperCli: whisperCli,
+        wavPath: wavPath,
+        tempDirPath: tempDir.path,
+        modelPath: modelPath,
+        dtwModel: dtwModel,
+        threads: threads,
+        highAccuracy: highAccuracy,
+        promptSnippet: promptSnippet,
+      );
 
       final alignedBase = alignScriptToTokens(
         scriptText: scriptText,
         recognizedTokens: recognized,
         granularity: granularity,
         totalAudioMs: totalMs,
+        silences: silences,
       );
 
       final wordRowsBase = granularity == TimestampGranularity.word
@@ -539,6 +601,7 @@ class OfflineTimestampService {
               recognizedTokens: recognized,
               granularity: TimestampGranularity.word,
               totalAudioMs: totalMs,
+              silences: silences,
             );
       // A light onset snap keeps word cues (and any rows rebuilt from them
       // during instant re-generation) on the waveform without pulling
@@ -560,26 +623,42 @@ class OfflineTimestampService {
       final confirmedWordRows = SilenceBoundaryAligner.confirmRowStartsToWaveOnsets(
         anchoredWordRows,
         wavBytes,
+        searchBeforeMs: 450,
+        searchAfterMs: 220,
       );
 
-      final wordCues = normalizeAudioWordCues(
-        confirmedWordRows
-            .map((r) => AudioWordCue(text: r.text, startMs: r.startMs, endMs: r.endMs))
-            .toList(),
+      // Degenerate cues (0-30 ms words whisper could not time) are repaired
+      // from the wave here - only them; every other word keeps its exact
+      // detected values. Rows are built from the unrepaired words above and
+      // stay byte-identical to before.
+      final wordCues = SilenceBoundaryAligner.repairDegenerateWordCues(
+        normalizeAudioWordCues(
+          confirmedWordRows
+              .map((r) => AudioWordCue(text: r.text, startMs: r.startMs, endMs: r.endMs))
+              .toList(),
+        ),
+        silences,
+        totalMs: totalMs,
       );
 
-      // Sentence rows are anchored straight to the detected speech onsets with
-      // drift tracking, so every applied image start lands exactly on the
-      // waveform onset even when the upstream estimates drift progressively
-      // late in a long recording, then confirmed against the wave itself by
-      // confirmRowStartsToWaveOnsets. The 1 ms rule is applied on top of these
-      // confirmed starts by rangeStartOneMillisecondBefore.
+      // Sentence rows keep the span of their own words: each row starts at its
+      // first word's confirmed onset and ends at its last word, so a breath
+      // inside a sentence can never split it or hand its tail word's time to
+      // the next row. The 1 ms rule is applied on top of these spans by the
+      // normalization below and rangeStartOneMillisecondBefore.
       final alignedRows = normalizeTimestampRows(
         granularity == TimestampGranularity.word
             ? confirmedWordRows
-            : SilenceBoundaryAligner.confirmRowStartsToWaveOnsets(
-                SilenceBoundaryAligner.anchorRowStartsToOnsets(alignedBase, silences),
-                wavBytes,
+            : sentenceRowsFromWordCues(
+                scriptText: scriptText,
+                wordCues: [
+                  for (final w in confirmedWordRows)
+                    AudioWordCue(
+                      text: w.text,
+                      startMs: w.startMs,
+                      endMs: w.endMs,
+                    ),
+                ],
               ),
       );
 
@@ -684,6 +763,39 @@ class OfflineTimestampService {
 
   static String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
+  /// Speech milliseconds elapsed before wall-clock [t]: [t] minus the
+  /// silence that lies before it.
+  static int _speechMsBefore(List<SilenceInterval> silences, int t, int totalMs) {
+    final tt = t.clamp(0, totalMs);
+    var lost = 0;
+    for (final s in silences) {
+      if (s.startMs >= tt) break;
+      lost += min(s.endMs, tt) - max(s.startMs, 0);
+    }
+    return tt - lost;
+  }
+
+  /// The inverse of [_speechMsBefore]: the wall-clock position where [s]
+  /// milliseconds of speech have elapsed. The position always lands on
+  /// speech, never inside a pause.
+  static int _wallMsAtSpeech(
+    List<SilenceInterval> silences,
+    int s,
+    int totalMs,
+  ) {
+    var target = max(0, s);
+    var wall = 0;
+    for (final gap in silences) {
+      if (gap.endMs <= wall) continue;
+      final gapStart = max(gap.startMs, wall);
+      final run = gapStart - wall;
+      if (target <= run) return min(wall + target, totalMs);
+      target -= run;
+      wall = max(wall, gap.endMs);
+    }
+    return min(wall + target, totalMs);
+  }
+
   /// Rebuilds sentence rows from aligned word cues using the same deterministic
   /// sentence boundaries used by script alignment. No pause or word-count rule
   /// is allowed to split a scripted sentence.
@@ -698,7 +810,11 @@ class OfflineTimestampService {
     var cursor = 0;
     for (var sentenceIndex = 0; sentenceIndex < sentences.length; sentenceIndex++) {
       final sentence = sentences[sentenceIndex];
-      final tokenCount = SentenceSegmentationService.spokenTokens(sentence).length;
+      // Count words exactly as alignment does (annotation/punctuation-only
+      // tokens produce no cue), so rows never drift from the cue list.
+      final tokenCount = SentenceSegmentationService.spokenTokens(sentence)
+          .where((t) => _norm(t).isNotEmpty)
+          .length;
       if (tokenCount == 0 || cursor >= wordCues.length) continue;
       final remaining = wordCues.length - cursor;
       final count = sentenceIndex == sentences.length - 1
@@ -727,6 +843,7 @@ class OfflineTimestampService {
     required List<RecognizedWordToken> recognizedTokens,
     required TimestampGranularity granularity,
     required int totalAudioMs,
+    List<SilenceInterval> silences = const [],
   }) {
     final sentences = _splitIntoSentences(scriptText);
     if (sentences.isEmpty) return const [];
@@ -790,7 +907,12 @@ class OfflineTimestampService {
       }
     }
 
-    // Interpolate any unmatched words between nearest matched anchors
+    // Interpolate any unmatched words between nearest matched anchors.
+    // When the wave's silence map is provided, the guesses are spread over the
+    // SPEECH inside the gap instead of over wall-clock time: words never land
+    // inside a pause, and a trailing run fills only the speech that actually
+    // remains instead of smearing across the rest of the file (which made the
+    // last sentences drift many seconds late).
     final wordStarts = List<int>.filled(n, 0);
     final wordEnds = List<int>.filled(n, 0);
     int idx = 0;
@@ -807,8 +929,50 @@ class OfflineTimestampService {
       }
       final prevEnd = idx > 0 ? wordEnds[idx - 1] : 0;
       final nextStart = nextMatch < n ? matchedStart[nextMatch]! : totalAudioMs;
-      final span = max(100, nextStart - prevEnd);
       final count = nextMatch - idx;
+      if (silences.isNotEmpty) {
+        final s0 = _speechMsBefore(silences, prevEnd, totalAudioMs);
+        final s1 = _speechMsBefore(silences, nextStart, totalAudioMs);
+        final speechSpan = s1 - s0;
+        if (speechSpan >= count * 30) {
+          // A trailing run has no anchor ahead of it: pack the words at a
+          // natural speaking rate right after the previous anchor instead of
+          // stretching them across everything that remains (which left the
+          // last sentences drifting seconds late toward the end of a video).
+          final span =
+              nextMatch < n ? speechSpan : min(speechSpan, count * 400);
+          final step = span / count;
+          var floor = prevEnd;
+          for (int k = 0; k < count; k++) {
+            var ws = _wallMsAtSpeech(
+              silences,
+              (s0 + (k + 0.5) * step).round(),
+              totalAudioMs,
+            );
+            if (ws <= floor) ws = floor + 1;
+            floor = ws;
+            wordStarts[idx + k] = ws;
+          }
+          for (int k = 0; k < count; k++) {
+            final rawEnd = k + 1 < count
+                ? wordStarts[idx + k + 1]
+                : _wallMsAtSpeech(silences, (s0 + span).round(), totalAudioMs);
+            wordEnds[idx + k] = max(wordStarts[idx + k] + 40, rawEnd);
+          }
+          idx = nextMatch;
+          continue;
+        }
+        // Not enough speech is left for these words (the script is longer
+        // than the speech): keep them together right after the previous word
+        // instead of inventing time inside pauses.
+        for (int k = 0; k < count; k++) {
+          wordStarts[idx + k] = prevEnd + k * 150;
+          wordEnds[idx + k] = wordStarts[idx + k] + 150;
+        }
+        idx = nextMatch;
+        continue;
+      }
+      final span = max(100, nextStart - prevEnd);
       final step = span / count;
       for (int k = 0; k < count; k++) {
         wordStarts[idx + k] = (prevEnd + k * step).round();
@@ -854,6 +1018,258 @@ class OfflineTimestampService {
 
   static List<String> _splitIntoSentences(String scriptText) =>
       SentenceSegmentationService.splitSentences(scriptText);
+
+  /// Transcribes the whole [wavPath] in a single whisper pass. Used as the
+  /// fallback when chunked transcription cannot complete.
+  static Future<List<RecognizedWordToken>> _transcribeWholeFile({
+    required String whisperCli,
+    required String wavPath,
+    required String tempDirPath,
+    required String modelPath,
+    required String dtwModel,
+    required int threads,
+    required bool highAccuracy,
+    required String promptSnippet,
+  }) async {
+    final outBase = '$tempDirPath\\aligned';
+    final prompt = promptSnippet.length > 220 ? promptSnippet.substring(0, 220) : promptSnippet;
+    final wRes = await Process.run(whisperCli, [
+      '-m', modelPath,
+      '-f', wavPath,
+      '-t', '$threads',
+      '-ojf',
+      '-of', outBase,
+      '-ml', '1',
+      '-sow',
+      '-dtw', dtwModel,
+      if (highAccuracy) ...['-bs', '5', '-bo', '5'],
+      if (prompt.isNotEmpty) ...['--prompt', prompt],
+    ]);
+    final jsonFile = File('$outBase.json');
+    if (wRes.exitCode != 0 || !jsonFile.existsSync()) {
+      throw Exception('Offline alignment failed (code ${wRes.exitCode}).');
+    }
+    final decoded = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
+    return parseWhisperJsonTokens(decoded);
+  }
+
+  /// Builds a standalone 16 kHz mono s16le WAV covering the [startMs, endMs]
+  /// slice of [wavBytes] (a full decoded WAV: 44-byte header + PCM). The
+  /// returned bytes carry RIFF/data sizes that describe the slice itself, so
+  /// the WAV parser inside whisper-cli accepts every chunk regardless of its
+  /// length. Returns an empty list when the slice carries no usable audio.
+  static Uint8List buildChunkWav(List<int> wavBytes, int startMs, int endMs) {
+    const headerLen = 44;
+    final pcmAvail = wavBytes.length - headerLen;
+    if (pcmAvail <= 320) return Uint8List(0);
+    final startByte = headerLen + (startMs * 32).clamp(0, pcmAvail);
+    final endByte = headerLen + (endMs * 32).clamp(0, pcmAvail);
+    final pcmLen = endByte - startByte;
+    if (pcmLen < 320) return Uint8List(0);
+    final out = Uint8List(headerLen + pcmLen);
+    out.setRange(0, headerLen, wavBytes);
+    _writeUint32LE(out, 4, 36 + pcmLen); // RIFF chunk size
+    _writeUint32LE(out, 40, pcmLen); // data chunk size
+    out.setRange(
+      headerLen,
+      headerLen + pcmLen,
+      wavBytes.sublist(startByte, endByte),
+    );
+    return out;
+  }
+
+  static void _writeUint32LE(Uint8List bytes, int offset, int value) {
+    bytes[offset] = value & 0xff;
+    bytes[offset + 1] = (value >> 8) & 0xff;
+    bytes[offset + 2] = (value >> 16) & 0xff;
+    bytes[offset + 3] = (value >> 24) & 0xff;
+  }
+
+  /// Returns the prompt slice near the chunk's expected script position,
+  /// capped at 220 characters like the whole-file prompt. Priming whisper
+  /// with nearby script text keeps spelling consistent without revealing the
+  /// whole script.
+  static String chunkPrompt(
+    String promptSnippet,
+    int startMs,
+    int endMs,
+    int totalMs,
+  ) {
+    final fracStart = totalMs > 0 ? (startMs / totalMs).clamp(0.0, 1.0) : 0.0;
+    final fracEnd = totalMs > 0 ? (endMs / totalMs).clamp(0.0, 1.0) : 1.0;
+    final pStart = (promptSnippet.length * fracStart).floor();
+    final pEnd = (promptSnippet.length * fracEnd).ceil();
+    final raw = promptSnippet
+        .substring(pStart, min(promptSnippet.length, max(pStart, pEnd)))
+        .trim();
+    return raw.length > 220 ? raw.substring(0, 220) : raw;
+  }
+
+  /// Transcribes the audio in background chunks (cut only at silence
+  /// midpoints, see [SilenceBoundaryAligner.buildAnalysisChunks]) across
+  /// several parallel workers and stitches the recognized tokens back into
+  /// one stream with absolute times. Every chunk is retried up to three times
+  /// before it is skipped (a transient file lock must not discard the whole
+  /// chunked pass), and failed chunk numbers are surfaced on [onStatus] and
+  /// the debug console instead of silently degrading. Returns null only when
+  /// nothing could be transcribed, so the caller can fall back to a single
+  /// whole-file pass.
+  static Future<List<RecognizedWordToken>?> _transcribeInChunks({
+    required String whisperCli,
+    required String wavPath,
+    required String tempDirPath,
+    required String modelPath,
+    required String dtwModel,
+    required int threads,
+    required bool highAccuracy,
+    required String promptSnippet,
+    required List<({int startMs, int endMs})> chunks,
+    required int totalMs,
+    void Function(String status)? onStatus,
+  }) async {
+    try {
+      final wavBytes = await File(wavPath).readAsBytes();
+      if (wavBytes.length <= 44 + 320) return null;
+
+      final cpuCount = Platform.numberOfProcessors;
+      final workerCount = min(min(4, max(2, cpuCount)), max(1, chunks.length));
+      final threadsPerWorker = max(1, min(threads, cpuCount ~/ workerCount));
+
+      final results = List<List<RecognizedWordToken>?>.filled(
+        chunks.length,
+        null,
+      );
+      final failedChunks = <int>[];
+      var nextIdx = 0;
+      var completed = 0;
+
+      Future<void> processChunk(int i) async {
+        final chunk = chunks[i];
+        onStatus?.call(
+          'Analyzing audio in background: chunk ${i + 1}/${chunks.length}...',
+        );
+        final chunkWav = buildChunkWav(wavBytes, chunk.startMs, chunk.endMs);
+        if (chunkWav.isEmpty) {
+          completed++;
+          return;
+        }
+        final chunkWavPath = '$tempDirPath\\chunk_$i.wav';
+        final outBase = '$tempDirPath\\chunk_$i';
+        final prompt = chunkPrompt(
+          promptSnippet,
+          chunk.startMs,
+          chunk.endMs,
+          totalMs,
+        );
+        List<RecognizedWordToken>? tokens;
+        var lastError = 'unknown';
+        for (var attempt = 0; attempt < 3 && tokens == null; attempt++) {
+          try {
+            if (attempt > 0) {
+              // Progressive backoff: a virus scanner or another worker can
+              // hold the model file just long enough to break a quick retry.
+              await Future<void>.delayed(
+                Duration(milliseconds: attempt == 1 ? 1200 : 3000),
+              );
+            }
+            await File(chunkWavPath).writeAsBytes(chunkWav, flush: true);
+            final jsonFile = File('$outBase.json');
+            if (jsonFile.existsSync()) jsonFile.deleteSync();
+            final wRes = await Process.run(whisperCli, [
+              '-m', modelPath,
+              '-f', chunkWavPath,
+              '-t', '$threadsPerWorker',
+              '-ojf',
+              '-of', outBase,
+              '-ml', '1',
+              '-sow',
+              '-dtw', dtwModel,
+              if (highAccuracy) ...['-bs', '5', '-bo', '5'],
+              if (prompt.isNotEmpty) ...['--prompt', prompt],
+            ]);
+            if (wRes.exitCode == 0 && jsonFile.existsSync()) {
+              final decoded =
+                  jsonDecode(await jsonFile.readAsString())
+                      as Map<String, dynamic>;
+              tokens = [
+                for (final t in parseWhisperJsonTokens(decoded))
+                  RecognizedWordToken(
+                    text: t.text,
+                    startMs: t.startMs + chunk.startMs,
+                    endMs: t.endMs + chunk.startMs,
+                  ),
+              ];
+            } else {
+              final errLines =
+                  (wRes.stderr?.toString() ?? '')
+                      .trim()
+                      .split('\n')
+                      .where((l) => l.trim().isNotEmpty)
+                      .toList();
+              // The first stderr line is whisper's benign "loading model"
+              // banner; the real failure reason sits at the end.
+              lastError =
+                  'exit ${wRes.exitCode}${errLines.isEmpty ? '' : ': ${errLines.last}'}';
+            }
+          } catch (e) {
+            lastError = '$e';
+          }
+        }
+        if (tokens == null) {
+          failedChunks.add(i + 1);
+          debugPrint(
+            'FrameFlow: timestamp chunk ${i + 1}/${chunks.length} failed after retries ($lastError)',
+          );
+        } else {
+          results[i] = tokens;
+        }
+        completed++;
+        onStatus?.call(
+          'Analyzing audio in background: chunk $completed/${chunks.length}...',
+        );
+      }
+
+      Future<void> runWorker() async {
+        while (true) {
+          final i = nextIdx++;
+          if (i >= chunks.length) break;
+          await processChunk(i);
+        }
+      }
+
+      await Future.wait(List.generate(workerCount, (_) => runWorker()));
+
+      // Second chance: re-run failures one at a time so a transient file
+      // lock cannot discard a chunk.
+      if (failedChunks.isNotEmpty) {
+        onStatus?.call(
+          'Retrying ${failedChunks.length} unfinished segment(s) one at a time...',
+        );
+        for (final chunkNo in List<int>.from(failedChunks)) {
+          failedChunks.remove(chunkNo);
+          await processChunk(chunkNo - 1);
+        }
+      }
+
+      if (failedChunks.isNotEmpty) {
+        debugPrint('FrameFlow: failed timestamp chunks: $failedChunks');
+        // A hole in the stitched transcript misplaces whole sentences and
+        // drops caption words. Fall back to one whole-file pass instead, so
+        // every word is still recognized (its times are wave-corrected
+        // downstream).
+        return null;
+      }
+
+      final stitched = <RecognizedWordToken>[
+        for (final r in results) ...?r,
+      ];
+      stitched.sort((a, b) => a.startMs.compareTo(b.startMs));
+      return stitched.isEmpty ? null : stitched;
+    } catch (e) {
+      debugPrint('FrameFlow: chunked transcription error: $e');
+      return null;
+    }
+  }
 
   static Future<List<({int startMs, int endMs})>> _detectSilences(
     String ffmpeg,

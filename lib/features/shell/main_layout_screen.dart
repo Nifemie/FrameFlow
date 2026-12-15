@@ -109,6 +109,8 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
     messenger.showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 6),
+        // This reminder carries its own snoozing X - no second close icon.
+        showCloseIcon: false,
         content: Row(
           children: [
             const Expanded(
@@ -184,7 +186,14 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
       if (event.logicalKey == LogicalKeyboardKey.keyE) { showDialog(context: context, builder: (_) => const ExportDialog()); return true; }
       if (event.logicalKey == LogicalKeyboardKey.keyD) {
         final sel = ref.read(selectedImageIdProvider);
-        if (sel != null) notifier.duplicateImage(sel);
+        if (sel != null) {
+          notifier.duplicateImage(sel);
+          return true;
+        }
+        final selAudio = ref.read(selectedAudioClipIdProvider);
+        if (selAudio != null) {
+          notifier.duplicateAudioClips([selAudio]);
+        }
         return true;
       }
       if (isShift && event.logicalKey == LogicalKeyboardKey.keyA) {

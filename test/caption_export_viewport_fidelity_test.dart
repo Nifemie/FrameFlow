@@ -97,8 +97,8 @@ void main() {
         final r = data.getUint8(i);
         final g = data.getUint8(i + 1);
         final b = data.getUint8(i + 2);
-        if (data.getUint8(i + 3) > 100 && r > 80 && b > 80 && g < 100)
-          gradientPixels++;
+        if (data.getUint8(i + 3) > 100 && r > 80 && b > 80 && g < 100) {
+          gradientPixels++; }
       }
       expect(gradientPixels, greaterThan(0));
       image.dispose();
