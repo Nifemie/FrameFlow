@@ -58,6 +58,40 @@ void main() {
     });
 
     test(
+      'v31: a dotted abbreviation splits only before a capital-letter word',
+      () {
+        // Rule 1: capital after the abbreviation -> new sentence at People.
+        expect(
+          SentenceSegmentationService.splitSentences(
+            'They live in the U.S. People eat fish there.',
+          ),
+          ['They live in the U.S.', 'People eat fish there.'],
+        );
+        // Rule 2: small letter after the abbreviation -> one sentence.
+        expect(
+          SentenceSegmentationService.splitSentences(
+            'They live in the U.S. people eat fish there.',
+          ),
+          ['They live in the U.S. people eat fish there.'],
+        );
+        // Rule 3: the sentence after the abbreviation's full stop always
+        // starts with a capital-letter word - U.S.A. behaves the same way.
+        expect(
+          SentenceSegmentationService.splitSentences(
+            'The team left the U.S.A. They agreed on it.',
+          ),
+          ['The team left the U.S.A.', 'They agreed on it.'],
+        );
+        expect(
+          SentenceSegmentationService.splitSentences(
+            'The team left the U.S.A. they agreed on it.',
+          ),
+          ['The team left the U.S.A. they agreed on it.'],
+        );
+      },
+    );
+
+    test(
       'treats explicit line breaks as author-provided sentence boundaries',
       () {
         expect(

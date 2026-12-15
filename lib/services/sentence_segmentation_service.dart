@@ -4,6 +4,13 @@
 /// characters, ends a sentence; a full stop inside a decimal, known title,
 /// initial, or e.g./i.e. abbreviation does not. Semicolons and commas do not
 /// end sentences. Explicit line breaks are treated as author-provided breaks.
+///
+/// v31 abbreviation rule (user, 2026-12-15): a dotted abbreviation such as
+/// U.S. only ends a sentence when the next word starts with a capital letter
+/// ("...in the U.S. People eat fish" -> new sentence at People;
+/// "...in the U.S. people eat fish" -> one sentence). A sentence after a full
+/// stop always starts with a capital-letter word. Ordinary full stops always
+/// end a sentence.
 class SentenceSegmentationService {
   SentenceSegmentationService._();
 
@@ -161,7 +168,27 @@ class SentenceSegmentationService {
         RegExp(r'[A-Za-z]').hasMatch(text[index + 1])) {
       return false;
     }
+
+    // v31 abbreviation rule: a dotted abbreviation's final full stop ends a
+    // sentence only when the next word starts with a capital letter -
+    // "...in the U.S. People eat fish" starts a new sentence at People, while
+    // "...in the U.S. people eat fish" stays one sentence ("a sentence always
+    // starts a word with a capital letter if there was a full stop in the
+    // previous word"). Ordinary full stops always end a sentence.
+    if (token.contains('.')) {
+      final nextStart = _nextWordStart(text, index + 1);
+      if (nextStart != null && RegExp(r'[a-z]').hasMatch(text[nextStart])) {
+        return false;
+      }
+    }
     return true;
+  }
+
+  /// Index of the first letter/digit of the next word after [from], skipping
+  /// whitespace and quote/bracket characters; null when nothing follows.
+  static int? _nextWordStart(String text, int from) {
+    final match = RegExp(r'[A-Za-z0-9]').firstMatch(text.substring(from));
+    return match == null ? null : from + match.start;
   }
 
   static int _tokenStart(String text, int index) {
